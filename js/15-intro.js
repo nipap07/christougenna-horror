@@ -468,6 +468,8 @@ function startIntro3D() {
   NP.visible = true;
   HOUSE.a = 0;
   HOUSE.creak = false;
+  HOUSE.gy = 0;
+  INT.enter = false;
   moon.intensity = 1.1;
   lantern.intensity = 2;
   amb.intensity = 0.75;
@@ -491,6 +493,7 @@ function startIntro3D() {
 function endIntro() {
   stopIntroMusic();
   INT.on = false;
+  INT.enter = false;
   jy = 0;
   vy = 0;
   INT.done = true;
@@ -517,7 +520,7 @@ function introStep(dt) {
   let mv = false;
   if (keys.ArrowUp) pitch = Math.min(1, pitch + 1.4 * dt);
   if (keys.ArrowDown) pitch = Math.max(-1.1, pitch - 1.4 * dt);
-  if ((fw || sd) && !INT.dlgOn) {
+  if ((fw || sd) && !INT.dlgOn && !INT.enter) {
     const Y = camYaw,
       dx0 = Math.sin(Y) * fw - Math.cos(Y) * sd,
       dz0 = Math.cos(Y) * fw + Math.sin(Y) * sd,
@@ -528,9 +531,26 @@ function introStep(dt) {
     PL.z = clamp(
       PL.z + (dz0 / dd) * 4.2 * dt,
       55,
-      (INT.p >= 3 && HOUSE.a > 0.75 && Math.abs(PL.x) < 0.8) || PL.z > 124.3 ? 127 : 124.2,
+      (INT.p >= 3 && HOUSE.a > 0.45 && Math.abs(PL.x) < 0.85) || PL.z > 124.3 ? 127.6 : 124.2,
     );
-    if (PL.z > 124.2) PL.x = clamp(PL.x, -0.75, 0.75);
+    // Μπροστά στην πόρτα ο παίκτης «μαζεύεται» απαλά προς το κέντρο της, αντί να κολλάει στις παραστάδες.
+    if (INT.p >= 3 && PL.z > 123.4 && Math.abs(PL.x) < 1.4)
+      PL.x += (clamp(PL.x, -0.5, 0.5) - PL.x) * Math.min(1, dt * 7);
+    if (PL.z > 124.5) PL.x = clamp(PL.x, -0.8, 0.8);
+    mv = true;
+  }
+  // Μόλις περάσει το κατώφλι, συνεχίζει να περπατά μόνος του στον διάδρομο ενώ η πόρτα κλείνει πίσω
+  // του και η εικόνα σβήνει. Έτσι η είσοδος δεν σταματά πουθενά.
+  if (INT.p >= 3 && !INT.enter && PL.z > 125.2) {
+    INT.enter = true;
+    INT.fade = true;
+    $("fade").style.opacity = 1;
+    setTimeout(INT.back ? backInside : endIntro, 800);
+  }
+  if (INT.enter) {
+    PL.z = Math.min(127.8, PL.z + 3.6 * dt);
+    PL.x += (0 - PL.x) * Math.min(1, dt * 6);
+    player.rotation.y += ad(player.rotation.y, 0) * Math.min(1, dt * 10);
     mv = true;
   }
   TRE.forEach((t) => {
@@ -544,7 +564,9 @@ function introStep(dt) {
   });
   INT.mv = mv;
   {
-    const gh = SNH(PL.x, PL.z) + porchH(PL.x, PL.z);
+    // το σκαλί και η βεράντα ανεβαίνονται ομαλά, όχι με πήδημα
+    HOUSE.gy += (porchH(PL.x, PL.z) - HOUSE.gy) * Math.min(1, dt * 12);
+    const gh = SNH(PL.x, PL.z) + HOUSE.gy;
     if (jh && vy === 0 && jy <= 0.01) vy = 7.2;
     if (vy !== 0 || jy > 0.001) {
       vy -= 22 * dt;
@@ -665,18 +687,13 @@ function introStep(dt) {
   // να μπει, και κλείνει πίσω τους. Όταν ο παίκτης περάσει το κατώφλι, κλείνει πίσω του και μετά
   // αλλάζει η σκηνή.
   const nearDoor = (x, z, r) => Math.abs(x) < 1.6 && Math.abs(z - 125) < r,
-    inside = PL.z > 126.1;
+    inside = PL.z > 125.9;
   houseDoor(
-    !inside && ((e.visible && nearDoor(e.position.x, e.position.z, 2.3)) || (INT.p >= 3 && nearDoor(PL.x, PL.z, 2.6)))
+    !inside && ((e.visible && nearDoor(e.position.x, e.position.z, 2.3)) || (INT.p >= 3 && nearDoor(PL.x, PL.z, 4.4)))
       ? 1
       : 0,
     dt,
   );
-  if (INT.p >= 3 && inside && !INT.fade && HOUSE.a < 0.08) {
-    INT.fade = true;
-    $("fade").style.opacity = 1;
-    setTimeout(INT.back ? backInside : endIntro, 900);
-  }
   outsideStep(dt);
 }
 
@@ -721,6 +738,8 @@ function goOutside() {
     INT.p = 10;
     INT.t = 0;
     INT.fade = false;
+    INT.enter = false;
+    HOUSE.gy = HOUSE.floor;
     INT.dlgOn = false;
     lvl = "down";
     climb = false;
@@ -793,6 +812,7 @@ function backInside() {
   INT.on = false;
   INT.back = false;
   INT.fade = false;
+  INT.enter = false;
   HOUSE.panic = false;
   NP.visible = false;
   moon.intensity = 0;
