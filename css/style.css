@@ -1402,3 +1402,31 @@ body::after {
     top: calc(2.5vh + 6.2rem);
   }
 }
+
+/* Το λόγκο του παιχνιδιού στην αρχική οθόνη: κορνίζα δεξιά, ανάμεσα στο Map και στο Play. */
+#hLogo {
+  position: absolute;
+  right: calc(22px + env(safe-area-inset-right, 0px));
+  top: 23%;
+  height: 46%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border: 3px solid #d9b25a;
+  border-radius: 14px;
+  box-shadow:
+    0 0 0 3px #000,
+    0 10px 26px rgba(0, 0, 0, 0.6);
+  pointer-events: none;
+}
+#home.ap #hLogo {
+  display: none;
+}
+@media (orientation: portrait) {
+  #hLogo {
+    top: 15%;
+    right: auto;
+    left: calc(14px + env(safe-area-inset-left, 0px));
+    height: auto;
+    width: 34vw;
+  }
+}
