@@ -476,21 +476,55 @@
       );
     apply();
     const ht = 1.85;
-    const pod = new THREE.Mesh(
-      new THREE.CylinderGeometry(ht * 0.5, ht * 0.56, ht * 0.09, 48),
-      new THREE.MeshStandardMaterial({ color: 0x6a78b8, metalness: 0.1, roughness: 0.7 }),
-    );
-    pod.position.y = -ht * 0.045;
+    // Βάθρο: σκουριασμένο ατσάλινο τύμπανο με πριτσίνια, κόκκινο φωτεινό στεφάνι, και μπροστά ένα
+    // φινιστρίνι με μάτι που κοιτάζει (assets/ui/eye.jpg).
+    const steel = new THREE.MeshStandardMaterial({ color: 0x1b2740, metalness: 0.55, roughness: 0.6 }),
+      rim = new THREE.MeshStandardMaterial({ color: 0x0d1424, metalness: 0.6, roughness: 0.5 }),
+      pr = ht * 0.5,
+      ph_ = ht * 0.34;
+    const pod = new THREE.Mesh(new THREE.CylinderGeometry(pr, pr * 1.08, ph_, 48), steel);
+    pod.position.y = -ph_ / 2;
     pod.receiveShadow = true;
     hsc.add(pod);
+    [0, -ph_].forEach((y) => {
+      const b = new THREE.Mesh(new THREE.CylinderGeometry(pr * 1.06, pr * 1.06, ht * 0.03, 48), rim);
+      b.position.y = y === 0 ? -ht * 0.015 : y + ht * 0.015;
+      b.scale.setScalar(y === 0 ? 1 : 1.07);
+      b.scale.y = 1;
+      b.receiveShadow = true;
+      hsc.add(b);
+    });
+    for (let i = 0; i < 16; i++) {
+      const a = (i / 16) * Math.PI * 2 + 0.2,
+        rv = new THREE.Mesh(new THREE.SphereGeometry(ht * 0.012, 8, 6), rim);
+      rv.position.set(Math.sin(a) * pr * 1.07, -ht * 0.015, Math.cos(a) * pr * 1.07);
+      hsc.add(rv);
+    }
     const rg = new THREE.Mesh(
-      new THREE.TorusGeometry(ht * 0.5, ht * 0.02, 8, 64),
-      new THREE.MeshBasicMaterial({ color: 0xffd23f }),
+      new THREE.TorusGeometry(pr * 0.93, ht * 0.012, 8, 64),
+      new THREE.MeshBasicMaterial({ color: 0xc8141c }),
     );
     rg.rotation.x = Math.PI / 2;
+    rg.position.y = ht * 0.004;
     hsc.add(rg);
+    {
+      const er = ph_ * 0.39,
+        eye = new THREE.Mesh(
+          new THREE.CircleGeometry(er, 40),
+          new THREE.MeshBasicMaterial({
+            map: new THREE.TextureLoader().load("assets/ui/eye.jpg", (t) => {
+              t.encoding = THREE.sRGBEncoding;
+            }),
+          }),
+        ),
+        ring = new THREE.Mesh(new THREE.TorusGeometry(er, ht * 0.012, 8, 40), rim);
+      // μπροστά, προς την κάμερα· πατάει πάνω στην καμπύλη του τύμπανου
+      eye.position.set(0, -ph_ * 0.47, pr * 1.045);
+      ring.position.copy(eye.position);
+      hsc.add(eye, ring);
+    }
     hH = ht;
-    hcam.lookAt(0, ht * 0.48, 0);
+    hcam.lookAt(0, ht * 0.36, 0);
   } catch (e) {
     hr = null;
   }
@@ -519,9 +553,10 @@
     }
     if (hInst) hInst.mixer.update(dt);
     {
-      const R = hH * 2.8;
-      hcam.position.set(0, hH * 0.5 + R * Math.sin(hph), R * Math.cos(hph));
-      hcam.lookAt(0, hH * 0.5, 0);
+      // το κάδρο πιάνει τον ήρωα και ολόκληρο το βάθρο με το μάτι
+      const R = hH * 3.1;
+      hcam.position.set(0, hH * 0.36 + R * Math.sin(hph), R * Math.cos(hph));
+      hcam.lookAt(0, hH * 0.36, 0);
     }
     hr.render(hsc, hcam);
   }
