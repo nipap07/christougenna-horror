@@ -2,6 +2,8 @@
 // Η «σκελετική» δομή (userData: body, up, torso, tL/kL, tR/kR, aL/eL, aR/eR) και οι θέσεις των
 // αρθρώσεων δεν αλλάζουν: πάνω τους πατάνε η walk() και ο υπόλοιπος κώδικας.
 // Τα χρώματα μένουν dim(c): το μενού εμφάνισης και η φυλακή βρίσκουν τα κομμάτια από το χρώμα τους.
+// Κάθε φιγούρα που φτιάχνεται γράφεται εδώ· το js/02c-npc.js της κρεμάει το ρεαλιστικό σώμα.
+const NPCQ = [];
 function person(o) {
   const g = new THREE.Group(),
     body = new THREE.Group(),
@@ -130,6 +132,7 @@ function person(o) {
       );
       e.position.set(x * 0.055, 1.745, 0.138);
       e.scale.setScalar(x < 0 ? 1.6 : 0.8);
+      e.userData.eye = x < 0 ? "y" : "r";
       up.add(e);
     });
     sph(0.07, 0x0a0a0c, 0, 1.66, 0.14, 1, 0.25, 0.3);
@@ -311,10 +314,12 @@ function person(o) {
   g.userData = U;
   g.scale.setScalar(o.s || 1);
   scene.add(g);
+  NPCQ.push({ g, o });
   return g;
 }
 function walk(h, ph, amt) {
   const U0 = h.userData;
+  U0.wAmt = amt;
   U0.aL.rotation.z = 0;
   U0.aR.rotation.z = 0;
   const U = h.userData,

@@ -178,6 +178,19 @@
       b.onclick = () => setForm(k);
       fg.appendChild(b);
     }
+    // Αγόρι ή κορίτσι: η επιλογή αποθηκεύεται και η σελίδα ξαναφορτώνει με το άλλο σώμα.
+    const girl = HUMAN.girl,
+      gb = document.createElement("button");
+    gb.className = "hb fm";
+    gb.id = "bGirl";
+    gb.innerHTML = girl ? "👦 Play as boy" : "👧 Play as girl";
+    gb.onclick = () => {
+      try {
+        localStorage.setItem("sg_girl", girl ? "0" : "1");
+      } catch (e) {}
+      location.href = location.pathname;
+    };
+    fg.appendChild(gb);
   }
   document.querySelectorAll("#aTabs [data-t]").forEach(
     (b) =>
