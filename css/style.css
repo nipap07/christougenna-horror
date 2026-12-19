@@ -1,7 +1,7 @@
 #bat,
 #san {
   position: fixed;
-  right: calc(14px + env(safe-area-inset-right, 0px));
+  right: calc(14px + var(--sar));
   width: 130px;
   height: 10px;
   border: 1px solid rgba(217, 178, 90, 0.45);
@@ -10,10 +10,10 @@
   pointer-events: none;
 }
 #bat {
-  top: calc(58px + env(safe-area-inset-top, 0px));
+  top: calc(58px + var(--sat));
 }
 #san {
-  top: calc(90px + env(safe-area-inset-top, 0px));
+  top: calc(90px + var(--sat));
 }
 #bat i,
 #san i {
@@ -45,8 +45,8 @@
   content: "SANITY";
 }
 #bFl {
-  right: calc(190px + env(safe-area-inset-right, 0px));
-  bottom: calc(30px + env(safe-area-inset-bottom, 0px));
+  right: calc(190px + var(--sar));
+  bottom: calc(30px + var(--sab));
   width: 60px;
   height: 60px;
   font-size: 0.62rem;
@@ -54,9 +54,9 @@
 #task {
   position: fixed;
   left: 50%;
-  top: calc(12px + env(safe-area-inset-top, 0px));
+  top: calc(12px + var(--sat));
   transform: translateX(-50%);
-  max-width: 46vw;
+  max-width: calc(46 * var(--vw));
   text-align: center;
   padding: 7px 14px;
   z-index: 6;
@@ -97,7 +97,7 @@
   left: 0;
   right: 0;
   font:
-    400 clamp(1.8rem, 6vw, 3.4rem)/1.1 Creepster,
+    400 clamp(1.8rem, calc(6 * var(--vw)), 3.4rem)/1.1 Creepster,
     "IM Fell English",
     serif;
   letter-spacing: 0.06em;
@@ -109,7 +109,7 @@
   top: 24%;
   left: 8%;
   right: 8%;
-  font-size: clamp(1rem, 2.6vw, 1.5rem);
+  font-size: clamp(1rem, calc(2.6 * var(--vw)), 1.5rem);
   opacity: 0.85;
 }
 #isc .h {
@@ -143,7 +143,7 @@
   left: 50%;
   top: 50%;
   transform: translate(-50%, -50%) rotate(-1deg);
-  width: min(80vw, 640px);
+  width: min(calc(80 * var(--vw)), 640px);
   padding: 30px 36px;
   background: radial-gradient(ellipse at 30% 20%, #f4d96b, #e0b93c 60%, #c9a02a);
   color: #3a2208;
@@ -152,15 +152,15 @@
     0 0 40px rgba(255, 200, 60, 0.35),
     inset 0 0 60px rgba(120, 80, 10, 0.45);
   font-style: italic;
-  font-size: clamp(1.5rem, 4.2vw, 2.6rem);
+  font-size: clamp(1.5rem, calc(4.2 * var(--vw)), 2.6rem);
   cursor: pointer;
 }
 #hs {
   position: absolute;
   left: 50%;
   bottom: 12%;
-  width: min(70vw, 460px);
-  height: min(46vh, 320px);
+  width: min(calc(70 * var(--vw)), 460px);
+  height: min(calc(46 * var(--vh)), 320px);
   transform: translateX(-50%);
 }
 #rf {
@@ -213,14 +213,14 @@
   left: 50%;
   bottom: 30%;
   transform: translateX(-50%);
-  width: min(40vw, 220px);
+  width: min(calc(40 * var(--vw)), 220px);
 }
 #isc .dlg {
   position: absolute;
   left: 50%;
   bottom: 5%;
   transform: translateX(-50%);
-  width: min(86vw, 720px);
+  width: min(calc(86 * var(--vw)), 720px);
   padding: 18px 24px;
   background: rgba(10, 4, 6, 0.8);
   border: 1px solid rgba(217, 178, 90, 0.5);
@@ -233,7 +233,7 @@
 }
 #isc .dlg p {
   margin: 6px 0 4px;
-  font-size: clamp(1.1rem, 2.8vw, 1.6rem);
+  font-size: clamp(1.1rem, calc(2.8 * var(--vw)), 1.6rem);
 }
 #isc .dlg span {
   font-size: 0.8rem;
@@ -247,7 +247,7 @@
   left: 50%;
   bottom: 6%;
   transform: translateX(-50%);
-  width: min(86vw, 720px);
+  width: min(calc(86 * var(--vw)), 720px);
   padding: 18px 24px;
   z-index: 60;
   background: rgba(10, 4, 6, 0.82);
@@ -262,7 +262,7 @@
 }
 #idlg p {
   margin: 6px 0 4px;
-  font-size: clamp(1.1rem, 2.8vw, 1.6rem);
+  font-size: clamp(1.1rem, calc(2.8 * var(--vw)), 1.6rem);
 }
 #idlg span {
   font-size: 0.8rem;
@@ -285,8 +285,8 @@
   left: 50%;
   top: 9%;
   transform: translateX(-50%) rotate(-1deg);
-  width: min(80vw, 760px);
-  max-height: 80vh;
+  width: min(calc(80 * var(--vw)), 760px);
+  max-height: calc(80 * var(--vh));
   overflow: hidden;
   padding: 30px 40px;
   z-index: 40;
@@ -313,7 +313,7 @@
 }
 #note p {
   margin: 0;
-  font-size: clamp(1.5rem, 4.2vw, 2.6rem);
+  font-size: clamp(1.5rem, calc(4.2 * var(--vw)), 2.6rem);
   line-height: 1.35;
 }
 :root {
@@ -350,7 +350,7 @@ canvas {
   top: 0;
   left: 0;
   right: 0;
-  padding: calc(12px + env(safe-area-inset-top, 0px)) 14px 0;
+  padding: calc(12px + var(--sat)) 14px 0;
   pointer-events: none;
   display: flex;
   justify-content: space-between;
@@ -361,7 +361,7 @@ canvas {
   position: fixed;
   left: 0;
   right: 0;
-  bottom: calc(40px + env(safe-area-inset-bottom, 0px));
+  bottom: calc(40px + var(--sab));
   text-align: center;
   color: #f0cfa0;
   font-size: 1.1rem;
@@ -374,7 +374,7 @@ canvas {
   position: fixed;
   left: 0;
   right: 0;
-  bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+  bottom: calc(10px + var(--sab));
   text-align: center;
   color: var(--dim);
   font-size: 0.85rem;
@@ -441,7 +441,7 @@ body {
   text-shadow: none;
 }
 #hint {
-  top: calc(12px + env(safe-area-inset-top, 0px));
+  top: calc(12px + var(--sat));
   bottom: auto;
   left: 14px;
   right: auto;
@@ -451,7 +451,7 @@ body {
   color: #d8ccff;
 }
 #msg {
-  bottom: calc(110px + env(safe-area-inset-bottom, 0px));
+  bottom: calc(110px + var(--sab));
   font-style: italic;
   font-weight: 700;
   color: #fff;
@@ -471,7 +471,7 @@ body {
 #hb {
   position: fixed;
   left: 50%;
-  bottom: calc(18px + env(safe-area-inset-bottom, 0px));
+  bottom: calc(18px + var(--sab));
   transform: translateX(-50%);
   display: flex;
   gap: 6px;
@@ -497,8 +497,8 @@ body {
 #hpw {
   position: fixed;
   left: 16px;
-  bottom: calc(18px + env(safe-area-inset-bottom, 0px));
-  width: min(260px, 34vw);
+  bottom: calc(18px + var(--sab));
+  width: min(260px, calc(34 * var(--vw)));
   display: flex;
   align-items: center;
   gap: 10px;
@@ -551,9 +551,9 @@ body.touch #hint {
   display: none;
 }
 body.touch #hpw {
-  top: calc(12px + env(safe-area-inset-top, 0px));
+  top: calc(12px + var(--sat));
   bottom: auto;
-  width: min(200px, 38vw);
+  width: min(200px, calc(38 * var(--vw)));
   font-size: 1rem;
 }
 body.touch .slot {
@@ -562,10 +562,10 @@ body.touch .slot {
   font-size: 0.7rem;
 }
 body.touch #hb {
-  bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+  bottom: calc(12px + var(--sab));
 }
 body.touch #msg {
-  bottom: calc(84px + env(safe-area-inset-bottom, 0px));
+  bottom: calc(84px + var(--sab));
   font-size: 1rem;
 }
 #touch,
@@ -577,8 +577,8 @@ body.touch #msg {
 }
 #joy {
   position: fixed;
-  left: calc(22px + env(safe-area-inset-left, 0px));
-  bottom: calc(22px + env(safe-area-inset-bottom, 0px));
+  left: calc(22px + var(--sal));
+  bottom: calc(22px + var(--sab));
   width: 132px;
   height: 132px;
   border-radius: 50%;
@@ -614,27 +614,27 @@ body.touch #msg {
   color: #2a0f5a;
 }
 #bAtk {
-  right: calc(22px + env(safe-area-inset-right, 0px));
-  bottom: calc(30px + env(safe-area-inset-bottom, 0px));
+  right: calc(22px + var(--sar));
+  bottom: calc(30px + var(--sab));
   width: 82px;
   height: 82px;
   font-size: 0.85rem;
 }
 #bJmp {
-  right: calc(112px + env(safe-area-inset-right, 0px));
-  bottom: calc(30px + env(safe-area-inset-bottom, 0px));
+  right: calc(112px + var(--sar));
+  bottom: calc(30px + var(--sab));
   width: 64px;
   height: 64px;
 }
 #bCr {
-  right: calc(34px + env(safe-area-inset-right, 0px));
-  bottom: calc(124px + env(safe-area-inset-bottom, 0px));
+  right: calc(34px + var(--sar));
+  bottom: calc(124px + var(--sab));
   width: 64px;
   height: 64px;
 }
 #bCl {
-  right: calc(112px + env(safe-area-inset-right, 0px));
-  bottom: calc(104px + env(safe-area-inset-bottom, 0px));
+  right: calc(112px + var(--sar));
+  bottom: calc(104px + var(--sab));
   width: 60px;
   height: 60px;
   font-size: 0.62rem;
@@ -671,8 +671,8 @@ body.touch #ov > p {
   position: fixed;
   left: 50%;
   top: 30%;
-  width: min(34vh, 34vw);
-  height: min(34vh, 34vw);
+  width: min(calc(34 * var(--vh)), calc(34 * var(--vw)));
+  height: min(calc(34 * var(--vh)), calc(34 * var(--vw)));
   transform: translate(-50%, -50%);
   pointer-events: none;
   border: 4px solid #0a0a0a;
@@ -699,8 +699,8 @@ body.touch #ov > p {
 }
 #mus {
   position: fixed;
-  left: calc(14px + env(safe-area-inset-left, 0px));
-  top: calc(54px + env(safe-area-inset-top, 0px));
+  left: calc(14px + var(--sal));
+  top: calc(54px + var(--sat));
   z-index: 70;
   width: 40px;
   height: 40px;
@@ -846,11 +846,11 @@ body::after {
   font-family: "IM Fell English", serif;
 }
 #hT {
-  margin: 6vh 0 0;
+  margin: calc(6 * var(--vh)) 0 0;
   font-family: Creepster, "IM Fell English", serif;
   font-weight: 400;
   letter-spacing: 0.06em;
-  font-size: clamp(2.4rem, 8vw, 5rem);
+  font-size: clamp(2.4rem, calc(8 * var(--vw)), 5rem);
   color: #d01f2e;
   text-shadow:
     0 0 18px #158a3a,
@@ -916,7 +916,7 @@ body::after {
   flex-direction: column;
   align-items: center;
   gap: 10px;
-  max-height: 96vh;
+  max-height: calc(96 * var(--vh));
   overflow: auto;
   padding: 10px;
 }
@@ -998,8 +998,8 @@ body::after {
   border-radius: 4px;
 }
 #mSvg {
-  width: min(62vh, 90vw);
-  height: min(62vh, 90vw);
+  width: min(calc(62 * var(--vh)), calc(90 * var(--vw)));
+  height: min(calc(62 * var(--vh)), calc(90 * var(--vw)));
 }
 #mTip {
   font-size: 0.95rem;
@@ -1068,14 +1068,14 @@ body::after {
   position: absolute;
   left: 50%;
   top: 9%;
-  width: min(64vw, 560px);
+  width: min(calc(64 * var(--vw)), 560px);
   height: 86%;
   transform: translateX(-50%);
   pointer-events: none;
 }
 #hT {
   position: absolute;
-  top: 2.5vh;
+  top: calc(2.5 * var(--vh));
   left: 0;
   right: 0;
   margin: 0;
@@ -1089,11 +1089,17 @@ body::after {
     0 7px 0 #000;
   z-index: 2;
 }
+/* Επιλογή ήρωα στην αρχική οθόνη: MAN ή LADY. Το ενεργό κουμπί είναι φωτεινό, το άλλο σβηστό. */
 #hBadge {
   position: absolute;
-  left: 16px;
+  left: calc(16px + var(--sal));
   top: 14px;
-  padding: 6px 16px;
+  display: flex;
+  gap: 8px;
+  z-index: 3;
+}
+#hBadge button {
+  padding: 8px 16px;
   font:
     900 1rem/1 system-ui,
     sans-serif;
@@ -1104,7 +1110,12 @@ body::after {
   border-radius: 10px;
   box-shadow: 0 4px 0 #0a0f33;
   text-shadow: 0 2px 0 #000;
-  z-index: 3;
+  cursor: pointer;
+  opacity: 0.55;
+}
+#hBadge button.on {
+  opacity: 1;
+  border-color: #ffd23a;
 }
 #home .hb {
   font:
@@ -1275,7 +1286,7 @@ body::after {
   display: flex;
   flex-direction: column;
   gap: 14px;
-  max-height: 94vh;
+  max-height: calc(94 * var(--vh));
   overflow: auto;
 }
 #aPanel h2 {
@@ -1324,7 +1335,7 @@ body::after {
   left: auto;
   right: 3%;
   transform: none;
-  width: min(48vw, 540px);
+  width: min(calc(48 * var(--vw)), 540px);
 }
 #kp {
   position: fixed;
@@ -1378,35 +1389,10 @@ body::after {
   gap: 12px;
 }
 
-/* Κινητό σε όρθια θέση: το παιχνίδι παίζεται κι έτσι. Ξαναμοιράζονται τα στοιχεία της οθόνης,
-   γιατί η διάταξη του πλαγίου δεν χωράει σε στενή οθόνη. */
-@media (orientation: portrait) {
-  body.touch #task {
-    top: calc(150px + env(safe-area-inset-top, 0px));
-    max-width: 92vw;
-    width: max-content;
-  }
-  body.touch #joy,
-  body.touch .tb {
-    transform: translateY(-74px);
-  }
-  body.touch #bFl {
-    right: calc(112px + env(safe-area-inset-right, 0px));
-    bottom: calc(176px + env(safe-area-inset-bottom, 0px));
-  }
-  body.touch #msg {
-    bottom: calc(300px + env(safe-area-inset-bottom, 0px));
-  }
-  body.touch #hBadge,
-  body.touch #bMap {
-    top: calc(2.5vh + 6.2rem);
-  }
-}
-
 /* Το λόγκο του παιχνιδιού στην αρχική οθόνη: κορνίζα δεξιά, ανάμεσα στο Map και στο Play. */
 #hLogo {
   position: absolute;
-  right: calc(22px + env(safe-area-inset-right, 0px));
+  right: calc(22px + var(--sar));
   top: 23%;
   height: 46%;
   aspect-ratio: 1;
@@ -1421,13 +1407,34 @@ body::after {
 #home.ap #hLogo {
   display: none;
 }
-@media (orientation: portrait) {
-  #hLogo {
-    /* Κάτω από την ετικέτα SURVIVOR, για να μην κρύβεται το πρόσωπο. */
-    top: calc(2.5vh + 9.6rem);
-    right: auto;
-    left: calc(14px + env(safe-area-inset-left, 0px));
-    height: auto;
-    width: 34vw;
-  }
+
+
+/* Μόνο πλάγια οθόνη. Τα μεγέθη της οθόνης και τα περιθώρια ασφαλείας περνούν από μεταβλητές, ώστε
+   όταν το κινητό είναι όρθιο η σελίδα να ζωγραφίζεται γυρισμένη κατά 90° με την ίδια ακριβώς
+   διάταξη. Την κλάση "rot" τη βάζει το js/01-core.js. Στον κώδικα CSS γράφουμε πάντα
+   calc(N * var(--vw)) αντί για Nvw, και var(--sal) αντί για env(safe-area-inset-left). */
+:root {
+  --vw: 1vw;
+  --vh: 1vh;
+  --sal: env(safe-area-inset-left, 0px);
+  --sar: env(safe-area-inset-right, 0px);
+  --sat: env(safe-area-inset-top, 0px);
+  --sab: env(safe-area-inset-bottom, 0px);
+}
+html.rot {
+  --vw: 1vh;
+  --vh: 1vw;
+  --sal: env(safe-area-inset-top, 0px);
+  --sar: env(safe-area-inset-bottom, 0px);
+  --sat: env(safe-area-inset-right, 0px);
+  --sab: env(safe-area-inset-left, 0px);
+}
+html.rot body {
+  position: absolute;
+  top: 0;
+  left: 100vw;
+  width: 100vh;
+  height: 100vw;
+  transform-origin: 0 0;
+  transform: rotate(90deg);
 }

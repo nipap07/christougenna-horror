@@ -178,19 +178,6 @@
       b.onclick = () => setForm(k);
       fg.appendChild(b);
     }
-    // Αγόρι ή κορίτσι: η επιλογή αποθηκεύεται και η σελίδα ξαναφορτώνει με το άλλο σώμα.
-    const girl = HUMAN.girl,
-      gb = document.createElement("button");
-    gb.className = "hb fm";
-    gb.id = "bGirl";
-    gb.innerHTML = girl ? "👦 Play as boy" : "👧 Play as girl";
-    gb.onclick = () => {
-      try {
-        localStorage.setItem("sg_girl", girl ? "0" : "1");
-      } catch (e) {}
-      location.href = location.pathname;
-    };
-    fg.appendChild(gb);
   }
   document.querySelectorAll("#aTabs [data-t]").forEach(
     (b) =>
@@ -204,6 +191,21 @@
         $("aTit").textContent = c ? "Colors" : "Form";
       }),
   );
+  // MAN / LADY στην αρχική οθόνη: η επιλογή αποθηκεύεται και η σελίδα ξαναφορτώνει με το άλλο σώμα.
+  [
+    ["bMan", false],
+    ["bLady", true],
+  ].forEach(([id, girl]) => {
+    const b = $(id);
+    b.classList.toggle("on", !!HUMAN.girl === girl);
+    b.onclick = () => {
+      if (!!HUMAN.girl === girl) return;
+      try {
+        localStorage.setItem("sg_girl", girl ? "1" : "0");
+      } catch (e) {}
+      location.href = location.pathname;
+    };
+  });
   apply();
   applyForm(player);
   const svg = $("mSvg"),
@@ -337,12 +339,12 @@
     let d = null;
     sc.addEventListener("pointerdown", (e) => {
       if (e.pointerType === "mouse")
-        d = { x: e.clientX, y: e.clientY, l: sc.scrollLeft, t: sc.scrollTop, m: 0 };
+        d = { x: cX(e), y: cY(e), l: sc.scrollLeft, t: sc.scrollTop, m: 0 };
     });
     addEventListener("pointermove", (e) => {
       if (!d) return;
-      const dx = e.clientX - d.x,
-        dy = e.clientY - d.y;
+      const dx = cX(e) - d.x,
+        dy = cY(e) - d.y;
       d.m = Math.max(d.m, Math.abs(dx) + Math.abs(dy));
       if (d.m > 6) {
         dragged = true;
@@ -527,8 +529,8 @@
     const cv = $("hCv");
     cv.addEventListener("pointerdown", (e) => {
       hdrag = true;
-      hlx = e.clientX;
-      hly = e.clientY;
+      hlx = cX(e);
+      hly = cY(e);
       hlt = performance.now();
       hvel = 0;
       try {
@@ -538,13 +540,13 @@
     cv.addEventListener("pointermove", (e) => {
       if (!hdrag) return;
       const n = performance.now(),
-        dx = e.clientX - hlx,
+        dx = cX(e) - hlx,
         dt = Math.max(0.008, (n - hlt) / 1000);
       hch.rotation.y += dx * 0.012;
-      hph = Math.max(-0.17, Math.min(0.95, hph + (e.clientY - hly) * 0.008));
-      hly = e.clientY;
+      hph = Math.max(-0.17, Math.min(0.95, hph + (cY(e) - hly) * 0.008));
+      hly = cY(e);
       hvel = Math.max(-12, Math.min(12, (dx * 0.012) / dt));
-      hlx = e.clientX;
+      hlx = cX(e);
       hlt = n;
     });
     ["pointerup", "pointercancel"].forEach((n) =>

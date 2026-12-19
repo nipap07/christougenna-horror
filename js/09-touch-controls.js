@@ -14,8 +14,8 @@ if (TOUCH) {
     jcy = 0;
   const R = 48;
   const upd = (e) => {
-    let dx = e.clientX - jcx,
-      dy = e.clientY - jcy;
+    let dx = cX(e) - jcx,
+      dy = cY(e) - jcy;
     const d = Math.hypot(dx, dy);
     if (d > R) {
       dx = (dx / d) * R;
@@ -33,7 +33,7 @@ if (TOUCH) {
     try {
       jy_.setPointerCapture(jid);
     } catch (x) {}
-    const r = jy_.getBoundingClientRect();
+    const r = bRect(jy_);
     jcx = r.left + r.width / 2;
     jcy = r.top + r.height / 2;
     upd(e);
@@ -97,16 +97,16 @@ if (TOUCH) {
   let lk = null;
   cv.addEventListener("pointerdown", (e) => {
     if (e.pointerType !== "mouse") {
-      lk = { id: e.pointerId, x: e.clientX, y: e.clientY };
+      lk = { id: e.pointerId, x: cX(e), y: cY(e) };
       touchLook = true;
     }
   });
   cv.addEventListener("pointermove", (e) => {
     if (!lk || e.pointerId !== lk.id) return;
-    camYaw -= (e.clientX - lk.x) * 0.006;
-    pitch = clamp(pitch + (lk.y - e.clientY) * 0.006, -1.1, 1);
-    lk.x = e.clientX;
-    lk.y = e.clientY;
+    camYaw -= (cX(e) - lk.x) * 0.006;
+    pitch = clamp(pitch + (lk.y - cY(e)) * 0.006, -1.1, 1);
+    lk.x = cX(e);
+    lk.y = cY(e);
   });
   ["pointerup", "pointercancel"].forEach((n) =>
     cv.addEventListener(n, (e) => {

@@ -1,5 +1,33 @@
 const $ = (id) => document.getElementById(id);
 const TOUCH = "ontouchstart" in window || navigator.maxTouchPoints > 0;
+// Το παιχνίδι παίζεται μόνο με το κινητό στο πλάι. Αν το κινητό είναι όρθιο, ολόκληρη η σελίδα
+// ζωγραφίζεται γυρισμένη κατά 90° (κλάση "rot" στο <html>, βλέπε css/style.css), ώστε ο παίκτης να
+// βλέπει την πλάγια εικόνα και να γυρίσει το κινητό. Γι' αυτό ο κώδικας δεν διαβάζει ποτέ απευθείας
+// το μέγεθος του παραθύρου ή τη θέση ενός αγγίγματος: περνά από τις παρακάτω συναρτήσεις, που
+// δίνουν πάντα τιμές «όπως τις βλέπει το παιχνίδι».
+const ROT = () => TOUCH && window.innerHeight > window.innerWidth,
+  VW = () => (ROT() ? window.innerHeight : window.innerWidth),
+  VH = () => (ROT() ? window.innerWidth : window.innerHeight),
+  cX = (e) => (ROT() ? e.clientY : e.clientX),
+  cY = (e) => (ROT() ? window.innerWidth - e.clientX : e.clientY),
+  bRect = (el) => {
+    const r = el.getBoundingClientRect();
+    if (!ROT()) return r;
+    const left = r.top,
+      top = window.innerWidth - r.right;
+    return {
+      left,
+      top,
+      width: r.height,
+      height: r.width,
+      right: left + r.height,
+      bottom: top + r.width,
+      x: left,
+      y: top,
+    };
+  },
+  rotClass = () => document.documentElement.classList.toggle("rot", ROT());
+rotClass();
 const GR = new THREE.DataTexture(new Uint8Array([110, 190, 255]), 3, 1, THREE.LuminanceFormat);
 GR.minFilter = GR.magFilter = THREE.NearestFilter;
 GR.needsUpdate = true;
@@ -71,14 +99,14 @@ const DARK_IN = 0x0c0806,
   AMB_OUT = 0x5a78a8;
 scene.background = new THREE.Color(DARK_IN);
 scene.fog = new THREE.FogExp2(DARK_IN, 0.075);
-const cam = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 90);
+const cam = new THREE.PerspectiveCamera(70, VW() / VH(), 0.1, 90);
 const rend = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
 rend.setPixelRatio(
   TOUCH
     ? Math.min(devicePixelRatio, 2)
-    : Math.min(2.5, Math.max(devicePixelRatio, 1080 / innerHeight)),
+    : Math.min(2.5, Math.max(devicePixelRatio, 1080 / VH())),
 );
-rend.setSize(innerWidth, innerHeight);
+rend.setSize(VW(), VH());
 rend.outputEncoding = THREE.sRGBEncoding;
 rend.toneMapping = THREE.ACESFilmicToneMapping;
 rend.toneMappingExposure = 0.85;

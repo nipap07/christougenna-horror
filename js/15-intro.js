@@ -1,8 +1,8 @@
 function snowStart() {
   const c = $("sn"),
     x = c.getContext("2d");
-  c.width = innerWidth;
-  c.height = innerHeight;
+  c.width = VW();
+  c.height = VH();
   const P = Array.from({ length: 160 }, () => ({
     x: Math.random() * c.width,
     y: Math.random() * c.height,

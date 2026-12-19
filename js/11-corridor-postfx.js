@@ -300,7 +300,7 @@ try {
         rend.capabilities.isWebGL2 &&
         rend.extensions.has("EXT_color_buffer_float") &&
         THREE.WebGLMultisampleRenderTarget,
-      rt = new (ms || THREE.WebGLRenderTarget)(innerWidth, innerHeight, {
+      rt = new (ms || THREE.WebGLRenderTarget)(VW(), VH(), {
         type: THREE.HalfFloatType,
         format: THREE.RGBAFormat,
         minFilter: THREE.LinearFilter,
@@ -309,7 +309,7 @@ try {
     if (ms) rt.samples = 4;
     comp = new THREE.EffectComposer(rend, rt);
     comp.setPixelRatio(rend.getPixelRatio());
-    comp.setSize(innerWidth, innerHeight);
+    comp.setSize(VW(), VH());
     const rp = new THREE.RenderPass(scene, cam),
       rr = rp.render.bind(rp);
     rp.render = function (...a) {
@@ -324,7 +324,7 @@ try {
     comp.addPass(
       // Η εικόνα εδώ είναι HDR πριν το tone mapping: κατώφλι πάνω από 1 σημαίνει ότι λάμπουν
       // μόνο οι πραγματικά φωτεινές πηγές, όχι ολόκληρο το φωτισμένο χιόνι.
-      new THREE.UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.3, 0.5, 1.6),
+      new THREE.UnrealBloomPass(new THREE.Vector2(VW(), VH()), 0.3, 0.5, 1.6),
     );
     comp.addPass(
       new THREE.ShaderPass({

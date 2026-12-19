@@ -387,18 +387,19 @@ cv.addEventListener("pointerdown", (e) => {
   if (santa.visible && Math.hypot(santa.position.x - P.x, santa.position.z - P.z) < 13) alertAt(P);
 });
 // Σε όρθια οθόνη το οπτικό πεδίο ανοίγει, αλλιώς η εικόνα είναι πολύ «ζουμαρισμένη».
-const fitFov = () => (cam.fov = innerWidth < innerHeight ? 92 : 70);
+const fitFov = () => (cam.fov = VW() < VH() ? 92 : 70); // 92 μόνο σε στενό παράθυρο υπολογιστή
 fitFov();
 cam.updateProjectionMatrix();
 // Προσαρμογή της εικόνας στο μέγεθος της οθόνης. Στο iPhone, όταν γυρίζει το κινητό, το
 // "resize" έρχεται καμιά φορά πριν αλλάξουν οι διαστάσεις και η εικόνα έμενε στη μισή οθόνη.
 // Γι' αυτό ξαναελέγχουμε και λίγο αργότερα, και μία φορά κάθε μισό δευτερόλεπτο.
-let fitW = innerWidth,
-  fitH = innerHeight;
+let fitW = VW(),
+  fitH = VH();
 function fitView(force) {
-  if (!force && innerWidth === fitW && innerHeight === fitH) return;
-  fitW = innerWidth;
-  fitH = innerHeight;
+  rotClass();
+  if (!force && VW() === fitW && VH() === fitH) return;
+  fitW = VW();
+  fitH = VH();
   cam.aspect = fitW / fitH;
   fitFov();
   cam.updateProjectionMatrix();
