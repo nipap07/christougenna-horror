@@ -160,8 +160,8 @@ function scare(big, cb, kind) {
   const id = ++scareId,
     cv = $("scare"),
     g = cv.getContext("2d");
-  cv.width = innerWidth;
-  cv.height = innerHeight;
+  cv.width = VW();
+  cv.height = VH();
   cv.style.display = "block";
   screamSnd(big);
   const t0 = performance.now(),

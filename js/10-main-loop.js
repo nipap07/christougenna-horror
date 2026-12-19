@@ -1002,17 +1002,17 @@ function loop() {
       }
     } else rend.render(scene, cam);
     if (show) {
-      const r = pk.getBoundingClientRect(),
+      const r = bRect(pk),
         hx = pax ? TX : hh,
         hz = pax ? hh : TZ;
       cam2.position.set(hx, PY - PR - 0.1, hz);
       cam2.lookAt(hx, 0, hz);
       rend.setScissorTest(true);
-      rend.setViewport(r.left, innerHeight - r.bottom, r.width, r.height);
-      rend.setScissor(r.left, innerHeight - r.bottom, r.width, r.height);
+      rend.setViewport(r.left, VH() - r.bottom, r.width, r.height);
+      rend.setScissor(r.left, VH() - r.bottom, r.width, r.height);
       rend.render(scene, cam2);
       rend.setScissorTest(false);
-      rend.setViewport(0, 0, innerWidth, innerHeight);
+      rend.setViewport(0, 0, VW(), VH());
     }
   }
 }
