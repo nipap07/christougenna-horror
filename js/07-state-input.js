@@ -390,13 +390,30 @@ cv.addEventListener("pointerdown", (e) => {
 const fitFov = () => (cam.fov = innerWidth < innerHeight ? 92 : 70);
 fitFov();
 cam.updateProjectionMatrix();
-addEventListener("resize", () => {
-  cam.aspect = innerWidth / innerHeight;
+// Προσαρμογή της εικόνας στο μέγεθος της οθόνης. Στο iPhone, όταν γυρίζει το κινητό, το
+// "resize" έρχεται καμιά φορά πριν αλλάξουν οι διαστάσεις και η εικόνα έμενε στη μισή οθόνη.
+// Γι' αυτό ξαναελέγχουμε και λίγο αργότερα, και μία φορά κάθε μισό δευτερόλεπτο.
+let fitW = innerWidth,
+  fitH = innerHeight;
+function fitView(force) {
+  if (!force && innerWidth === fitW && innerHeight === fitH) return;
+  fitW = innerWidth;
+  fitH = innerHeight;
+  cam.aspect = fitW / fitH;
   fitFov();
   cam.updateProjectionMatrix();
-  rend.setSize(innerWidth, innerHeight);
-  if (comp) comp.setSize(innerWidth, innerHeight);
-});
+  rend.setSize(fitW, fitH);
+  if (comp) comp.setSize(fitW, fitH);
+}
+const fitSoon = () => {
+  fitView(true);
+  setTimeout(fitView, 250);
+  setTimeout(fitView, 800);
+};
+addEventListener("resize", fitSoon);
+addEventListener("orientationchange", fitSoon);
+if (window.visualViewport) visualViewport.addEventListener("resize", fitSoon);
+setInterval(fitView, 500);
 
 function alertAt(p) {
   AL = p.clone();

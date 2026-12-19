@@ -1423,7 +1423,8 @@ body::after {
 }
 @media (orientation: portrait) {
   #hLogo {
-    top: 15%;
+    /* Κάτω από την ετικέτα SURVIVOR, για να μην κρύβεται το πρόσωπο. */
+    top: calc(2.5vh + 9.6rem);
     right: auto;
     left: calc(14px + env(safe-area-inset-left, 0px));
     height: auto;
