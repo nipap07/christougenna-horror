@@ -1,4 +1,4 @@
-// Ο ήρωας: μοντέλο ανθρώπου με σκελετό και έτοιμες κινήσεις. Με ?f στη διεύθυνση εμφανίζεται η γυναίκα.
+// Ο ήρωας: μοντέλο ανθρώπου με σκελετό και έτοιμες κινήσεις. Αγόρι ή κορίτσι, από το μενού εμφάνισης.
 //
 // Το `player` (js/02-characters.js) είναι μόνο ένας άδειος «σκελετός λογικής»: κόμβοι χωρίς σχήματα,
 // που το παιχνίδι στρίβει όπως πάντα. Εδώ το μοντέλο κρέμεται πάνω του και διαλέγει κίνηση από την
@@ -15,10 +15,19 @@ const HUMAN = {
 (function () {
   if (!THREE.GLTFLoader) return;
   const GL = new THREE.GLTFLoader(),
-    fem = /[?&]f\b/.test(location.search),
+    fem = (() => {
+      // κορίτσι: από το μενού εμφάνισης (αποθηκευμένη επιλογή) ή με ?f στη διεύθυνση
+      if (/[?&]f\b/.test(location.search)) return true;
+      try {
+        return localStorage.getItem("sg_girl") === "1";
+      } catch (e) {
+        return false;
+      }
+    })(),
     dir = "assets/models/hero" + (fem ? "_f" : ""),
     SKIN0 = 0xc68d62, // ο τόνος δέρματος που έχει ήδη η εικόνα
     GREY = 205;
+  HUMAN.girl = fem;
   let mask = null,
     maskN = 0;
   const mi = new Image();

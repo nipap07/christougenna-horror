@@ -1,3 +1,4 @@
+let cellD = 2.2; // απόσταση της κάμερας από τον ήρωα μέσα στο κελί
 const clock = new THREE.Clock(),
   V3 = new THREE.Vector3();
 function loop() {
@@ -7,6 +8,7 @@ function loop() {
   let moving = false,
     sm = 0;
   ncAnim(dt);
+  if (typeof NPC !== "undefined" && NPC.tick) NPC.tick(dt);
   if (state === "play" && INT.on) introStep(dt);
   else if (state === "play" && PRI.on) {
     try {
@@ -902,15 +904,18 @@ function loop() {
           want.z = PL.z + (want.z - PL.z) * 0.75;
         }
       } else {
-        want.x = clamp(want.x, -5, -2.2);
-        want.z = clamp(want.z, -202.6, -199.4);
-        // Το κελί είναι μικρό: αν η κάμερα πέσει πάνω στον ήρωα, πάει στη γωνία του κελιού που
-        // είναι πιο μακριά του και ανεβαίνει, για να φαίνεται ολόκληρος.
-        if (Math.hypot(want.x - PL.x, want.z - PL.z) < 1.6) {
-          want.x = PL.x > -3.6 ? -5 : -2.2;
-          want.z = PL.z > -201 ? -202.6 : -199.4;
-        }
-        want.y = PL.y + 3.4;
+        // Το κελί είναι μικρό. Η κάμερα μένει πάντα ακριβώς πίσω από τον ήρωα και απλώς πλησιάζει
+        // όσο χρειάζεται για να μη βγει από τον τοίχο· όσο πλησιάζει, ανεβαίνει. Έτσι το δεξιά-αριστερά
+        // γυρίζει την εικόνα ομαλά. (Παλιά πηδούσε από γωνία σε γωνία του κελιού και η εικόνα
+        // αναποδογύριζε με μια μικρή στροφή.)
+        let cd = 2.2;
+        if (fx > 1e-6) cd = Math.min(cd, (PL.x + 5) / fx);
+        if (fx < -1e-6) cd = Math.min(cd, (PL.x + 2.2) / fx);
+        if (fz > 1e-6) cd = Math.min(cd, (PL.z + 202.6) / fz);
+        if (fz < -1e-6) cd = Math.min(cd, (PL.z + 199.4) / fz);
+        cd = Math.max(0.3, cd);
+        cellD = cd;
+        want.set(PL.x - fx * cd, PL.y + 1.7 + (2.2 - cd) * 0.85, PL.z - fz * cd);
       }
       want.y = Math.min(want.y, 3.6);
     }
@@ -977,7 +982,8 @@ function loop() {
       PY - 0.5,
       pax ? pu + (Math.cos(player.rotation.y) > 0 ? 1 : -1) * 3 : TZ,
     );
-  else if (PRI.on && !PRI.free) cam.lookAt(PL.x, PL.y + 1.1 + pitch * 2, PL.z);
+  else if (PRI.on && !PRI.free)
+    cam.lookAt(PL.x + fx * 1.2, PL.y + 1.2 + pitch * 2 - (2.2 - cellD) * 0.2, PL.z + fz * 1.2);
   else cam.lookAt(PL.x + fx * 4 + rx * 0.8, PL.y + 1.6 + pitch * 5, PL.z + fz * 4 + rz * 0.8);
   {
     const hh = cPipe ? holeAt(0.5) : null,

@@ -195,6 +195,7 @@ const HALL = { on: false, o: 0, figs: [], ls: [], tc: 0, said: false, end: false
     scene.add(g);
     const o = { g, j, a: ar, l: legs, k: knees, ph: 0, px: px0, pz: pz0, am: 0 };
     NCS.push(o);
+    NPCQ.push({ g, nc: o, k });
     return o;
   };
   HALL.mk = mkNC;
