@@ -1015,10 +1015,7 @@ body::after {
   position: absolute;
   inset: 0;
   overflow: hidden;
-  background:
-    linear-gradient(90deg, transparent 55%, #05070f 82%),
-    url("../assets/ui/home-bg.jpg") left center / auto 100% no-repeat,
-    #05070f;
+  background: #020203;
 }
 @keyframes spn {
   to {
@@ -1416,4 +1413,231 @@ html.rot body {
   height: 100vw;
   transform-origin: 0 0;
   transform: rotate(90deg);
+}
+
+/* ---- Αρχική οθόνη: σκοτεινό θέμα τρόμου ----
+   Μπαίνει τελευταίο για να υπερισχύει των παλιών, πολύχρωμων κανόνων πιο πάνω. */
+#hBg {
+  background: #020203;
+}
+/* η εικόνα της καταδίωξης, που σβήνει ομαλά προς τα δεξιά χωρίς ορατή ραφή */
+#hBg::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: url("../assets/ui/home-bg.jpg") left center / auto 100% no-repeat;
+  -webkit-mask-image: linear-gradient(90deg, #000 0, #000 30%, transparent 58%);
+  mask-image: linear-gradient(90deg, #000 0, #000 30%, transparent 58%);
+  filter: contrast(1.15) saturate(0.85);
+  animation: hbBreath 7s ease-in-out infinite;
+}
+/* κόκκινη αχλή στο βάθος και βαριά σκοτεινή κορνίζα γύρω γύρω */
+#hBg::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse at 42% 50%, transparent 40%, rgba(0, 0, 0, 0.72) 100%),
+    radial-gradient(ellipse at 62% 80%, rgba(120, 8, 12, 0.28) 0, transparent 55%);
+}
+@keyframes hbBreath {
+  0%,
+  100% {
+    filter: contrast(1.15) saturate(0.85) brightness(0.95);
+  }
+  48% {
+    filter: contrast(1.15) saturate(0.85) brightness(0.95);
+  }
+  50% {
+    filter: contrast(1.3) saturate(1) brightness(1.35);
+  }
+  52% {
+    filter: contrast(1.15) saturate(0.85) brightness(0.8);
+  }
+  55% {
+    filter: contrast(1.25) saturate(1) brightness(1.2);
+  }
+  58% {
+    filter: contrast(1.15) saturate(0.85) brightness(0.95);
+  }
+}
+/* τα μάτια του κυνηγού πάλλονται· η θέση ακολουθεί την εικόνα, που έχει πάντα το ύψος της οθόνης */
+#home::before {
+  content: "";
+  position: absolute;
+  left: calc(74.4 * var(--vh));
+  top: 50%;
+  width: calc(16 * var(--vh));
+  height: calc(9 * var(--vh));
+  transform: translate(-50%, -50%);
+  background: radial-gradient(ellipse, rgba(255, 30, 16, 0.75) 0, rgba(255, 20, 10, 0.25) 35%, transparent 70%);
+  mix-blend-mode: screen;
+  pointer-events: none;
+  animation: hEyes 3.2s ease-in-out infinite;
+}
+@keyframes hEyes {
+  0%,
+  100% {
+    opacity: 0.25;
+  }
+  45% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.1;
+  }
+  56% {
+    opacity: 0.95;
+  }
+}
+/* ομίχλη που σέρνεται στο κάτω μέρος */
+#hSn::before {
+  content: "";
+  position: absolute;
+  left: -50%;
+  right: -50%;
+  bottom: -10%;
+  height: 60%;
+  background:
+    radial-gradient(ellipse at 20% 80%, rgba(150, 160, 185, 0.16) 0, transparent 45%),
+    radial-gradient(ellipse at 55% 95%, rgba(150, 160, 185, 0.14) 0, transparent 50%),
+    radial-gradient(ellipse at 85% 75%, rgba(150, 160, 185, 0.12) 0, transparent 42%);
+  animation: hFog 38s ease-in-out infinite alternate;
+}
+@keyframes hFog {
+  from {
+    transform: translateX(-12%);
+  }
+  to {
+    transform: translateX(12%);
+  }
+}
+#hSn {
+  opacity: 0.45;
+}
+/* ο ήρωας στέκεται κάτω από τον τίτλο και όχι πάνω του */
+#hCv {
+  top: 25%;
+  height: 74%;
+}
+#hT {
+  text-shadow:
+    -3px -3px 0 #000,
+    3px -3px 0 #000,
+    -3px 3px 0 #000,
+    3px 3px 0 #000,
+    0 7px 0 #000,
+    0 0 26px rgba(255, 20, 20, 0.75);
+  color: #e0202c;
+  animation: hTitle 5.5s linear infinite;
+}
+@keyframes hTitle {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  61% {
+    opacity: 1;
+  }
+  62% {
+    opacity: 0.35;
+  }
+  63% {
+    opacity: 1;
+  }
+  66% {
+    opacity: 0.55;
+  }
+  67% {
+    opacity: 1;
+  }
+}
+/* κουμπιά: σκούρα, με κόκκινο περίγραμμα, αντί για τα πολύχρωμα */
+#home .hb,
+#home .hb.pu,
+#home .hb.gr,
+#hBadge button {
+  font-family: Creepster, "IM Fell English", Georgia, serif;
+  font-weight: 400;
+  letter-spacing: 0.1em;
+  color: #e9dcc4;
+  background: linear-gradient(#2b0a0d, #0b0304);
+  border: 2px solid #7d141b;
+  border-radius: 6px;
+  box-shadow:
+    0 4px 0 #000,
+    0 0 16px rgba(190, 20, 25, 0.35),
+    inset 0 0 12px rgba(0, 0, 0, 0.7);
+  text-shadow:
+    0 2px 0 #000,
+    0 0 8px rgba(255, 40, 40, 0.5);
+}
+#home .hb {
+  font-size: 1.25rem;
+}
+#hBadge button {
+  font-size: 1.1rem;
+  opacity: 0.5;
+}
+#hBadge button.on {
+  opacity: 1;
+  border-color: #e0202c;
+  box-shadow:
+    0 4px 0 #000,
+    0 0 18px rgba(255, 30, 30, 0.7);
+}
+#home .hb.on {
+  border-color: #e0202c;
+}
+#bPlay {
+  font-family: Creepster, "IM Fell English", Georgia, serif;
+  font-style: normal;
+  font-weight: 400;
+  font-size: 2.7rem;
+  letter-spacing: 0.14em;
+  color: #f6ead2;
+  background: linear-gradient(#b3121a, #4a0508);
+  border: 3px solid #1a0204;
+  border-radius: 8px;
+  box-shadow:
+    0 6px 0 #1a0204,
+    0 0 28px rgba(255, 30, 30, 0.6),
+    inset 0 0 18px rgba(0, 0, 0, 0.55);
+  text-shadow:
+    0 3px 0 #000,
+    0 0 12px rgba(0, 0, 0, 0.8);
+  animation: hBeat 1.5s ease-in-out infinite;
+}
+@keyframes hBeat {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  12% {
+    transform: scale(1.05);
+  }
+  24% {
+    transform: scale(1);
+  }
+  36% {
+    transform: scale(1.035);
+  }
+  50% {
+    transform: scale(1);
+  }
+}
+#home .hb:active,
+#bPlay:active {
+  box-shadow: 0 1px 0 #000;
+}
+#hLogo {
+  border-color: #5a0d12;
+  box-shadow:
+    0 0 0 3px #000,
+    0 0 26px rgba(200, 20, 25, 0.45),
+    0 10px 26px rgba(0, 0, 0, 0.7);
+  filter: saturate(0.8) contrast(1.08) brightness(0.9);
+}
+#hTag {
+  color: #b9a37a !important;
 }
