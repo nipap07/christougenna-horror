@@ -314,6 +314,7 @@ const TRE = [],
   SNW.frustumCulled = false;
   NP.add(SNW);
 }
+hallDoor();
 const elfN = person({
   coat: 0x2fd16a,
   pants: 0xff3b5c,
@@ -674,6 +675,152 @@ function introStep(dt) {
   if (INT.p >= 3 && inside && !INT.fade && HOUSE.a < 0.08) {
     INT.fade = true;
     $("fade").style.opacity = 1;
-    setTimeout(endIntro, 900);
+    setTimeout(INT.back ? backInside : endIntro, 900);
   }
+  outsideStep(dt);
+}
+
+// ---- Έξοδος από το σπίτι και επιστροφή ----
+// Από την εξώπορτα του χολ (πάνω επίπεδο, πίσω από το σημείο εκκίνησης) ο παίκτης μπορεί να βγει ξανά
+// στην αυλή. Εκεί τον περιμένει ο Στρατηγός: στέκεται ακίνητος στο μονοπάτι, μετά ορμάει. Η μόνη
+// διαφυγή είναι πίσω από την πόρτα. Όσο ο παίκτης είναι έξω, το χολ «παγώνει» όπως το άφησε.
+const OUT = { cd: 0, said: 0, S: null };
+function frontDoorStep(dt) {
+  OUT.cd = Math.max(0, OUT.cd - dt);
+  OUT.said = Math.max(0, OUT.said - dt);
+  if (!INT.done || lvl !== "up" || climb || cPipe || OUT.cd > 0) return;
+  if (!OUT.hint && Math.abs(PL.x) < 2.5 && PL.z > 11.2 && PL.z < 13 && Math.abs(Math.cos(player.rotation.y) - 1) < 0.6) {
+    OUT.hint = true;
+    say("The front door. You could still walk out...", 3500);
+  }
+  if (Math.abs(PL.x) > 1.1 || PL.z < 13.05) return;
+  if (st !== "out") {
+    if (OUT.said <= 0) {
+      OUT.said = 4;
+      say("Not now. He is inside the house!", 2500);
+    }
+    return;
+  }
+  goOutside();
+}
+function goOutside() {
+  OUT.S = {
+    lvl,
+    jy,
+    amb: amb.intensity,
+    torch: torch.intensity,
+    sv: santa.visible,
+    sp: santa.position.clone(),
+    sr: santa.rotation.y,
+  };
+  const f = $("fade");
+  f.style.opacity = 1;
+  setTimeout(() => {
+    INT.on = true;
+    INT.back = true;
+    INT.p = 10;
+    INT.t = 0;
+    INT.fade = false;
+    INT.dlgOn = false;
+    lvl = "down";
+    climb = false;
+    cPipe = false;
+    jy = 0;
+    vy = 0;
+    PL.set(0, HOUSE.floor, 124.1);
+    player.rotation.y = Math.PI;
+    camYaw = Math.PI;
+    pitch = 0;
+    camPos.set(0, 2.6, 126);
+    KY.visible = false;
+    elfN.visible = false;
+    NP.visible = true;
+    HOUSE.a = 1;
+    HOUSE.creak = true;
+    HOUSE.panic = true;
+    moon.intensity = 0.7;
+    lantern.intensity = 2;
+    amb.intensity = 0.5;
+    amb.color.setHex(AMB_OUT);
+    scene.fog.density = 0.02;
+    scene.fog.color.setHex(0x12060a);
+    scene.background.setHex(0x12060a);
+    rend.toneMappingExposure = 1.05;
+    torch.intensity = 0;
+    cone.visible = false;
+    santa.visible = true;
+    santa.position.set(0, SNH(0, 99), 99);
+    santa.rotation.y = 0;
+    walk(santa, 0, 0);
+    snd(55, 2.5, "sawtooth", 0.25, -15);
+    f.style.opacity = 0;
+    say("Something is standing on the path.", 2600);
+  }, 500);
+}
+function outsideStep(dt) {
+  if (!INT.back) return;
+  const dx = PL.x - santa.position.x,
+    dz = PL.z - santa.position.z,
+    d = Math.hypot(dx, dz) || 1;
+  if (INT.p === 10) {
+    INT.t += dt;
+    if (INT.t > 2.6 || PL.z < 121.8) {
+      INT.p = 11;
+      screamSnd(false);
+      noise(0.5, 0.5);
+      say("RUN! Back inside!", 3000);
+    }
+  } else if (INT.p === 11) {
+    santa.rotation.y = Math.atan2(dx, dz);
+    if (PL.z < 125.6) {
+      santa.position.x += (dx / d) * 7 * dt;
+      santa.position.z = Math.min(123.2, santa.position.z + (dz / d) * 7 * dt);
+      santa.position.y = SNH(santa.position.x, santa.position.z) + porchH(santa.position.x, santa.position.z);
+      INT.eph += dt * 7;
+      walk(santa, INT.eph, 1);
+    } else walk(santa, 0, 0);
+    if (d < 2.3 && PL.z < 125.6 && !INT.fade) {
+      // σε πρόλαβε: τρόμαγμα και πίσω στο χολ
+      INT.p = 12;
+      INT.fade = true;
+      scare(true, backInside);
+    }
+  }
+}
+function backInside() {
+  const S = OUT.S || {};
+  stopIntroMusic();
+  INT.on = false;
+  INT.back = false;
+  INT.fade = false;
+  HOUSE.panic = false;
+  NP.visible = false;
+  moon.intensity = 0;
+  lantern.intensity = 0;
+  scene.fog.density = 0.075;
+  scene.fog.color.setHex(DARK_IN);
+  scene.background.setHex(DARK_IN);
+  amb.color.setHex(AMB_IN);
+  if (S.amb != null) amb.intensity = S.amb;
+  if (S.torch != null) torch.intensity = S.torch;
+  rend.toneMappingExposure = 0.85;
+  cone.visible = true;
+  santa.visible = !!S.sv;
+  if (S.sp) santa.position.copy(S.sp);
+  santa.rotation.y = S.sr || 0;
+  walk(santa, 0, 0);
+  lvl = S.lvl || "up";
+  jy = S.jy || 0;
+  vy = 0;
+  PL.set(0, IY, 12);
+  player.rotation.y = Math.PI;
+  camYaw = Math.PI;
+  camPos.set(0, IY + 2.4, 14);
+  OUT.cd = 2.5;
+  noise(0.22, 0.55);
+  snd(58, 0.35, "sine", 0.5, -25);
+  setTimeout(() => {
+    $("fade").style.opacity = 0;
+    say("The door slams shut behind you.", 3500);
+  }, 300);
 }
