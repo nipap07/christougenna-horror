@@ -489,7 +489,7 @@
     [0, -ph_].forEach((y) => {
       const b = new THREE.Mesh(new THREE.CylinderGeometry(pr * 1.06, pr * 1.06, ht * 0.03, 48), rim);
       b.position.y = y === 0 ? -ht * 0.015 : y + ht * 0.015;
-      b.scale.setScalar(y === 0 ? 1 : 1.07);
+      b.scale.setScalar(y === 0 ? 1 : 1.03);
       b.scale.y = 1;
       b.receiveShadow = true;
       hsc.add(b);
@@ -508,7 +508,7 @@
     rg.position.y = ht * 0.004;
     hsc.add(rg);
     {
-      const er = ph_ * 0.39,
+      const er = ph_ * 0.4,
         eye = new THREE.Mesh(
           new THREE.CircleGeometry(er, 40),
           new THREE.MeshBasicMaterial({
@@ -519,7 +519,7 @@
         ),
         ring = new THREE.Mesh(new THREE.TorusGeometry(er, ht * 0.012, 8, 40), rim);
       // μπροστά, προς την κάμερα· πατάει πάνω στην καμπύλη του τύμπανου
-      eye.position.set(0, -ph_ * 0.47, pr * 1.045);
+      eye.position.set(0, -ph_ * 0.47, pr * 1.1);
       ring.position.copy(eye.position);
       hsc.add(eye, ring);
     }
