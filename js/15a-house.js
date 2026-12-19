@@ -6,7 +6,31 @@
 // πέτρα). Η πρόσοψη μένει στο z = 125 και η πόρτα στο κέντρο, όπως τα περιμένει το js/15-intro.js.
 //   introHouse(NP, lcv)  χτίζει το σπίτι μέσα στην ομάδα NP
 //   houseTick(t)         τρεμοπαίζει τα φώτα (καλείται σε κάθε καρέ της εισαγωγής)
-const HOUSE = { flick: [], red: null };
+const HOUSE = { flick: [], red: null, floor: 0.35, a: 0, leaf: [] };
+// Ύψος του δαπέδου κάτω από τον παίκτη κοντά στο σπίτι: σκαλί, βεράντα, κατώφλι.
+function porchH(x, z) {
+  if (Math.abs(x) < 3.2 && z > 122.4 && z < 129) return HOUSE.floor;
+  if (Math.abs(x) < 2.6 && z > 121.9 && z <= 122.4) return 0.2;
+  return 0;
+}
+// Η πόρτα: `want` 0 = κλειστή, 1 = ανοιχτή. Ανοίγει προς τα μέσα τρίζοντας και κλείνει με γδούπο.
+function houseDoor(want, dt) {
+  const was = HOUSE.a;
+  HOUSE.a += (want - HOUSE.a) * Math.min(1, dt * (want ? 1.6 : 2.6));
+  if (want && was < 0.03 && !HOUSE.creak) {
+    HOUSE.creak = true;
+    snd(190, 1.1, "sawtooth", 0.1, 120);
+    snd(96, 1.3, "square", 0.05, 70);
+    setTimeout(() => snd(240, 0.5, "sawtooth", 0.07, -90), 500);
+  }
+  if (!want && HOUSE.creak && HOUSE.a < 0.06) {
+    HOUSE.creak = false;
+    HOUSE.a = 0;
+    noise(0.22, 0.55);
+    snd(58, 0.35, "sine", 0.5, -25);
+  }
+  HOUSE.leaf.forEach((g, i) => (g.rotation.y = (i ? 1 : -1) * -1.45 * HOUSE.a));
+}
 function introHouse(NP, lcv) {
   const tex = (name, rx, ry, lift, base) => {
     const m = new THREE.MeshStandardMaterial({ color: dim(base), roughness: 0.9, metalness: 0.02 });
@@ -21,7 +45,9 @@ function introHouse(NP, lcv) {
     STONE2 = tex("prison_wall", 0.6, 2.2, 0.32, 0x2a2a2a),
     SNOW = new THREE.MeshStandardMaterial({ color: 0x9aa6ba, roughness: 0.95 }),
     DARK = new THREE.MeshBasicMaterial({ color: 0x030304 }),
-    BARK = new THREE.MeshStandardMaterial({ color: 0x0e0b0a, roughness: 1 });
+    BARK = new THREE.MeshStandardMaterial({ color: 0x0e0b0a, roughness: 1 }),
+    // λερωμένος σοβάς/πέτρα για τα νεοκλασικά πλαίσια
+    PLAST = tex("room_wall", 0.5, 0.5, 0.42, 0x34322e);
   const add = (geo, m, x, y, z, rx, ry, rz) => {
     const o = new THREE.Mesh(geo, m);
     o.position.set(x, y, z);
@@ -79,16 +105,38 @@ function introHouse(NP, lcv) {
 
   // --- παράθυρα ---
   // lit: χρώμα φωτός ή null για σκοτεινό· boards: καρφωμένες σανίδες· fig: σκιά ανθρώπου
+  // Νεοκλασικό παράθυρο παλιού αρχοντικού: ψηλό, με τοξωτή κορυφή, πέτρινο πλαίσιο με παραστάδες,
+  // «κλειδί» στην κορυφή του τόξου και περβάζι πάνω σε φουρούσια.
   const win = (x, y, w, h, lit, boards, fig, z) => {
     z = z == null ? ZF : z;
-    add(box(w + 0.5, h + 0.5, 0.18), TRIM, x, y, z - 0.02);
-    const gm = lit ? new THREE.MeshBasicMaterial({ color: lit }) : DARK;
-    add(new THREE.PlaneGeometry(w, h), gm, x, y, z - 0.13, 0, Math.PI, 0);
+    const gm = lit ? new THREE.MeshBasicMaterial({ color: lit }) : DARK,
+      top = y + h / 2,
+      r = w / 2;
     if (lit) HOUSE.flick.push({ m: gm, c: new THREE.Color(lit), ph: Math.random() * 9 });
-    add(box(0.09, h, 0.06), TRIM, x, y, z - 0.15);
-    add(box(w, 0.09, 0.06), TRIM, x, y + h * 0.18, z - 0.15);
-    add(box(w + 0.7, 0.14, 0.4), TRIM, x, y - h / 2 - 0.3, z - 0.15); // περβάζι
-    add(box(w + 0.6, 0.1, 0.36), SNOW, x, y - h / 2 - 0.19, z - 0.17);
+    // πέτρινο πλαίσιο πίσω από το άνοιγμα και παραστάδες δεξιά-αριστερά
+    add(box(w + 0.9, h + 0.3, 0.14), PLAST, x, y, z - 0.02);
+    [-1, 1].forEach((s) => {
+      add(box(0.24, h + 0.1, 0.24), PLAST, x + s * (r + 0.3), y, z - 0.1);
+      add(box(0.34, 0.16, 0.3), PLAST, x + s * (r + 0.3), top + 0.02, z - 0.12);
+      add(box(0.34, 0.2, 0.3), PLAST, x + s * (r + 0.3), y - h / 2 + 0.05, z - 0.12);
+    });
+    // τζάμι: ορθογώνιο και από πάνω μισός κύκλος
+    add(new THREE.PlaneGeometry(w, h), gm, x, y, z - 0.13, 0, Math.PI, 0);
+    add(new THREE.CircleGeometry(r, 20, 0, Math.PI), gm, x, top, z - 0.13, 0, Math.PI, 0);
+    // τόξο και κλειδί
+    add(new THREE.TorusGeometry(r + 0.14, 0.13, 6, 18, Math.PI), PLAST, x, top, z - 0.1);
+    add(box(0.26, 0.42, 0.3), PLAST, x, top + r + 0.2, z - 0.12);
+    // καΐτια: κάθετο, οριζόντιο, και ακτίνες στο τόξο
+    add(box(0.08, h, 0.06), TRIM, x, y, z - 0.15);
+    add(box(w, 0.08, 0.06), TRIM, x, y + h * 0.12, z - 0.15);
+    add(box(w, 0.1, 0.06), TRIM, x, top, z - 0.15);
+    [-0.9, 0, 0.9].forEach((a) =>
+      add(box(0.06, r, 0.05), TRIM, x + Math.sin(a) * r * 0.5, top + Math.cos(a) * r * 0.5, z - 0.15, 0, 0, -a),
+    );
+    // περβάζι με χιόνι, πάνω σε δύο φουρούσια
+    add(box(w + 1.1, 0.16, 0.5), PLAST, x, y - h / 2 - 0.2, z - 0.2);
+    add(box(w + 1.0, 0.1, 0.44), SNOW, x, y - h / 2 - 0.08, z - 0.22);
+    [-1, 1].forEach((s) => add(box(0.18, 0.34, 0.3), PLAST, x + s * (r + 0.1), y - h / 2 - 0.44, z - 0.14));
     if (fig) {
       // ακίνητη σκιά πίσω από το τζάμι: κεφάλι, ώμοι, κορμός
       add(new THREE.CircleGeometry(0.2, 14), DARK, x + 0.15, y + 0.25, z - 0.14, 0, Math.PI, 0);
@@ -114,7 +162,7 @@ function introHouse(NP, lcv) {
         add(
           box(w * 0.48, h, 0.07),
           TRIM,
-          x + s * (w * 0.76),
+          x + s * (w * 0.76 + 0.42),
           y - (s > 0 && fig ? 0.25 : 0),
           z - 0.08,
           0,
@@ -123,10 +171,10 @@ function introHouse(NP, lcv) {
         ),
       );
   };
-  win(-4.6, 2.6, 1.6, 2.8, 0x6a5420, false, false); // ισόγειο αριστερά: θαμπό φως
+  win(-4.6, 2.6, 1.6, 2.8, 0x33260c, false, false); // ισόγειο αριστερά: θαμπό φως
   win(4.6, 2.6, 1.6, 2.8, null, true, false); // ισόγειο δεξιά: καρφωμένο
   win(-4.2, 6.9, 1.4, 2.4, null, true, false); // όροφος αριστερά: καρφωμένο
-  win(0, 6.9, 1.6, 2.6, 0x6f7a52, false, true); // όροφος κέντρο: φως και σκιά
+  win(0, 6.9, 1.6, 2.6, 0x353c26, false, true); // όροφος κέντρο: φως και σκιά
   win(4.6, 6.9, 1.4, 2.4, null, false, false); // όροφος δεξιά: σκοτεινό
   win(TX0, 5.2, 1.1, 2.6, null, false, false, ZF); // πύργος χαμηλά
   win(TX0, 12.6, 1.1, 2.4, 0x8a1a12, false, false, ZF); // πύργος ψηλά: κόκκινο
@@ -155,6 +203,59 @@ function introHouse(NP, lcv) {
     HOUSE.glow = sp;
   }
 
+  // --- είσοδος: παραστάδες με κιονόκρανα, τοξωτός φεγγίτης, δίφυλλη πόρτα που ανοίγει προς τα μέσα ---
+  {
+    const Y0 = HOUSE.floor, // το δάπεδο της βεράντας
+      DH = 3.1,
+      spring = Y0 + DH;
+    add(box(2.5, DH + 1.3, 0.1), DARK, 0, Y0 + (DH + 1.3) / 2, ZF + 0.5); // σκοτάδι πίσω από την πόρτα
+    [-1, 1].forEach((s) => {
+      add(box(0.42, DH, 0.4), PLAST, s * 1.2, Y0 + DH / 2, ZF - 0.12);
+      add(box(0.56, 0.22, 0.52), PLAST, s * 1.2, Y0 + 0.11, ZF - 0.14);
+      add(box(0.6, 0.2, 0.54), PLAST, s * 1.2, spring + 0.02, ZF - 0.14);
+      add(box(0.5, 0.12, 0.46), PLAST, s * 1.2, spring - 0.2, ZF - 0.13);
+    });
+    add(new THREE.TorusGeometry(1.08, 0.17, 6, 22, Math.PI), PLAST, 0, spring + 0.1, ZF - 0.1);
+    add(box(0.32, 0.5, 0.36), PLAST, 0, spring + 1.25, ZF - 0.14);
+    const fm = new THREE.MeshBasicMaterial({ color: 0x3a240c });
+    HOUSE.flick.push({ m: fm, c: new THREE.Color(0x3a240c), ph: 5 });
+    add(new THREE.CircleGeometry(0.93, 22, 0, Math.PI), fm, 0, spring + 0.1, ZF - 0.02, 0, Math.PI, 0);
+    add(box(1.9, 0.12, 0.12), TRIM, 0, spring + 0.08, ZF - 0.06);
+    [-1.2, -0.6, 0, 0.6, 1.2].forEach((a) =>
+      add(box(0.05, 0.93, 0.05), TRIM, Math.sin(a) * 0.46, spring + 0.1 + Math.cos(a) * 0.46, ZF - 0.05, 0, 0, -a),
+    );
+    // τα δύο φύλλα: ταμπλάδες, σιδερένιοι μεντεσέδες, ρόπτρο
+    const DOOR = tex("floor", 0.5, 1.6, 0.16, 0x090a09), // παλιό, μαυρισμένο ξύλο
+      PANEL = tex("floor", 0.4, 0.8, 0.09, 0x050605),
+      IRON = new THREE.MeshStandardMaterial({ color: 0x1a1a1c, roughness: 0.45, metalness: 0.8 });
+    HOUSE.leaf = [-1, 1].map((s) => {
+      const g = new THREE.Group(),
+        m = (geo, mt, x, y, z) => {
+          const o = new THREE.Mesh(geo, mt);
+          o.position.set(x, y, z);
+          g.add(o);
+          return o;
+        },
+        cx = -s * 0.45; // το φύλλο απλώνεται από τον μεντεσέ προς το κέντρο
+      g.position.set(s * 0.9, Y0, ZF - 0.1);
+      m(box(0.9, DH, 0.1), DOOR, cx, DH / 2, 0);
+      [
+        [2.25, 1.2],
+        [1.2, 0.6],
+        [0.45, 0.6],
+      ].forEach((q) => {
+        m(box(0.62, q[1], 0.04), PANEL, cx, q[0], -0.06);
+        m(box(0.5, q[1] - 0.14, 0.03), DOOR, cx, q[0], -0.085);
+      });
+      [0.5, 1.55, 2.7].forEach((y) => m(box(0.5, 0.07, 0.03), IRON, -s * 0.25, y, -0.07));
+      const k = m(new THREE.TorusGeometry(0.09, 0.02, 6, 14), IRON, -s * 0.74, 1.55, -0.09);
+      k.rotation.x = 0.25;
+      m(new THREE.SphereGeometry(0.035, 8, 6), IRON, -s * 0.74, 1.66, -0.08);
+      NP.add(g);
+      return g;
+    });
+  }
+
   // --- βεράντα: σκαλιά, κολόνες, στεγάκι με χιόνι ---
   add(box(6.4, 0.35, 2.6), STONE, 0, 0.17, ZF - 1.3);
   add(box(5.2, 0.2, 0.6), STONE, 0, 0.1, ZF - 2.8);
@@ -174,9 +275,9 @@ function introHouse(NP, lcv) {
   // φανάρι που κρέμεται πάνω από την πόρτα
   add(new THREE.CylinderGeometry(0.012, 0.012, 0.7, 4), TRIM, 0, 3.95, ZF - 1.2);
   {
-    const lm = new THREE.MeshBasicMaterial({ color: 0xffb050 });
+    const lm = new THREE.MeshBasicMaterial({ color: 0xa85c1a });
     add(box(0.26, 0.34, 0.26), lm, 0, 3.45, ZF - 1.2);
-    HOUSE.flick.push({ m: lm, c: new THREE.Color(0xffb050), ph: 3 });
+    HOUSE.flick.push({ m: lm, c: new THREE.Color(0xa85c1a), ph: 3 });
     const pl = new THREE.PointLight(0xff9a40, 0.5, 10, 2);
     pl.position.set(0, 3.3, ZF - 1.4);
     NP.add(pl);

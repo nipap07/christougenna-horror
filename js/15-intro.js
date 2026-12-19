@@ -258,23 +258,6 @@ const TRE = [],
   useTreeCards(NP, ["fir_1.png", "fir_2.png", "fir_3.png"], FIRS, ims.concat(cp));
   // Το σπίτι χτίζεται στο js/15a-house.js. Εδώ μένουν μόνο το κούφωμα και η πόρτα που ανοίγει.
   introHouse(NP, lcv);
-  const fr = new THREE.Mesh(new THREE.BoxGeometry(2.4, 3.4, 0.2), E(0x1a0f0a));
-  fr.position.set(0, 1.7, 125.05);
-  NP.add(fr);
-  const gl = new THREE.Mesh(
-    new THREE.PlaneGeometry(1.8, 3.1),
-    new THREE.MeshBasicMaterial({ color: 0xc8742a }),
-  );
-  gl.position.set(0, 1.6, 125.2);
-  NP.add(gl);
-  hd.position.set(-0.9, 0, 124.9);
-  const lf = new THREE.Mesh(new THREE.BoxGeometry(1.8, 3.1, 0.12), E(0x070403));
-  lf.position.set(0.9, 1.55, 0);
-  hd.add(lf);
-  const wr = new THREE.Mesh(new THREE.TorusGeometry(0.35, 0.07, 8, 16), E(0x1d5a2a));
-  wr.position.set(0.9, 2.3, -0.08);
-  hd.add(wr);
-  NP.add(hd);
   [75, 95, 112].forEach((z) =>
     [-3.6, 3.6].forEach((x) => {
       const p = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.1, 3.2, 6), E(0x2a2a30));
@@ -482,7 +465,8 @@ function startIntro3D() {
   INT.eph = 0;
   INT.mv = false;
   NP.visible = true;
-  hd.rotation.y = 0;
+  HOUSE.a = 0;
+  HOUSE.creak = false;
   moon.intensity = 1.1;
   lantern.intensity = 2;
   amb.intensity = 0.75;
@@ -539,7 +523,13 @@ function introStep(dt) {
       dd = Math.hypot(dx0, dz0) || 1;
     player.rotation.y += ad(player.rotation.y, Math.atan2(dx0, dz0)) * Math.min(1, dt * 10);
     PL.x = clamp(PL.x + (dx0 / dd) * 4.2 * dt, -45, 45);
-    PL.z = clamp(PL.z + (dz0 / dd) * 4.2 * dt, 55, INT.open && Math.abs(PL.x) < 1.4 ? 128 : 124.2);
+    // μέσα μπαίνει μόνο από την πόρτα, και μόνο όταν αυτή έχει ανοίξει
+    PL.z = clamp(
+      PL.z + (dz0 / dd) * 4.2 * dt,
+      55,
+      (INT.p >= 3 && HOUSE.a > 0.75 && Math.abs(PL.x) < 0.8) || PL.z > 124.3 ? 127 : 124.2,
+    );
+    if (PL.z > 124.2) PL.x = clamp(PL.x, -0.75, 0.75);
     mv = true;
   }
   TRE.forEach((t) => {
@@ -553,7 +543,7 @@ function introStep(dt) {
   });
   INT.mv = mv;
   {
-    const gh = SNH(PL.x, PL.z);
+    const gh = SNH(PL.x, PL.z) + porchH(PL.x, PL.z);
     if (jh && vy === 0 && jy <= 0.01) vy = 7.2;
     if (vy !== 0 || jy > 0.001) {
       vy -= 22 * dt;
@@ -595,7 +585,6 @@ function introStep(dt) {
   }
   KY.rotation.y += dt * 1.5;
   KY.position.y = 1 + SNH(KY.position.x, KY.position.z) + 0.12 * Math.sin(performance.now() / 500);
-  hd.rotation.y += ((INT.open ? -1.7 : 0) - hd.rotation.y) * Math.min(1, dt * 3);
   houseTick(performance.now() / 1000);
   const e = elfN,
     dxe = PL.x - e.position.x,
@@ -630,7 +619,9 @@ function introStep(dt) {
     }
   } else if (INT.p === 1.5) {
     e.rotation.y = Math.atan2(dxe, dze);
-    if (de > 3.5) {
+    if (e.position.z > 124.6 && HOUSE.a < 0.7) {
+      // περιμένει πίσω από την πόρτα μέχρι να ανοίξει
+    } else if (de > 3.5) {
       e.position.x += (dxe / de) * 3.2 * dt;
       e.position.z += (dze / de) * 3.2 * dt;
       em = true;
@@ -656,18 +647,31 @@ function introStep(dt) {
     } else INT.p = 3.5;
   } else if (INT.p === 3.5) {
     e.rotation.y = 0;
-    e.position.z += 3.2 * dt;
-    em = true;
+    if (HOUSE.a > 0.7) {
+      e.position.z += 3.2 * dt;
+      em = true;
+    }
     if (e.position.z > 126.5) {
       e.visible = false;
       INT.p = 4;
       say("Follow the worker into the house!", 4000);
     }
   }
-  e.position.y = SNH(e.position.x, e.position.z);
+  e.position.y = SNH(e.position.x, e.position.z) + porchH(e.position.x, e.position.z);
   if (em) INT.eph += dt * 9;
   walk(e, INT.eph, em ? 0.9 : 0);
-  if (INT.p >= 3 && PL.z > 124.4 && !INT.fade) {
+  // Η πόρτα ανοίγει όταν πλησιάζει ο εργάτης (όποτε μπαίνει ή βγαίνει) ή ο παίκτης αφού του επιτραπεί
+  // να μπει, και κλείνει πίσω τους. Όταν ο παίκτης περάσει το κατώφλι, κλείνει πίσω του και μετά
+  // αλλάζει η σκηνή.
+  const nearDoor = (x, z, r) => Math.abs(x) < 1.6 && Math.abs(z - 125) < r,
+    inside = PL.z > 126.1;
+  houseDoor(
+    !inside && ((e.visible && nearDoor(e.position.x, e.position.z, 2.3)) || (INT.p >= 3 && nearDoor(PL.x, PL.z, 2.6)))
+      ? 1
+      : 0,
+    dt,
+  );
+  if (INT.p >= 3 && inside && !INT.fade && HOUSE.a < 0.08) {
     INT.fade = true;
     $("fade").style.opacity = 1;
     setTimeout(endIntro, 900);
