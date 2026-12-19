@@ -857,10 +857,10 @@ body::after {
     2px 3px 0 #000;
 }
 #hL {
+  /* κάτω αριστερά, για να μη σκεπάζει το πρόσωπο του φόντου */
   position: absolute;
-  left: 18px;
-  top: 50%;
-  transform: translateY(-50%);
+  left: calc(18px + var(--sal));
+  bottom: 18px;
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -1009,37 +1009,16 @@ body::after {
 #home {
   background: #0b0a2a;
 }
+/* Φόντο αρχικής οθόνης: σκηνή καταδίωξης με το παιδικό πρόσωπο του Νίκου (assets/ui/home-bg.jpg), με το
+   πρόσωπο αριστερά. Από πάνω ένα σκούρο πέπλο προς τα δεξιά, για να διαβάζονται τα κουμπιά. */
 #hBg {
   position: absolute;
   inset: 0;
   overflow: hidden;
-  background: radial-gradient(
-    ellipse at 50% 58%,
-    #4a63e8 0,
-    #262a9a 38%,
-    #0e0d3a 75%,
-    #05051a 100%
-  );
-}
-#hBg::before {
-  content: "";
-  position: absolute;
-  left: 50%;
-  top: 58%;
-  width: 220vmax;
-  height: 220vmax;
-  margin: -110vmax 0 0 -110vmax;
-  background: repeating-conic-gradient(rgba(255, 255, 255, 0.075) 0 7deg, transparent 7deg 14deg);
-  animation: spn 90s linear infinite;
-}
-#hBg::after {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 30%;
-  background: linear-gradient(transparent, rgba(120, 170, 255, 0.25));
+  background:
+    linear-gradient(90deg, transparent 55%, #05070f 82%),
+    url("../assets/ui/home-bg.jpg") left center / auto 100% no-repeat,
+    #05070f;
 }
 @keyframes spn {
   to {
