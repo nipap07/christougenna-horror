@@ -6,7 +6,7 @@
 // πέτρα). Η πρόσοψη μένει στο z = 125 και η πόρτα στο κέντρο, όπως τα περιμένει το js/15-intro.js.
 //   introHouse(NP, lcv)  χτίζει το σπίτι μέσα στην ομάδα NP
 //   houseTick(t)         τρεμοπαίζει τα φώτα (καλείται σε κάθε καρέ της εισαγωγής)
-const HOUSE = { flick: [], red: null, floor: 0.35, a: 0, leaf: [] };
+const HOUSE = { flick: [], red: null, floor: 0.35, a: 0, gy: 0, leaf: [] };
 // Ύψος του δαπέδου κάτω από τον παίκτη κοντά στο σπίτι: σκαλί, βεράντα, κατώφλι.
 function porchH(x, z) {
   if (Math.abs(x) < 3.2 && z > 122.4 && z < 129) return HOUSE.floor;
@@ -16,7 +16,7 @@ function porchH(x, z) {
 // Η πόρτα: `want` 0 = κλειστή, 1 = ανοιχτή. Ανοίγει προς τα μέσα τρίζοντας και κλείνει με γδούπο.
 function houseDoor(want, dt) {
   const was = HOUSE.a;
-  HOUSE.a += (want - HOUSE.a) * Math.min(1, dt * (want ? 1.6 : 2.6));
+  HOUSE.a += (want - HOUSE.a) * Math.min(1, dt * (want ? 3 : 2.6));
   if (want && was < 0.03 && !HOUSE.creak) {
     HOUSE.creak = true;
     snd(190, 1.1, "sawtooth", 0.1, 120);
