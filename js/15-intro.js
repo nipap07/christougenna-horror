@@ -256,32 +256,19 @@ const TRE = [],
   }
   // Οι κώνοι αντικαθίστανται από χιονισμένα έλατα μόλις φορτώσουν οι εικόνες τους.
   useTreeCards(NP, ["fir_1.png", "fir_2.png", "fir_3.png"], FIRS, ims.concat(cp));
-  const hb = new THREE.Mesh(new THREE.BoxGeometry(16, 8, 10), E(0x5a3a26));
-  hb.position.set(0, 4, 130);
-  NP.add(hb);
-  const rf = new THREE.Mesh(new THREE.ConeGeometry(13, 5, 4), E(0x2a1a14));
-  rf.rotation.y = Math.PI / 4;
-  rf.position.set(0, 10.5, 130);
-  NP.add(rf);
-  [-5, 5].forEach((x) => {
-    const w = new THREE.Mesh(
-      new THREE.BoxGeometry(2.4, 2.4, 0.1),
-      new THREE.MeshBasicMaterial({ color: 0xffd080 }),
-    );
-    w.position.set(x, 4, 124.95);
-    NP.add(w);
-  });
+  // Το σπίτι χτίζεται στο js/15a-house.js. Εδώ μένουν μόνο το κούφωμα και η πόρτα που ανοίγει.
+  introHouse(NP, lcv);
   const fr = new THREE.Mesh(new THREE.BoxGeometry(2.4, 3.4, 0.2), E(0x1a0f0a));
   fr.position.set(0, 1.7, 125.05);
   NP.add(fr);
   const gl = new THREE.Mesh(
     new THREE.PlaneGeometry(1.8, 3.1),
-    new THREE.MeshBasicMaterial({ color: 0xffe0a0 }),
+    new THREE.MeshBasicMaterial({ color: 0xc8742a }),
   );
   gl.position.set(0, 1.6, 125.2);
   NP.add(gl);
   hd.position.set(-0.9, 0, 124.9);
-  const lf = new THREE.Mesh(new THREE.BoxGeometry(1.8, 3.1, 0.12), E(0x3a2214));
+  const lf = new THREE.Mesh(new THREE.BoxGeometry(1.8, 3.1, 0.12), E(0x070403));
   lf.position.set(0.9, 1.55, 0);
   hd.add(lf);
   const wr = new THREE.Mesh(new THREE.TorusGeometry(0.35, 0.07, 8, 16), E(0x1d5a2a));
@@ -609,6 +596,7 @@ function introStep(dt) {
   KY.rotation.y += dt * 1.5;
   KY.position.y = 1 + SNH(KY.position.x, KY.position.z) + 0.12 * Math.sin(performance.now() / 500);
   hd.rotation.y += ((INT.open ? -1.7 : 0) - hd.rotation.y) * Math.min(1, dt * 3);
+  houseTick(performance.now() / 1000);
   const e = elfN,
     dxe = PL.x - e.position.x,
     dze = PL.z - e.position.z,
