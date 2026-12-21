@@ -38,7 +38,13 @@ const GUIDE = { on: !/[?&]text\b/.test(location.search), t: 0 };
       gifts.filter((g) => g.visible).map((g) => ({ x: g.position.x, z: g.position.z, y: g.position.y, lvl: g.position.y > 2 ? "up" : "down", ic: "🧸" }));
   function target() {
     const s = TK.s;
-    if (PRI.on || INT.on) return null;
+    if (INT.on) return null;
+    if (PRI.on) return prison();
+    if (s === 22) {
+      // τελευταία νύχτα: ο πιο κοντινός πίνακας με άκοπο καλώδιο
+      if (P8.end) return null;
+      return near(CAB.filter((c) => !c.cut).map((c) => ({ x: c.x, z: c.z, y: c.y - 1.45, ic: "✂️" })));
+    }
     if (s === 0) return key(0);
     if (s === 1) return door(0);
     if (s === 2) return note(0);
@@ -62,11 +68,29 @@ const GUIDE = { on: !/[?&]text\b/.test(location.search), t: 0 };
     if (s === 17) return { x: 17.2, z: -52, y: 0, lvl: "down", ic: "🔥" };
     return null;
   }
+  // Φυλακή: κάθε βήμα της απόδρασης έχει τον δικό του στόχο.
+  function prison() {
+    const P = (x, z, ic) => ({ x, z, y: 0, ic });
+    if (PRI.done) return null;
+    if (PRI.fac) return PRI.lever ? P(0, -172.5, "🏃") : P(0, -131.9, "🕹️");
+    if (!PRI.free) return PRI.hold ? P(-2.3, -201, "🔨") : P(PRI.tp[0], PRI.tp[1], "🔩");
+    if (!PRI.key) {
+      const g = PRI.g[0];
+      return g ? P(g.g.position.x, g.g.position.z, "🔑") : null;
+    }
+    if (!PRI.lever) return P(0, -166, "🚪");
+    if (!PRI.mbGot) return P(21, -188.8, "🔢");
+    const c = near(CEL.filter((q) => !q.fr).map((q) => P(q.x, q.z, PRI.mbOn ? "🔓" : "🎵")));
+    return c;
+  }
   // το εικονίδιο της αποστολής πάνω ψηλά, με μετρητές
   function chip() {
     const s = TK.s;
     if (INT.on) return "";
-    if (PRI.on) return "⛓️";
+    if (PRI.on) {
+      const t = prison();
+      return (t ? t.ic : "⛓️") + (PRI.mbOn ? "  🔓 " + PRI.nfree : "");
+    }
     if (s === 3 || s === 10) return "🧍 " + kills + "/4 ➜ 🚪";
     if (s === 11) return "🧸 " + got + "/5  🧍 " + kills + "/3";
     if (s === 12) return "🫣";
