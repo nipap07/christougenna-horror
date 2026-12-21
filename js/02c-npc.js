@@ -156,6 +156,18 @@ const NPC = { list: [], ready: false, on: !/[?&]oldnpc\b/.test(location.search) 
   const NCU = [0x141d38, 0x18243f, 0x0f172e];
   function lookOf(q) {
     const o = q.o;
+    if (q.shade)
+      return {
+        kind: "shade",
+        coat: 0x0a0a0f,
+        pants: 0x050507,
+        boots: 0x030304,
+        skin: 0x0b0b0e,
+        hair: null,
+        noFace: true,
+        vis: 2.2 / 1.81, // ψηλότερος από άνθρωπο
+        wide: 0.88, // και πιο λιγνός
+      };
     if (q.nc)
       return {
         kind: "evz",
@@ -283,6 +295,46 @@ const NPC = { list: [], ready: false, on: !/[?&]oldnpc\b/.test(location.search) 
       hold.position.set(0, 0.09, 0.03);
       n.bones.hand_r.add(hold);
       add(hold, Bx(0.012, 0.035, 0.46), mat(0x5a6068, 0.3, 0.9), 0, 0, 0.26);
+    }
+    if (k === "shade") {
+      // Ο Παρατηρητής: ψηλή, λιγνή, κατάμαυρη φιγούρα με βαθιά κουκούλα και δύο λευκά μάτια.
+      // Ίδιο ύφος με τον Στρατηγό, αλλά χωρίς όπλο: μακριά νύχια και ρόμπα ως το πάτωμα.
+      const hd = A("Head"),
+        CL = mat(0x0a0a0f, 0.97, 0),
+        VOID = new THREE.MeshBasicMaterial({ color: 0x000000 }),
+        EYE = mat(0xe8f4ff, 0, 0, 1);
+      CL.side = THREE.DoubleSide;
+      add(hd, S(0.128), VOID, 0, 1.69, 0.0, 0.9, 1.25, 1.0);
+      const O = 1.25;
+      add(hd, new THREE.SphereGeometry(0.15, 28, 18, Math.PI / 2 + O / 2, Math.PI * 2 - O), CL, 0, 1.71, -0.01, 1.06, 1.3, 1.5);
+      add(hd, new THREE.SphereGeometry(0.152, 28, 8, 0, Math.PI * 2, 0, 1.05), CL, 0, 1.72, 0.045, 1.06, 1.3, 1.5);
+      [-1, 1].forEach((d) => add(hd, S(0.011), EYE, d * 0.034, 1.695, 0.128, 1.25, 0.8, 0.4));
+      // κάπα στους ώμους με κρεμαστές λωρίδες
+      const sp = A("spine_03");
+      add(sp, C(0.1, 0.3, 0.34, 24), CL, 0, 1.45, -0.01, 1, 1, 0.8);
+      for (let i = 0; i < 10; i++) {
+        const a = (i / 10) * Math.PI * 2,
+          t = add(sp, new THREE.ConeGeometry(0.07, 0.2 + (i % 3) * 0.09, 4), CL, Math.sin(a) * 0.27, 1.22, Math.cos(a) * 0.21 - 0.01);
+        t.rotation.x = Math.PI;
+      }
+      // ρόμπα ως το πάτωμα, σκισμένη στο κάτω μέρος
+      const pv = A("pelvis");
+      add(pv, C(0.17, 0.36, 0.95, 24), CL, 0, 0.62, 0, 1, 1, 1.05);
+      for (let i = 0; i < 11; i++) {
+        const a = (i / 11) * Math.PI * 2,
+          t = add(pv, new THREE.ConeGeometry(0.085, 0.16 + (i % 4) * 0.05, 4), CL, Math.sin(a) * 0.32, 0.09, Math.cos(a) * 0.34);
+        t.rotation.x = Math.PI;
+      }
+      // μακριά νύχια στα δύο χέρια
+      const NAIL = mat(0x1a1a20, 0.5, 0.3);
+      ["hand_l", "hand_r"].forEach((h) => {
+        const b = n.bones[h];
+        if (!b) return;
+        for (let i = -1; i <= 1; i++) {
+          const c = add(b, new THREE.ConeGeometry(0.008, 0.16, 5), NAIL, i * 0.02, 0.17, 0.01);
+          c.rotation.z = -i * 0.18;
+        }
+      });
     }
     if (k === "old") {
       const hd = A("Head"),
