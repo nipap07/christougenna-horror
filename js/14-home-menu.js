@@ -282,25 +282,34 @@
   h +=
     '<g id="pole" style="cursor:pointer"><circle cx="200" cy="200" r="26" fill="#d9b25a" opacity=".25"><animate attributeName="r" values="22;32;22" dur="2s" repeatCount="indefinite"/></circle><circle cx="200" cy="200" r="16" fill="#fff" stroke="#d9b25a" stroke-width="3"/><text x="200" y="206" text-anchor="middle" font-size="17">🔓</text><text x="232" y="232" text-anchor="middle" font-size="30">👆<animateTransform attributeName="transform" type="translate" values="0 0;-7 -7;0 0" dur="1s" repeatCount="indefinite"/></text><text x="200" y="238" text-anchor="middle" font-size="13" fill="#f3e6c4">North Pole</text></g>';
   svg.innerHTML = h;
+  // Η μπάρα κάτω από τον Βόρειο Πόλο: ποσοστό της πίστας και πόντοι. Ξαναζωγραφίζεται όποτε αλλάζουν.
+  window.SG_POLE = (n, pts) => {
+    n = Math.max(0, Math.min(100, +n || 0));
+    const pl = svg.querySelector("#pole");
+    if (!pl) return;
+    pl.querySelectorAll(".pg").forEach((e) => e.remove());
+    pl.insertAdjacentHTML(
+      "beforeend",
+      '<rect class="pg" x="165" y="248" width="70" height="8" rx="4" fill="#000" opacity=".5" stroke="#d9b25a" stroke-width="1"/><rect class="pg" x="166" y="249" width="' +
+        (68 * n) / 100 +
+        '" height="6" rx="3" fill="#d9b25a"/><text class="pg" x="200" y="274" text-anchor="middle" font-size="13" fill="#d9b25a">' +
+        n +
+        "% / 100" +
+        (pts ? "  ·  ★ " + pts : "") +
+        "</text>",
+    );
+  };
   {
-    let pg = null;
+    let pg = null,
+      pts = 0;
     try {
       pg = localStorage.getItem("sg_prog");
+      pts = +localStorage.getItem("sg_pts") || 0;
     } catch (e) {}
     if (pg !== null && pg !== "") {
-      const n = Math.max(0, Math.min(100, +pg || 0));
       DEST = "North Pole";
       dest();
-      const pl = svg.querySelector("#pole");
-      if (pl)
-        pl.insertAdjacentHTML(
-          "beforeend",
-          '<rect x="165" y="248" width="70" height="8" rx="4" fill="#000" opacity=".5" stroke="#d9b25a" stroke-width="1"/><rect x="166" y="249" width="' +
-            (68 * n) / 100 +
-            '" height="6" rx="3" fill="#d9b25a"/><text x="200" y="274" text-anchor="middle" font-size="13" fill="#d9b25a">' +
-            n +
-            "% / 100</text>",
-        );
+      window.SG_POLE(pg, pts);
     }
   }
   function show(el, on) {
@@ -407,9 +416,12 @@
       return 0;
     }
   };
+  window.SG_PROG = sgProg;
   $("hm").onclick = () => {
     $("ov").style.display = "none";
     stopSpeech();
+    // Home μέσα από το παιχνίδι (παύση, όχι ήττα): το παιχνίδι μένει όπως είναι, βλ. js/14b-players.js
+    if (state === "paused" && window.SG_HOLD_GAME && window.SG_HOLD_GAME()) return;
     try {
       localStorage.setItem("sg_prog", String(sgProg()));
     } catch (e) {}
