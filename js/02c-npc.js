@@ -170,10 +170,10 @@ const NPC = { list: [], ready: false, on: !/[?&]oldnpc\b/.test(location.search) 
     if (o.santa)
       return {
         kind: "gen",
-        coat: 0x262d20,
-        pants: 0x101214,
-        boots: 0x0a0a0a,
-        skin: 0x6d7580,
+        coat: 0x26060b,
+        pants: 0x08090c,
+        boots: 0x050506,
+        skin: 0x0e0e12, // χέρια τυλιγμένα σε σκούρους επιδέσμους
         hair: null,
         noFace: true,
         shadow: true,
@@ -219,7 +219,7 @@ const NPC = { list: [], ready: false, on: !/[?&]oldnpc\b/.test(location.search) 
       BLK = mat(0x0b0b0c, 0.5, 0.1),
       STEEL = mat(0x8a929c, 0.32, 0.9),
       k = n.L.kind;
-    if (k === "gen" || k === "old") {
+    if (k === "old") {
       const sh = A("spine_03");
       [-1, 1].forEach((s) => {
         add(sh, Bx(0.13, 0.022, 0.09), GOLD, s * 0.17, 1.492, -0.03);
@@ -236,50 +236,53 @@ const NPC = { list: [], ready: false, on: !/[?&]oldnpc\b/.test(location.search) 
       add(hd, S(0.016), GOLD, 0, 1.815, 0.09, 1, 1.2, 0.5);
     }
     if (k === "gen") {
-      const hd = A("Head");
-      // ατσάλινη μάσκα που καλύπτει το πρόσωπο, με σχισμή για στόμα
-      const mk = add(
-        hd,
-        new THREE.SphereGeometry(0.1, 20, 14, 0, Math.PI),
-        STEEL,
-        0,
-        1.69,
-        0.005,
-        0.86,
-        1.12,
-        0.98,
-      );
-      mk.material = STEEL;
-      add(hd, Bx(0.07, 0.012, 0.01), BLK, 0, 1.635, 0.094);
-      for (let i = -3; i <= 3; i++) add(hd, Bx(0.004, 0.022, 0.008), STEEL, i * 0.01, 1.635, 0.098);
-      add(hd, Bx(0.016, 0.05, 0.02), STEEL, 0, 1.675, 0.1);
-      // τα δύο μάτια του παιχνιδιού (κίτρινο και κόκκινο) περνούν πάνω στη μάσκα
+      // Ο Στρατηγός: σκοτεινή φιγούρα με βαθυκόκκινη κουκούλα, μαύρο κενό στη θέση του προσώπου
+      // και δύο κόκκινα μάτια που καίνε. Δικό μας σχέδιο από απλά σχήματα, όχι αντίγραφο εικόνας.
+      const hd = A("Head"),
+        HOOD = mat(0x26060b, 0.95, 0),
+        VOID = new THREE.MeshBasicMaterial({ color: 0x000000 });
+      HOOD.side = THREE.DoubleSide;
+      // το μαύρο κενό μέσα στην κουκούλα
+      add(hd, S(0.128), VOID, 0, 1.69, 0.0, 0.9, 1.22, 1.0);
+      // η κουκούλα: κέλυφος ανοιχτό μπροστά, που προεξέχει πάνω από το μέτωπο και μυτερό πίσω
+      const O = 1.5;
+      add(hd, new THREE.SphereGeometry(0.15, 28, 18, Math.PI / 2 + O / 2, Math.PI * 2 - O), HOOD, 0, 1.715, -0.01, 1.08, 1.25, 1.42);
+      add(hd, new THREE.SphereGeometry(0.152, 28, 8, 0, Math.PI * 2, 0, 0.95), HOOD, 0, 1.724, 0.03, 1.08, 1.25, 1.42);
+      // τα δύο μάτια του παιχνιδιού γίνονται κόκκινες λοξές σχισμές
+      const RED = mat(0xff1808, 0, 0, 1);
       n.eyes.forEach((e) => {
-        const y = e.userData.eye === "y";
+        const l = e.userData.eye === "y";
         hd.add(e);
-        e.position.set(y ? -0.034 : 0.034, 1.7, 0.093);
-        e.scale.setScalar(y ? 0.55 : 0.36);
+        e.material = RED;
+        e.position.set(l ? -0.036 : 0.036, 1.7, 0.127);
+        e.scale.set(0.62, 0.2, 0.3);
+        e.rotation.set(0, 0, l ? -0.38 : 0.38);
         e.visible = true;
       });
-      // κεραία με κόκκινο φωτάκι, κολάρο, φωτεινή πλάκα στο στήθος
-      add(hd, C(0.004, 0.004, 0.2, 6), STEEL, 0.07, 1.95, -0.03);
-      add(hd, S(0.012), mat(0xff2010, 0, 0, 1), 0.07, 2.05, -0.03);
-      add(A("neck_01"), new THREE.TorusGeometry(0.075, 0.014, 6, 16), STEEL, 0, 1.555, -0.02)
-        .rotation.x = Math.PI / 2;
+      // η κουκούλα απλώνεται στους ώμους σαν κάπα
       const sp = A("spine_03");
-      add(sp, Bx(0.1, 0.06, 0.012), mat(0xff3010, 0, 0, 1), 0, 1.36, 0.125);
-      add(sp, S(0.22), mat(0x3a2a1c, 0.95, 0), 0.05, 1.33, -0.24, 1, 1.3, 0.8);
-      // η μακριά χλαίνη: ζώνη με αγκράφα και «φούστα» ως το γόνατο, που ακολουθεί τη λεκάνη
+      add(sp, C(0.1, 0.32, 0.3, 24), HOOD, 0, 1.46, -0.01, 1, 1, 0.8);
+      // δύο λουριά χιαστί στο στήθος
+      [-1, 1].forEach((d) => {
+        add(sp, Bx(0.035, 0.46, 0.012), BLK, 0, 1.27, 0.128).rotation.z = d * 0.5;
+      });
+      add(sp, Bx(0.05, 0.04, 0.016), STEEL, 0, 1.27, 0.134);
+      // μακριά σκισμένη ρόμπα ως κάτω από το γόνατο, που ακολουθεί τη λεκάνη
       const pv = A("pelvis"),
-        coat = mat(0x262d20, 0.9, 0);
-      add(pv, C(0.18, 0.36, 0.5, 20), coat, 0, 0.81, 0, 1, 1, 1.05);
-      add(pv, C(0.18, 0.18, 0.05), BLK, 0, 1.07, -0.01, 1, 1, 0.92);
-      add(pv, Bx(0.06, 0.05, 0.012), GOLD, 0, 1.07, 0.16);
-      // λεπίδα στο δεξί χέρι
+        robe = mat(0x1a0609, 0.95, 0);
+      robe.side = THREE.DoubleSide;
+      add(pv, C(0.18, 0.38, 0.62, 22, 1), robe, 0, 0.76, 0, 1, 1, 1.05);
+      for (let i = 0; i < 9; i++) {
+        const a = (i / 9) * Math.PI * 2,
+          t = add(pv, new THREE.ConeGeometry(0.09, 0.22 + (i % 3) * 0.07, 4), robe, Math.sin(a) * 0.33, 0.36, Math.cos(a) * 0.35);
+        t.rotation.x = Math.PI;
+      }
+      add(pv, C(0.185, 0.185, 0.05), BLK, 0, 1.07, -0.01, 1, 1, 0.92);
+      // σκοτεινή λεπίδα στο δεξί χέρι
       const hold = new THREE.Group();
       hold.position.set(0, 0.09, 0.03);
       n.bones.hand_r.add(hold);
-      add(hold, Bx(0.012, 0.03, 0.42), mat(0xcfd6dc, 0.25, 0.9), 0, 0, 0.24);
+      add(hold, Bx(0.012, 0.035, 0.46), mat(0x5a6068, 0.3, 0.9), 0, 0, 0.26);
     }
     if (k === "old") {
       const hd = A("Head"),
