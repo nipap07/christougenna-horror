@@ -60,97 +60,46 @@ function noise(d, v) {
   sr.start();
 }
 function screamSnd(big) {
-  noise(big ? 1.2 : 0.5, big ? 0.7 : 0.45);
-  snd(900, big ? 1.1 : 0.45, "sawtooth", big ? 0.55 : 0.4, -600);
-  snd(1400, big ? 0.9 : 0.35, "square", 0.3, -1000);
-  snd(70, big ? 1 : 0.4, "sawtooth", 0.5, -30);
+  // Βαθύ γρύλισμα που χαμηλώνει, αντί για τις παλιές στριγκές κορυφές στα 900 και 1400 Hz.
+  const d = big ? 1.3 : 0.55;
+  noise(d * 0.5, big ? 0.32 : 0.2);
+  snd(120, d, "sawtooth", big ? 0.5 : 0.36, -70);
+  snd(84, d * 1.1, "sawtooth", 0.42, -38);
+  snd(46, d * 1.2, "sine", 0.6, -14);
+  snd(240, d * 0.5, "triangle", 0.18, -150);
 }
-function drawFace(g, W, H, t, big, kind) {
+// Η εικόνα του τρομάγματος: το κόκκινο μάτι (assets/ui/eye.jpg) ορμάει προς την οθόνη μέσα από το
+// σκοτάδι. Αντικατέστησε το παλιό ζωγραφιστό πρόσωπο, που έμοιαζε με καρτούν.
+const SCARE_IMG = new Image();
+SCARE_IMG.src = "assets/ui/eye.jpg";
+function drawFace(g, W, H, t, big) {
   g.setTransform(1, 0, 0, 1, 0, 0);
-  g.fillStyle = big && Math.random() < 0.1 ? "#ffffff" : "#050000";
+  g.fillStyle = "#020000";
   g.fillRect(0, 0, W, H);
-  const grow = Math.min(1, t / (big ? 0.16 : 0.25)),
-    e = 1 - Math.pow(1 - grow, 3);
-  const R =
-    Math.min(W, H) * (0.2 + 0.32 * e) * (1 + (big && t > 0.16 ? Math.sin(t * 60) * 0.03 : 0));
-  const sh = t > 0.1 ? 1 : 0,
-    sx = (Math.random() - 0.5) * (big ? 0.04 : 0.02) * W * sh,
-    sy = (Math.random() - 0.5) * (big ? 0.04 : 0.02) * H * sh;
-  g.translate(W / 2 + sx, H * 0.52 + sy);
-  const gr = g.createRadialGradient(0, 0, R * 0.2, 0, 0, R * 1.8);
-  gr.addColorStop(0, "rgba(180,0,0,.75)");
-  gr.addColorStop(1, "rgba(0,0,0,0)");
-  g.fillStyle = gr;
+  const grow = Math.min(1, t / (big ? 0.2 : 0.3)),
+    e = 1 - Math.pow(1 - grow, 3),
+    R = Math.min(W, H) * (0.28 + (big ? 0.95 : 0.5) * e) * (1 + (big ? t * 0.5 : 0)),
+    tt = t * (big ? 60 : 40),
+    sx = Math.sin(tt * 1.7) * (big ? 0.012 : 0.006) * W,
+    sy = Math.sin(tt * 2.3 + 1) * (big ? 0.012 : 0.006) * H;
+  g.translate(W / 2 + sx, H / 2 + sy);
+  if (SCARE_IMG.complete && SCARE_IMG.naturalWidth) {
+    g.save();
+    g.beginPath();
+    g.arc(0, 0, R, 0, 6.3);
+    g.clip();
+    g.drawImage(SCARE_IMG, -R, -R, R * 2, R * 2);
+    g.restore();
+  }
+  const gl = g.createRadialGradient(0, 0, R * 0.05, 0, 0, R * 1.2);
+  gl.addColorStop(0, "rgba(255,30,10," + (0.25 + 0.2 * Math.sin(tt)) + ")");
+  gl.addColorStop(1, "rgba(0,0,0,0)");
+  g.fillStyle = gl;
   g.fillRect(-W, -H, W * 2, H * 2);
-  const elf = kind === 1;
-  g.fillStyle = elf ? "#1f7a3a" : "#b01020";
-  g.beginPath();
-  g.moveTo(-R * 0.95, -R * 0.55);
-  g.quadraticCurveTo(-R * 0.6, -R * 1.7, R * 0.25, -R * 1.55);
-  g.quadraticCurveTo(R * 0.9, -R * 1.4, R * 0.95, -R * 0.55);
-  g.closePath();
-  g.fill();
-  g.fillStyle = elf ? "#d4af37" : "#f2f2f2";
-  g.beginPath();
-  g.arc(R * 0.28, -R * 1.58, R * 0.17, 0, 6.3);
-  g.fill();
-  if (!elf) {
-    g.fillStyle = "#f2f2f2";
-    g.beginPath();
-    g.ellipse(0, -R * 0.55, R * 1.02, R * 0.2, 0, 0, 6.3);
-    g.fill();
-  }
-  g.fillStyle = elf ? "#d8c8a8" : "#d9c8c0";
-  g.beginPath();
-  g.ellipse(0, 0, R * 0.82, R * 0.95, 0, 0, 6.3);
-  g.fill();
-  if (!elf) {
-    g.fillStyle = "#f4f4f4";
-    g.beginPath();
-    g.moveTo(-R * 0.85, R * 0.05);
-    g.quadraticCurveTo(-R * 1.1, R * 1.3, 0, R * 1.45);
-    g.quadraticCurveTo(R * 1.1, R * 1.3, R * 0.85, R * 0.05);
-    g.quadraticCurveTo(R * 0.5, R * 0.35, 0, R * 0.3);
-    g.quadraticCurveTo(-R * 0.5, R * 0.35, -R * 0.85, R * 0.05);
-    g.fill();
-  }
-  for (const sd of [-1, 1]) {
-    g.fillStyle = "#000";
-    g.beginPath();
-    g.ellipse(sd * R * 0.34, -R * 0.18, R * 0.2, R * 0.15, sd * 0.2, 0, 6.3);
-    g.fill();
-    g.fillStyle = "#ff2020";
-    g.beginPath();
-    g.arc(sd * R * 0.34 + (Math.random() - 0.5) * R * 0.02, -R * 0.18, R * 0.05, 0, 6.3);
-    g.fill();
-    g.strokeStyle = "#f4f4f4";
-    g.lineWidth = R * 0.1;
-    g.beginPath();
-    g.moveTo(sd * R * 0.62, -R * 0.5);
-    g.lineTo(sd * R * 0.12, -R * 0.33);
-    g.stroke();
-  }
-  g.fillStyle = "#b02020";
-  g.beginPath();
-  g.arc(0, R * 0.08, R * 0.13, 0, 6.3);
-  g.fill();
-  const open = big ? 0.55 + 0.25 * Math.abs(Math.sin(t * 40)) : 0.6;
-  g.fillStyle = "#000";
-  g.beginPath();
-  g.ellipse(0, R * 0.55, R * 0.5, R * 0.28 * open + R * 0.05, 0, 0, 6.3);
-  g.fill();
-  g.fillStyle = "#f4f4f4";
-  for (let i = -4; i <= 4; i++) {
-    g.beginPath();
-    g.moveTo(i * R * 0.1 - R * 0.05, R * 0.55 - R * 0.2 * open);
-    g.lineTo(i * R * 0.1, R * 0.55 - R * 0.2 * open + R * 0.12);
-    g.lineTo(i * R * 0.1 + R * 0.05, R * 0.55 - R * 0.2 * open);
-    g.fill();
-  }
   g.setTransform(1, 0, 0, 1, 0, 0);
-  const v = g.createRadialGradient(W / 2, H / 2, H * 0.2, W / 2, H / 2, H * 0.9);
+  const v = g.createRadialGradient(W / 2, H / 2, H * 0.25, W / 2, H / 2, H * 0.95);
   v.addColorStop(0, "rgba(0,0,0,0)");
-  v.addColorStop(1, "rgba(0,0,0,.85)");
+  v.addColorStop(1, "rgba(0,0,0,.92)");
   g.fillStyle = v;
   g.fillRect(0, 0, W, H);
 }
@@ -353,17 +302,19 @@ function mPlay(n, t) {
         to: NF(r + 12) * 0.97,
       });
   }
-  if (I > 0.35 && (s === 6 || s === 14)) nz(t, 0.55, 0.08 + 0.08 * I, "bandpass", 3300, 8);
+  // Στην καταδίωξη η ένταση ανεβαίνει με βαθείς παλμούς, όχι με στριγκούς ήχους (παλιά: σφυρίγματα
+  // στα 1900-2800 Hz και «τσιτσιρίσματα» στα 3000 Hz, που κούραζαν το αυτί).
+  if (I > 0.35 && (s === 6 || s === 14)) nz(t, 0.55, 0.05 + 0.04 * I, "bandpass", 1200, 4);
   if (I > 0.55 && (s === 4 || s === 12)) {
-    nz(t, 0.18, 0.34, "highpass", 1800);
+    nz(t, 0.18, 0.2, "bandpass", 700, 2);
     tone(210, t, 0.12, "triangle", 0.3, { to: 85 });
   }
-  if (I > 0.9 && s % 2 === 1) nz(t, 0.06, 0.1, "highpass", 3000);
+  if (I > 0.9 && s % 4 === 2) boom(t, 0.4);
   if (I > 0.6 && s === 8 && b % 2 === 1) riser(t, sd * 8);
-  if (I > 0.45 && b % 2 === 0 && s === (b * 5 + 3) % 16 && Math.random() < 0.7) {
+  if (I > 0.45 && I < 0.8 && b % 2 === 0 && s === (b * 5 + 3) % 16 && Math.random() < 0.5) {
     const f0 = 1900 + Math.random() * 900;
-    tone(f0, t, 0.9, "sawtooth", 0.05 + 0.035 * I, {
-      lp: 5000,
+    tone(f0, t, 0.9, "sawtooth", 0.025 + 0.015 * I, {
+      lp: 2600,
       to: f0 * 1.08,
       vib: 6.5,
       vd: f0 * 0.015,
@@ -371,8 +322,8 @@ function mPlay(n, t) {
     });
   }
   if (I > 0.8 && (s === 3 || s === 11)) {
-    tone(NF(ch[0] + 24), t, 0.18, "sawtooth", 0.11, { lp: 2500 });
-    tone(NF(ch[0] + 30), t, 0.18, "sawtooth", 0.1, { lp: 2500 });
+    tone(NF(ch[0] + 12), t, 0.22, "sawtooth", 0.08, { lp: 900 });
+    tone(NF(ch[0] + 18), t, 0.22, "sawtooth", 0.07, { lp: 900 });
   }
   if (I > 0.25)
     for (const q of MOT[b])

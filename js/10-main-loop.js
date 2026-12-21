@@ -345,7 +345,7 @@ function loop() {
         e.alert += dt;
         if (e.alert > 1.3) {
           e.scream = true;
-          say("An worker screamed!", 3000);
+          say("A worker screamed!", 3000);
           maybeScare(1, 1);
           alertAt(PL);
         }
@@ -466,7 +466,8 @@ function loop() {
       seen = Math.max(0, seen - dt);
       nearD = 99;
     }
-    $("vig").style.opacity = Math.min(0.95, seen + hurt * 0.5 + (st === "chase" ? 0.35 : 0));
+    // η κόκκινη κορνίζα σφίγγει στις άκρες, χωρίς να βάφει όλη την οθόνη
+    $("vig").style.opacity = Math.min(0.6, seen * 0.45 + hurt * 0.4 + (st === "chase" ? 0.22 : 0));
     const hv = Math.round(100 - Math.min(1, hurt) * 100);
     $("hp").style.width = hv + "%";
     $("hp").style.background = hv < 40 ? "#ff3b3b" : "#7bff3a";
@@ -969,14 +970,13 @@ function loop() {
     Math.sin(performance.now() / 1100) * 0.012 +
     (moving && !cPipe && !climb ? Math.sin(ph * 2) * 0.025 : 0);
   const sh = (nearD < 12 ? (1 - nearD / 12) * 0.05 : 0) + seen * 0.05;
-  if (sh > 0)
-    cam.position.add(
-      new THREE.Vector3(
-        (Math.random() - 0.5) * sh,
-        (Math.random() - 0.5) * sh,
-        (Math.random() - 0.5) * sh,
-      ),
-    );
+  // Όταν ο Στρατηγός είναι κοντά η κάμερα «ανασαίνει» βαριά: αργό, ομαλό λίκνισμα. Παλιά πηδούσε
+  // τυχαία σε κάθε καρέ και η εικόνα τρεμόπαιζε.
+  if (sh > 0) {
+    const tt = performance.now() / 1000;
+    cam.position.x += Math.sin(tt * 5.1) * sh * 0.3;
+    cam.position.y += Math.sin(tt * 6.7 + 1.3) * sh * 0.35;
+  }
   if (cPipe)
     cam.lookAt(
       pax ? TX : pu + (Math.sin(player.rotation.y) > 0 ? 1 : -1) * 3,
