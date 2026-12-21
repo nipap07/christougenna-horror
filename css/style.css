@@ -1880,3 +1880,98 @@ html.noText .gx[data-ic]::before {
     transform: translate(-50%, -50%) scale(1);
   }
 }
+
+/* Καρτέλα προορισμού στον χάρτη (js/14b-players.js) */
+#dCard {
+  display: none;
+  position: absolute;
+  z-index: 6;
+  width: min(300px, calc(46 * var(--vw)));
+  padding: 14px 16px 14px;
+  box-sizing: border-box;
+  color: #f3e6c4;
+  font-family: Georgia, serif;
+  background: linear-gradient(160deg, rgba(22, 8, 10, 0.97), rgba(6, 3, 5, 0.97));
+  border: 1px solid rgba(217, 178, 90, 0.75);
+  border-radius: 12px;
+  box-shadow: 0 10px 34px rgba(0, 0, 0, 0.75), 0 0 0 1px rgba(0, 0, 0, 0.6), inset 0 0 24px rgba(160, 20, 20, 0.14);
+  animation: dIn 0.18s ease-out;
+}
+@keyframes dIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.97);
+  }
+}
+#dCard .dX {
+  position: absolute;
+  top: 6px;
+  right: 8px;
+  width: 30px;
+  height: 30px;
+  border: 0;
+  background: none;
+  color: rgba(243, 230, 196, 0.65);
+  font-size: 1rem;
+  cursor: pointer;
+}
+#dCard .dT {
+  font-size: 1.15rem;
+  letter-spacing: 0.1em;
+  color: #e0b860;
+}
+#dCard .dS {
+  font-size: 0.72rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  opacity: 0.6;
+  margin: 2px 0 9px;
+}
+#dCard .dBar {
+  height: 6px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.1);
+  overflow: hidden;
+  margin-bottom: 7px;
+}
+#dCard .dBar i {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #8a1a1a, #d9b25a);
+}
+#dCard .dRow {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 0.82rem;
+  padding: 4px 0;
+  border-bottom: 1px solid rgba(217, 178, 90, 0.14);
+}
+#dCard .dRow span {
+  opacity: 0.72;
+}
+#dCard .dRow b {
+  font-weight: 700;
+  white-space: nowrap;
+}
+#dCard .dBtns {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  margin-top: 11px;
+}
+#dCard .dBtns button {
+  font: 700 0.85rem Georgia, serif;
+  letter-spacing: 0.06em;
+  padding: 10px 10px;
+  border-radius: 8px;
+  cursor: pointer;
+  color: #f3e6c4;
+  border: 1px solid rgba(217, 178, 90, 0.55);
+  background: rgba(10, 4, 6, 0.7);
+}
+#dCard .dBtns .dGo {
+  color: #160608;
+  border-color: #e0b860;
+  background: linear-gradient(180deg, #e6c070, #b98a35);
+}

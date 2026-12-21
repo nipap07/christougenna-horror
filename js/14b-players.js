@@ -172,20 +172,24 @@ const PLAYERS = (function () {
       } catch (e) {}
     };
   }
-  if (typeof startPrison === "function") {
-    const s0 = startPrison;
-    startPrison = function () {
-      api.chapter(1);
-      return s0.apply(this, arguments);
-    };
-  }
-  if (typeof startHome === "function") {
-    const s0 = startHome;
-    startHome = function () {
-      api.chapter(2);
-      return s0.apply(this, arguments);
-    };
-  }
+  // Τα startPrison / startHome ορίζονται σε αρχεία που φορτώνουν ΜΕΤΑ από αυτό, γι' αυτό τα
+  // «τυλίγουμε» μόλις φορτωθεί όλη η σελίδα (αλλιώς το κεφάλαιο δεν καταγραφόταν ποτέ).
+  addEventListener("DOMContentLoaded", () => {
+    if (typeof startPrison === "function") {
+      const s0 = startPrison;
+      startPrison = function () {
+        api.chapter(1);
+        return s0.apply(this, arguments);
+      };
+    }
+    if (typeof startHome === "function") {
+      const s0 = startHome;
+      startHome = function () {
+        api.chapter(2);
+        return s0.apply(this, arguments);
+      };
+    }
+  });
   // PLAY: αν ο παίκτης έχει φτάσει πέρα από το σπίτι, διαλέγει «συνέχεια» ή «από την αρχή»
   const bp = document.getElementById("bPlay");
   if (bp && P) {
@@ -250,53 +254,101 @@ const PLAYERS = (function () {
         return r;
       };
     }
-    const ask = (title, line, onCont, onFresh) => {
-      P.innerHTML =
-        "<div class=\"plBox sm\"><h2>" + title + "</h2><p>" + line + "</p>" +
-        "<div class=\"plNew\"><button id=\"plCont\">▶ Continue</button><button id=\"plFresh\">↺ Start from the beginning</button><button id=\"plClose\">Back</button></div></div>";
-      P.style.display = "flex";
-      document.getElementById("plCont").onclick = () => {
-        P.style.display = "none";
-        onCont();
-      };
-      document.getElementById("plFresh").onclick = () => {
-        P.style.display = "none";
-        onFresh();
-      };
-      document.getElementById("plClose").onclick = () => (P.style.display = "none");
-    };
+    // ---- Καρτέλα προορισμού στον χάρτη ----
+    // Πατώντας έναν προορισμό ανοίγει δίπλα του μια καρτέλα: ρεκόρ, πόντοι του προηγούμενου
+    // παιχνιδιού, πρόοδος, και δύο κουμπιά — από την αρχή ή συνέχεια από εκεί που είχε μείνει.
+    const wm = document.getElementById("wmap"),
+      pole = document.getElementById("pole"),
+      pole0 = pole && pole.onclick,
+      card = document.createElement("div");
+    card.id = "dCard";
+    if (wm) wm.appendChild(card);
     const fresh = () => {
       api.resetChapter();
       ls("sg_prog", 0);
       ls("sg_pts", 0);
     };
+    const closeCard = () => (card.style.display = "none");
+    const go = (cont) => {
+      const p = cur(),
+        was = held;
+      closeCard();
+      if (pole0) pole0.call(pole); // ορίζει τον προορισμό και κλείνει τον χάρτη
+      if (was && cont) {
+        // το παιχνίδι περίμενε παγωμένο: συνέχεια στο ίδιο ακριβώς σημείο
+        held = false;
+        document.getElementById("home").style.display = "none";
+        const d = performance.now() - heldAt;
+        tStart += d;
+        if (typeof P8 !== "undefined" && P8.dl) P8.dl += d;
+        state = "play";
+        return;
+      }
+      if (was) {
+        // καινούργιο παιχνίδι πάνω από παγωμένο: καθαρό ξεκίνημα με φρέσκια σελίδα
+        fresh();
+        location.href = location.pathname;
+        return;
+      }
+      if (cont && p.chap) resume(p.chap, +ls("sg_pts") || 0);
+      else fresh();
+      play0.call(bp);
+    };
+    const openCard = () => {
+      if (!wm || !pole) return;
+      const p = cur(),
+        can = held || p.chap > 0,
+        pr = prog(),
+        pts = held ? score : +ls("sg_pts") || 0;
+      card.innerHTML =
+        "<button class=\"dX\" aria-label=\"Close\">✕</button>" +
+        "<div class=\"dT\">North Pole</div><div class=\"dS\">" + esc(p.name) + "</div>" +
+        "<div class=\"dBar\"><i style=\"width:" + pr + "%\"></i></div>" +
+        "<div class=\"dRow\"><span>Progress</span><b>" + pr + "%</b></div>" +
+        "<div class=\"dRow\"><span>🏆 Record</span><b>★ " + p.best + "</b></div>" +
+        "<div class=\"dRow\"><span>Last game</span><b>" + (p.games ? "★ " + p.last : "—") + "</b></div>" +
+        (can ? "<div class=\"dRow\"><span>Saved game</span><b>" + (held ? "paused" : CHAP[p.chap]) + " · ★ " + pts + "</b></div>" : "") +
+        "<div class=\"dBtns\">" +
+        (can ? "<button class=\"dGo\" id=\"dCont\">▶ Continue</button>" : "") +
+        "<button class=\"" + (can ? "dAlt" : "dGo") + "\" id=\"dNew\">↺ Start from the beginning</button></div>";
+      card.style.display = "block";
+      // δίπλα στον προορισμό: δεξιά του αν χωράει, αλλιώς αριστερά· πάντα μέσα στην οθόνη
+      const r = bRect(pole),
+        cw_ = card.offsetWidth,
+        ch_ = card.offsetHeight,
+        W = VW(),
+        H = VH();
+      let x = r.right + 14;
+      if (x + cw_ > W - 10) x = r.left - cw_ - 14;
+      x = Math.max(10, Math.min(W - cw_ - 10, x));
+      const y = Math.max(10, Math.min(H - ch_ - 10, (r.top + r.bottom) / 2 - ch_ / 2));
+      card.style.left = x + "px";
+      card.style.top = y + "px";
+      card.querySelector(".dX").onclick = closeCard;
+      card.querySelector("#dNew").onclick = () => go(false);
+      const c = card.querySelector("#dCont");
+      if (c) c.onclick = () => go(true);
+    };
+    if (pole) {
+      // ένα σύρσιμο του χάρτη δεν μετράει για πάτημα
+      let dn = null;
+      pole.addEventListener("pointerdown", (e) => (dn = [cX(e), cY(e)]));
+      pole.onclick = (e) => {
+        if (dn && e && Math.abs(cX(e) - dn[0]) + Math.abs(cY(e) - dn[1]) > 8) return;
+        openCard();
+      };
+      const sc = document.getElementById("mScroll");
+      if (sc) sc.addEventListener("scroll", closeCard);
+      const mb = document.getElementById("mBack");
+      if (mb) mb.addEventListener("click", closeCard);
+    }
+    // PLAY: χωρίς αποθηκευμένο παιχνίδι ξεκινά αμέσως· αλλιώς ανοίγει ο χάρτης με την καρτέλα
     bp.onclick = function () {
       const p = cur();
-      if (!DEST_OK()) return play0.call(bp);
-      const line = "<b>" + prog() + "%</b> &nbsp;·&nbsp; ★ <b>" + (held ? score : +ls("sg_pts") || 0) + "</b>";
-      if (held) {
-        // το παιχνίδι περιμένει παγωμένο: συνέχεια στο ίδιο σημείο
-        return ask(esc(p.name), line, () => {
-          held = false;
-          document.getElementById("home").style.display = "none";
-          const d = performance.now() - heldAt;
-          tStart += d;
-          if (typeof P8 !== "undefined" && P8.dl) P8.dl += d;
-          state = "play";
-        }, () => {
-          fresh();
-          location.href = location.pathname;
-        });
-      }
-      if (!p.chap) return play0.call(bp);
-      ask(esc(p.name), "You reached: <b>" + CHAP[p.chap] + "</b><br>" + line, () => {
-        const pts = +ls("sg_pts") || 0;
-        resume(p.chap, pts);
-        play0.call(bp);
-      }, () => {
-        fresh();
-        play0.call(bp);
-      });
+      if (DEST_OK() && !held && !p.chap) return play0.call(bp);
+      const bm = document.getElementById("bMap");
+      if (bm && bm.onclick) bm.onclick();
+      setTimeout(openCard, 60);
     };
   }
   // το PLAY ζητά πρώτα προορισμό στον χάρτη· μέχρι τότε αφήνουμε το παλιό κουμπί να το χειριστεί
