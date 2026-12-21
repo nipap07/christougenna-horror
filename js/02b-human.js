@@ -268,6 +268,8 @@ const HUMAN = {
     bone.updateMatrixWorld(true);
   }
 
+  // πάνω στην εξέδρα των τοίχων (js/20b-ladders.js) ο ήρωας περπατά κανονικά
+  const LADon = () => typeof LAD !== "undefined" && LAD.on;
   HUMAN.tick = function (dt, moving) {
     if (!H) return;
     const C = H.clips,
@@ -296,7 +298,8 @@ const HUMAN = {
       a.time = glide;
       wrap.position.set(0, -0.75, 0);
       crawl = true;
-    } else if (climb) H.play("Idle_Loop", 0.15);
+    } else if (climb && LADon()) H.play(moving ? "Walk_Loop" : "Idle_Loop", 0.15);
+    else if (climb) H.play("Idle_Loop", 0.15);
     else if (air) H.play(vy > 0 ? "Jump_Start" : "Jump_Loop", 0.1, vy > 0);
     else if (crouchAmt > 0.5)
       H.play(moving ? "Crouch_Fwd_Loop" : "Crouch_Idle_Loop", 0.2, false, moving ? 1.2 : 1);
@@ -319,7 +322,7 @@ const HUMAN = {
       bend(B.calfL, Math.max(0, sw) * 0.5);
       bend(B.calfR, Math.max(0, -sw) * 0.5);
     }
-    if (climb && !cPipe && !atkOn) {
+    if (climb && !cPipe && !atkOn && !LADon()) {
       // Για το σκαρφάλωμα δεν υπάρχει έτοιμη κίνηση: παίρνουμε τις γωνίες που ήδη υπολογίζει το παιχνίδι.
       rebase(BASE.climb);
       ax.set(1, 0, 0).applyQuaternion(player.getWorldQuaternion(q)).normalize();
