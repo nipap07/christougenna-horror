@@ -320,7 +320,7 @@ function startChase() {
   GN.lost = 0;
   GN.target = [PL.x, PL.z];
   callEvz();
-  snd(200, 0.6, "sawtooth", 0.45, 300);
+  snd(62, 0.9, "sawtooth", 0.45, -22); // βαθύ χτύπημα αντί για στριγκό ανέβασμα
   if (state === "play") scare(false, null, 0);
 }
 function fallHit(d) {
