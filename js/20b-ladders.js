@@ -141,87 +141,122 @@ const LAD = {
     side(ZN, ZE, LAD.W, (l, d) => [-15 + d, l], false);
     side(ZN, ZE, LAD.E, (l, d) => [15 - d, l], false);
   }
-  // Πάνω στην εξέδρα: δεξιά-αριστερά περπατάς κατά μήκος του τοίχου (και στρίβεις στις γωνίες),
-  // πάνω-κάτω πιάνεις τη σκάλα αν στέκεσαι μπροστά της. Στη σκάλα δεν υπάρχει πλάγια κίνηση.
-  let hold = false, // για να μη «προσπερνά» την εξέδρα όποιος κρατά τον μοχλό πατημένο
-    off = 0, // πόσο έξω από τη γραμμή της σκάλας στέκεται τώρα (0 = πάνω στη σκάλα)
-    grab = 0; // +1 / -1 όσο πλησιάζει τη σκάλα για να ανέβει / κατέβει
-  const ladAt = () => {
-    const L = LAD[cw];
-    if (L) for (const l of L) if (Math.abs(cx - l) < 0.55) return l;
-    return null;
+  // Πάνω στην εξέδρα ο παίκτης κινείται όπως παντού: ελεύθερα προς κάθε κατεύθυνση, με την ίδια
+  // ταχύτητα, σκύψιμο και άλμα. Τον σταματούν ο τοίχος, το κιγκλίδωμα και οι καταπακτές. Στη σκάλα
+  // ανεβαίνει ή κατεβαίνει πατώντας το κουμπί του σκαρφαλώματος όταν στέκεται κοντά στην καταπακτή.
+  let off = 0, // βήμα προς τα έξω αμέσως μετά το ανέβασμα από τη σκάλα
+    jy2 = 0, // ύψος άλματος πάνω στην εξέδρα
+    jv = 0;
+  const D0 = 0.42, // πιο κοντά στον τοίχο δεν πάει
+    D1 = WID - 0.3; // ούτε πιο κοντά στο κιγκλίδωμα
+  const HOLES = []; // [x0, x1, z0, z1] κάθε καταπακτής
+  LAD.N.forEach((l) => HOLES.push([l - 0.75, l + 0.75, ZN, ZN + HAT + 0.15]));
+  LAD.W.forEach((l) => HOLES.push([-15, -15 + HAT + 0.15, l - 0.75, l + 0.75]));
+  LAD.E.forEach((l) => HOLES.push([15 - HAT - 0.15, 15, l - 0.75, l + 0.75]));
+  const onDeck = (x, z) => {
+    const n = z >= ZN + D0 && z <= ZN + D1 && Math.abs(x) <= 15 - D0,
+      w = x >= -15 + D0 && x <= -15 + D1 && z >= ZN + D0 && z <= ZE,
+      e = x <= 15 - D0 && x >= 15 - D1 && z >= ZN + D0 && z <= ZE;
+    if (!n && !w && !e) return false;
+    for (const h of HOLES) if (x > h[0] && x < h[1] && z > h[2] && z < h[3]) return false;
+    return true;
   };
-  // μετακινεί τον παίκτη από τη γραμμή της σκάλας προς τη λωρίδα που περπατιέται
-  const shift = () => {
-    if (cw === "N") PL.z += off;
-    else if (cw === "W") PL.x += off;
-    else PL.x -= off;
+  // η κοντινότερη σκάλα της εξέδρας, αν ο παίκτης στέκεται δίπλα στην καταπακτή της
+  const nearLad = () => {
+    let best = null,
+      bd = 2.1;
+    const chk = (w, l, x, z) => {
+      const d = Math.hypot(PL.x - x, PL.z - z);
+      if (d < bd) {
+        bd = d;
+        best = [w, l];
+      }
+    };
+    LAD.N.forEach((l) => chk("N", l, l, ZN + 0.65));
+    LAD.W.forEach((l) => chk("W", l, -14.35, l));
+    LAD.E.forEach((l) => chk("E", l, 14.35, l));
+    return best;
+  };
+  const tryC = tryClimb;
+  tryClimb = function () {
+    if (LAD.on && climb && cWall) {
+      const b = nearLad();
+      if (!b) return;
+      // πιάνει τη σκάλα στο ύψος της εξέδρας· από εκεί πάνω προς τους σωλήνες ή κάτω στο πάτωμα
+      LAD.on = false;
+      jy2 = jv = 0;
+      cw = b[0];
+      cx = b[1];
+      cy = CAT;
+      wallSet();
+      return;
+    }
+    return tryC.apply(this, arguments);
+  };
+  // το κουμπί του άλματος πάνω στην εξέδρα κάνει άλμα, δεν αφήνει τον τοίχο
+  const let0 = letGo;
+  letGo = function () {
+    if (LAD.on && climb && cWall) {
+      if (jy2 <= 0) jv = crouchAmt > 0.5 ? 6 : 7.2;
+      return;
+    }
+    return let0.apply(this, arguments);
   };
   const step0 = wallStep;
   wallStep = function (dt, fw, sd) {
     const hall = cw === "N" || cw === "W" || cw === "E",
       inSpan = cw === "N" || cx < ZE + 0.2;
     if (!hall || !inSpan) {
-      off = 0;
-      grab = 0;
+      LAD.on = false;
       return step0(dt, fw, 0);
     }
-    if (grab) {
-      // κάνει ένα βήμα προς τον τοίχο και πιάνει τη σκάλα πριν αρχίσει να ανεβαίνει ή να κατεβαίνει
-      off = Math.max(0, off - 3.2 * dt);
-      cy = CAT;
-      wallSet();
-      shift();
-      player.rotation.y = { N: Math.PI, W: -Math.PI / 2, E: Math.PI / 2 }[cw];
-      if (off > 0) return;
-      cy = CAT + grab * 0.16;
-      grab = 0;
-      return;
-    }
     if (LAD.on) {
-      if (Math.abs(fw) < 0.2) hold = false;
-      if (off < WALK) {
-        // μόλις ανέβηκε: ένα βήμα προς τα έξω, πάνω στα σανίδια
-        off = Math.min(WALK, off + 3.2 * dt);
-        cy = CAT;
-        wallSet();
-        shift();
+      if (off > 0) {
+        // μόλις ανέβηκε: ένα βήμα έξω από την καταπακτή, πάνω στα σανίδια
+        const st = Math.min(off, 3.4 * dt);
+        off -= st;
+        if (cw === "N") PL.z += st;
+        else if (cw === "W") PL.x += st;
+        else PL.x -= st;
+        PL.y = CAT;
         return;
       }
-      const l = ladAt();
-      if (!hold && l !== null && Math.abs(fw) > 0.3) {
-        LAD.on = false;
-        cx = l;
-        grab = Math.sign(fw);
-        return;
+      const dx0 = Math.sin(camYaw) * fw - Math.cos(camYaw) * sd,
+        dz0 = Math.cos(camYaw) * fw + Math.sin(camYaw) * sd,
+        dd = Math.hypot(dx0, dz0);
+      if (dd > 0.01) {
+        const sp = (fw < 0 && !sd ? 3.2 : 4.2) * (1 - crouchAmt * 0.5) * (1 - hurt * 0.3),
+          nx = PL.x + (dx0 / dd) * sp * dt,
+          nz = PL.z + (dz0 / dd) * sp * dt;
+        if (onDeck(nx, nz)) PL.set(nx, PL.y, nz);
+        else if (onDeck(nx, PL.z)) PL.x = nx;
+        else if (onDeck(PL.x, nz)) PL.z = nz;
+        player.rotation.y += ad(player.rotation.y, Math.atan2(dx0, dz0)) * Math.min(1, dt * 10);
       }
-      const dir = cw === "N" || cw === "E" ? 1 : -1;
-      let nl = cx + sd * dir * 3.2 * dt;
-      const cor = ZN + 0.65 + WALK; // η γωνία, πάνω στη γραμμή που περπατιέται
-      if (cw === "N") {
-        if (nl < -XE) {
-          cw = "W";
-          nl = cor;
-        } else if (nl > XE) {
-          cw = "E";
-          nl = cor;
+      if (jv || jy2 > 0) {
+        jy2 += jv * dt;
+        jv -= 22 * dt;
+        if (jy2 <= 0) {
+          jy2 = jv = 0;
+          snd(90, 0.15, "triangle", 0.3 * (1 - crouchAmt * 0.6), -30);
         }
-      } else if (nl < cor) {
-        nl = cw === "W" ? -XE : XE;
+      }
+      PL.y = CAT + jy2;
+      LAD.air = jy2 > 0.05 ? (jv > 0 ? 1 : -1) : 0;
+      // ποιον τοίχο και ποιο σημείο του έχει δίπλα του (για την κάμερα και για τις σκάλες)
+      const dn = PL.z - ZN,
+        dw = PL.x + 15,
+        de = 15 - PL.x;
+      if (dn <= dw && dn <= de) {
         cw = "N";
-      } else nl = Math.min(nl, ZE);
-      const px = PL.x,
-        pz = PL.z;
-      cx = nl;
+        cx = PL.x;
+      } else {
+        cw = dw < de ? "W" : "E";
+        cx = PL.z;
+      }
       cy = CAT;
       cAbv = false;
       cUp = false;
-      wallSet();
-      shift();
-      // κοιτάζει προς τα εκεί που περπατά, ή προς το χολ όταν στέκεται
-      const mx = PL.x - px,
-        mz = PL.z - pz;
-      player.rotation.y = Math.hypot(mx, mz) > 1e-4 ? Math.atan2(mx, mz) : { N: 0, W: Math.PI / 2, E: -Math.PI / 2 }[cw];
       return;
     }
     const y0 = cy;
@@ -229,10 +264,11 @@ const LAD = {
     // η σκάλα σταματά πάνω στην εξέδρα, είτε ανεβαίνεις είτε κατεβαίνεις
     if (climb && cWall && (y0 - CAT) * (cy - CAT) <= 0 && y0 !== cy && y0 !== CAT) {
       cy = CAT;
-      LAD.on = true;
-      hold = true;
-      off = 0;
       wallSet();
+      LAD.on = true;
+      LAD.air = 0;
+      off = 1.0;
+      jy2 = jv = 0;
     }
   };
   // όταν αφήνει τον τοίχο ή μπαίνει σε σωλήνα, δεν είναι πια στην εξέδρα
