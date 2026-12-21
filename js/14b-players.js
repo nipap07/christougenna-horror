@@ -10,7 +10,7 @@
 // τον ενεργό παίκτη.
 const PLAYERS = (function () {
   const KEY = "sg_players",
-    KEYS = ["sg_app", "sg_prog", "sg_girl", "nk_best"],
+    KEYS = ["sg_app", "sg_prog", "sg_pts", "sg_girl", "nk_best"],
     CHAP = ["The house", "The prison", "The last night"],
     get = (k) => {
       try {
@@ -190,11 +190,12 @@ const PLAYERS = (function () {
   const bp = document.getElementById("bPlay");
   if (bp && P) {
     const play0 = bp.onclick;
-    const resume = (ch) => {
+    const resume = (ch, pts) => {
       const t = setInterval(() => {
         if (state !== "play") return;
         clearInterval(t);
         try {
+          if (pts) score = pts; // οι πόντοι που είχε όταν σταμάτησε
           if (INT.on) endIntro();
           startPrison();
           if (ch === 2) startHome();
@@ -203,24 +204,96 @@ const PLAYERS = (function () {
         }
       }, 200);
     };
-    bp.onclick = function () {
-      const p = cur();
-      if (!p.chap || !DEST_OK()) return play0.call(bp);
+    // ---- Home χωρίς να χαθεί το παιχνίδι ----
+    // Όταν ο παίκτης πατά Home μέσα από το παιχνίδι, το παιχνίδι μένει παγωμένο πίσω από την αρχική
+    // οθόνη. Στο επόμενο PLAY διαλέγει: συνέχεια ακριβώς από εκεί (ίδια θέση, ίδιοι πόντοι) ή από την αρχή.
+    let held = false,
+      heldAt = 0;
+    const ls = (k, v) => {
+      try {
+        if (v === undefined) return localStorage.getItem(k);
+        localStorage.setItem(k, String(v));
+      } catch (e) {}
+      return null;
+    };
+    const prog = () => (typeof window.SG_PROG === "function" ? window.SG_PROG() : +ls("sg_prog") || 0);
+    const keep = () => {
+      ls("sg_prog", prog());
+      ls("sg_pts", score);
+      if (window.SG_POLE) window.SG_POLE(prog(), score);
+    };
+    window.SG_HOLD_GAME = () => {
+      held = true;
+      heldAt = performance.now();
+      keep();
+      if (window.__showHome) window.__showHome();
+      return true;
+    };
+    // οι πόντοι και το ποσοστό γράφονται κάθε λίγα δευτερόλεπτα, ώστε να μη χάνονται αν κλείσει η εφαρμογή
+    setInterval(() => {
+      if (state === "play") keep();
+    }, 4000);
+    // αν χάσει, η πίστα ξεκινά πάλι από το μηδέν
+    if (typeof finish === "function") {
+      const f1 = finish;
+      finish = function (win) {
+        const r = f1.apply(this, arguments);
+        if (!win) {
+          api.resetChapter();
+          ls("sg_prog", 0);
+          ls("sg_pts", 0);
+          if (window.SG_POLE) window.SG_POLE(0, 0);
+        }
+        return r;
+      };
+    }
+    const ask = (title, line, onCont, onFresh) => {
       P.innerHTML =
-        "<div class=\"plBox sm\"><h2>" + esc(p.name) + "</h2><p>You reached: <b>" + CHAP[p.chap] + "</b></p>" +
-        "<div class=\"plNew\"><button id=\"plCont\">Continue from there</button><button id=\"plFresh\">Start from the beginning</button><button id=\"plClose\">Back</button></div></div>";
+        "<div class=\"plBox sm\"><h2>" + title + "</h2><p>" + line + "</p>" +
+        "<div class=\"plNew\"><button id=\"plCont\">▶ Continue</button><button id=\"plFresh\">↺ Start from the beginning</button><button id=\"plClose\">Back</button></div></div>";
       P.style.display = "flex";
       document.getElementById("plCont").onclick = () => {
         P.style.display = "none";
-        resume(p.chap);
-        play0.call(bp);
+        onCont();
       };
       document.getElementById("plFresh").onclick = () => {
         P.style.display = "none";
-        api.resetChapter();
-        play0.call(bp);
+        onFresh();
       };
       document.getElementById("plClose").onclick = () => (P.style.display = "none");
+    };
+    const fresh = () => {
+      api.resetChapter();
+      ls("sg_prog", 0);
+      ls("sg_pts", 0);
+    };
+    bp.onclick = function () {
+      const p = cur();
+      if (!DEST_OK()) return play0.call(bp);
+      const line = "<b>" + prog() + "%</b> &nbsp;·&nbsp; ★ <b>" + (held ? score : +ls("sg_pts") || 0) + "</b>";
+      if (held) {
+        // το παιχνίδι περιμένει παγωμένο: συνέχεια στο ίδιο σημείο
+        return ask(esc(p.name), line, () => {
+          held = false;
+          document.getElementById("home").style.display = "none";
+          const d = performance.now() - heldAt;
+          tStart += d;
+          if (typeof P8 !== "undefined" && P8.dl) P8.dl += d;
+          state = "play";
+        }, () => {
+          fresh();
+          location.href = location.pathname;
+        });
+      }
+      if (!p.chap) return play0.call(bp);
+      ask(esc(p.name), "You reached: <b>" + CHAP[p.chap] + "</b><br>" + line, () => {
+        const pts = +ls("sg_pts") || 0;
+        resume(p.chap, pts);
+        play0.call(bp);
+      }, () => {
+        fresh();
+        play0.call(bp);
+      });
     };
   }
   // το PLAY ζητά πρώτα προορισμό στον χάρτη· μέχρι τότε αφήνουμε το παλιό κουμπί να το χειριστεί
