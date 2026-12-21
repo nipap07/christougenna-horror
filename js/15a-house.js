@@ -13,6 +13,11 @@ function porchH(x, z) {
   if (Math.abs(x) < 2.6 && z > 121.9 && z <= 122.4) return 0.2;
   return 0;
 }
+// Απόλυτο ύψος του εδάφους: χιόνι έξω, σταθερό δάπεδο στη βεράντα και μέσα.
+function groundAt(x, z) {
+  const p = porchH(x, z);
+  return p > 0 ? p : SNH(x, z);
+}
 // Η πόρτα: `want` 0 = κλειστή, 1 = ανοιχτή. Ανοίγει προς τα μέσα τρίζοντας και κλείνει με γδούπο.
 function houseDoor(want, dt) {
   const was = HOUSE.a;

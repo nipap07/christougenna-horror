@@ -251,13 +251,26 @@ spr.position.copy(lamp.position);
 spr.visible = false;
 scene.add(spr);
 const cone = (() => {
-  const gm = new THREE.ConeGeometry(6, 16, 24, 1, true);
-  gm.translate(0, -8, 0);
+  // Η φωτεινή δέσμη του φακού. Παλιά ήταν ολόκληρος κώνος με την κορυφή πάνω στην κάμερα· το κομμάτι
+  // δίπλα στην κάμερα κοβόταν διαφορετικά σε κάθε καρέ και η δέσμη τρεμόπαιζε. Τώρα ξεκινά 1,5 m
+  // μπροστά και «ανάβει» σταδιακά (χρώμα κορυφών από μαύρο σε λευκό), ώστε να μη φαίνεται η αρχή της.
+  const gm = new THREE.CylinderGeometry(0.5625, 6, 14.5, 24, 4, true);
+  gm.translate(0, -1.5 - 7.25, 0);
+  {
+    const pa = gm.attributes.position,
+      col = new Float32Array(pa.count * 3);
+    for (let i = 0; i < pa.count; i++) {
+      const k = Math.min(1, Math.max(0, (-pa.getY(i) - 1.5) / 3.6));
+      col[i * 3] = col[i * 3 + 1] = col[i * 3 + 2] = k;
+    }
+    gm.setAttribute("color", new THREE.BufferAttribute(col, 3));
+  }
   gm.rotateX(Math.PI / 2);
   const m = new THREE.Mesh(
     gm,
     new THREE.MeshBasicMaterial({
       color: 0xffe8c0,
+      vertexColors: true,
       transparent: true,
       opacity: 0.04,
       blending: THREE.AdditiveBlending,

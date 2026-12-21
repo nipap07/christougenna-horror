@@ -1641,3 +1641,131 @@ html.rot body {
 #hTag {
   color: #b9a37a !important;
 }
+
+/* ---- Λίστα παικτών και επιλογή «συνέχεια ή από την αρχή» ---- */
+#plPanel {
+  display: none;
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.78);
+}
+.plBox {
+  width: min(92%, 760px);
+  max-height: 88%;
+  display: flex;
+  flex-direction: column;
+  padding: 14px 18px 16px;
+  background: linear-gradient(#1c0709, #080203);
+  border: 2px solid #7d141b;
+  border-radius: 8px;
+  box-shadow: 0 0 40px rgba(200, 20, 25, 0.35);
+  color: #e9dcc4;
+  font-family: system-ui, sans-serif;
+}
+.plBox.sm {
+  width: min(88%, 460px);
+  text-align: center;
+}
+.plBox h2 {
+  margin: 0 0 10px;
+  font: 400 1.7rem Creepster, "IM Fell English", Georgia, serif;
+  letter-spacing: 0.1em;
+  color: #e0202c;
+}
+.plList {
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+.plRow {
+  display: grid;
+  grid-template-columns: 1.5fr 0.6fr 0.6fr 0.6fr 2fr auto;
+  gap: 10px;
+  align-items: center;
+  padding: 8px 10px;
+  border-bottom: 1px solid rgba(125, 20, 27, 0.5);
+}
+.plRow.on {
+  background: rgba(190, 20, 25, 0.16);
+}
+.plN b,
+.plS b {
+  display: block;
+  font-size: 1.05rem;
+}
+.plN span,
+.plS span {
+  font-size: 0.72rem;
+  opacity: 0.65;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.plS {
+  text-align: center;
+}
+.plH {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.plH i {
+  font-style: normal;
+  font-size: 0.8rem;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.07);
+}
+.plH i.w {
+  background: rgba(60, 160, 80, 0.3);
+}
+.plH small {
+  opacity: 0.6;
+}
+.plB em {
+  font-size: 0.8rem;
+  color: #e0202c;
+}
+.plBox button {
+  font: 700 0.95rem system-ui, sans-serif;
+  color: #e9dcc4;
+  padding: 9px 14px;
+  margin-left: 6px;
+  background: linear-gradient(#2b0a0d, #0b0304);
+  border: 2px solid #7d141b;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.plBox button.x {
+  padding: 9px 10px;
+  opacity: 0.7;
+}
+.plNew {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 12px;
+}
+.plNew input {
+  flex: 1;
+  min-width: 140px;
+  font: 1rem system-ui, sans-serif;
+  padding: 9px 12px;
+  color: #fff;
+  background: #120506;
+  border: 2px solid #7d141b;
+  border-radius: 6px;
+}
+.plBox p {
+  margin: 4px 0 6px;
+}
+#home.ap #plPanel {
+  display: none !important;
+}
+
+/* Ο χάρτης καθοδηγεί με εικόνα (ανοιχτό λουκέτο και χέρι που δείχνει), όχι με γραπτή οδηγία. */
+#mTip {
+  display: none;
+}
