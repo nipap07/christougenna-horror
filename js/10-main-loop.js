@@ -9,6 +9,7 @@ function loop() {
     sm = 0;
   ncAnim(dt);
   if (typeof NPC !== "undefined" && NPC.tick) NPC.tick(dt);
+  if (typeof GUIDE !== "undefined" && GUIDE.tick) GUIDE.tick(dt);
   if (state === "play" && !INT.on && !PRI.on && typeof frontDoorStep === "function") frontDoorStep(dt);
   if (state === "play" && INT.on) introStep(dt);
   else if (state === "play" && PRI.on) {

@@ -1769,3 +1769,114 @@ html.rot body {
 #mTip {
   display: none;
 }
+
+/* ---- Καθοδήγηση με εικόνα (js/13b-guide.js) ---- */
+html.noText #task,
+html.noText #hD {
+  display: none !important;
+}
+html.noText #bat::before {
+  content: "🔦";
+}
+html.noText .tb[data-ic],
+html.noText .gx[data-ic] {
+  font-size: 0 !important;
+  letter-spacing: 0 !important;
+}
+html.noText .tb[data-ic]::before,
+html.noText .gx[data-ic]::before {
+  content: attr(data-ic);
+  font-size: 1.7rem !important;
+  line-height: 1;
+}
+#gChip {
+  display: none;
+  position: fixed;
+  left: 50%;
+  top: calc(10px + var(--sat));
+  transform: translateX(-50%);
+  padding: 6px 16px;
+  font: 700 1.25rem system-ui, sans-serif;
+  color: #ffe9b0;
+  background: rgba(10, 4, 4, 0.72);
+  border: 2px solid #7d141b;
+  border-radius: 999px;
+  pointer-events: none;
+  z-index: 6;
+  white-space: nowrap;
+}
+#gArrow {
+  display: none;
+  position: fixed;
+  width: 54px;
+  height: 54px;
+  margin: -27px 0 0 -27px;
+  pointer-events: none;
+  z-index: 6;
+}
+#gArrow b {
+  position: absolute;
+  inset: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font: 1.4rem system-ui, sans-serif;
+  background: rgba(10, 4, 4, 0.8);
+  border: 2px solid #ffd24a;
+  border-radius: 50%;
+}
+#gArrow i {
+  position: absolute;
+  inset: -10px;
+}
+#gArrow i::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 0;
+  margin-left: -9px;
+  border: 9px solid transparent;
+  border-bottom: 14px solid #ffd24a;
+  border-top: 0;
+}
+#gArrow s {
+  position: absolute;
+  right: -10px;
+  top: -10px;
+  font: 700 1.1rem system-ui, sans-serif;
+  color: #ffd24a;
+  text-decoration: none;
+  text-shadow: 0 0 4px #000;
+}
+#gToast {
+  position: fixed;
+  left: 50%;
+  top: 62%;
+  transform: translate(-50%, -50%) scale(0.6);
+  font-size: 4rem;
+  opacity: 0;
+  pointer-events: none;
+  z-index: 7;
+  filter: drop-shadow(0 0 12px rgba(0, 0, 0, 0.9));
+}
+#gToast.on {
+  animation: gToast 1.5s ease-out;
+}
+@keyframes gToast {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.5);
+  }
+  15% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1.15);
+  }
+  70% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(1);
+  }
+}

@@ -37,6 +37,8 @@ const camPos = new THREE.Vector3(),
   plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0),
   hit = new THREE.Vector3();
 const say = (t, ms = 3200) => {
+  // οι οδηγίες δείχνονται ως εικονίδιο (js/13b-guide.js)· κείμενο μένουν μόνο οι ατάκες της ιστορίας
+  if (typeof GUIDE !== "undefined" && GUIDE.say && GUIDE.say(t)) return;
   if (TOUCH)
     t = t
       .replace(/Press E/g, "Press “Climb”")
@@ -59,7 +61,10 @@ const hud = () => {
       hb.appendChild(d);
     });
   [...hb.children].forEach((d, i) => d.classList.toggle("on", i < got));
-  $("h2").textContent = "Workers " + kills + "/4 · Score " + score;
+  $("h2").textContent =
+    typeof GUIDE !== "undefined" && GUIDE.on
+      ? "🧍 " + kills + "/4   ★ " + score
+      : "Workers " + kills + "/4 · Score " + score;
 };
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const ad = (a, b) => {

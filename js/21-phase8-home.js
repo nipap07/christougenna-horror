@@ -275,6 +275,7 @@ function bombBlast() {
   const b = document.createElement("button");
   b.id = "exBtn";
   b.textContent = "Exit";
+  b.classList.add("gx"); // εικονίδιο αντί για λέξη (js/13b-guide.js)
   b.style.cssText =
     css +
     ";position:fixed;left:calc(14px + env(safe-area-inset-left,0px));top:calc(104px + env(safe-area-inset-top,0px));z-index:70;display:none";
