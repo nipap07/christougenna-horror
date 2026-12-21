@@ -468,7 +468,7 @@ function startIntro3D() {
   NP.visible = true;
   HOUSE.a = 0;
   HOUSE.creak = false;
-  HOUSE.gy = 0;
+  HOUSE.gy = SNH(0, 113);
   INT.enter = false;
   moon.intensity = 1.1;
   lantern.intensity = 2;
@@ -565,8 +565,11 @@ function introStep(dt) {
   INT.mv = mv;
   {
     // το σκαλί και η βεράντα ανεβαίνονται ομαλά, όχι με πήδημα
-    HOUSE.gy += (porchH(PL.x, PL.z) - HOUSE.gy) * Math.min(1, dt * 12);
-    const gh = SNH(PL.x, PL.z) + HOUSE.gy;
+    // Στη βεράντα και μέσα στο σπίτι το δάπεδο έχει σταθερό ύψος· το χιόνι από κάτω ανεβοκατεβαίνει,
+    // και αν το προσθέταμε ο ήρωας θα βούλιαζε στο πάτωμα.
+    const gh0 = groundAt(PL.x, PL.z);
+    HOUSE.gy += (gh0 - HOUSE.gy) * Math.min(1, dt * 12);
+    const gh = HOUSE.gy;
     if (jh && vy === 0 && jy <= 0.01) vy = 7.2;
     if (vy !== 0 || jy > 0.001) {
       vy -= 22 * dt;
@@ -680,7 +683,7 @@ function introStep(dt) {
       say("Follow the worker into the house!", 4000);
     }
   }
-  e.position.y = SNH(e.position.x, e.position.z) + porchH(e.position.x, e.position.z);
+  e.position.y = groundAt(e.position.x, e.position.z);
   if (em) INT.eph += dt * 9;
   walk(e, INT.eph, em ? 0.9 : 0);
   // Η πόρτα ανοίγει όταν πλησιάζει ο εργάτης (όποτε μπαίνει ή βγαίνει) ή ο παίκτης αφού του επιτραπεί
@@ -794,7 +797,7 @@ function outsideStep(dt) {
     if (PL.z < 125.6) {
       santa.position.x += (dx / d) * 7 * dt;
       santa.position.z = Math.min(123.2, santa.position.z + (dz / d) * 7 * dt);
-      santa.position.y = SNH(santa.position.x, santa.position.z) + porchH(santa.position.x, santa.position.z);
+      santa.position.y = groundAt(santa.position.x, santa.position.z);
       INT.eph += dt * 7;
       walk(santa, INT.eph, 1);
     } else walk(santa, 0, 0);

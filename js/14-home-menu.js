@@ -15,6 +15,7 @@
   const LB = [],
     hx = (n) => "#" + n.toString(16).padStart(6, "0");
   let DEST = null;
+  window.SG_DEST = () => DEST; // το js/14b-players.js ρωτά αν έχει διαλεχτεί προορισμός
   const FORMS = {
     survivor: { n: "Survivor", i: "🧍", c: { coat: 0x5c7a6d, beanie: 0xff9f1c, pants: 0x3f4c61 } },
     elf: { n: "Cleaner", i: "🧹", c: { coat: 0x5a8fc0, beanie: 0x3a6ea5, pants: 0x3b4f66 } },
@@ -279,7 +280,7 @@
       "</text></g>";
   });
   h +=
-    '<g id="pole" style="cursor:pointer"><circle cx="200" cy="200" r="26" fill="#d9b25a" opacity=".25"><animate attributeName="r" values="22;32;22" dur="2s" repeatCount="indefinite"/></circle><circle cx="200" cy="200" r="16" fill="#fff" stroke="#d9b25a" stroke-width="3"/><text x="200" y="205" text-anchor="middle" font-size="15">❄</text><text x="200" y="238" text-anchor="middle" font-size="13" fill="#f3e6c4">North Pole</text></g>';
+    '<g id="pole" style="cursor:pointer"><circle cx="200" cy="200" r="26" fill="#d9b25a" opacity=".25"><animate attributeName="r" values="22;32;22" dur="2s" repeatCount="indefinite"/></circle><circle cx="200" cy="200" r="16" fill="#fff" stroke="#d9b25a" stroke-width="3"/><text x="200" y="206" text-anchor="middle" font-size="17">🔓</text><text x="232" y="232" text-anchor="middle" font-size="30">👆<animateTransform attributeName="transform" type="translate" values="0 0;-7 -7;0 0" dur="1s" repeatCount="indefinite"/></text><text x="200" y="238" text-anchor="middle" font-size="13" fill="#f3e6c4">North Pole</text></g>';
   svg.innerHTML = h;
   {
     let pg = null;
