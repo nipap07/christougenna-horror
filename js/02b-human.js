@@ -298,7 +298,8 @@ const HUMAN = {
       a.time = glide;
       wrap.position.set(0, -0.75, 0);
       crawl = true;
-    } else if (climb && LADon()) H.play(moving ? "Walk_Loop" : "Idle_Loop", 0.15);
+    } else if (climb && LADon() && LAD.air) H.play(LAD.air > 0 ? "Jump_Start" : "Jump_Loop", 0.1, LAD.air > 0);
+    else if (climb && LADon()) H.play(moving ? "Walk_Loop" : "Idle_Loop", 0.15);
     else if (climb) H.play("Idle_Loop", 0.15);
     else if (air) H.play(vy > 0 ? "Jump_Start" : "Jump_Loop", 0.1, vy > 0);
     else if (crouchAmt > 0.5)
