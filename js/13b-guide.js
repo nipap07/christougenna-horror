@@ -8,7 +8,7 @@
 //   - ένα μεγάλο εικονίδιο που αναβοσβήνει αντί για τα μηνύματα-οδηγίες (κλειδωμένο, τρέξε, κρύψου...).
 // Οι διάλογοι της ιστορίας και τα σημειώματα μένουν ως κείμενο· μόνο οι οδηγίες έφυγαν.
 // Με ?text στη διεύθυνση επιστρέφουν οι παλιές γραπτές οδηγίες, για σύγκριση.
-const GUIDE = { on: !/[?&]text\b/.test(location.search), t: 0 };
+const GUIDE = { on: !/[?&]text\b/.test(location.search), t: 0, seen: {} };
 (function () {
   if (!GUIDE.on) return;
   document.documentElement.classList.add("noText");
@@ -72,14 +72,24 @@ const GUIDE = { on: !/[?&]text\b/.test(location.search), t: 0 };
   function prison() {
     const P = (x, z, ic) => ({ x, z, y: 0, ic });
     if (PRI.done) return null;
-    if (PRI.fac) return PRI.lever ? P(0, -172.5, "🏃") : P(0, -131.9, "🕹️");
+    // Ο κωδικός του χρηματοκιβωτίου είναι τρεις αριθμοί σε τρία σημειώματα (εργοστάσιο, μεγάλη
+    // αίθουσα, αναρρωτήριο). Ο δείκτης περνά πρώτα από όσα δεν έχει διαβάσει ο παίκτης.
+    const codes = PRI.pn
+        .map((q, i) => ({ q, i }))
+        .filter((c) => /SAFE CODE/.test(c.q.tx) && !GUIDE.seen[c.i])
+        .map((c) => ({ x: c.q.x, z: c.q.z, y: 0, ic: "🔢" })),
+      inFac = (c) => c.z > -166;
+    if (PRI.fac) {
+      if (PRI.lever) return P(0, -172.5, "🏃");
+      return near(codes.filter(inFac)) || P(0, -131.9, "🕹️");
+    }
     if (!PRI.free) return PRI.hold ? P(-2.3, -201, "🔨") : P(PRI.tp[0], PRI.tp[1], "🔩");
     if (!PRI.key) {
       const g = PRI.g[0];
       return g ? P(g.g.position.x, g.g.position.z, "🔑") : null;
     }
     if (!PRI.lever) return P(0, -166, "🚪");
-    if (!PRI.mbGot) return P(21, -188.8, "🔢");
+    if (!PRI.mbGot) return near(codes.filter((c) => !inFac(c))) || P(21, -188.8, "🔐");
     const c = near(CEL.filter((q) => !q.fr).map((q) => P(q.x, q.z, PRI.mbOn ? "🔓" : "🎵")));
     return c;
   }
@@ -179,6 +189,7 @@ const GUIDE = { on: !/[?&]text\b/.test(location.search), t: 0 };
       GUIDE.buttons = null;
     }
     GUIDE.t += dt;
+    if (PRI.on && PRI.pc >= 0) GUIDE.seen[PRI.pc] = 1; // σημείωμα της φυλακής που μόλις διαβάστηκε
     const playing = state === "play",
       c = playing ? chip() : "";
     if (c !== lastChip) {
@@ -251,6 +262,7 @@ const GUIDE = { on: !/[?&]text\b/.test(location.search), t: 0 };
     [/keepsake|cursed/i, "🧸"],
     [/worker|follow/i, "🧍"],
     [/door|slams|unlock|open/i, "🚪"],
+    [/ladder/i, "🪜"],
     [/climb|wall|pipe|ladder|stack|tree/i, "🧗"],
     [/jump/i, "⤴️"],
     [/light|torch|battery|dark/i, "🔦"],
@@ -258,7 +270,10 @@ const GUIDE = { on: !/[?&]text\b/.test(location.search), t: 0 };
   ];
   let toastT = 0;
   GUIDE.say = function (t) {
-    if (/^[A-Z][A-Za-z ]{1,14}: /.test(t)) return false; // ατάκα χαρακτήρα: μένει όπως είναι
+    // ατάκα χαρακτήρα («Dave: ...»): μένει όπως είναι. Οδηγίες που απλώς αρχίζουν με λέξη και άνω-κάτω
+    // τελεία («Climbing: ...») δεν είναι ατάκες.
+    if (/^[A-Z][A-Za-z ]{1,14}: /.test(t) && !/^(Climbing|Pipe|Hint|Tip|Note|Task|Warning|Alarm|Lost letter)/i.test(t))
+      return false;
     const m = MAP.find((q) => q[0].test(t));
     if (m) {
       toast.textContent = m[1];
