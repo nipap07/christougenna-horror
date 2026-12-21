@@ -216,7 +216,8 @@ const PLAYERS = (function () {
       } catch (e) {}
       return null;
     };
-    const prog = () => (typeof window.SG_PROG === "function" ? window.SG_PROG() : +ls("sg_prog") || 0);
+    // όσο τρέχει ή περιμένει παιχνίδι, το ποσοστό μετριέται ζωντανά· αλλιώς ισχύει το αποθηκευμένο
+    const prog = () => ((state === "play" || held) && typeof window.SG_PROG === "function" ? window.SG_PROG() : +ls("sg_prog") || 0);
     const keep = () => {
       ls("sg_prog", prog());
       ls("sg_pts", score);
@@ -239,10 +240,12 @@ const PLAYERS = (function () {
       finish = function (win) {
         const r = f1.apply(this, arguments);
         if (!win) {
-          api.resetChapter();
-          ls("sg_prog", 0);
+          // Έχασε: οι πόντοι μηδενίζονται, το κεφάλαιο μένει. Στο επόμενο PLAY διαλέγει ο ίδιος αν θα
+          // ξαναρχίσει από την αρχή του κεφαλαίου (0% / 60% / 80%) ή από την αρχή του παιχνιδιού.
+          const base = [0, 60, 80][cur().chap] || 0;
+          ls("sg_prog", base);
           ls("sg_pts", 0);
-          if (window.SG_POLE) window.SG_POLE(0, 0);
+          if (window.SG_POLE) window.SG_POLE(base, 0);
         }
         return r;
       };
