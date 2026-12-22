@@ -52,9 +52,13 @@ const LAD = {
   });
 
   let hintT = 0;
+  const P0 = new THREE.Vector3();
+  let R0 = 0;
   const refuse = () => {
     climb = false;
     cWall = false;
+    PL.copy(P0); // η άρνηση δεν μετακινεί τον παίκτη
+    player.rotation.y = R0;
     const n = performance.now();
     if (n - hintT > 1500) {
       hintT = n;
@@ -66,6 +70,8 @@ const LAD = {
   const try0 = tryClimb;
   tryClimb = function () {
     const was = climb;
+    P0.copy(PL);
+    R0 = player.rotation.y;
     try0();
     if (was || !climb || !cWall) return;
     if (cw === "G") {
@@ -188,6 +194,8 @@ const LAD = {
       cw = b[0];
       cx = b[1];
       cy = CAT;
+      // η δυτική σκάλα δίπλα στον εξώστη ξεκινά από τον πάνω όροφο, όχι από το ισόγειο
+      cAbv = cUp = cw === "W" && cx > MZ0 - 0.3;
       wallSet();
       return;
     }

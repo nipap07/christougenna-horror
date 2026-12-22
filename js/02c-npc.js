@@ -367,6 +367,7 @@ const NPC = { list: [], ready: false, on: !/[?&]oldnpc\b/.test(location.search) 
     }
   }
 
+  const fuse = [];
   function build(q) {
     const g = q.g,
       L = lookOf(q),
@@ -388,12 +389,16 @@ const NPC = { list: [], ready: false, on: !/[?&]oldnpc\b/.test(location.search) 
       body.parent.add(h);
       h.bind(body.skeleton, body.bindMatrix);
     }
-    // κρύβονται τα παλιά σχήματα· τα φωτεινά μάτια του Στρατηγού κρατιούνται για το νέο κεφάλι
+    // Τα παλιά σχήματα φεύγουν από τη σκηνή (μένουν μόνο οι αρθρώσεις, που τις στρίβει η λογική)· τα
+    // φωτεινά μάτια του Στρατηγού κρατιούνται για το νέο κεφάλι.
+    const old = [];
     (q.nc ? g : g.userData.body).traverse((m) => {
-      if (!m.isMesh) return;
+      if (!m.isMesh || m.userData.keep) return;
       if (m.userData.eye) n.eyes.push(m);
+      else old.push(m);
       m.visible = false;
     });
+    old.forEach((m) => !m.children.length && m.parent.remove(m));
     const v = L.vis || 1,
       w = v * (L.wide || 1);
     wrap.scale.set(w, v, w);
@@ -413,6 +418,9 @@ const NPC = { list: [], ready: false, on: !/[?&]oldnpc\b/.test(location.search) 
       return a;
     };
     dress(n, A);
+    // τα εξαρτήματα κάθε κόκαλου γίνονται ένα σχήμα ανά υλικό (ο Στρατηγός είχε 35, μένουν 9)
+    wrap.traverse((o) => o.isGroup && o.children.length > 1 && o !== root && fuse.push(o));
+    fuse.splice(0).forEach((o) => SPEED.fuse(o, (m) => n.eyes.includes(m)));
     n.mixer = new THREE.AnimationMixer(root);
     n.h = v * g.scale.y; // ύψος σε σχέση με κανονικό άνθρωπο
     n.px = g.position.x;
@@ -435,21 +443,38 @@ const NPC = { list: [], ready: false, on: !/[?&]oldnpc\b/.test(location.search) 
     n.cur = a;
   }
   const seen = (g) => {
-    for (let o = g; o; o = o.parent) if (!o.visible) return false;
-    return true;
+    for (let o = g; o; o = o.parent) {
+      if (!o.visible) return false;
+      if (o === scene) return true;
+    }
+    return false;
   };
+  const still = () => {};
   const far = (g, d) => {
     const dx = g.position.x - cam.position.x,
       dz = g.position.z - cam.position.z;
     return dx * dx + dz * dz > d * d;
   };
 
+  // Όλα τα σώματα μαζί, πίσω από την οθόνη φόρτωσης, για να μη φτιάχνονται την ώρα που παίζεις.
+  NPC.buildAll = function () {
+    if (!NPC.ready) return;
+    NPCQ.forEach((q) => {
+      if (q.done) return;
+      q.done = true;
+      try {
+        build(q);
+      } catch (e) {
+        console.error(e);
+      }
+    });
+  };
   NPC.tick = function (dt) {
     if (!NPC.ready) return;
     // Τα αντίγραφα φτιάχνονται όταν ο χαρακτήρας πλησιάσει, ένα σε κάθε καρέ, για να μην κολλάει.
     for (let i = 0; i < NPCQ.length; i++) {
       const q = NPCQ[i];
-      if (q.done || !seen(q.g) || far(q.g, 70)) continue;
+      if (q.done || !q.g.visible || !q.g.parent || far(q.g, 70)) continue;
       q.done = true;
       try {
         build(q);
@@ -465,17 +490,30 @@ const NPC = { list: [], ready: false, on: !/[?&]oldnpc\b/.test(location.search) 
       if (v > 14) v = 0; // τηλεμεταφορά, όχι περπάτημα
       n.px = p.x;
       n.pz = p.z;
-      if (!seen(g) || far(g, 60)) continue;
+      if (!seen(g) || far(g, Math.min(60, SPEED.fogFar() + 3))) {
+        // χαμένος στην ομίχλη ή σε άλλη ζώνη: ούτε ζωγραφίζεται, ούτε κινείται, ούτε υπολογίζεται ο σκελετός του
+        if (n.wrap.visible) {
+          n.wrap.visible = false;
+          n.wrap.updateMatrixWorld = still;
+        }
+        continue;
+      }
+      if (!n.wrap.visible) {
+        n.wrap.visible = true;
+        delete n.wrap.updateMatrixWorld;
+      }
       n.sp += (v - n.sp) * Math.min(1, dt * 8);
       const s = n.sp / n.h,
         moving = n.q.nc ? n.sp > 0.12 : (g.userData.wAmt || 0) > 0.05;
       if (moving) {
+        n.still = false;
         if (s > 2.5) play(n, "Jog_Fwd_Loop", clamp(s / 3.4, 0.8, 1.5), 0.2);
         else play(n, "Walk_Loop", clamp(s / 1.4, 0.6, 1.7), 0.2);
         n.mixer.update(dt);
       } else if (n.q.nc) {
         // οι τσολιάδες παγώνουν στη θέση τους όταν δεν κινούνται, σαν αγάλματα
-        n.mixer.update(0);
+        if (!n.still) n.mixer.update(0);
+        n.still = true;
       } else {
         play(n, "Idle_Loop", 1, 0.3);
         n.mixer.update(dt);

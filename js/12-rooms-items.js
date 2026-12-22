@@ -117,7 +117,7 @@ KEYS.pos.forEach((q) => {
   g.position.set(q[0], q[2] + (q[3] === "pipe" ? 0 : 0.7), q[1]);
   const sp = new THREE.Sprite(
     new THREE.SpriteMaterial({
-      map: new THREE.CanvasTexture(lcv),
+      map: GLOW,
       color: 0xffc830,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
@@ -154,7 +154,7 @@ const FL = [];
     gp = new THREE.CylinderGeometry(0.04, 0.06, 1.5, 8),
     gc = new THREE.CylinderGeometry(0.025, 0.025, 0.16, 6),
     fm = new THREE.SpriteMaterial({
-      map: new THREE.CanvasTexture(lcv),
+      map: GLOW,
       color: 0xffa030,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
@@ -507,7 +507,7 @@ scene.add(radioM);
       B(0.25, 0.35, 0.25, 0x2a2a30, x, 4.4, z);
       const sp = new THREE.Sprite(
         new THREE.SpriteMaterial({
-          map: new THREE.CanvasTexture(lcv),
+          map: GLOW,
           color: 0xffa840,
           blending: THREE.AdditiveBlending,
           depthWrite: false,
@@ -615,8 +615,9 @@ function tickX(dt) {
   batI.style.width = bat * 100 + "%";
   const nd = st !== "out" ? Math.hypot(santa.position.x - PL.x, santa.position.z - PL.z) : 99;
 
+  const inHouse = !INT.on && !PRI.on;
   if (!PW.off) {
-    if (lvl === "down" && !climb && !cPipe) pwT -= dt;
+    if (inHouse && lvl === "down" && !climb && !cPipe) pwT -= dt;
     if (pwT <= 0) {
       PW.off = true;
       say("The power went out! Find the fuse box on the west wall.", 3500);
@@ -630,12 +631,13 @@ function tickX(dt) {
       PW.off = false;
       pwT = 100 + Math.random() * 60;
       score += 50;
+      hud();
       say("Power restored. +50", 2200);
       snd(400, 0.2, "square", 0.2, 300);
     }
   }
   if (mbSt === 0) {
-    if (lvl === "down" && !climb && !cPipe && !PW.off) musT -= dt;
+    if (inHouse && lvl === "down" && !climb && !cPipe && !PW.off) musT -= dt;
     if (musT <= 0) {
       mbSt = 1;
       mbT = 55;
@@ -645,7 +647,7 @@ function tickX(dt) {
       say("A music box starts playing somewhere in the hall. Find it and close it!", 4500);
     }
   } else {
-    if (lvl === "down") mbT -= dt;
+    if (inHouse && lvl === "down") mbT -= dt;
     mbN -= dt;
     const d = Math.hypot(PL.x - MB.position.x, PL.z - MB.position.z);
     if (mbN <= 0) {
@@ -663,6 +665,7 @@ function tickX(dt) {
       MB.visible = false;
       musT = 80 + Math.random() * 40;
       score += 100;
+      hud();
       say("You closed the music box. +100", 2500);
       snd(500, 0.3, "sine", 0.2, 200);
     } else if (mbT <= 0) {
@@ -688,11 +691,11 @@ function tickX(dt) {
         f.j.rotation.x = Math.abs(Math.sin(performance.now() / 300 + i)) * 0.9;
         if (dd > 1.5) {
           evzMove(f, dx, dz, dd, 2.2, dt);
-        } else finish(false);
+        } else if (state === "play") finish(false);
       }
     });
     if (awT <= 0) {
-      AW.forEach((f) => scene.remove(f.g));
+      AW.forEach(HALL.free);
       AW.length = 0;
       say("The evzones returned to their places.", 2500);
     }

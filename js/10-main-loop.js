@@ -1,4 +1,20 @@
+const HOME_EL = $("home");
 let cellD = 2.2; // απόσταση της κάμερας από τον ήρωα μέσα στο κελί
+// πάνω στην εξέδρα των τοίχων (js/20b-ladders.js) ο παίκτης κινείται όπως στο πάτωμα
+const onDeck = () => climb && typeof LAD !== "undefined" && LAD.on;
+// Ζωή και κόκκινη κορνίζα, σε ΚΑΘΕ χώρο. Γράφονται στη σελίδα μόνο όταν αλλάζουν.
+let hvLast = -1,
+  vgLast = -1;
+function hudLive() {
+  const vg = Math.round(100 * Math.min(0.6, seen * 0.45 + hurt * 0.4 + (st === "chase" ? 0.22 : 0))) / 100,
+    hv = Math.round(100 - Math.min(1, hurt) * 100);
+  if (vg !== vgLast) $("vig").style.opacity = vgLast = vg;
+  if (hv === hvLast) return;
+  hvLast = hv;
+  $("hp").style.width = hv + "%";
+  $("hp").style.background = hv < 40 ? "#ff3b3b" : "#7bff3a";
+  $("hpn").textContent = hv;
+}
 const clock = new THREE.Clock(),
   V3 = new THREE.Vector3();
 function loop() {
@@ -21,7 +37,7 @@ function loop() {
     }
   } else if (state === "play") {
     crouchAmt +=
-      (((keys.KeyC || keys.ShiftLeft) && !climb ? 1 : 0) - crouchAmt) * Math.min(1, dt * 10);
+      (((keys.KeyC || keys.ShiftLeft) && (!climb || onDeck()) ? 1 : 0) - crouchAmt) * Math.min(1, dt * 10);
     if (keys.ArrowUp) pitch = Math.min(1, pitch + 1.4 * dt);
     if (keys.ArrowDown) pitch = Math.max(-1.1, pitch - 1.4 * dt);
     const fw = (keys.KeyW ? 1 : 0) - (keys.KeyS ? 1 : 0),
@@ -219,11 +235,15 @@ function loop() {
       PL.y = base + jy;
       const nearBr = lvl === "up" && PL.z < BE + 0.8 && Math.abs(PL.x - TX) < 0.8,
         nearTree = lvl === "down" && done && Math.hypot(PL.x - TX, PL.z - TZ) < 4.8;
-      if (msgT <= 0 && (false || (lvl === "down" && PL.z > 7.1)))
+      const lad = (w, l) => LAD[w].some((q) => Math.abs(q - l) < 1.1); // υπόδειξη μόνο δίπλα σε σκάλα
+      if (msgT <= 0 && lvl === "down" && PL.z > 7.1 && lad("F", PL.x))
         say("Press E to climb the wall. This is how you get up to the second floor.", 1500);
       else if (
         msgT <= 0 &&
-        (PL.x < -13.4 || PL.x > 13.4 || PL.z < ZN + 1.6 || (lvl === "up" && PL.z > 13.4))
+        (lvl === "up"
+          ? (PL.z > 13.4 && lad("S", PL.x)) || (PL.x < -13.2 && lad("W", PL.z))
+          : PL.x > -15 && PL.x < 15 && PL.z > ZN && PL.z < 7.4 &&
+            ((PL.z < ZN + 1.6 && lad("N", PL.x)) || (PL.x < -13.4 && lad("W", PL.z)) || (PL.x > 13.4 && lad("E", PL.z))))
       )
         say("Press E to climb the wall. W/S up/down, A/D left/right, Space to let go.", 1800);
       else if ((nearBr || nearTree) && msgT <= 0)
@@ -392,7 +412,7 @@ function loop() {
         say("The General has left. You have a little time.", 3000);
       }
     } else if (st === "chase") {
-      sm = 1;
+      sm = 0; // στέκεται και φωνάζει τους τσολιάδες· παλιά περπατούσε επί τόπου
       const cdx = PL.x - santa.position.x,
         cdz = PL.z - santa.position.z,
         cd = Math.hypot(cdx, cdz) || 1;
@@ -457,24 +477,19 @@ function loop() {
         lastSf = sf;
         snd(65, 0.28, "triangle", Math.max(0, 1 - d / 26) * 0.8, -30);
       }
-      seen =
-        vis && PL.x > -14.5 && PL.z > ZN + 0.3
-          ? seen + dt * (0.7 + (24 - Math.min(d, 24)) / 20)
-          : Math.max(0, seen - dt * 0.6);
       GN.sees = !!(vis && PL.x > -14.5 && PL.z > ZN + 0.3);
-      if (seen >= 1 && st !== "chase") startChase();
+      // με ανώτατο όριο: αλλιώς σε μακρύ κυνηγητό οι χτύποι της καρδιάς πολλαπλασιάζονταν και ο φακός έσβηνε
+      seen = GN.sees
+        ? Math.min(1, seen + dt * (0.7 + (24 - Math.min(d, 24)) / 20))
+        : Math.max(0, seen - dt * 0.6);
+      if (seen >= 1 && GN.sees && st !== "chase") startChase();
     } else {
       GN.sees = false;
       seen = Math.max(0, seen - dt);
       nearD = 99;
     }
-    // η κόκκινη κορνίζα σφίγγει στις άκρες, χωρίς να βάφει όλη την οθόνη
-    $("vig").style.opacity = Math.min(0.6, seen * 0.45 + hurt * 0.4 + (st === "chase" ? 0.22 : 0));
-    const hv = Math.round(100 - Math.min(1, hurt) * 100);
-    $("hp").style.width = hv + "%";
-    $("hp").style.background = hv < 40 ? "#ff3b3b" : "#7bff3a";
-    $("hpn").textContent = hv;
   }
+  if (state === "play") hudLive();
   if (INT.on || PRI.on) moving = INT.mv;
   if (moving) ph += dt * 8.5;
   walk(player, ph, moving ? 1 : 0);
@@ -496,7 +511,7 @@ function loop() {
     U.aR.rotation.x -= c * 0.6;
     U.eL.rotation.x -= c * 0.5;
     U.eR.rotation.x -= c * 0.5;
-    if (!climb && (vy !== 0 || jy > (PRI.on ? prGround(PL.x, PL.z) : supportH()) + 0.01)) {
+    if (!climb && (vy !== 0 || jy > (PRI.on ? prGround(PL.x, PL.z) : Math.max(supportH(), onR ? 0.9 : 0)) + 0.01)) {
       const u = vy > 0;
       U.tL.rotation.x = (u ? -1 : -0.45) - c * 0.7;
       U.tR.rotation.x = (u ? 0.15 : -0.2) - c * 0.7;
@@ -546,9 +561,17 @@ function loop() {
   }
   if (typeof HUMAN !== "undefined" && HUMAN.tick) HUMAN.tick(dt, moving);
   walk(santa, sph_, sm);
+  genLamp();
   if (msgT > 0) {
     msgT -= dt;
     if (msgT <= 0) $("msg").textContent = "";
+  }
+  // Έξω από το χολ (αυλή, φυλακή, άλλες πίστες) δεν τρέχουν τα χρονόμετρα και οι φόβοι του σπιτιού.
+  const away = INT.on || PRI.on;
+  if (away) {
+    seen = 0;
+    nearD = 99;
+    GN.sees = false;
   }
   if (state === "play") {
     const stress = Math.max(seen, nearD < 14 ? 1 - nearD / 14 : 0);
@@ -561,7 +584,7 @@ function loop() {
     {
       if (hush > 0) hush -= dt;
       tickX(dt);
-      if (jh && !climb && !cPipe && vy === 0 && jy <= supportH() + 0.01) {
+      if (jh && !climb && !cPipe && vy === 0 && jy <= Math.max(supportH(), onR ? 0.9 : 0) + 0.01) {
         vy = crouchAmt > 0.5 ? 6 : 7.2;
         jy += 0.001;
       }
@@ -680,6 +703,7 @@ function loop() {
             if (!NT.got[nr]) {
               NT.got[nr] = true;
               score += 50;
+              hud();
               snd(520, 0.3, "sine", 0.2, 0);
             }
           }
@@ -687,7 +711,7 @@ function loop() {
       }
       FL.forEach((f) => f.scale.set(0.2 + Math.random() * 0.05, 0.28 + Math.random() * 0.08, 1));
       cone.material.opacity = 0.0175 * torch.intensity;
-      HALL.on = dif > 1;
+      HALL.on = dif > 1 || TK.s >= 4;
       {
         const pu = 0.5 + 0.5 * Math.sin(performance.now() / 280);
         lamp.visible = spr.visible = HALL.on;
@@ -804,7 +828,7 @@ function loop() {
     if (lvl === "up" && !climb) hurt = Math.max(0, hurt - 0.03 * dt);
     if (pipeOut > 0) pipeOut -= dt;
     if (scareCd > 0) scareCd -= dt;
-    scareT -= dt;
+    if (!INT.on) scareT -= dt;
     if (scareT <= 0) {
       scareT = 30 + Math.random() * 50;
       if (st !== "chase") {
@@ -825,7 +849,7 @@ function loop() {
       noise(0.5, 0.8);
       say("Something hit the door from the other side!", 3000);
     }
-    blackT -= dt;
+    if (!away) blackT -= dt;
     if (blackT <= 0) {
       blk = 0.7;
       blackT = 16 + Math.random() * 16;
@@ -846,7 +870,7 @@ function loop() {
     mistT.offset.x = t * 0.01;
     mistT.offset.y = t * 0.006;
   }
-  const dark = (blk > 0 && Math.random() < 0.85) || PW.off;
+  const dark = !away && ((blk > 0 && Math.random() < 0.85) || PW.off);
   amb.intensity = dark ? 0.05 : 0.14;
   chand.intensity = dark ? 0 : 0.7;
   fl.intensity = dark ? 0.1 : 1.1 + Math.sin(t * 9) * 0.2 + Math.random() * 0.15;
@@ -861,8 +885,9 @@ function loop() {
   else if (manualT > 0) manualT -= dt;
   if (keys.ArrowLeft) camYaw += 1.8 * dt;
   if (keys.ArrowRight) camYaw -= 1.8 * dt;
-  if (state === "play" && manualT <= 0 && (climb || !backOnly)) {
-    camYaw += ad(camYaw, player.rotation.y) * Math.min(1, dt * (climb ? 7 : 2.4));
+  const wallCam = climb && !onDeck();
+  if (state === "play" && manualT <= 0 && (wallCam || !backOnly)) {
+    camYaw += ad(camYaw, player.rotation.y) * Math.min(1, dt * (wallCam ? 7 : 2.4));
     pitch += (0.1 - pitch) * Math.min(1, dt * 2.5);
   }
   const Y = camYaw,
@@ -986,6 +1011,11 @@ function loop() {
   else if (PRI.on && !PRI.free)
     cam.lookAt(PL.x + fx * 1.2, PL.y + 1.2 + pitch * 2 - (2.2 - cellD) * 0.2, PL.z + fz * 1.2);
   else cam.lookAt(PL.x + fx * 4 + rx * 0.8, PL.y + 1.6 + pitch * 5, PL.z + fz * 4 + rz * 0.8);
+  ZONES.tick();
+  SPEED.tick();
+  QUAL.tick();
+  if (HOME_EL.style.display !== "none") return; // η αρχική οθόνη τα σκεπάζει όλα: δεν ζωγραφίζεται ο χώρος πίσω της
+  LIGHTS.tick(dt);
   {
     const hh = cPipe ? holeAt(0.5) : null,
       pk = $("peek"),
@@ -1011,7 +1041,9 @@ function loop() {
       rend.setScissorTest(true);
       rend.setViewport(r.left, VH() - r.bottom, r.width, r.height);
       rend.setScissor(r.left, VH() - r.bottom, r.width, r.height);
+      rend.shadowMap.autoUpdate = false; // ο χάρτης σκιών αυτού του καρέ υπάρχει ήδη
       rend.render(scene, cam2);
+      rend.shadowMap.autoUpdate = true;
       rend.setScissorTest(false);
       rend.setViewport(0, 0, VW(), VH());
     }

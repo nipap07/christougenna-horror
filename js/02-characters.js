@@ -401,9 +401,16 @@ const santa = person({
 });
 const spot = new THREE.SpotLight(0xfff0d0, 1.8, 28, 0.55, 0.5);
 spot.position.set(0.2, 1.5, 0.3);
-santa.add(spot);
-spot.target.position.set(0, 0.8, 9);
-santa.add(spot.target);
+// Κρέμεται από τη σκηνή και όχι από τον Στρατηγό: έτσι μετράει πάντα ως μία λάμπα, και η πρώτη εμφάνισή
+// του δεν παγώνει την εικόνα (βλ. LIGHTS στο js/01-core.js). Τον ακολουθεί με το genLamp().
+scene.add(spot, spot.target);
+function genLamp() {
+  spot.intensity = santa.visible ? 1.8 : 0;
+  if (!santa.visible) return;
+  santa.updateMatrixWorld();
+  spot.position.set(0.2, 1.5, 0.3).applyMatrix4(santa.matrixWorld);
+  spot.target.position.set(0, 0.8, 9).applyMatrix4(santa.matrixWorld);
+}
 const elves = [0, 1, 2, 3].map((i) => {
   const g = person({
     coat: 0x2fd16a,

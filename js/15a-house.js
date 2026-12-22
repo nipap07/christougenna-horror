@@ -34,7 +34,7 @@ function houseDoor(want, dt) {
     noise(0.22, 0.55);
     snd(58, 0.35, "sine", 0.5, -25);
   }
-  HOUSE.leaf.forEach((g, i) => (g.rotation.y = (i ? 1 : -1) * -1.45 * HOUSE.a));
+  HOUSE.leaf.forEach((g, i) => (g.rotation.y = (i ? 1 : -1) * 1.45 * HOUSE.a));
 }
 function introHouse(NP, lcv) {
   const tex = (name, rx, ry, lift, base) => {
@@ -252,7 +252,7 @@ function introHouse(NP, lcv) {
     add(box(1.24, 0.07, 0.05), TRIM, 0, 11.6, ZF + 1.4);
     const sp = new THREE.Sprite(
       new THREE.SpriteMaterial({
-        map: new THREE.CanvasTexture(lcv),
+        map: GLOW,
         color: 0xff2a18,
         blending: THREE.AdditiveBlending,
         depthWrite: false,

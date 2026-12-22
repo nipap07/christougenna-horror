@@ -372,6 +372,10 @@
   $("bApp").onclick = () => {
     $("home").classList.add("ap");
     show($("apr"), true);
+    rows.querySelectorAll(".strip").forEach((s) => {
+      const on = s.querySelector(".sw.on");
+      if (on) s.scrollLeft = Math.max(0, on.offsetLeft - s.offsetLeft - s.clientWidth / 2 + 21);
+    });
   };
   $("aBack").onclick = () => {
     $("home").classList.remove("ap");
@@ -470,7 +474,7 @@
     if (state === "paused" && window.SG_HOLD_GAME && window.SG_HOLD_GAME()) return;
     try {
       // η πρόοδος του Πόλου γράφεται μόνο όταν παιζόταν ο Πόλος, όχι άλλη πίστα
-      if (typeof LV === "undefined" || LV.cur === "pole") localStorage.setItem("sg_prog", String(sgProg()));
+      if ((state !== "over" || P8.end) && (typeof LV === "undefined" || LV.cur === "pole")) localStorage.setItem("sg_prog", String(sgProg()));
     } catch (e) {}
     try {
       location.reload();

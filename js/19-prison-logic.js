@@ -92,7 +92,7 @@ function addNote(x, y, z, tx) {
   box(0.4, 0.03, 0.3, 0xe8dcc0, x, y, z);
   const sp = new THREE.Sprite(
     new THREE.SpriteMaterial({
-      map: new THREE.CanvasTexture(lcv),
+      map: GLOW,
       color: 0xfff0c0,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
@@ -208,10 +208,10 @@ function endGame() {
   PRI.done = true;
   snd(90, 1.5, "sawtooth", 0.3, -30);
   say("The prison is empty at last...", 3000);
-  setTimeout(() => {
+  later(() => {
     const f = $("fade");
     f.style.opacity = 1;
-    setTimeout(() => {
+    later(() => {
       startHome();
       setTimeout(() => {
         f.style.opacity = 0;
@@ -220,7 +220,7 @@ function endGame() {
   }, 1500);
 }
 function prGrab() {
-  if (TLK.on || PRI.done || PRI.vph === 1 || PRI.vph === 2 || PRI.vph === 5) return;
+  if ((TLK.on && !(PRI.gtk && !PRI.free)) || PRI.done || PRI.vph === 1 || PRI.vph === 2 || PRI.vph === 5) return;
   if (!PRI.free) {
     const nb = Math.hypot(PL.x + 2.3, PL.z + 201) < 1.7;
     if (!PRI.hold) {
@@ -235,8 +235,7 @@ function prGrab() {
       return;
     }
     if (nb) {
-      if (PRI.hint) bendBar();
-      else say("The bars are old and rusty. Maybe the General knows more...", 2500);
+      bendBar();
     }
     return;
   }
@@ -367,9 +366,10 @@ function prSanta(dt) {
 }
 function prNotes() {
   let pn = -1;
-  if (!TLK.on)
+  if (!TLK.on && PRI.vph !== 1 && PRI.vph !== 5 && PRI.vph !== 7)
     PRI.pn.forEach((q, i) => {
-      if (pn < 0 && Math.hypot(PL.x - q.x, PL.z - q.z) < 2.2 && Math.abs(PL.y) < 2.5) pn = i;
+      const r = i === PRI.pc || !GUIDE.seen[i] ? 2.2 : 1.25; // διαβασμένο: ανοίγει ξανά μόνο από κοντά
+      if (pn < 0 && Math.hypot(PL.x - q.x, PL.z - q.z) < r && Math.abs(PL.y) < 2.5) pn = i;
     });
   if (pn === PRI.pc) return;
   PRI.pc = pn;
@@ -490,7 +490,7 @@ function prNotes() {
   const glow = (x, y, z, c, sz, op) => {
     const sp = new THREE.Sprite(
       new THREE.SpriteMaterial({
-        map: new THREE.CanvasTexture(lcv),
+        map: GLOW,
         color: c,
         blending: THREE.AdditiveBlending,
         depthWrite: false,
@@ -622,7 +622,7 @@ function prNotes() {
     tl.add(r);
     const sp = new THREE.Sprite(
       new THREE.SpriteMaterial({
-        map: new THREE.CanvasTexture(lcv),
+        map: GLOW,
         color: 0xcfe0ff,
         blending: THREE.AdditiveBlending,
         depthWrite: false,
@@ -849,8 +849,8 @@ prEy.forEach((m) => {
   m.scale.multiplyScalar(1.5);
   const sp = new THREE.Sprite(
     new THREE.SpriteMaterial({
-      map: new THREE.CanvasTexture(lcv),
-      color: m.userData.y ? 0xffd84a : 0xff2410,
+      map: GLOW,
+      color: 0xff2410, // και τα δύο μάτια κόκκινα
       blending: THREE.AdditiveBlending,
       depthWrite: false,
       transparent: true,
@@ -1001,7 +1001,7 @@ function startPrison() {
   lvl = "down";
   climb = false;
   cPipe = false;
-  PL.set(-3.8, 0, -201);
+  PL.set(-3.5, 0, -201);
   player.rotation.y = Math.PI / 2;
   camYaw = Math.PI / 2;
   pitch = 0;
@@ -1019,6 +1019,12 @@ function startPrison() {
   prL.intensity = 1.6;
   $("idlg").style.display = "none";
   say("You wake up in a cold cell. Guards walk the corridor.", 5000);
+}
+// Υπάρχει ελεύθερη ευθεία (χωρίς τοίχο) από το (x, z) ως τον παίκτη;
+function prClear(x, z) {
+  for (let k = 1; k < 14; k++)
+    if (!prOK(x + ((PL.x - x) * k) / 14, z + ((PL.z - z) * k) / 14, 0)) return false;
+  return true;
 }
 function priStep(dt) {
   const fw = (keys.KeyW ? 1 : 0) - (keys.KeyS ? 1 : 0),
@@ -1058,7 +1064,7 @@ function priStep(dt) {
   facStep(dt);
   prMb(dt);
   prL.intensity =
-    PRI.vph === 7 ? 2.2 : PRI.vph === 1 || PRI.vph === 2 ? 1.1 + Math.random() * 0.7 : 1.6;
+    PRI.vph === 7 ? 2.2 : PRI.vph === 1 || PRI.vph === 2 ? 1.45 + 0.25 * Math.sin(performance.now() / 160) : 1.6;
   prL.color.setHex(
     PRI.vph === 7 ? (Math.sin(performance.now() / 160) > 0 ? 0xff2010 : 0x701008) : 0xffb070,
   );
@@ -1067,7 +1073,7 @@ function priStep(dt) {
     prL.color.setHex(PRI.lever ? 0xff2010 : 0x8a3020);
   }
   if (PRI.vph === 0) {
-    if ((!PRI.free || PL.z < -193) && !PRI.gtk && !TLK.on && !PRI.done && !PRI.fac) PRI.vt -= dt;
+    if ((!PRI.free || PL.z < -193) && !PRI.gtk && !TLK.on && !PRI.done && !PRI.fac && !PRI.mbOn) PRI.vt -= dt;
     if (PRI.vt <= 0 && !PRI.fac) {
       PRI.vph = 5;
       PRI.vs = 0;
@@ -1122,7 +1128,8 @@ function priStep(dt) {
         !inC &&
         d < (crouchAmt > 0.5 ? 5 : 9) && // σκυφτός: σε βλέπει από πιο κοντά, όπως στο σπίτι
         jy < 1.5 &&
-        (dx * Math.sin(santa.rotation.y) + dz * Math.cos(santa.rotation.y)) / d > 0.3;
+        (dx * Math.sin(santa.rotation.y) + dz * Math.cos(santa.rotation.y)) / d > 0.3 &&
+        prClear(santa.position.x, santa.position.z);
     let tx,
       tz,
       sp = 2.4;
@@ -1146,7 +1153,7 @@ function priStep(dt) {
     if (PRI.vs % 0.65 < dt) snd(45, 0.25, "square", 0.4, 0);
     if (!inC && d < 1.7) {
       leaveFactory();
-      PL.set(-3.8, 0, -201);
+      PL.set(-3.5, 0, -201);
       vy = 0;
       jy = 0;
       PRI.gp = 5;
@@ -1228,12 +1235,14 @@ function priStep(dt) {
       if (
         PRI.free &&
         !PRI.done &&
+        !TLK.on && // ποτέ στη μέση ενός διαλόγου
         PRI.gp <= 0 &&
         jy < 1.2 &&
         ((dg < 1.2 && gdot(g, dg) > -0.3) ||
-          (dg < (crouchAmt > 0.5 ? 2.8 : 5) && gdot(g, dg) > 0.7))
+          (dg < (crouchAmt > 0.5 ? 2.8 : 5) && gdot(g, dg) > 0.7)) &&
+        prClear(g.position.x, g.position.z)
       ) {
-        PL.set(-3.8, 0, -201);
+        PL.set(-3.5, 0, -201);
         vy = 0;
         jy = 0;
         PRI.gp = 5;
@@ -1241,7 +1250,7 @@ function priStep(dt) {
         snd(60, 0.4, "square", 0.4, -20);
       }
       f.sT = (f.sT || 0) - dt;
-      if (f.sT <= 0 && dg < 14) {
+      if (g.visible && f.sT <= 0 && dg < 14) {
         f.sT = 0.9;
         snd(55, 0.12, "square", 0.14 * Math.max(0.1, 1 - dg / 14), 0);
       }

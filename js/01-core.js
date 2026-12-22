@@ -92,6 +92,25 @@ const E = (c) =>
     bumpMap: nzT,
     bumpScale: 0.12,
   });
+// ---- Φώτα ----
+// Η three.js υπολογίζει ΚΑΘΕ λάμπα για ΚΑΘΕ εικονοστοιχείο, ακόμη κι αν η λάμπα είναι σβηστή ή σε άλλο
+// κτίριο. Το παιχνίδι έχει 25–35 λάμπες. Επιπλέον, κάθε φορά που αλλάζει το πλήθος τους (π.χ. όταν
+// εμφανίζεται ο Στρατηγός με τον φακό του) ξαναφτιάχνονται όλα τα προγράμματα σχεδίασης και η εικόνα
+// παγώνει. Γι' αυτό οι λάμπες που φτιάχνει το παιχνίδι είναι «ιδεατές»: κρατούν θέση, χρώμα και ένταση
+// όπως πάντα, αλλά δεν τις βλέπει ο σχεδιαστής. Σε κάθε καρέ οι πιο σημαντικές για τον παίκτη περνούν
+// σε λίγες πραγματικές, που είναι πάντα οι ίδιες στο πλήθος (LIGHTS.tick, πιο κάτω).
+const LIGHTS = { src: [], slot: [], N: 8 };
+{
+  const Real = THREE.PointLight;
+  LIGHTS.Real = Real;
+  THREE.PointLight = function (...a) {
+    const l = new Real(...a);
+    l.layers.mask = 0; // αόρατη για τον σχεδιαστή
+    LIGHTS.src.push(l);
+    return l;
+  };
+  THREE.PointLight.prototype = Real.prototype;
+}
 const scene = new THREE.Scene();
 // Χρώμα του σκοταδιού μέσα στο σπίτι (ζεστό μαύρο) και του γενικού φωτός μέσα / έξω.
 const DARK_IN = 0x0c0806,
@@ -119,6 +138,101 @@ const H = 13;
 const chand = new THREE.PointLight(0xffc890, 0.6, 40);
 chand.position.set(7, H - 1.5, -8);
 scene.add(chand);
+{
+  for (let i = 0; i < LIGHTS.N; i++) {
+    const l = new LIGHTS.Real(0xffffff, 0, 10);
+    scene.add(l);
+    LIGHTS.slot.push({ l, s: null, w: 0 });
+  }
+  const fr = new THREE.Frustum(),
+    pm = new THREE.Matrix4(),
+    sp = new THREE.Sphere(),
+    p = new THREE.Vector3(),
+    last = new THREE.Vector3(1e9, 0, 0);
+  // Μια λάμπα μετράει μόνο αν κρέμεται από τη σκηνή και τίποτα από όσα την κρατούν δεν είναι κρυμμένο.
+  const lit = (l) => {
+    if (!(l.intensity > 0.004)) return false;
+    for (let o = l; o; o = o.parent) {
+      if (!o.visible) return false;
+      if (o === scene) return true;
+    }
+    return false;
+  };
+  // Πόσο φαίνεται το φως της στην εικόνα: ένταση, μέγεθος, ομίχλη, και αν η σφαίρα της είναι στο κάδρο.
+  const worth = (l) => {
+    if (!lit(l)) return 0;
+    if (l.parent === scene) sp.center.copy(l.position);
+    else sp.center.setFromMatrixPosition(l.matrixWorld);
+    const r = (sp.radius = (l.distance || 40) * 0.8);
+    if (!fr.intersectsSphere(sp)) return 0;
+    const d = Math.max(0, sp.center.distanceTo(cam.position) - r * 0.5),
+      f = scene.fog ? d * scene.fog.density : 0,
+      c = l.color;
+    return l.intensity * (0.3 * c.r + 0.6 * c.g + 0.1 * c.b + 0.12) * Math.exp(-f * f) * Math.min(1, (r * 1.6) / (d + 1));
+  };
+  LIGHTS.tick = function (dt) {
+    cam.updateMatrixWorld();
+    pm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);
+    fr.setFromProjectionMatrix(pm);
+    const jump = last.distanceToSquared(cam.position) > 100; // άλλος χώρος: αλλάζουν αμέσως, χωρίς σβήσιμο
+    last.copy(cam.position);
+    const S = LIGHTS.src,
+      Q = LIGHTS.slot,
+      N = Q.length;
+    for (const l of S) l._w = worth(l);
+    for (const q of Q) if (q.s) q.s._w *= 1.3; // όποια ανάβει ήδη προτιμάται, για να μην εναλλάσσονται
+    // οι N-1 καλύτερες ανάβουν· μία θέση μένει ελεύθερη για το ομαλό πέρασμα από τη μία στην άλλη
+    const top = LIGHTS.top || (LIGHTS.top = []);
+    top.length = 0;
+    for (const l of S) {
+      if (!(l._w > 0.002)) continue;
+      let i = top.length;
+      while (i > 0 && top[i - 1]._w < l._w) i--;
+      if (i < N - 1) {
+        top.splice(i, 0, l);
+        if (top.length > N - 1) top.pop();
+      }
+    }
+    const step = jump ? 1 : dt / 0.35;
+    for (const q of Q) {
+      if (q.s && !top.includes(q.s)) {
+        q.w -= step;
+        if (q.w <= 0) {
+          q.s = null;
+          q.w = 0;
+        }
+      } else if (q.s) q.w = Math.min(1, q.w + step);
+    }
+    for (const l of top) {
+      if (Q.some((q) => q.s === l)) continue;
+      const q = Q.find((x) => !x.s);
+      if (!q) break;
+      q.s = l;
+      q.w = Math.min(1, step);
+    }
+    for (const q of Q) {
+      const l = q.l,
+        s = q.s;
+      if (!s) {
+        l.intensity = 0;
+        continue;
+      }
+      if (s.parent === scene) l.position.copy(s.position);
+      else l.position.setFromMatrixPosition(s.matrixWorld);
+      l.color.copy(s.color);
+      l.intensity = s.intensity * q.w;
+      l.distance = s.distance;
+      l.decay = s.decay;
+    }
+  };
+  // Ξεχνά τις λάμπες μιας πίστας που γκρεμίστηκε.
+  LIGHTS.drop = (root) => {
+    LIGHTS.src = LIGHTS.src.filter((l) => {
+      for (let o = l; o; o = o.parent) if (o === root) return false;
+      return true;
+    });
+  };
+}
 
 // Υφή ξύλου: τη χρειάζονται και η αίθουσα (03) και τα έπιπλα (05), γι' αυτό ζει εδώ.
 function woodTex() {

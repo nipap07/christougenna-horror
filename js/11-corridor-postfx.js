@@ -198,7 +198,20 @@ const HALL = { on: false, o: 0, figs: [], ls: [], tc: 0, said: false, end: false
     NPCQ.push({ g, nc: o, k });
     return o;
   };
-  HALL.mk = mkNC;
+  // Οι τσολιάδες που φεύγουν δεν πετιούνται: κρύβονται και ξαναχρησιμοποιούνται στο επόμενο κυνηγητό.
+  const POOL = [];
+  HALL.free = (f) => {
+    f.g.visible = false;
+    f.gd = false;
+    POOL.push(f);
+  };
+  HALL.mk = (k, x, z) => {
+    const f = POOL.pop();
+    if (!f) return mkNC(k, x, z);
+    f.g.position.set(x, 0, z);
+    f.g.visible = true;
+    return f;
+  };
   for (let k = 0; k < 10; k++)
     HALL.figs.push(mkNC(k, -24 - Math.floor(k / 2) * 11, k % 2 ? -4.9 : -11.1));
 }
@@ -237,9 +250,10 @@ lcv.width = lcv.height = 64;
   x.fillStyle = q;
   x.fillRect(0, 0, 64, 64);
 }
+const GLOW = new THREE.CanvasTexture(lcv); // μία υφή λάμψης για όλα τα φωτάκια του παιχνιδιού
 const spr = new THREE.Sprite(
   new THREE.SpriteMaterial({
-    map: new THREE.CanvasTexture(lcv),
+    map: GLOW,
     color: 0xff2010,
     blending: THREE.AdditiveBlending,
     depthWrite: false,
@@ -622,7 +636,7 @@ function mkExitDoor(px, py, pz, ry) {
   g.add(sg);
   const sp = new THREE.Sprite(
     new THREE.SpriteMaterial({
-      map: new THREE.CanvasTexture(lcv),
+      map: GLOW,
       color: 0x30ff60,
       blending: THREE.AdditiveBlending,
       depthWrite: false,

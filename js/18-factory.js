@@ -20,7 +20,7 @@ const FAC = { it: [], gear: [], pis: [], w: [], bots: [], stop: false, lv: null 
     spr = (c, sz, op) =>
       new THREE.Sprite(
         new THREE.SpriteMaterial({
-          map: new THREE.CanvasTexture(lcv),
+          map: GLOW,
           color: c,
           blending: THREE.AdditiveBlending,
           depthWrite: false,
@@ -259,14 +259,7 @@ function pullLever() {
 function facStep(dt) {
   if (!PRI.fac) return;
   const g = FAC;
-  if (tOn && bat > 0) bat = Math.max(0, bat - 0.012 * dt);
-  else bat = Math.min(1, bat + 0.006 * dt);
-  if (bat <= 0) tOn = false;
-  torch.intensity = tOn ? 2.4 * (bat < 0.2 ? 0.4 + 0.6 * Math.random() : 1) : 0;
-  cone.visible = tOn;
-  try {
-    batI.style.width = bat * 100 + "%";
-  } catch (e) {}
+  cone.visible = tOn; // μπαταρία και ένταση του φακού: tickX (js/12) και loop (js/10), όπως παντού
   if (!g.stop) {
     g.it.forEach((o) => {
       o.m.position.x += o.v * dt;

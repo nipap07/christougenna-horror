@@ -1,5 +1,5 @@
 function initAudio() {
-  if (AC) return;
+  if (AC) return void (mMute || AC.resume());
   try {
     AC = new (window.AudioContext || window.webkitAudioContext)();
     if (mMute) AC.suspend();
@@ -31,7 +31,7 @@ function initAudio() {
   }
 }
 function snd(f, d, type, v, sl) {
-  if (!AC || !(v > 0.01)) return;
+  if (!AC || AC.state !== "running" || mMute || state === "paused" || !(v > 0.01)) return;
   const t = AC.currentTime,
     o = AC.createOscillator(),
     g = AC.createGain();
@@ -46,7 +46,7 @@ function snd(f, d, type, v, sl) {
   o.stop(t + d);
 }
 function noise(d, v) {
-  if (!AC || !(v > 0.01)) return;
+  if (!AC || AC.state !== "running" || mMute || state === "paused" || !(v > 0.01)) return;
   const n = (AC.sampleRate * d) | 0,
     b = AC.createBuffer(1, n, AC.sampleRate),
     a = b.getChannelData(0);
@@ -103,9 +103,11 @@ function drawFace(g, W, H, t, big) {
   g.fillStyle = v;
   g.fillRect(0, 0, W, H);
 }
-let scareId = 0;
+let scareId = 0,
+  scareEnd = 0;
 function scare(big, cb, kind) {
-  if (!big && state !== "play") return;
+  if (!big && (state !== "play" || performance.now() < scareEnd)) return;
+  if (big) scareEnd = performance.now() + 1950;
   const id = ++scareId,
     cv = $("scare"),
     g = cv.getContext("2d");

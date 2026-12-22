@@ -10,7 +10,7 @@
 // τον ενεργό παίκτη.
 const PLAYERS = (function () {
   const KEY = "sg_players",
-    KEYS = ["sg_app", "sg_prog", "sg_pts", "sg_girl", "nk_best"],
+    KEYS = ["sg_app", "sg_prog", "sg_pts", "sg_girl", "nk_best", "sg_ck"],
     CHAP = ["The house", "The prison", "The last night"],
     get = (k) => {
       try {
@@ -82,7 +82,10 @@ const PLAYERS = (function () {
       r.games++;
       // Ο Πόλος έχει κι άλλες «νίκες» στη μέση (τέλος νύχτας). Κατακτημένος θεωρείται μόνο όταν
       // πετύχει ο στόχος του: να κοπούν και τα τρία καλώδια (P8.end).
-      if (win && (id !== "pole" || (typeof P8 !== "undefined" && P8.end))) r.done = true;
+      if (win && (id !== "pole" || (typeof P8 !== "undefined" && P8.end))) {
+        r.done = true;
+        if (id === "pole") p.chap = 0;
+      }
       save();
     },
     chapter(n) {
@@ -107,7 +110,8 @@ const PLAYERS = (function () {
     },
     add(name) {
       name = String(name || "").trim().slice(0, 14);
-      if (!name) return;
+      if (!name || api.busy) return;
+      api.busy = true;
       stash();
       const p = mk(name);
       D.list.push(p);
@@ -162,14 +166,15 @@ const PLAYERS = (function () {
       (b) =>
         (b.onclick = () => {
           // δεύτερο πάτημα για επιβεβαίωση, χωρίς παράθυρο διαλόγου
-          if (b.dataset.sure) api.remove(b.dataset.del);
+          if (b.dataset.sure) performance.now() - b.dataset.sure > 500 && api.remove(b.dataset.del);
           else {
-            b.dataset.sure = 1;
+            b.dataset.sure = performance.now();
             b.textContent = "Sure?";
           }
         }),
     );
     document.getElementById("plAdd").onclick = () => api.add(document.getElementById("plName").value);
+    document.getElementById("plName").onkeydown = (e) => e.key === "Enter" && document.getElementById("plAdd").onclick();
     document.getElementById("plClose").onclick = () => (P.style.display = "none");
   }
   if (B && P) {
@@ -184,6 +189,7 @@ const PLAYERS = (function () {
   if (typeof finish === "function") {
     const f0 = finish;
     finish = function (win) {
+      if (state === "over") return;
       f0(win);
       try {
         api.record(score, win);
@@ -217,10 +223,12 @@ const PLAYERS = (function () {
         if (state !== "play") return;
         clearInterval(t);
         try {
-          if (pts) score = pts; // οι πόντοι που είχε όταν σταμάτησε
           if (INT.on) endIntro();
-          startPrison();
+          if (ch) startPrison();
+          else houseLoad(ls("sg_ck"));
           if (ch === 2) startHome();
+          if (pts) score = pts;
+          hud();
         } catch (e) {
           console.error(e);
         }
@@ -243,12 +251,13 @@ const PLAYERS = (function () {
     const keep = () => {
       ls("sg_prog", prog());
       ls("sg_pts", score);
+      if (INT.done && TK.s > 0 && TK.s < 21) ls("sg_ck", houseSave());
       if (window.SG_POLE) window.SG_POLE(prog(), score);
     };
     window.SG_HOLD_GAME = () => {
       if (!onPole()) return false; // οι άλλες πίστες δεν «παγώνουν»: το Home τις τελειώνει
       held = true;
-      heldAt = performance.now();
+      heldAt = P8.pausedAt();
       keep();
       if (window.__showHome) window.__showHome();
       return true;
@@ -285,6 +294,7 @@ const PLAYERS = (function () {
     if (wm) wm.appendChild(card);
     const fresh = () => {
       api.resetChapter();
+      ls("sg_ck", "");
       ls("sg_prog", 0);
       ls("sg_pts", 0);
     };
@@ -302,6 +312,7 @@ const PLAYERS = (function () {
         tStart += d;
         if (typeof P8 !== "undefined" && P8.dl) P8.dl += d;
         state = "play";
+        initAudio();
         return;
       }
       if (was) {
@@ -310,7 +321,7 @@ const PLAYERS = (function () {
         location.href = location.pathname;
         return;
       }
-      if (cont && p.chap) resume(p.chap, +ls("sg_pts") || 0);
+      if (cont && (p.chap || ls("sg_ck"))) resume(p.chap, +ls("sg_pts") || 0);
       else fresh();
       play0.call(bp);
     };
@@ -321,7 +332,7 @@ const PLAYERS = (function () {
         rec = (p0.lv && p0.lv.pole) || p0,
         p = Object.assign({}, p0, { best: rec.best, last: rec.last, games: rec.games }),
         goal = typeof LV !== "undefined" ? LV.get("pole").goal : null,
-        can = held || p.chap > 0,
+        can = held || p.chap > 0 || !!ls("sg_ck"),
         pr = prog(),
         pts = held ? score : +ls("sg_pts") || 0;
       card.innerHTML =
@@ -368,8 +379,9 @@ const PLAYERS = (function () {
       if (mb) mb.addEventListener("click", closeCard);
     }
     // Ξεκίνημα άλλης πίστας από τον χάρτη (js/31-level-run.js): ορίζει προορισμό και ξεκινά το παιχνίδι
-    window.SG_START = () => {
+    window.SG_START = (id) => {
       held = false;
+      if (id) LV.cur = id;
       closeCard();
       if (pole0) pole0.call(pole);
       play0.call(bp);
@@ -378,7 +390,7 @@ const PLAYERS = (function () {
     // Το «από την αρχή» υπάρχει στην καρτέλα του προορισμού, στον χάρτη.
     bp.onclick = function () {
       const p = cur();
-      if (held || (DEST_OK() && p.chap)) return go(true);
+      if (held || (DEST_OK() && (p.chap || ls("sg_ck")))) return go(true);
       return play0.call(bp);
     };
   }

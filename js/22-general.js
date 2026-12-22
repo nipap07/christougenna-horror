@@ -23,6 +23,7 @@
 
 const GN = { sees: false, lost: 0, target: null, cd: 0 };
 function gDlg(n, t) {
+  if (typeof GUIDE !== "undefined" && GUIDE.on) return void GUIDE.say("General: " + t);
   let d = document.getElementById("gdlg");
   if (!d) {
     d = document.createElement("div");
@@ -51,13 +52,17 @@ function callEvz() {
   } catch (e) {}
   if (AW.filter((f) => f.gd).length < 10)
     for (let i = 0; i < 10; i++) {
-      const a = Math.random() * 6.283,
-        rad = 6 + Math.random() * 7,
-        f = HALL.mk(
-          i % 3,
-          clamp(santa.position.x + Math.cos(a) * rad, -13, 13),
-          clamp(santa.position.z + Math.sin(a) * rad, ZN + 2, 7),
-        );
+      // γύρω από τον Στρατηγό, αλλά ποτέ πάνω στον παίκτη (τουλάχιστον 5 μ. μακριά του)
+      let x,
+        z,
+        k = 0;
+      do {
+        const a = Math.random() * 6.283,
+          rad = 6 + Math.random() * 7;
+        x = clamp(santa.position.x + Math.cos(a) * rad, -13, 13);
+        z = clamp(santa.position.z + Math.sin(a) * rad, ZN + 2, 7);
+      } while (Math.hypot(PL.x - x, PL.z - z) < 5 && ++k < 30);
+      const f = HALL.mk(i % 3, x, z);
       f.gd = true;
       AW.push(f);
     }
@@ -94,6 +99,17 @@ function evzMove(f, dx, dz, dd, sp, dt) {
       nz = g.position.z;
     }
   }
+  {
+    // η στοίβα με τα κουτιά: γύρω της, όχι μέσα από αυτήν
+    const tx = nx - TX,
+      tz = nz - TZ;
+    if (Math.hypot(tx, tz) < 4.1) {
+      f.ld = f.ld || (tx * uz - tz * ux >= 0 ? 1 : -1);
+      const a = Math.atan2(tz, tx) - (f.ld * sp * dt) / 4.1;
+      nx = TX + Math.cos(a) * 4.1;
+      nz = TZ + Math.sin(a) * 4.1;
+    } else f.ld = 0;
+  }
   g.position.x = nx;
   g.position.z = nz;
   const here = evzObs(nx, nz),
@@ -106,9 +122,16 @@ function evzStep(f, i, dt) {
   const T = GN.target;
   if (T && st === "chase") {
     const R = 1 + (i % 4) * 0.6,
-      tx = T[0] + Math.cos(i * 2.4) * R,
-      tz = T[1] + Math.sin(i * 2.4) * R,
-      dx = tx - f.g.position.x,
+      gp = f.g.position;
+    let tx = T[0] + Math.cos(i * 2.4) * R,
+      tz = T[1] + Math.sin(i * 2.4) * R;
+    if (gp.z < ZN !== tz < ZN) {
+      // ο τοίχος ανάμεσα σε χολ και εργαστήριο περνιέται μόνο από την πόρτα (x = 9)
+      const s = gp.z < ZN ? -1 : 1;
+      tz = ZN + (Math.abs(gp.x - 9) > 0.65 ? s : -s) * 1.6;
+      tx = 9;
+    }
+    const dx = tx - f.g.position.x,
       dz = tz - f.g.position.z,
       dd = Math.hypot(dx, dz);
     if (dd > 0.6) {
@@ -118,6 +141,7 @@ function evzStep(f, i, dt) {
     }
   }
   if (
+    state === "play" &&
     Math.hypot(PL.x - f.g.position.x, PL.z - f.g.position.z) < 1.4 &&
     lvl === "down" &&
     !climb &&

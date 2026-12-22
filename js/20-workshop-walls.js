@@ -22,7 +22,7 @@ const wsSign = (() => {
   g.add(m);
   const sp = new THREE.Sprite(
     new THREE.SpriteMaterial({
-      map: new THREE.CanvasTexture(lcv),
+      map: GLOW,
       color: 0xffb050,
       blending: THREE.AdditiveBlending,
       depthWrite: false,

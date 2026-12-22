@@ -67,7 +67,7 @@ if (TOUCH) {
       letGo();
       return;
     }
-    if (state === "play" && !climb && vy === 0 && jy <= supportH() + 0.01) {
+    if (state === "play" && !climb && vy === 0 && jy <= Math.max(supportH(), onR ? 0.9 : 0) + 0.01) {
       vy = crouchAmt > 0.5 ? 6 : 7.2;
       jy += 0.001;
     }
