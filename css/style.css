@@ -1778,15 +1778,19 @@ html.noText #hD {
 html.noText #bat::before {
   content: "🔦";
 }
+/* Κουμπιά: εικονίδιο ΚΑΙ λέξη από κάτω (οι λέξεις μένουν πάντα στα κουμπιά) */
 html.noText .tb[data-ic],
 html.noText .gx[data-ic] {
-  font-size: 0 !important;
+  flex-direction: column;
+  gap: 1px;
+  font-size: 0.58rem !important;
   letter-spacing: 0 !important;
 }
 html.noText .tb[data-ic]::before,
 html.noText .gx[data-ic]::before {
   content: attr(data-ic);
-  font-size: 1.7rem !important;
+  font-size: 1.3rem !important;
+  font-style: normal;
   line-height: 1;
 }
 #gChip {

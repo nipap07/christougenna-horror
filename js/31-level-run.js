@@ -11,21 +11,34 @@ const LVL = (() => {
   const lin = (c) => new THREE.Color(c).convertSRGBToLinear();
   const M = (c, r, e) =>
     new THREE.MeshStandardMaterial({ color: lin(c), roughness: r == null ? 0.9 : r, emissive: e ? lin(e) : 0x000000 });
+  // Κουτί με υφή σε πραγματική κλίμακα: η εικόνα της υφής επαναλαμβάνεται κάθε TILE μέτρα, όσο μεγάλο
+  // κι αν είναι το κουτί. Έτσι ένας τοίχος 20 μέτρων έχει την ίδια ευκρίνεια με έναν πάγκο και όλα τα
+  // κουτιά μοιράζονται το ίδιο υλικό (μία μόνο υφή στη μνήμη).
+  const TILE = 2;
   const box = (g, w, h, d, m, x, y, z) => {
-    const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);
+    const geo = new THREE.BoxGeometry(w, h, d),
+      uv = geo.attributes.uv,
+      dims = [[d, h], [d, h], [w, d], [w, d], [w, h], [w, h]]; // πλευρές: +x, -x, +y, -y, +z, -z
+    for (let f = 0; f < 6; f++)
+      for (let k = 0; k < 4; k++) {
+        const i = f * 4 + k;
+        uv.setXY(i, (uv.getX(i) * dims[f][0]) / TILE, (uv.getY(i) * dims[f][1]) / TILE);
+      }
+    const o = new THREE.Mesh(geo, m);
     o.position.set(x, y, z);
+    o.castShadow = o.receiveShadow = true;
     g.add(o);
     return o;
   };
   // εικονίδιο (emoji) σαν ταμπέλα που κοιτάζει πάντα την κάμερα και φαίνεται μέσα από τοίχους
   const icon = (ch, size) => {
     const c = document.createElement("canvas");
-    c.width = c.height = 128;
+    c.width = c.height = 256; // διπλή ανάλυση, για να μένουν καθαρά τα εικονίδια και από κοντά
     const x = c.getContext("2d");
-    x.font = "96px serif";
+    x.font = "192px serif";
     x.textAlign = "center";
     x.textBaseline = "middle";
-    x.fillText(ch, 64, 70);
+    x.fillText(ch, 128, 140);
     const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), depthTest: false, transparent: true }));
     s.scale.set(size, size, 1);
     s.renderOrder = 999;
@@ -60,9 +73,22 @@ const LVL = (() => {
       dark = M(0x15110e),
       iron = M(0x30343a, 0.5),
       red = M(0x5a1010, 0.7);
+    // Φωτογραφικές υφές 1024×1024 με ανάγλυφο (normal) και τραχύτητα, σε πραγματική κλίμακα. Κάθε
+    // πίστα διαλέγει τις δικές της: ξύλινο εργαστήρι για το κρύο, πέτρα και μέταλλο για τον σταθμό.
+    const ceilM = M(0x15110e);
     if (typeof useTex === "function") {
-      useTex(plank, "floor", 8, 8, 0.5);
-      useTex(wall, "floor", 6, 2, 0.4);
+      const T =
+        d.mechanic.type === "noise"
+          ? { floor: "factory_floor", wall: "prison_wall", ceil: "factory_wall", wood: "prison_floor", fence: "prison_wall" }
+          : { floor: "floor", wall: "room_wall", ceil: "ceiling", wood: "floor", fence: "floor" };
+      useTex(plank, T.floor, 1, 1, 1.25);
+      useTex(wall, T.wall, 1, 1, 1.15);
+      useTex(ceilM, T.ceil, 1, 1, 0.9);
+      useTex(wood, T.wood, 1, 1, 1.0);
+      useTex(fence, T.fence, 1, 1, 0.55);
+      useTex(snow, "snow", 1, 1, 1.0);
+      useTex(iron, "pipe", 1, 1, 1.0);
+      [plank, wall, ceilM, wood, fence, snow, iron].forEach((m) => (m.userData.sharp = true));
     }
     d.doors.forEach((o) => {
       const a = d.rooms.find((r) => r.id === o.a);
@@ -74,7 +100,12 @@ const LVL = (() => {
         h = r.z1 - r.z0,
         f = box(g, w, 0.1, h, r.outside ? snow : plank, (r.x0 + r.x1) / 2, -0.05, (r.z0 + r.z1) / 2);
       f.receiveShadow = true;
-      if (!r.outside) box(g, w, 0.12, h, dark, (r.x0 + r.x1) / 2, WH + 0.06, (r.z0 + r.z1) / 2);
+      if (!r.outside) {
+        box(g, w, 0.12, h, ceilM, (r.x0 + r.x1) / 2, WH + 0.06, (r.z0 + r.z1) / 2);
+        // δοκάρια στο ταβάνι κάθε 3 μέτρα και σοβατεπί γύρω-γύρω: μικρές λεπτομέρειες που «δένουν» τον χώρο
+        if (w >= h) for (let t = r.x0 + 1.5; t < r.x1 - 0.5; t += 3) box(g, 0.2, 0.26, h - 0.3, wood, t, WH - 0.13, (r.z0 + r.z1) / 2);
+        else for (let t = r.z0 + 1.5; t < r.z1 - 0.5; t += 3) box(g, w - 0.3, 0.26, 0.2, wood, (r.x0 + r.x1) / 2, WH - 0.13, t);
+      }
     });
     // Τοίχοι. Κάθε ευθεία (x = σταθερό ή z = σταθερό) κόβεται στα σημεία όπου αλλάζει κάτι, ώστε δύο
     // γειτονικά δωμάτια να μοιράζονται ΕΝΑΝ τοίχο (δύο τοίχοι στο ίδιο σημείο θα τρεμόπαιζαν).
@@ -104,7 +135,12 @@ const LVL = (() => {
           len = b - a,
           put = (h, y, mat, th) => (ln.v ? box(g, th, h, len, mat, ln.c, y, m) : box(g, len, h, th, mat, m, y, ln.c));
         if (gap) {
-          if (tall) put(WH - 2.4, 2.4 + (WH - 2.4) / 2, wall, 0.24); // υπέρθυρο πάνω από το άνοιγμα
+          if (tall) {
+            put(WH - 2.4, 2.4 + (WH - 2.4) / 2, wall, 0.24); // υπέρθυρο πάνω από το άνοιγμα
+            // ξύλινη κάσα: δύο ορθοστάτες και πρέκι
+            [a + 0.06, b - 0.06].forEach((e) => (ln.v ? box(g, 0.32, 2.4, 0.12, wood, ln.c, 1.2, e) : box(g, 0.12, 2.4, 0.32, wood, e, 1.2, ln.c)));
+            ln.v ? box(g, 0.32, 0.12, len, wood, ln.c, 2.42, m) : box(g, len, 0.12, 0.32, wood, m, 2.42, ln.c);
+          }
           if (gap[2].locked) {
             // κλειδωμένη πόρτα: βαριά κόκκινη, με λουκέτο· ανοίγει όταν ο παίκτης έχει το κλειδί
             const leaf = put(2.4, 1.2, red, 0.14),
@@ -122,7 +158,7 @@ const LVL = (() => {
               tx = ln.v ? out : t,
               tz = ln.v ? t : out,
               hh = 5 + ((t * 7.3) % 3);
-            const tr = new THREE.Mesh(new THREE.ConeGeometry(1.5, hh, 7), dark);
+            const tr = new THREE.Mesh(new THREE.ConeGeometry(1.5, hh, 14), dark);
             tr.position.set(tx, hh / 2 + 0.6, tz);
             g.add(tr);
           }
@@ -397,6 +433,72 @@ const LVL = (() => {
     chip.innerHTML = "<span class=\"c\">" + (cur ? cur.o.icon : "⚑") + "</span>" + cnt + "<span class=\"a\">➜</span><span class=\"g\">" + d.goal.icon + "</span><span class=\"d\">" + dots + "</span>" + st;
   };
 
+  // ---- Ποιότητα εικόνας στις πίστες ----
+  // Ξεκινάμε από το μέγιστο που δίνει η οθόνη (ως 3 εικονοστοιχεία ανά σημείο, π.χ. όλη η ανάλυση
+  // ενός iPhone) και με σκιές από τον φακό. Αν η εικόνα «σέρνεται» για πάνω από 2,5 δευτερόλεπτα,
+  // κατεβαίνουμε ένα σκαλί τη φορά: πρώτα φεύγουν οι σκιές, μετά πέφτει η ανάλυση — ποτέ κάτω από
+  // την ποιότητα που έχει το υπόλοιπο παιχνίδι.
+  const Q = { base: 0, pr: 0, sh: false, t: 0, ms: 16, last: 0, stage: 0 };
+  const setPR = (pr) => {
+    Q.pr = pr;
+    rend.setPixelRatio(pr);
+    if (typeof comp !== "undefined" && comp) comp.setPixelRatio(pr);
+    if (typeof fitView === "function") fitView(true);
+  };
+  const setShadow = (on) => {
+    Q.sh = on;
+    if (typeof torch === "undefined") return;
+    torch.castShadow = on;
+    if (on) {
+      torch.shadow.mapSize.set(1024, 1024);
+      torch.shadow.bias = -0.0015;
+      torch.shadow.camera.near = 0.3;
+      torch.shadow.camera.far = 30;
+      if (torch.shadow.map) {
+        torch.shadow.map.dispose();
+        torch.shadow.map = null;
+      }
+    }
+  };
+  Q.start = () => {
+    Q.base = rend.getPixelRatio();
+    Q.stage = 0;
+    Q.t = 0;
+    Q.ms = 16;
+    Q.last = 0;
+    Q.wasSh = typeof torch !== "undefined" && torch.castShadow;
+    setPR(Math.max(Q.base, Math.min(window.devicePixelRatio || 1, 3)));
+    setShadow(true);
+    // οι υφές των πιστών με το μέγιστο φιλτράρισμα που δίνει η κάρτα γραφικών (καθαρές και λοξά)
+    const an = rend.capabilities.getMaxAnisotropy();
+    L.grp.traverse((o) => {
+      const m = o.material;
+      if (!m || !m.userData || !m.userData.sharp) return;
+      [m.map, m.normalMap, m.roughnessMap].forEach((t) => t && t.anisotropy !== an && ((t.anisotropy = an), (t.needsUpdate = true)));
+    });
+  };
+  Q.stop = () => {
+    if (!Q.base) return;
+    setPR(Q.base);
+    setShadow(!!Q.wasSh);
+    Q.base = 0;
+  };
+  Q.tick = () => {
+    const now = performance.now();
+    if (Q.last) Q.ms += (Math.min(200, now - Q.last) - Q.ms) * 0.05;
+    if (!Q.last) Q.t = now;
+    Q.last = now;
+    if (now - Q.t < 2500) return;
+    Q.t = now;
+    if (Q.ms < 27) return; // πάνω από 37 καρέ το δευτερόλεπτο: μένουμε εδώ
+    if (Q.sh) setShadow(false);
+    else if (Q.pr > Q.base + 0.01) setPR(Math.max(Q.base, Q.pr - 0.5));
+    else return;
+    Q.stage++;
+    Q.ms = 16;
+  };
+  L.quality = Q;
+
   // ---- Ξεκίνημα και σταμάτημα ----
   let saved = null;
   L.start = async function (id) {
@@ -448,6 +550,7 @@ const LVL = (() => {
     player.rotation.y = Math.PI;
     camYaw = Math.PI;
     document.documentElement.classList.add("inLevel");
+    Q.start();
     $("fade").style.opacity = 0;
     paintChip();
     if (typeof hud === "function") hud();
@@ -465,6 +568,7 @@ const LVL = (() => {
       saved = null;
     }
     frost.style.opacity = 0;
+    Q.stop();
     document.documentElement.classList.remove("inLevel");
     if (typeof LV !== "undefined") LV.cur = "pole";
   };
@@ -474,6 +578,7 @@ const LVL = (() => {
   L.step = function (dt) {
     const d = L.d;
     tt += dt;
+    Q.tick();
     // κίνηση: ίδια ταχύτητα, σκύψιμο και άλμα με το υπόλοιπο παιχνίδι
     crouchAmt += (((keys.KeyC || keys.ShiftLeft) ? 1 : 0) - crouchAmt) * Math.min(1, dt * 10);
     if (keys.ArrowUp) pitch = Math.min(1, pitch + 1.4 * dt);
@@ -704,7 +809,7 @@ const LVL = (() => {
       "<span class=\"lvEnd\">" + lv.goal[0] + " " + lv.name + "</span><br><b>★ " + score + "</b> &nbsp;·&nbsp; 🏆 " + LV.rec(lv.id).best +
       (L.stars.length ? " &nbsp;·&nbsp; " + "⭐".repeat(got) + "☆".repeat(L.stars.length - got) : "") +
       (win && nx ? "<br><span class=\"lvNext\">🔓 " + nx.goal[0] + " " + nx.name + "</span>" : "");
-    $("go").textContent = win ? "▶" : "↺";
+    $("go").textContent = win ? "Continue" : "Retry"; // τα κουμπιά κρατούν τις λέξεις τους
     $("go").onclick = ((old) => () => {
       $("go").onclick = old;
       $("ov").style.display = "none";
