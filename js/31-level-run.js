@@ -129,19 +129,137 @@ const LVL = (() => {
         }
       }
     });
-    // εμπόδια
-    (d.solids || []).forEach((s) => {
+    // εμπόδια: το «kind» δίνει τη μορφή (πάγκος, ράφια, λέβητας, ξύλα, γραφείο, έλκηθρο, σωλήνας, ...)
+    const toy = [0x8a1c1c, 0x1c5a8a, 0xc9a227, 0x2f7a3a, 0xd8d2c4].map((c) => M(c, 0.6)),
+      ice = new THREE.MeshStandardMaterial({ color: lin(0x9fd0ea), roughness: 0.15, transparent: true, opacity: 0.8 }),
+      glow = new THREE.MeshBasicMaterial({ color: 0xff7a1a });
+    (d.solids || []).forEach((s, si) => {
       const w = s.x1 - s.x0,
         dp = s.z1 - s.z0,
         cx = (s.x0 + s.x1) / 2,
         cz = (s.z0 + s.z1) / 2,
-        h = s.h || 1;
-      if (s.kind === "sled") {
-        // το έλκηθρο: δύο σιδερένια πέδιλα, ξύλινο κάθισμα και πλάτη
-        [-1, 1].forEach((k) => box(g, w, 0.12, 0.14, iron, cx, 0.08, cz + k * (dp / 2 - 0.3)));
-        box(g, w * 0.8, 0.5, dp - 0.5, red, cx, 0.5, cz);
-        box(g, 0.2, 1.1, dp - 0.5, red, cx + w * 0.38, 1.0, cz);
-      } else box(g, w, h, dp, s.kind === "metal" ? iron : wood, cx, h / 2, cz).castShadow = true;
+        h = s.h || 1,
+        long = w >= dp,
+        k = s.kind || "box";
+      if (k === "sled") {
+        // το έλκηθρο: δύο σιδερένια πέδιλα που γυρίζουν μπροστά, κάθισμα, πλάτη και λουριά
+        [-1, 1].forEach((q) => {
+          box(g, w, 0.1, 0.12, iron, cx, 0.07, cz + q * (dp / 2 - 0.3));
+          box(g, 0.12, 0.7, 0.12, iron, cx - w / 2 + 0.06, 0.4, cz + q * (dp / 2 - 0.3));
+          for (let t = -1; t <= 1; t++) box(g, 0.1, 0.42, 0.1, iron, cx + t * w * 0.3, 0.3, cz + q * (dp / 2 - 0.3));
+        });
+        box(g, w * 0.82, 0.16, dp - 0.4, red, cx, 0.58, cz);
+        box(g, 0.16, 1.0, dp - 0.4, red, cx + w * 0.4, 1.05, cz);
+        box(g, w * 0.5, 0.3, dp - 0.9, toy[2], cx + 0.2, 0.82, cz);
+      } else if (k === "bench") {
+        // πάγκος εργασίας: τάβλα, τέσσερα πόδια, μισοτελειωμένα παιχνίδια από πάνω
+        box(g, w, 0.1, dp, wood, cx, h - 0.05, cz).castShadow = true;
+        [-1, 1].forEach((a) => [-1, 1].forEach((b) => box(g, 0.14, h - 0.1, 0.14, wood, cx + a * (w / 2 - 0.15), (h - 0.1) / 2, cz + b * (dp / 2 - 0.15))));
+        box(g, w - 0.4, 0.08, dp - 0.4, wood, cx, 0.25, cz);
+        for (let t = 0; t < 5; t++) {
+          const tx = cx - w / 2 + 0.5 + ((t * 1.27 + si) % (w - 1)),
+            tz = cz + (((t * 0.61 + si * 0.3) % 1) - 0.5) * (dp - 0.6),
+            m = toy[(t + si) % 5];
+          if (t % 2) box(g, 0.28, 0.2, 0.2, m, tx, h + 0.1, tz);
+          else {
+            const c = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.34, 8), m);
+            c.position.set(tx, h + 0.17, tz);
+            g.add(c);
+          }
+        }
+      } else if (k === "shelf") {
+        // ράφια με κουτιά
+        const n = Math.max(2, Math.round(h / 0.6));
+        for (let t = 0; t <= n; t++) box(g, w, 0.06, dp, wood, cx, 0.1 + (t * (h - 0.15)) / n, cz);
+        [-1, 1].forEach((a) => (long ? box(g, 0.08, h, dp, wood, cx + a * (w / 2 - 0.04), h / 2, cz) : box(g, w, h, 0.08, wood, cx, h / 2, cz + a * (dp / 2 - 0.04))));
+        for (let t = 0; t < n; t++)
+          for (let u = 0; u < 3; u++) {
+            const along = ((u + 0.5) / 3 - 0.5) * ((long ? w : dp) - 0.4);
+            box(g, long ? 0.5 : w * 0.7, 0.32, long ? dp * 0.7 : 0.5, toy[(t + u + si) % 5], cx + (long ? along : 0), 0.3 + (t * (h - 0.15)) / n, cz + (long ? 0 : along));
+          }
+      } else if (k === "boiler" || k === "metal") {
+        // λέβητας: όρθιος κύλινδρος με πορτάκι που φέγγει και καπνοδόχο ως το ταβάνι
+        const r = Math.min(w, dp) / 2,
+          c = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, 18), iron);
+        c.position.set(cx, h / 2, cz);
+        g.add(c);
+        const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, WH - h, 10), iron);
+        pipe.position.set(cx, h + (WH - h) / 2, cz);
+        g.add(pipe);
+        box(g, 0.5, 0.4, 0.06, glow, cx + r * 0.72, 0.7, cz + r * 0.72).rotation.y = -Math.PI / 4;
+      } else if (k === "logs") {
+        // στοίβα κορμών
+        const rows = Math.max(2, Math.round(h / 0.32));
+        for (let t = 0; t < rows; t++)
+          for (let u = 0; u < Math.round((long ? dp : w) / 0.34); u++) {
+            const l = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, (long ? w : dp) - 0.1, 8), wood);
+            l.rotation[long ? "z" : "x"] = Math.PI / 2;
+            l.position.set(cx + (long ? 0 : s.x0 - cx + 0.18 + u * 0.34), 0.16 + t * 0.31, cz + (long ? s.z0 - cz + 0.18 + u * 0.34 : 0));
+            g.add(l);
+          }
+      } else if (k === "desk") {
+        box(g, w, 0.08, dp, wood, cx, h - 0.04, cz);
+        [-1, 1].forEach((a) => box(g, long ? 0.1 : w, h - 0.08, long ? dp : 0.1, wood, cx + (long ? a * (w / 2 - 0.05) : 0), (h - 0.08) / 2, cz + (long ? 0 : a * (dp / 2 - 0.05))));
+        box(g, 0.5, 0.04, 0.36, toy[4], cx - 0.5, h + 0.02, cz);
+        const lamp = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.22, 10), toy[3]);
+        lamp.position.set(cx + w / 2 - 0.4, h + 0.4, cz);
+        g.add(lamp);
+        box(g, 0.04, 0.4, 0.04, iron, cx + w / 2 - 0.4, h + 0.2, cz);
+      } else if (k === "pipe") {
+        // χοντρός σωλήνας πάνω σε βάσεις, με φλάντζες
+        const len = long ? w : dp,
+          r = Math.min(Math.min(w, dp) / 2, h / 2),
+          c = new THREE.Mesh(new THREE.CylinderGeometry(r, r, len, 14), iron);
+        c.rotation[long ? "z" : "x"] = Math.PI / 2;
+        c.position.set(cx, h - r, cz);
+        g.add(c);
+        for (let t = -1; t <= 1; t++) {
+          const f = new THREE.Mesh(new THREE.CylinderGeometry(r * 1.2, r * 1.2, 0.12, 14), iron);
+          f.rotation[long ? "z" : "x"] = Math.PI / 2;
+          f.position.set(cx + (long ? (t * len) / 3 : 0), h - r, cz + (long ? 0 : (t * len) / 3));
+          g.add(f);
+          box(g, long ? 0.2 : w * 0.6, h - r, long ? dp * 0.6 : 0.2, wood, cx + (long ? (t * len) / 3 : 0), (h - r) / 2, cz + (long ? 0 : (t * len) / 3));
+        }
+      } else if (k === "ice") {
+        // όγκος πάγου με αιχμές
+        box(g, w, h * 0.6, dp, ice, cx, h * 0.3, cz);
+        for (let t = 0; t < 4; t++) {
+          const c = new THREE.Mesh(new THREE.ConeGeometry(Math.min(w, dp) * 0.28, h * (0.7 + (t % 2) * 0.5), 5), ice);
+          c.position.set(cx + (((t * 0.37 + si * 0.2) % 1) - 0.5) * w * 0.6, h * 0.75, cz + (((t * 0.71) % 1) - 0.5) * dp * 0.6);
+          g.add(c);
+        }
+      } else if (k === "turbine") {
+        // στρόβιλος: ξαπλωτός κύλινδρος με περίβλημα και πίνακα
+        const r = Math.min(dp, h) / 2,
+          c = new THREE.Mesh(new THREE.CylinderGeometry(r, r, w * 0.9, 20), iron);
+        c.rotation.z = Math.PI / 2;
+        c.position.set(cx, r + 0.2, cz);
+        g.add(c);
+        box(g, w, 0.2, dp, iron, cx, 0.1, cz);
+        [-1, 0, 1].forEach((t) => {
+          const f = new THREE.Mesh(new THREE.TorusGeometry(r * 1.03, 0.07, 8, 24), toy[2]);
+          f.rotation.y = Math.PI / 2;
+          f.position.set(cx + t * w * 0.3, r + 0.2, cz);
+          g.add(f);
+        });
+      } else if (k === "console") {
+        box(g, w, h * 0.6, dp, iron, cx, h * 0.3, cz);
+        const top = box(g, w, 0.1, dp, iron, cx, h * 0.68, cz);
+        top.rotation[long ? "x" : "z"] = long ? -0.5 : 0.5;
+        for (let t = 0; t < 6; t++) box(g, 0.12, 0.05, 0.12, t % 3 ? glow : toy[t % 5], cx + (long ? ((t + 0.5) / 6 - 0.5) * (w - 0.3) : 0), h * 0.76, cz + (long ? 0 : ((t + 0.5) / 6 - 0.5) * (dp - 0.3)));
+      } else box(g, w, h, dp, wood, cx, h / 2, cz).castShadow = true;
+    });
+    // άνθρωποι που περιμένουν να ελευθερωθούν (π.χ. οι μάστορες στο κελί): στέκονται ακίνητοι
+    L.folk = (d.people || []).map((q, qi) => {
+      const fg = new THREE.Group();
+      fg.userData.body = new THREE.Group();
+      fg.position.set(q.x, 0, q.z + OZ);
+      fg.rotation.y = q.ry || 0;
+      fg.visible = false;
+      scene.add(fg);
+      if (typeof NPCQ !== "undefined")
+        NPCQ.push({ g: fg, o: { coat: [0x4a6a3a, 0x6a4a2a, 0x3a4a6a][qi % 3], pants: 0x3a3a3a, boots: 0x1a1a1a, skin: 0xd0a888, hair: [0x2a1c12, 0x9a9a9a, 0x5a3a1a][qi % 3], s: 1 } });
+      return fg;
     });
     // ζεστές ζώνες: φωτιά που αναπνέει και πορτοκαλί φως
     L.warm = (d.warm || []).map((w) => {
@@ -152,6 +270,14 @@ const LVL = (() => {
       box(g, 0.9, 0.25, 0.9, iron, w.x, 0.12, w.z);
       g.add(fl, li);
       return { w, fl, li, on: !w.after };
+    });
+    // ατμός που σκεπάζει τον θόρυβο: άσπρη στήλη που ανεβοκατεβαίνει
+    L.cover = (d.cover || []).map((c) => {
+      const m = new THREE.Mesh(new THREE.CylinderGeometry(c.r * 0.5, c.r, 3, 12, 1, true), new THREE.MeshBasicMaterial({ color: 0xdfe8f0, transparent: true, opacity: 0.22, side: THREE.DoubleSide, depthWrite: false }));
+      m.position.set(c.x, 1.5, c.z);
+      g.add(m);
+      box(g, 0.5, 0.12, 0.5, iron, c.x, 0.06, c.z);
+      return { c, m };
     });
     // στόχοι: φωτεινή στήλη και εικονίδιο· φαίνεται μόνο ο τρέχων
     L.objs = [];
@@ -228,10 +354,12 @@ const LVL = (() => {
     if (!d) {
       d = await (await fetch("levels/" + id + ".json")).json();
       L.cache[id] = d;
-      d.grp = build.call(null, (L.d = d));
+      L.d = d;
+      const grp = build(d);
+      d.rt = { grp, objs: L.objs, doorM: L.doorM, warm: L.warm, foes: L.foes, exitM: L.exitM, folk: L.folk, cover: L.cover };
     }
     L.d = d;
-    L.grp = d.grp;
+    Object.assign(L, d.rt);
     L.id = id;
     L.i = 0;
     L.open = new Set();
@@ -239,7 +367,10 @@ const LVL = (() => {
     L.grp.visible = true;
     L.doorM.forEach((m) => ((m.a = 0), (m.leaf.visible = true), (m.leaf.position.y = 1.2), (m.lock.visible = true)));
     L.warm.forEach((w) => (w.on = !w.w.after));
-    L.foes.forEach((f) => (f.g.position.set(f.e.x, 0, f.e.z + OZ), (f.g.visible = false), (f.chase = 0), (f.cool = 0)));
+    L.foes.forEach((f) => (f.g.position.set(f.e.x, 0, f.e.z + OZ), (f.g.visible = false), (f.chase = 0), (f.cool = 0), (f.heard = null)));
+    L.folk.forEach((f) => (f.visible = true));
+    L.exitM.visible = false;
+    L.noise = 0;
     saved = saved || { fog: scene.fog.density, amb: amb.color.getHex(), ai: amb.intensity };
     scene.fog.density = 0.045;
     amb.color.setHex(0x5a6a88);
@@ -272,6 +403,7 @@ const LVL = (() => {
     L.on = false;
     if (L.grp) L.grp.visible = false;
     (L.foes || []).forEach((f) => (f.g.visible = false));
+    (L.folk || []).forEach((f) => (f.visible = false));
     if (saved) {
       scene.fog.density = saved.fog;
       amb.color.setHex(saved.amb);
@@ -315,8 +447,19 @@ const LVL = (() => {
       vy -= 22 * dt;
       if (jy <= 0) jy = vy = 0;
     }
+    const landed = L.wasAir && jy === 0;
+    L.wasAir = jy > 0;
     PL.set(px, jy, pz + OZ);
     INT.mv = mv;
+    if (d.mechanic.type === "noise") {
+      const hear = d.mechanic.hear,
+        inCover = L.cover.some((c) => Math.hypot(px - c.c.x, pz - c.c.z) < c.c.r),
+        want = inCover ? 0 : landed ? hear * 1.4 : mv ? (crouchAmt > 0.5 ? hear * 0.2 : hear) : 0;
+      L.noise = Math.max(want, L.noise - hear * 1.5 * dt); // ο θόρυβος σβήνει σε λιγότερο από δευτερόλεπτο
+      L.cover.forEach((c, k) => ((c.m.scale.y = 1 + Math.sin(tt * 3 + k) * 0.25), (c.m.material.opacity = 0.16 + Math.sin(tt * 5 + k) * 0.06)));
+      chip.classList.toggle("loud", L.noise > hear * 0.5);
+      chip.classList.toggle("warm", inCover);
+    }
 
     // πόρτες: ανοίγουν μόνες τους όταν ο παίκτης έχει το κλειδί τους και πλησιάσει
     L.doorM.forEach((m) => {
@@ -341,6 +484,7 @@ const LVL = (() => {
       if (Math.hypot(px - cur.o.x, pz - cur.o.z) < 1.3) {
         if (cur.o.gives) L.keys.add(cur.o.gives);
         L.warm.forEach((w) => w.w.after === cur.o.id && (w.on = true));
+        (d.people || []).forEach((q, k) => q.free === cur.o.id && (L.folk[k].visible = false));
         score += 50;
         L.i++;
         if (typeof snd === "function") snd(660, 0.25, "sine", 0.3, 12);
@@ -383,10 +527,16 @@ const LVL = (() => {
       const ex = f.g.position.x,
         ez = f.g.position.z - OZ,
         dp = Math.hypot(px - ex, pz - ez);
-      if (dp < (crouchAmt > 0.5 ? 5 : 9) && !f.cool) f.chase = 6;
+      if (f.e.kind === "listener") {
+        // τυφλός: πηγαίνει εκεί όπου άκουσε τελευταία φορά θόρυβο, όχι εκεί όπου είναι ο παίκτης
+        if (L.noise >= dp && !f.cool) (f.heard = [px, pz]), (f.chase = 8);
+      } else if (dp < (crouchAmt > 0.5 ? 5 : 9) && !f.cool) f.chase = 6;
       f.chase = Math.max(0, f.chase - dt);
       let tx, tz, sp;
-      if (f.chase > 0) (tx = px), (tz = pz), (sp = f.e.speed || 2.7);
+      if (f.chase > 0 && f.heard) {
+        (tx = f.heard[0]), (tz = f.heard[1]), (sp = f.e.speed || 3.4);
+        if (Math.hypot(tx - ex, tz - ez) < 0.7) (f.heard = null), (f.chase = Math.min(f.chase, 1.5));
+      } else if (f.chase > 0 && f.e.kind !== "listener") (tx = px), (tz = pz), (sp = f.e.speed || 2.7);
       else {
         const p = f.e.patrol[f.pi % f.e.patrol.length];
         (tx = p[0]), (tz = p[1]), (sp = 1.3);
@@ -430,6 +580,35 @@ const LVL = (() => {
       want.z = PL.z + (want.z - PL.z) * 0.78;
     }
     want.y = Math.min(want.y, WH - 0.3);
+  };
+
+  // ---- Οθόνη τέλους: εικόνες αντί για την ιστορία του Πόλου ----
+  const f0 = finish;
+  finish = function (win) {
+    const lv = L.on && typeof LV !== "undefined" ? LV.get(L.id) : null,
+      r = f0.apply(this, arguments);
+    if (!lv) return r;
+    const nx = LV.list[lv.order + 1];
+    $("ot").textContent = win ? lv.goal[0] + " ✓" : hurt >= 0.999 && L.d.mechanic.type === "cold" ? "❄️" : "💀";
+    $("op").innerHTML =
+      "<span class=\"lvEnd\">" + lv.goal[0] + " " + lv.name + "</span><br><b>★ " + score + "</b> &nbsp;·&nbsp; 🏆 " + LV.rec(lv.id).best +
+      (win && nx ? "<br><span class=\"lvNext\">🔓 " + nx.goal[0] + " " + nx.name + "</span>" : "");
+    $("go").textContent = win ? "▶" : "↺";
+    $("go").onclick = ((old) => () => {
+      $("go").onclick = old;
+      $("ov").style.display = "none";
+      // ξανά η ίδια πίστα αν έχασε· αν κέρδισε, πίσω στον χάρτη για την επόμενη
+      if (win) return $("hm").onclick();
+      const id = L.id;
+      old(); // το κανονικό ξεκίνημα του παιχνιδιού· μόλις «τρέξει», η πίστα παίρνει πάλι τη θέση του
+      const t = setInterval(() => {
+        if (state !== "play") return;
+        clearInterval(t);
+        L.start(id).catch((e) => console.error(e));
+      }, 120);
+    })($("go").onclick);
+    $("hm").style.display = "";
+    return r;
   };
 
   // ---- Σύνδεση με το υπόλοιπο παιχνίδι ----

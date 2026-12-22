@@ -72,7 +72,9 @@ const PLAYERS = (function () {
       r.last = score;
       r.best = Math.max(r.best, score);
       r.games++;
-      if (win) r.done = true;
+      // Ο Πόλος έχει κι άλλες «νίκες» στη μέση (τέλος νύχτας). Κατακτημένος θεωρείται μόνο όταν
+      // πετύχει ο στόχος του: να κοπούν και τα τρία καλώδια (P8.end).
+      if (win && (id !== "pole" || (typeof P8 !== "undefined" && P8.end))) r.done = true;
       save();
     },
     chapter(n) {

@@ -2063,3 +2063,19 @@ html.inLevel #bCl,
 html.inLevel #bAtk {
   display: none !important;
 }
+#lvChip.loud {
+  border-color: #ff4d4d;
+  box-shadow: 0 0 16px rgba(255, 60, 60, 0.75);
+}
+.lvEnd {
+  font-size: 1.2rem;
+  letter-spacing: 0.08em;
+}
+.lvNext {
+  display: inline-block;
+  margin-top: 8px;
+  padding: 4px 12px;
+  border-radius: 14px;
+  border: 1px solid #e0b860;
+  color: #e0b860;
+}
