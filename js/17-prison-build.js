@@ -26,7 +26,7 @@ alexN.position.set(14, 0, -50);
     g.add(w);
     const sp = new THREE.Sprite(
       new THREE.SpriteMaterial({
-        map: new THREE.CanvasTexture(lcv),
+        map: GLOW,
         color: 0xfff0c0,
         blending: THREE.AdditiveBlending,
         depthWrite: false,
@@ -45,7 +45,7 @@ alexN.position.set(14, 0, -50);
   LT.pos.forEach((q) => LT.ms.push(mkL(q[0], q[2], q[1])));
   const fs = new THREE.Sprite(
     new THREE.SpriteMaterial({
-      map: new THREE.CanvasTexture(lcv),
+      map: GLOW,
       color: 0xff7a20,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
@@ -110,7 +110,7 @@ scene.add(prL);
   [-211, -205, -199].forEach((z) => {
     const sp = new THREE.Sprite(
       new THREE.SpriteMaterial({
-        map: new THREE.CanvasTexture(lcv),
+        map: GLOW,
         color: 0xffa030,
         blending: THREE.AdditiveBlending,
         depthWrite: false,
@@ -143,7 +143,7 @@ scene.add(prL);
     k.add(rg);
     const sp = new THREE.Sprite(
       new THREE.SpriteMaterial({
-        map: new THREE.CanvasTexture(lcv),
+        map: GLOW,
         color: 0xffd040,
         blending: THREE.AdditiveBlending,
         depthWrite: false,
@@ -152,7 +152,8 @@ scene.add(prL);
     );
     sp.scale.set(0.8, 0.8, 1);
     k.add(sp);
-    k.position.set(0, 0.95, -0.38);
+    k.position.set(0, 2.1, -0.62);
+    sh.userData.keep = rg.userData.keep = true; // μένει ορατό και πάνω στο ρεαλιστικό σώμα
     PRI.g[0].g.add(k);
     PRI.g[0].key = k;
   }
@@ -198,7 +199,7 @@ function prOK(x, z, m) {
     if (x >= r[0] + m && x <= r[1] - m && z >= r[2] + m && z <= r[3] - m) return true;
   if (PRI.key) {
     if (x >= -1.5 + m && x <= 1.5 - m && z >= -171.4 + m && z <= -163.5 - m) return true;
-    if (x >= -16.85 + m && x <= 16.85 - m && z >= -164.6 + m && z <= -131 + m) return true;
+    if (x >= -16.85 + m && x <= 16.85 - m && z >= -164.6 + m && z <= -130.8 - m) return true;
   }
   return false;
 }
@@ -211,7 +212,7 @@ function prBlk(x, z) {
 function prGround(x, z) {
   let g = 0;
   for (const o of PRI.ob)
-    if (Math.abs(x - o[0]) < o[2] + 0.2 && Math.abs(z - o[1]) < o[3] + 0.2 && o[4] <= jy + 0.12)
+    if (Math.abs(x - o[0]) < o[2] + 0.3 && Math.abs(z - o[1]) < o[3] + 0.3 && o[4] <= jy + 0.12)
       g = Math.max(g, o[4]);
   return g;
 }

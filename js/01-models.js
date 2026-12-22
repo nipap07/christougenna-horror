@@ -4,6 +4,13 @@
 // δίκτυο, ή άνοιγμα του index.html με διπλό κλικ), μένουν τα κουτιά και το παιχνίδι παίζει.
 // Οι συγκρούσεις (ob) και το σκαρφάλωμα (SH) δεν αλλάζουν: μετράνε τα ίδια κουτιά.
 const MODELS = { dir: "assets/models/", on: true, cache: {}, wait: {}, loaded: 0, failed: 0 };
+// Πόσα αρχεία έχουν κατεβεί από όσα ζητήθηκαν. idle: από πότε δεν εκκρεμεί κανένα.
+const LOAD = { n: 0, of: 0, idle: 0 };
+THREE.DefaultLoadingManager.onStart = THREE.DefaultLoadingManager.onProgress = (u, n, of) => {
+  LOAD.n = n;
+  LOAD.of = of;
+  LOAD.idle = n < of ? 0 : performance.now();
+};
 
 // group: το THREE.Group με τα κουτιά.  file: όνομα αρχείου .glb.
 // size: [πλάτος, ύψος, βάθος] που πρέπει να πιάσει το μοντέλο.
@@ -64,35 +71,76 @@ function useModel(group, file, size, o) {
 // Υφές PBR (χρώμα + ανάγλυφο + τραχύτητα) από το assets/textures/.
 // Το υλικό ξεκινά με τη ζωγραφιστή υφή που είχε. Όταν φορτώσουν και οι τρεις εικόνες, αλλάζει.
 // Αν κάποια δεν φορτώσει, μένει όπως ήταν.  rx, ry: πόσες φορές επαναλαμβάνεται η υφή.
+//
+// Κάθε εικόνα κατεβαίνει και ανεβαίνει στη μνήμη της κάρτας γραφικών ΜΙΑ φορά, όσα υλικά κι αν τη
+// χρησιμοποιούν. Παλιά κάθε υλικό είχε δικό του αντίγραφο: 85 υφές 1024×1024, περίπου 470 MB.
+const TEXS = {};
+function texSet(name, kinds, ready) {
+  let q = TEXS[name];
+  if (!q) {
+    const L = new THREE.TextureLoader();
+    q = TEXS[name] = { t: {}, left: kinds.length, ok: false, bad: false, wait: [] };
+    kinds.forEach((k) => {
+      q.t[k] = L.load(
+        "assets/textures/" + name + "_" + k + ".jpg",
+        (t) => {
+          t.wrapS = t.wrapT = THREE.RepeatWrapping;
+          t.anisotropy = Math.min(8, rend.capabilities.getMaxAnisotropy());
+          if (k === "diff") t.encoding = THREE.sRGBEncoding;
+          if (--q.left || q.bad) return;
+          q.ok = true;
+          q.wait.splice(0).forEach((f) => f(q.t));
+        },
+        undefined,
+        () => {
+          q.bad = true;
+          console.warn("Η υφή " + name + "_" + k + " δεν φόρτωσε. Μένει η παλιά.");
+        },
+      );
+    });
+  }
+  if (q.ok) ready(q.t);
+  else q.wait.push(ready);
+}
+// «Όψη» μιας υφής με δική της επανάληψη, πάνω στην ίδια μνήμη της κάρτας γραφικών.
+function texView(base, rx, ry) {
+  const c = base.clone();
+  c.repeat.set(rx, ry);
+  if (!rend.properties) {
+    c.needsUpdate = true;
+    return c;
+  }
+  rend.initTexture(base);
+  Object.assign(rend.properties.get(c), rend.properties.get(base));
+  c.version = base.version;
+  return c;
+}
 function useTex(mat, name, rx, ry, lift) {
   if (!MODELS.on) return;
-  const L = new THREE.TextureLoader(),
-    t = {};
-  let left = 3,
-    bad = false;
-  const done = () => {
-    if (--left || bad) return;
-    ["diff", "nor", "rough"].forEach((k) => {
-      t[k].wrapS = t[k].wrapT = THREE.RepeatWrapping;
-      t[k].repeat.set(rx, ry);
-      t[k].anisotropy = 8;
-    });
-    t.diff.encoding = THREE.sRGBEncoding;
-    mat.map = t.diff;
-    mat.normalMap = t.nor;
-    mat.roughnessMap = t.rough;
+  mat.userData.tex = name; // το js/40-speed.js ξέρει ότι το υλικό θα αλλάξει μόλις έρθουν οι εικόνες
+  texSet(name, ["diff", "nor", "rough"], (t) => {
+    mat.map = texView(t.diff, rx, ry);
+    mat.normalMap = texView(t.nor, rx, ry);
+    mat.roughnessMap = texView(t.rough, rx, ry);
     mat.bumpMap = null;
     mat.roughness = 1;
     // lift > 1 φωτίζει μια σκούρα υφή, για να διαβάζεται στο μισοσκόταδο.
     mat.color.setScalar(lift || 1);
     mat.needsUpdate = true;
-  };
-  ["diff", "nor", "rough"].forEach((k) => {
-    t[k] = L.load("assets/textures/" + name + "_" + k + ".jpg", done, undefined, () => {
-      bad = true;
-      console.warn("Η υφή " + name + "_" + k + " δεν φόρτωσε. Μένει η παλιά.");
-    });
   });
+}
+// Αντικαθιστά χρώμα και ανάγλυφο με την έκδοση 2048×2048 (όπου υπάρχει), μόλις κατέβει στο παρασκήνιο.
+const TEX2K = { snow: 1, prison_wall: 1, floor: 1 };
+function sharpTex(mat, name) {
+  if (!MODELS.on || !TEX2K[name]) return;
+  texSet(name, ["diff", "nor", "rough"], (a) =>
+    texSet(name + "_2k", ["diff", "nor"], (t) => {
+      const r = mat.map ? mat.map.repeat : a.diff.repeat;
+      mat.map = texView(t.diff, r.x, r.y);
+      mat.normalMap = texView(t.nor, r.x, r.y);
+      mat.needsUpdate = true;
+    }),
+  );
 }
 
 // Δέντρα ως «impostors»: κάθε δέντρο είναι τρία επίπεδα σε αστέρι με φωτογραφία ελάτου πάνω τους.

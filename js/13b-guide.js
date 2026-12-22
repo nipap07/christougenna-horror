@@ -51,13 +51,28 @@ const GUIDE = { on: !/[?&]text\b/.test(location.search), t: 0, seen: {} };
     upstairs = () => (lvl === "up" ? { x: 0, z: 11, y: IY, lvl: "up", ic: "🏁" } : { x: PL.x < 0 ? -9 : 9, z: 7.2, y: 0, lvl: "down", ic: "🪜" });
   function target() {
     const s = TK.s;
-    if (INT.on) return null;
-    if (PRI.on) return prison();
-    if (s === 22) {
-      // τελευταία νύχτα: ο πιο κοντινός πίνακας με άκοπο καλώδιο
-      if (P8.end) return null;
-      return near(CAB.filter((c) => !c.cut).map((c) => ({ x: c.x, z: c.z, y: c.y - 1.45, ic: "✂️" })));
+    if (INT.on) {
+      if (typeof LVL === "undefined" || !LVL.on) {
+        // στην αυλή: πρώτα το κλειδί μέσα στο χιόνι, μετά η πόρτα του σπιτιού
+        if (INT.p === 0) return { x: KY.position.x, z: KY.position.z, y: 0, ic: "🔑" };
+        return INT.p >= 3 && !INT.enter ? { x: 0, z: 124.6, y: 0, ic: INT.back ? "🏃" : "🚪" } : null;
+      }
+      const c = LVL.objs[LVL.i];
+      return near((c ? c.pts.filter((p) => !p.got) : [LVL.d.exit]).map((p) => ({ x: p.x, z: p.z + 400, y: 0, ic: c ? c.o.icon : LVL.d.goal.icon })));
     }
+    if (s === 22) {
+      if (P8.end) return null;
+      const [ws, fac, cor] = CAB,
+        T = (x, z, ic, up) => ({ x, z, y: up ? IY : 0, lvl: up ? "up" : "down", ic });
+      if (PRI.on)
+        return fac.cut ? T(0, PRI.fac ? -172.5 : -217.5, "🚪") : PRI.fac ? T(fac.x, fac.z, "✂️") : T(0, -166, "🚪");
+      const inWs = lvl === "down" && PL.z < ZN;
+      if (inWs) return ws.cut ? T(9, ZN + 1, "🚪") : T(ws.x, ws.z, "✂️");
+      return near([ws.cut ? null : T(9, ZN + 0.4, "✂️"), cor.cut ? null : T(cor.x, cor.z, "✂️", 1)].filter(Boolean)) || exit();
+    }
+    if (PRI.on) return prison();
+    if (PW.off) return { x: -14, z: -18, y: 0, lvl: "down", ic: "⚡" };
+    if (mbSt === 1) return { x: MB.position.x, z: MB.position.z, y: 0, lvl: "down", ic: "🎵" };
     if (s === 0) return key(0);
     if (s === 1) return door(0);
     if (s === 2) return note(0);
@@ -80,6 +95,7 @@ const GUIDE = { on: !/[?&]text\b/.test(location.search), t: 0, seen: {} };
           .filter(Boolean),
       );
     if (s === 17) return { x: 17.2, z: -52, y: 0, lvl: "down", ic: "🔥" };
+    if (s === 19) return { x: 9, z: ZN + 5, y: 0, lvl: "down", ic: "🚪" };
     return null;
   }
   // Φυλακή: κάθε βήμα της απόδρασης έχει τον δικό του στόχο.
@@ -97,13 +113,15 @@ const GUIDE = { on: !/[?&]text\b/.test(location.search), t: 0, seen: {} };
       if (PRI.lever) return P(0, -172.5, "🏃");
       return near(codes.filter(inFac)) || P(0, -131.9, "🕹️");
     }
+    // επιθεώρηση ή συναγερμός: πίσω στο κελί
+    if (PRI.free && !PRI.fac && (PRI.vph === 5 || PRI.vph === 1 || PRI.vph === 7)) return P(-3.5, -201, "🏃");
     if (!PRI.free) return PRI.hold ? P(-2.3, -201, "🔨") : P(PRI.tp[0], PRI.tp[1], "🔩");
     if (!PRI.key) {
       const g = PRI.g[0];
       return g ? P(g.g.position.x, g.g.position.z, "🔑") : null;
     }
     if (!PRI.lever) return P(0, -166, "🚪");
-    if (!PRI.mbGot) return near(codes.filter((c) => !inFac(c))) || P(21, -188.8, "🔐");
+    if (!PRI.mbGot) return near(codes) || P(21, -188.8, "🔐");
     const c = near(CEL.filter((q) => !q.fr).map((q) => P(q.x, q.z, PRI.mbOn ? "🔓" : "🎵")));
     return c;
   }
@@ -111,6 +129,8 @@ const GUIDE = { on: !/[?&]text\b/.test(location.search), t: 0, seen: {} };
   function chip() {
     const s = TK.s;
     if (INT.on) return "";
+    if (s === 22) return "✂️ " + CAB.cut + "/3";
+    if (!PRI.on && (PW.off || mbSt === 1)) return PW.off ? "⚡" : "🎵 " + Math.max(0, Math.ceil(mbT));
     if (PRI.on) {
       const t = prison();
       return (t ? t.ic : "⛓️") + (PRI.mbOn ? "  🔓 " + PRI.nfree : "");
@@ -250,6 +270,7 @@ const GUIDE = { on: !/[?&]text\b/.test(location.search), t: 0, seen: {} };
   grp.add(beam, ring, spr);
   grp.visible = false;
   scene.add(grp);
+  GUIDE.grp = grp;
 
   // ---- τα στοιχεία της οθόνης ----
   const mk = (id) => {
@@ -286,8 +307,8 @@ const GUIDE = { on: !/[?&]text\b/.test(location.search), t: 0, seen: {} };
       arrow.style.display = "none";
       return;
     }
-    grp.visible = true;
-    grp.position.set(t.x, t.y > 2 ? t.y - 0.4 : t.lvl === "up" ? IY : 0, t.z);
+    grp.visible = !(typeof LVL !== "undefined" && LVL.on); // οι πίστες έχουν δικά τους σημάδια στους στόχους
+    grp.position.set(t.x, t.y > 2 || t.lvl === "up" ? IY : 0, t.z);
     if (t.ic !== lastIc) {
       lastIc = t.ic;
       spr.material.map = ico(t.ic);
@@ -333,11 +354,25 @@ const GUIDE = { on: !/[?&]text\b/.test(location.search), t: 0, seen: {} };
     arrow.style.top = ay * 100 + "%";
     arrow.children[0].style.transform = "rotate(" + Math.atan2(x, y) + "rad)";
     arrow.children[0].style.visibility = off ? "visible" : "hidden";
-    arrow.children[2].textContent = other ? (t.lvl === "up" ? "⬆" : "⬇") : "";
+    const ud = other ? (t.lvl === "up" ? "⬆" : "⬇") : "";
+    if (arrow.children[2].textContent !== ud) arrow.children[2].textContent = ud;
   };
 
   // ---- μηνύματα: οι οδηγίες γίνονται εικονίδιο, οι ατάκες με ομιλητή μένουν κείμενο ----
   const MAP = [
+    [/unlocked|safe opens|to unlock/i, "🔓"],
+    [/power went out/i, "⚡"],
+    [/power restored/i, "💡"],
+    [/music (box starts|stops)|wind the music/i, "🎵"],
+    [/alarm|evzones woke/i, "🚨"],
+    [/too loud|guard is coming/i, "🤫"],
+    [/iron rod|something strong|break a bar|break these bars|old and rusty/i, "🔨"],
+    [/grabbed you|caught you|shoved/i, "✋"],
+    [/^General: Evzones/i, "📢 💂"],
+    [/wrong (code|wire)/i, "❌"],
+    [/first-aid/i, "❤️"],
+    [/already following/i, "🧍"],
+    [/to climb the|climb down the wall/i, "🧗"],
     [/new task|complete/i, "⭐"],
     [/locked|need.*key|no key/i, "🔒"],
     [/key/i, "🔑"],
@@ -361,6 +396,7 @@ const GUIDE = { on: !/[?&]text\b/.test(location.search), t: 0, seen: {} };
   // Κάθε σημείωμα του παιχνιδιού αποδίδεται με δύο-τρεις σειρές εικονιδίων που λένε την ίδια ιστορία.
   // Το κείμενο του Πέτρου μένει όπως είναι στον κώδικα· εδώ αλλάζει μόνο αυτό που βλέπει ο παίκτης.
   const PIC = [
+    [/Go to the General's house/, ["🔑 ➜ 🏚️", "🎖️ ❓"]],
     [/Subject: HELP/, ["👷 ✉️", "🎖️ 🌙 👣 🤐", "🆘 🙏"]],
     [/Do not go there/, ["👷‍♀️ ✉️", "🚪🚫 ➜ 💂💂 💨", "👦 🔑 ⬇️"]],
     [/psychopath/, ["👷 ✉️", "🎖️ 📬 ➜ 📪 ➜ 📭", "🤫 ➜ 😈"]],
@@ -416,7 +452,7 @@ const GUIDE = { on: !/[?&]text\b/.test(location.search), t: 0, seen: {} };
   GUIDE.say = function (t) {
     // Κανένα γράμμα στην οθόνη: κάθε μήνυμα γίνεται εικονίδιο (αν υπάρχει αντιστοίχιση) ή δεν
     // εμφανίζεται καθόλου. Οι ατάκες χαρακτήρων («Dave: ...») δείχνουν μόνο ένα συννεφάκι ομιλίας.
-    if (/^[A-Z][A-Za-z ]{1,14}: /.test(t) && !/^(Climbing|Pipe|Hint|Tip|Note|Task|Warning|Alarm|Lost letter)/i.test(t)) t = "💬";
+    if (/^[A-Z][A-Za-z ]{1,14}: /.test(t) && !/^(Space|Climbing|Pipe|Hint|Tip|Note|Task|Warning|Alarm|Lost letter)/i.test(t)) t = "💬";
     const m = t === "💬" ? [0, "💬"] : MAP.find((q) => q[0].test(t));
     if (m) {
       toast.textContent = m[1];

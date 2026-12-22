@@ -278,13 +278,12 @@ const HUMAN = {
     lastX = player.position.x;
     lastZ = player.position.z;
     if (dt > 0) speed += (Math.min(9, Math.hypot(dx, dz) / dt) - speed) * Math.min(1, dt * 8);
-    const air = !climb && (vy !== 0 || jy > (PRI.on ? prGround(PL.x, PL.z) : supportH()) + 0.01);
+    const air = !climb && (vy !== 0 || jy > (PRI.on ? prGround(PL.x, PL.z) : Math.max(supportH(), onR ? 0.9 : 0)) + 0.01);
     wrap.position.set(0, 0, 0);
     let crawl = false;
     if (!cPipe && C.Swim_Fwd_Loop) C.Swim_Fwd_Loop.paused = false;
     if (atk > 0 && !atkOn) {
       atkOn = true;
-      H.cur = null;
       H.play("Sword_Attack", 0.06, true, 2.2);
     }
     if (atk <= 0) atkOn = false;
@@ -299,8 +298,7 @@ const HUMAN = {
       wrap.position.set(0, -0.75, 0);
       crawl = true;
     } else if (climb && LADon() && LAD.air) H.play(LAD.air > 0 ? "Jump_Start" : "Jump_Loop", 0.1, LAD.air > 0);
-    else if (climb && LADon()) H.play(moving ? "Walk_Loop" : "Idle_Loop", 0.15);
-    else if (climb) H.play("Idle_Loop", 0.15);
+    else if (climb && !LADon()) H.play("Idle_Loop", 0.15);
     else if (air) H.play(vy > 0 ? "Jump_Start" : "Jump_Loop", 0.1, vy > 0);
     else if (crouchAmt > 0.5)
       H.play(moving ? "Crouch_Fwd_Loop" : "Crouch_Idle_Loop", 0.2, false, moving ? 1.2 : 1);

@@ -30,42 +30,6 @@ const LVL = (() => {
     g.add(o);
     return o;
   };
-  // Υφές 2K (2048×2048) για χιόνι, πέτρα και ξύλο. Η πίστα ανοίγει αμέσως με τις υφές 1K που έχει
-  // ήδη το παιχνίδι· οι 2K κατεβαίνουν στο παρασκήνιο και παίρνουν τη θέση τους μόλις φτάσουν, ώστε
-  // το ξεκίνημα να μην καθυστερεί. Όλες οι υφές παίρνουν και το μέγιστο φιλτράρισμα της κάρτας.
-  const HD = { snow: 1, prison_wall: 1, floor: 1 },
-    hdCache = {};
-  const sharpen = (m, name) => {
-    let n = 0;
-    const iv = setInterval(() => {
-      if (++n > 80) return clearInterval(iv);
-      if (!m.map || !m.normalMap) return; // η υφή 1K δεν έφτασε ακόμα
-      clearInterval(iv);
-      const an = rend.capabilities.getMaxAnisotropy();
-      [m.map, m.normalMap, m.roughnessMap].forEach((t) => t && ((t.anisotropy = an), (t.needsUpdate = true)));
-      if (!HD[name]) return;
-      ["diff", "nor"].forEach((k) => {
-        const key = name + k,
-          put = (t) => {
-            const old = k === "diff" ? m.map : m.normalMap,
-              c = t.clone();
-            c.wrapS = c.wrapT = THREE.RepeatWrapping;
-            c.repeat.copy(old.repeat);
-            c.anisotropy = an;
-            if (k === "diff") (c.encoding = THREE.sRGBEncoding), (m.map = c);
-            else m.normalMap = c;
-            c.needsUpdate = true;
-            m.needsUpdate = true;
-            m.userData.hd = (m.userData.hd || 0) + 1;
-          };
-        if (hdCache[key]) return hdCache[key].image ? put(hdCache[key]) : hdCache[key].wait.push(put);
-        const w = [put];
-        hdCache[key] = new THREE.TextureLoader().load("assets/textures/" + name + "_2k_" + k + ".jpg", (t) => w.splice(0).forEach((f) => f(t)));
-        hdCache[key].wait = w;
-      });
-    }, 250);
-  };
-
   // εικονίδιο (emoji) σαν ταμπέλα που κοιτάζει πάντα την κάμερα και φαίνεται μέσα από τοίχους
   const icon = (ch, size) => {
     const c = document.createElement("canvas");
@@ -119,7 +83,7 @@ const LVL = (() => {
           : { floor: "floor", wall: "room_wall", ceil: "ceiling", wood: "floor", fence: "floor" };
       const use = (m, n, lift) => {
         useTex(m, n, 1, 1, lift);
-        sharpen(m, n);
+        sharpTex(m, n); // 2K στο παρασκήνιο: χιόνι, πέτρα, ξύλο
       };
       use(plank, T.floor, 1.25);
       use(wall, T.wall, 1.15);
@@ -472,81 +436,6 @@ const LVL = (() => {
     chip.innerHTML = "<span class=\"c\">" + (cur ? cur.o.icon : "⚑") + "</span>" + cnt + "<span class=\"a\">➜</span><span class=\"g\">" + d.goal.icon + "</span><span class=\"d\">" + dots + "</span>" + st;
   };
 
-  // ---- Ποιότητα εικόνας στις πίστες ----
-  // Ξεκινάμε από το μέγιστο που δίνει η οθόνη (ως 3 εικονοστοιχεία ανά σημείο, π.χ. όλη η ανάλυση
-  // ενός iPhone) και με σκιές από τον φακό. Αν η εικόνα «σέρνεται» για πάνω από 2,5 δευτερόλεπτα,
-  // κατεβαίνουμε ένα σκαλί τη φορά: πρώτα φεύγουν οι σκιές, μετά πέφτει η ανάλυση — ποτέ κάτω από
-  // την ποιότητα που έχει το υπόλοιπο παιχνίδι.
-  const Q = { base: 0, pr: 0, sh: false, t: 0, ms: 16, last: 0, stage: 0 };
-  const setPR = (pr) => {
-    Q.pr = pr;
-    rend.setPixelRatio(pr);
-    if (typeof comp !== "undefined" && comp) comp.setPixelRatio(pr);
-    if (typeof fitView === "function") fitView(true);
-  };
-  const setShadow = (on) => {
-    Q.sh = on;
-    if (typeof torch === "undefined") return;
-    torch.castShadow = on;
-    if (on) {
-      torch.shadow.mapSize.set(1024, 1024);
-      torch.shadow.bias = -0.0015;
-      torch.shadow.camera.near = 0.3;
-      torch.shadow.camera.far = 30;
-      if (torch.shadow.map) {
-        torch.shadow.map.dispose();
-        torch.shadow.map = null;
-      }
-    }
-  };
-  Q.start = () => {
-    Q.base = rend.getPixelRatio();
-    Q.stage = 0;
-    Q.t = 0;
-    Q.ms = 16;
-    Q.last = 0;
-    Q.wasSh = typeof torch !== "undefined" && torch.castShadow;
-    setPR(Math.max(Q.base, Math.min(window.devicePixelRatio || 1, 3)));
-    setShadow(true);
-    Q.show();
-  };
-  Q.stop = () => {
-    if (!Q.base) return;
-    setPR(Q.base);
-    setShadow(!!Q.wasSh);
-    Q.base = 0;
-    Q.show();
-  };
-  // Με το κλειδί δοκιμών ανοιχτό, μια ένδειξη πάνω δεξιά, κάτω από την μπαταρία, δείχνει την τρέχουσα ποιότητα (π.χ. «🧪 3× ☀» = πλήρης
-  // ανάλυση με σκιές, «🧪 2×» = έπεσε), για να φαίνεται στο κινητό αν η δικλείδα έκοψε κάτι.
-  Q.show = () => {
-    let el = document.getElementById("lvQ");
-    if (!el) {
-      el = document.createElement("div");
-      el.id = "lvQ";
-      document.body.appendChild(el);
-    }
-    const on = Q.base && typeof LV !== "undefined" && LV.test;
-    el.style.display = on ? "block" : "none";
-    if (on) el.textContent = "🧪 " + Q.pr + "×" + (Q.sh ? " ☀" : "");
-  };
-  Q.tick = () => {
-    const now = performance.now();
-    if (Q.last) Q.ms += (Math.min(200, now - Q.last) - Q.ms) * 0.05;
-    if (!Q.last) Q.t = now;
-    Q.last = now;
-    if (now - Q.t < 2500) return;
-    Q.t = now;
-    if (Q.ms < 27) return; // πάνω από 37 καρέ το δευτερόλεπτο: μένουμε εδώ
-    if (Q.sh) setShadow(false);
-    else if (Q.pr > Q.base + 0.01) setPR(Math.max(Q.base, Q.pr - 0.5));
-    else return;
-    Q.stage++;
-    Q.ms = 16;
-    Q.show();
-  };
-  L.quality = Q;
-
   // ---- Ξεκίνημα και σταμάτημα ----
   let saved = null;
   L.start = async function (id) {
@@ -556,6 +445,8 @@ const LVL = (() => {
       L.cache[id] = d;
       L.d = d;
       const grp = build(d);
+      grp.userData.zone = true; // ό,τι είναι ακίνητο ενώνεται μέσα στην ομάδα της πίστας
+      SPEED.pass(grp);
       d.rt = { grp, objs: L.objs, doorM: L.doorM, warm: L.warm, foes: L.foes, exitM: L.exitM, folk: L.folk, cover: L.cover, stars: L.stars, heals: L.heals, haz: L.haz };
     }
     L.d = d;
@@ -580,6 +471,12 @@ const LVL = (() => {
     amb.color.setHex(0x5a6a88);
     amb.intensity = 0.5;
     // «δανειζόμαστε» τη λειτουργία του εξωτερικού χώρου: έτσι δεν τρέχει τίποτα από τον Πόλο
+    PRI.on = AMB.on = TLK.on = PW.off = false;
+    TK.s = 0;
+    rend.toneMappingExposure = 1.2;
+    moon.intensity = 1.1;
+    scene.fog.color.setHex(0x0e1a38);
+    scene.background.setHex(0x0e1a38);
     INT.on = true;
     INT.p = 99;
     INT.dlgOn = false;
@@ -598,7 +495,6 @@ const LVL = (() => {
     player.rotation.y = Math.PI;
     camYaw = Math.PI;
     document.documentElement.classList.add("inLevel");
-    Q.start();
     $("fade").style.opacity = 0;
     paintChip();
     if (typeof hud === "function") hud();
@@ -616,7 +512,6 @@ const LVL = (() => {
       saved = null;
     }
     frost.style.opacity = 0;
-    Q.stop();
     document.documentElement.classList.remove("inLevel");
     if (typeof LV !== "undefined") LV.cur = "pole";
   };
@@ -626,7 +521,6 @@ const LVL = (() => {
   L.step = function (dt) {
     const d = L.d;
     tt += dt;
-    Q.tick();
     // κίνηση: ίδια ταχύτητα, σκύψιμο και άλμα με το υπόλοιπο παιχνίδι
     crouchAmt += (((keys.KeyC || keys.ShiftLeft) ? 1 : 0) - crouchAmt) * Math.min(1, dt * 10);
     if (keys.ArrowUp) pitch = Math.min(1, pitch + 1.4 * dt);
@@ -864,6 +758,9 @@ const LVL = (() => {
       // ξανά η ίδια πίστα αν έχασε· αν κέρδισε, πίσω στον χάρτη για την επόμενη
       if (win) return $("hm").onclick();
       const id = L.id;
+      L.stop();
+      LV.cur = id;
+      hurt = 0;
       old(); // το κανονικό ξεκίνημα του παιχνιδιού· μόλις «τρέξει», η πίστα παίρνει πάλι τη θέση του
       const t = setInterval(() => {
         if (state !== "play") return;
@@ -893,11 +790,11 @@ const LVL = (() => {
   // Ξεκίνημα από τον χάρτη: το παιχνίδι ξεκινά κανονικά και, μόλις «τρέξει», η πίστα παίρνει τη θέση του.
   L.play = function (id) {
     if (typeof window.SG_START !== "function") return;
-    window.SG_START();
+    window.SG_START(id);
     const t = setInterval(() => {
       if (state !== "play") return;
       clearInterval(t);
-      L.start(id).catch((e) => console.error(e));
+      L.start(id).catch(() => location.reload());
     }, 120);
   };
   return L;

@@ -64,7 +64,7 @@
     [/^(Tap|Click) /, "👆"],
   ];
   // πού ΔΕΝ πειράζουμε το κείμενο
-  const SKIP = "button, #hT, .plN b, #dCard .dS, svg, #note, #touch, .gx, script, style, input, textarea, #gChip, #gToast, #gArrow, #lvChip";
+  const SKIP = "button, #hT, .plN b, #dCard .dT, #dCard .dS, svg, #note, #touch, .gx, script, style, input, textarea, #gChip, #gToast, #gArrow, #lvChip";
   // κουτιά διαλόγου: κάθε ατάκα γίνεται συννεφάκι ομιλίας
   const TALK = "#dlp, #idlg p";
   // κείμενα που απλώς εξαφανίζονται: οδηγίες πληκτρολογίου, η παλιά περιγραφή της οθόνης έναρξης, ονόματα ομιλητών
@@ -78,7 +78,7 @@
     const s = t.trim();
     let out;
     if (/^Afterlight$/.test(s)) return; // ο τίτλος του παιχνιδιού μένει
-    if (el.closest(DROP)) out = "";
+    if (el.closest(DROP) && !el.closest(".lvEnd, .lvNext")) out = "";
     else if (el.closest(TALK)) out = "💬";
     else {
       const d = DICT.find((q) => q[0].test(s));
@@ -120,7 +120,7 @@
       const r = f0.apply(this, arguments);
       if (typeof LV !== "undefined" && LV.cur !== "pole") return r;
       $("ot").textContent = win ? "🏁 ✓" : deathBy === "bomb" ? "💥" : deathBy === "fall" ? "🤕 ⬇️" : "🎖️ ✋";
-      $("op").innerHTML = "<b>★ " + score + "</b> &nbsp;·&nbsp; 🏆 " + best + " &nbsp;·&nbsp; 🌙 " + dif;
+      $("op").innerHTML = "<b>★ " + score + "</b> &nbsp;·&nbsp; 🏆 " + LV.rec("pole").best + " &nbsp;·&nbsp; 🌙 " + dif;
       return r;
     };
   });

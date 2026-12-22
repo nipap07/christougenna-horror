@@ -48,7 +48,7 @@ CAB.cut = 0;
     g.add(lamp);
     const glow = new THREE.Sprite(
       new THREE.SpriteMaterial({
-        map: new THREE.CanvasTexture(lcv),
+        map: GLOW,
         color: 0xff4433,
         blending: THREE.AdditiveBlending,
         depthWrite: false,
@@ -128,6 +128,10 @@ function startHome() {
   $("kp").style.display = "none";
   $("bAtk").textContent = "Cut";
   TK.s = 22;
+  PRI.hold = true;
+  PRH.visible = true;
+  PRI.mbOn = false; // η μουσική της φυλακής δεν ακολουθεί στο σπίτι
+  PW.off = false;
   P8.end = false;
   CAB.cut = 0;
   CAB.forEach((c) => {
@@ -151,6 +155,14 @@ function startHome() {
   P8.first = false;
   P8.unl = false;
   P8.inPr = false;
+  // οι εργάτες και τα δώρα της πρώτης μέρας δεν ξαναγυρίζουν (ο Dave έχει δική του λογική, daveStep)
+  elves.forEach((e, i) => {
+    if (i > 2) return;
+    e.dead = e.rescued = true;
+    e.carried = false;
+    e.g.visible = false;
+  });
+  gifts.forEach((g) => (g.visible = false));
   done = false;
   p8Pipes();
   P8.dl = performance.now() + 240000;
@@ -159,7 +171,7 @@ function startHome() {
   st = "out";
   tm = 1e9;
   AL = null;
-  AW.forEach((f) => scene.remove(f.g));
+  AW.forEach(HALL.free);
   AW.length = 0;
   awT = 0;
   scene.fog.density = 0.075;
@@ -239,8 +251,12 @@ function p8Run() {
         )
           say("Press E / Cut to open the electrical panel.", 1200);
       }
-      el.style.display = "block";
-      el.textContent = "\u{1F4A3} " + p8fmt(r);
+      const s = "\u{1F4A3} " + p8fmt(r);
+      if (el._s !== s) {
+        el._s = s;
+        el.style.display = "block";
+        el.textContent = s;
+      }
       el.style.opacity = r < 30000 ? 0.6 + 0.4 * Math.abs(Math.sin(performance.now() / 180)) : 1;
       if (r <= 0) {
         P8.raf = 0;
@@ -296,16 +312,24 @@ function bombBlast() {
       if (state === "paused") {
         state = "play";
         if (P8.dl) P8.dl += performance.now() - pa;
+        initAudio();
       }
     },
     op = () => {
       if (state !== "play") return;
       state = "paused";
-      for (const k in keys) keys[k] = false;
-      jh = false;
+      dropKeys();
       pa = performance.now();
       o.style.display = "flex";
+      stopSpeech();
+      try {
+        if (AC) AC.suspend();
+      } catch (e) {}
     };
+  P8.pausedAt = () => pa;
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) op();
+  });
   mk("Home", () => {
     o.style.display = "none";
     $("hm").onclick();
@@ -438,16 +462,14 @@ function p8Roll(c) {
   x.fillStyle = "#3a2a10";
   x.font = "bold 30px Georgia";
   x.textAlign = "center";
-  x.fillText("Cut only the", 128, 46);
+  // χωρίς λόγια: ένα καλώδιο με το σωστό χρώμα και το ψαλίδι πάνω του
+  x.fillStyle = "#1a0f06";
+  x.fillRect(10, 72, 236, 36);
   x.fillStyle = "#" + P8.COL[c.ok].toString(16).padStart(6, "0");
-  x.strokeStyle = "#000";
-  x.lineWidth = 3;
-  x.font = "bold 58px Georgia";
-  x.strokeText(P8.NM[c.ok], 128, 118);
-  x.fillText(P8.NM[c.ok], 128, 118);
-  x.fillStyle = "#3a2a10";
-  x.font = "bold 30px Georgia";
-  x.fillText("wire", 128, 160);
+  x.fillRect(14, 76, 228, 28);
+  x.font = "96px system-ui, 'Apple Color Emoji', sans-serif";
+  x.textBaseline = "middle";
+  x.fillText("✂️", 128, 92);
   c.nt.needsUpdate = true;
 }
 function p8Ui() {
@@ -476,24 +498,29 @@ function p8Ui() {
     "padding:8px 20px;font:1rem Georgia,serif;color:#f3e6c4;background:#0008;border:1px solid #d9b25a99;border-radius:6px";
   x.onclick = () => {
     o.style.display = "none";
-    if (state === "paused") state = "play";
+    p8Resume();
   };
   o.appendChild(x);
   document.body.appendChild(o);
   return o;
 }
+function p8Resume() {
+  if (state !== "paused") return;
+  state = "play";
+  P8.dl += performance.now() - P8.pa;
+}
 function p8Panel(b) {
+  P8.pa = performance.now();
   P8.cur = b;
   b.dg.rotation.y = -1.9;
   b.wg.visible = true;
-  for (const k in keys) keys[k] = false;
-  jh = false;
+  dropKeys();
   state = "paused";
   p8Ui().style.display = "flex";
 }
 function p8Pick(i) {
   document.getElementById("p8w").style.display = "none";
-  if (state === "paused") state = "play";
+  p8Resume();
   const b = P8.cur;
   if (!b || b.cut) return;
   if (i !== b.ok) {
@@ -520,13 +547,13 @@ function p8Cut(b) {
     P8.end = true;
     P8.bomb.visible = false;
     say("The last cable falls. The bomb goes dark...", 3500);
-    setTimeout(() => {
-      santa.visible = false;
-      st = "out";
-      tm = 1e9;
-      AW.forEach((f) => scene.remove(f.g));
-      AW.length = 0;
-      toBeCont();
+    santa.visible = false;
+    st = "out";
+    tm = 1e9;
+    AW.forEach(HALL.free);
+    AW.length = 0;
+    later(() => {
+      if (state !== "over") finish(true);
     }, 3500);
   }
 }
@@ -539,7 +566,7 @@ function p8Pipes() {
     bx.setFromObject(o);
     const lo = bx.min.y,
       hi = bx.max.y;
-    if ((h === 0x8d9096 || h === 0x6f7378 || h === 0x65686a) && hi >= 9 && lo > 4.3)
+    if ((o.material === PM || o.material === PM2 || h === 0x65686a) && hi >= 9 && lo > 4.3)
       o.visible = false;
     else if (h === 0x4a4d52 && t === "ShapeGeometry" && lo > 9) o.visible = false;
     else if (h === 0 && t === "PlaneGeometry" && lo > 8.9 && hi < 9.6) o.visible = false;

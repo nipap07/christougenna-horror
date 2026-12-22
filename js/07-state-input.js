@@ -38,7 +38,8 @@ const camPos = new THREE.Vector3(),
   hit = new THREE.Vector3();
 const say = (t, ms = 3200) => {
   // οι οδηγίες δείχνονται ως εικονίδιο (js/13b-guide.js)· κείμενο μένουν μόνο οι ατάκες της ιστορίας
-  if (typeof GUIDE !== "undefined" && GUIDE.say && GUIDE.say(t)) return;
+  if (typeof GUIDE !== "undefined" && GUIDE.say && GUIDE.say(t))
+    return void (msgT = Math.min(ms, 2000) / 1000); // οι έλεγχοι «msgT <= 0» βασίζονται σε αυτό
   if (TOUCH)
     t = t
       .replace(/Press E/g, "Press “Climb”")
@@ -48,6 +49,18 @@ const say = (t, ms = 3200) => {
       .replace(/Space/g, "“Jump”");
   $("msg").textContent = t;
   msgT = ms / 1000;
+};
+// Σαν setTimeout, αλλά ο χρόνος δεν τρέχει στην παύση ούτε πίσω από την αρχική οθόνη.
+const later = (fn, ms) => {
+  let t = performance.now();
+  const iv = setInterval(() => {
+    const n = performance.now();
+    if (state !== "paused") ms -= n - t;
+    t = n;
+    if (ms > 0) return;
+    clearInterval(iv);
+    fn();
+  }, 40);
 };
 const GC = ["#ff3b5c", "#2f8bff", "#ffd23f", "#2fd16a", "#c05cff"];
 const hud = () => {
@@ -108,7 +121,7 @@ function reset() {
   mbSt = 0;
   MB.visible = false;
   pwT = 100 + Math.random() * 50;
-  AW.forEach((f) => scene.remove(f.g));
+  AW.forEach(HALL.free);
   AW.length = 0;
   CU.fill(0);
   for (let n = 0; n < 2;) {
@@ -126,8 +139,12 @@ function reset() {
   $("note").style.display = "none";
   HALL.said = false;
   HALL.end = false;
+  // τα αγάλματα του διαδρόμου ξαναγυρίζουν στις θέσεις τους
+  HALL.figs.forEach((f, k) => f.g.position.set(-24 - Math.floor(k / 2) * 11, 0, k % 2 ? -4.9 : -11.1));
   peekPrev = false;
   scareId++;
+  scareEnd = 0;
+  AMB.ph = AMB.t = 0;
   $("scare").style.display = "none";
   gifts.forEach((g) => (g.visible = true));
   elves.forEach((e, i) => {
@@ -307,10 +324,12 @@ addEventListener("keyup", (e) => {
   keys[e.code] = false;
   if (e.code === "Space") jh = false;
 });
-addEventListener("blur", () => {
-  for (const k in keys) keys[k] = false;
+// Αφήνει όλα τα πλήκτρα (παύση, πίνακας, άλλη εφαρμογή). Το σκύψιμο είναι διακόπτης και μένει όπως ήταν.
+function dropKeys() {
+  for (const k in keys) if (k !== "KeyC") keys[k] = false;
   jh = false;
-});
+}
+addEventListener("blur", dropKeys);
 cv.addEventListener("pointerdown", (e) => {
   if (state === "play" && climb && cableTry()) return;
   if (state !== "play" || climb || (e.pointerType && e.pointerType !== "mouse")) return;

@@ -38,6 +38,7 @@ const WATCH = (() => {
   W.tick = function (dt) {
     // μόνο μέσα στο χολ, την ώρα του κανονικού παιχνιδιού
     const hall = state === "play" && !INT.on && !PRI.on && PL.z > ZN && PL.z < 15 && Math.abs(PL.x) < 15;
+    if (state === "paused") return; // στην παύση μένει εκεί που είναι
     if (!hall) {
       if (W.on) hide();
       return;

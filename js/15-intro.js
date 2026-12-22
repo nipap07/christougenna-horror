@@ -127,7 +127,7 @@ const hd = new THREE.Group(),
     new THREE.PointsMaterial({
       color: 0xffffff,
       size: 0.32,
-      map: new THREE.CanvasTexture(lcv),
+      map: GLOW,
       transparent: true,
       opacity: 0.85,
       depthWrite: false,
@@ -265,7 +265,7 @@ const TRE = [],
       NP.add(p);
       const sp = new THREE.Sprite(
         new THREE.SpriteMaterial({
-          map: new THREE.CanvasTexture(lcv),
+          map: GLOW,
           color: 0xffb060,
           blending: THREE.AdditiveBlending,
           depthWrite: false,
@@ -292,7 +292,7 @@ const TRE = [],
   KY.position.set(8, 1.0, 92);
   const ks = new THREE.Sprite(
     new THREE.SpriteMaterial({
-      map: new THREE.CanvasTexture(lcv),
+      map: GLOW,
       color: 0xffc830,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
@@ -416,6 +416,7 @@ function startIntroMusic() {
     });
   };
   const bar = () => {
+    if (mMute || state === "paused") return;
     const t = AC.currentTime + 0.1,
       ch = CH[IM.n++ % 4];
     ch.forEach((f) => pad(f, t, 8.5));
@@ -545,7 +546,7 @@ function introStep(dt) {
     INT.enter = true;
     INT.fade = true;
     $("fade").style.opacity = 1;
-    setTimeout(INT.back ? backInside : endIntro, 800);
+    later(INT.back ? backInside : endIntro, 800);
   }
   if (INT.enter) {
     PL.z = Math.min(127.8, PL.z + 3.6 * dt);
@@ -713,7 +714,8 @@ function frontDoorStep(dt) {
     OUT.hint = true;
     say("The front door. You could still walk out...", 3500);
   }
-  if (Math.abs(PL.x) > 1.1 || PL.z < 13.05) return;
+  // βγαίνει μόνο όποιος περπατά προς την πόρτα (μπροστά της υπάρχει και η σκάλα του νότιου τοίχου)
+  if (Math.abs(PL.x) > 1.1 || PL.z < 14 || Math.cos(player.rotation.y) < 0.5) return;
   if (st !== "out") {
     if (OUT.said <= 0) {
       OUT.said = 4;
@@ -724,6 +726,7 @@ function frontDoorStep(dt) {
   goOutside();
 }
 function goOutside() {
+  OUT.cd = 2;
   OUT.S = {
     lvl,
     jy,

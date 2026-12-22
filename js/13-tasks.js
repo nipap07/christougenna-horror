@@ -201,7 +201,7 @@ function taskTick() {
                 : PRI.hint
                   ? "Grab the iron rod in your cell and break two bars, while the guards are far away."
                   : "You are locked in a cell. Someone is whispering from the cell across from you.");
-  if (taskEl.textContent !== t) taskEl.textContent = t;
+  if (TK.tx !== t) taskEl.textContent = TK.tx = t;
 }
 function daveStep(e, dt) {
   const g = e.g;
@@ -245,6 +245,20 @@ function daveStep(e, dt) {
   else mv(9, -47, 2.6);
   e.ph += m ? dt * 9 : 0;
   walk(g, e.ph, m ? 0.9 : 0);
+}
+const houseSave = () =>
+  JSON.stringify({ s: TK.s === 18 ? 17 : TK.s === 20 ? 19 : TK.s, d: dif, k: KEYS.has, r: ROOMS.map((r) => r.open), n: NT.got, g: LT.got, l: LT.ms.map((m) => m.visible), w: WS.open });
+function houseLoad(t) {
+  const c = JSON.parse(t);
+  TK.s = c.s;
+  dif = c.d;
+  KEYS.has = c.k;
+  ROOMS.forEach((r, i) => (r.open = c.r[i]));
+  NT.got = c.n;
+  LT.got = c.g;
+  LT.ms.forEach((m, i) => (m.visible = c.l[i]));
+  WS.open = c.w;
+  alexN.visible = c.s >= 15;
 }
 const origGo = $("go").onclick;
 $("go").onclick = () => {
