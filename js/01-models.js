@@ -216,7 +216,10 @@ function useTreeCards(parent, files, list, hide) {
           )
           .replace(
             "#include <map_fragment>",
-            "if (abs(dot(normalize(vFace), normalize(vEye))) < 0.34) discard;\n#include <map_fragment>",
+            // πολύ κοντά στην κάμερα το δέντρο «λιώνει» κόκκο-κόκκο, για να μη σκεπάζει την οθόνη
+            "if (abs(dot(normalize(vFace), normalize(vEye))) < 0.34) discard;\n" +
+              "if (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) > (length(vEye) - 1.4) * 0.55) discard;\n" +
+              "#include <map_fragment>",
           );
       };
       const m = new THREE.InstancedMesh(g, mat, mine.length);
@@ -231,6 +234,10 @@ function useTreeCards(parent, files, list, hide) {
       // σκιά με το σχήμα του δέντρου, όχι ολόκληρου του ορθογώνιου
       m.castShadow = true;
       m.customDepthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: t, alphaTest: 0.45, side: THREE.DoubleSide });
+      // μόνο από το φεγγάρι (παράλληλες ακτίνες): ο φακός είναι δίπλα στην κάμερα και έκανε παράξενες λωρίδες
+      m.customDepthMaterial.onBeforeCompile = (sh) => {
+        sh.vertexShader = sh.vertexShader.replace("#include <project_vertex>", "#include <project_vertex>\nif (projectionMatrix[2][3] < -0.5) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);");
+      };
       parent.add(m);
     });
     (hide || []).forEach((h) => (h.visible = false));

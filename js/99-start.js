@@ -28,7 +28,7 @@ const ZONES = (() => {
     return b;
   };
   // όσοι αλλάζουν ζώνη ή ακολουθούν τον παίκτη
-  const roam = new Set([player, santa, spot, spot.target, cam, dust, NP, elfN, alexN, WATCH.g, GUIDE.grp].concat(elves.map((e) => e.g)));
+  const roam = new Set([player, santa, spot, spot.target, cam, dust, NP, elfN, alexN, WATCH.g, GUIDE.grp, MOOD.sky].concat(elves.map((e) => e.g)));
   scene.children.slice().forEach((o) => {
     if (o.isLight || roam.has(o)) return;
     const q = bounds(o);
