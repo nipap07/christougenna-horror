@@ -25,11 +25,11 @@ function skin(mesh, key) {
   return mesh;
 }
 // Το σπίτι: ίδια υλικά με την κεντρική αίθουσα (ξύλινη επένδυση, σανίδες, φατνώματα).
-skinMat("hWall", "wall", 3, 1.7, 0x3a2a24);
+skinMat("hWall", "wall", 3, [0.92, 1.12, 1.2], 0x3a2a24);
 skinMat("hFloor", "floor", 4.3, 1, 0x2a1a12);
 skinMat("hCeil", "ceiling", 3, 1.5, 0x140c0a);
 // Τα μικρά δωμάτια του πάνω ορόφου: παλιά ταπετσαρία.
-skinMat("rWall", "room_wall", 3, 1.25, 0x3a2a22);
+skinMat("rWall", "room_wall", 3, [0.62, 0.66, 0.66], 0x3a2a22);
 // Φυλακή: κρύα πέτρα και μπετόν.  Εργοστάσιο: τούβλο και σκούρο μπετόν.
 skinMat("pWall", "prison_wall", 2.6, 1.2, 0x3a3530);
 skinMat("pFloor", "prison_floor", 4, 1, 0x241c16);
@@ -37,6 +37,7 @@ skinMat("pCeil", "prison_floor", 4, 0.6, 0x14100c);
 skinMat("fWall", "factory_wall", 2.2, 1.2, 0x2a2c30);
 skinMat("fFloor", "factory_floor", 3, 1.3, 0x1a1a1c);
 skinMat("fCeil", "factory_floor", 3, 0.8, 0x101012);
+SKINQ.forEach((q) => skin(q[0], q[1]));
 const HALL = { on: false, o: 0, figs: [], ls: [], tc: 0, said: false, end: false };
 {
   const W = 0x3a2a24;
@@ -218,9 +219,7 @@ const HALL = { on: false, o: 0, figs: [], ls: [], tc: 0, said: false, end: false
 const hdoor = new THREE.Group();
 hdoor.position.set(-14.9, 0, -8.95);
 {
-  const dm = new THREE.Mesh(new THREE.BoxGeometry(0.12, 3.2, 1.8), E(0x24150c));
-  dm.position.set(0, 1.6, 0.9);
-  hdoor.add(dm);
+  leaf(hdoor, 1.8, 3.2, 0.1, 0, 1.6, 0.9, "z");
   const kb = new THREE.Mesh(
     new THREE.SphereGeometry(0.06, 8, 6),
     new THREE.MeshBasicMaterial({ color: 0xd4af37 }),

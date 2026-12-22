@@ -1,3 +1,21 @@
+// Μαλακή σκιά κάτω από τα πόδια, χωρίς ορατή άκρη. Ένα σχήμα και ένα υλικό για όλους.
+const blob = (() => {
+  const c = document.createElement("canvas");
+  c.width = c.height = 64;
+  const x = c.getContext("2d"),
+    g = x.createRadialGradient(32, 32, 2, 32, 32, 32);
+  for (let i = 0; i <= 8; i++) g.addColorStop(i / 8, "rgba(0,0,0," + 0.75 * Math.pow(1 - i / 8, 1.5) + ")");
+  x.fillStyle = g;
+  x.fillRect(0, 0, 64, 64);
+  const m = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false }),
+    geo = new THREE.PlaneGeometry(1.25, 1.25).rotateX(-Math.PI / 2);
+  return () => {
+    const o = new THREE.Mesh(geo, m);
+    o.position.y = 0.035;
+    o.userData.keep = true;
+    return o;
+  };
+})();
 // Κατασκευή ανθρώπινης φιγούρας από απλά στερεά (κύλινδροι, σφαίρες, σχήματα περιστροφής).
 // Η «σκελετική» δομή (userData: body, up, torso, tL/kL, tR/kR, aL/eL, aR/eR) και οι θέσεις των
 // αρθρώσεων δεν αλλάζουν: πάνω τους πατάνε η walk() και ο υπόλοιπος κώδικας.
@@ -304,13 +322,7 @@ function person(o) {
   };
   [U.aL, U.eL] = arm(-0.25 * F);
   [U.aR, U.eR] = arm(0.25 * F);
-  const bl = new THREE.Mesh(
-    new THREE.CircleGeometry(0.5, 16),
-    new THREE.MeshBasicMaterial({ color: 0, transparent: true, opacity: 0.3 }),
-  );
-  bl.rotation.x = -Math.PI / 2;
-  bl.position.y = 0.03;
-  g.add(bl);
+  g.add(blob());
   g.userData = U;
   g.scale.setScalar(o.s || 1);
   scene.add(g);
@@ -362,13 +374,7 @@ function heroRig() {
   U.eL = N(U.aL, 0, -0.3);
   U.aR = N(U.up, 0.25, 1.45);
   U.eR = N(U.aR, 0, -0.3);
-  const bl = new THREE.Mesh(
-    new THREE.CircleGeometry(0.5, 16),
-    new THREE.MeshBasicMaterial({ color: 0, transparent: true, opacity: 0.3 }),
-  );
-  bl.rotation.x = -Math.PI / 2;
-  bl.position.y = 0.03;
-  g.add(bl);
+  g.add(blob());
   g.userData = U;
   scene.add(g);
   return g;

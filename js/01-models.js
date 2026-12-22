@@ -124,8 +124,9 @@ function useTex(mat, name, rx, ry, lift) {
     mat.roughnessMap = texView(t.rough, rx, ry);
     mat.bumpMap = null;
     mat.roughness = 1;
-    // lift > 1 φωτίζει μια σκούρα υφή, για να διαβάζεται στο μισοσκόταδο.
-    mat.color.setScalar(lift || 1);
+    // lift > 1 φωτίζει μια σκούρα υφή, για να διαβάζεται στο μισοσκόταδο. Ή [r, g, b] για να αλλάξει και τόνο.
+    if (lift && lift.length) mat.color.setRGB(...lift);
+    else mat.color.setScalar(lift || 1);
     mat.needsUpdate = true;
   });
 }

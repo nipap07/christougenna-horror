@@ -76,9 +76,16 @@ const nzT = (() => {
   t.anisotropy = 8;
   return t;
 })();
+// Τα χρώματα του παιχνιδιού διαλέχτηκαν με το μάτι για την παλιά εικόνα. Στον πίνακα HDR βγαίνουν ξεπλυμένα,
+// οπότε βαθαίνουν λίγο (τα σκούρα γίνονται πιο σκούρα και πιο ζεστά).
+const deep = (c) => {
+  const q = new THREE.Color(dim(c));
+  if (HDR_OK) q.setRGB(Math.pow(q.r, 1.4), Math.pow(q.g, 1.4), Math.pow(q.b, 1.4));
+  return q;
+};
 const M = (c) =>
   new THREE.MeshStandardMaterial({
-    color: dim(c),
+    color: deep(c),
     roughness: 0.8,
     metalness: 0.04,
     bumpMap: nzT,
@@ -86,7 +93,7 @@ const M = (c) =>
   });
 const E = (c) =>
   new THREE.MeshStandardMaterial({
-    color: dim(c),
+    color: deep(c),
     roughness: 0.85,
     metalness: 0.05,
     bumpMap: nzT,
@@ -99,7 +106,7 @@ const E = (c) =>
 // παγώνει. Γι' αυτό οι λάμπες που φτιάχνει το παιχνίδι είναι «ιδεατές»: κρατούν θέση, χρώμα και ένταση
 // όπως πάντα, αλλά δεν τις βλέπει ο σχεδιαστής. Σε κάθε καρέ οι πιο σημαντικές για τον παίκτη περνούν
 // σε λίγες πραγματικές, που είναι πάντα οι ίδιες στο πλήθος (LIGHTS.tick, πιο κάτω).
-const LIGHTS = { src: [], slot: [], N: 8 };
+const LIGHTS = { src: [], slot: [], N: 8, gain: 1 };
 {
   const Real = THREE.PointLight;
   LIGHTS.Real = Real;
@@ -209,6 +216,8 @@ document.body.prepend(rend.domElement);
 const amb = new THREE.AmbientLight(AMB_IN, 0.42);
 scene.add(amb);
 const H = 13;
+// Από πού φέγγει το φεγγάρι: το ίδιο για τον ουρανό, τις σκιές της αυλής και τις ακτίνες μέσα στην αίθουσα.
+const MOON_DIR = new THREE.Vector3(0.68, 0.43, 0.6).normalize();
 const chand = new THREE.PointLight(0xffc890, 0.6, 40);
 chand.position.set(7, H - 1.5, -8);
 scene.add(chand);
@@ -294,7 +303,8 @@ scene.add(chand);
       if (s.parent === scene) l.position.copy(s.position);
       else l.position.setFromMatrixPosition(s.matrixWorld);
       l.color.copy(s.color);
-      l.intensity = s.intensity * q.w;
+      // οι κόκκινες λάμπες συναγερμού βάφουν ό,τι ακουμπούν: μένουν πιο χαμηλά από τις ζεστές
+      l.intensity = s.intensity * q.w * (s.color.g + s.color.b < s.color.r * 0.45 ? Math.min(1, LIGHTS.gain) * 0.62 : LIGHTS.gain);
       l.distance = s.distance;
       l.decay = s.decay;
     }

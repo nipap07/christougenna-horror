@@ -40,7 +40,7 @@ const MOOD = (() => {
   }
 
   // ---- Ουρανός ----
-  const DIR = new THREE.Vector3(0.68, 0.43, 0.6).normalize(), // χαμηλά, αριστερά πίσω από το σπίτι: μακριές σκιές στο χιόνι
+  const DIR = MOON_DIR, // χαμηλά, αριστερά πίσω από το σπίτι: μακριές σκιές στο χιόνι
     skyM = new THREE.ShaderMaterial({
       side: THREE.BackSide,
       depthWrite: false,
@@ -105,13 +105,15 @@ const MOOD = (() => {
 
   // ---- Κάθε καρέ, λίγο πριν ζωγραφιστεί ο κόσμος ----
   const F0 = new THREE.Color(),
-    FOGK = { house: 0.42, out: 0.24, jail: 0.5, fac: 0.8 };
+    FOGK = { house: 0.42, out: 0.24, jail: 0.5, fac: 0.8 },
+    GAIN = { house: 2, out: 1.25, jail: 0.8, fac: 1.3 }; // οι λάμπες φωτίζουν πιο δυνατά γύρω τους, το σκοτάδι ανάμεσα μένει
   L.before = function () {
     const z = INT.on ? "out" : PRI.on ? (PRI.fac ? "fac" : "jail") : "house";
     if (z !== L.zone) {
       L.zone = z;
       if (L.env[z]) scene.environment = L.env[z];
       moon.castShadow = z === "out";
+      LIGHTS.gain = GAIN[z];
     }
     // ομίχλη και φόντο με το ίδιο, πιο σκούρο χρώμα
     F0.copy(scene.fog.color);

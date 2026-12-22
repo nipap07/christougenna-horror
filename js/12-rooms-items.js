@@ -15,10 +15,8 @@ const ROOMS = [
   skin(box(0.3, 3.3, 7, 0x3a2a22, r.x - 3, IY + 1.5, cz), "rWall");
   skin(box(0.3, 3.3, 7, 0x3a2a22, r.x + 3, IY + 1.5, cz), "rWall");
   skin(box(6.3, 3.3, 0.3, 0x3a2a22, r.x, IY + 1.5, wz + r.s * 7), "rWall");
-  box(1.8, 0.1, 0.9, 0x4a3020, r.x, IY + 0.75, dz);
-  box(0.1, 0.75, 0.1, 0x3a2418, r.x - 0.8, IY + 0.38, dz);
-  box(0.1, 0.75, 0.1, 0x3a2418, r.x + 0.8, IY + 0.38, dz);
-  box(0.5, 0.5, 0.5, 0x3a2418, r.x, IY + 0.25, cz + r.s * 1.7);
+  table(1.8, 0.8, 0.9, r.x, IY, dz);
+  chair(r.x + 0.1, cz + r.s * 1.7, r.s > 0 ? 0.25 : Math.PI - 0.3, IY);
   const sd = -r.s,
     zc = wz + r.s * 0.15,
     g = new THREE.Group();
@@ -211,44 +209,107 @@ const FL = [];
   m.position.set(0, H - 0.03, -10);
   scene.add(m);
 }
+// Ακτίνες φεγγαριού: μπαίνουν από τα ψηλά ανατολικά παράθυρα, κόβουν τη σκόνη και αφήνουν στο πάτωμα το
+// σχήμα του τζαμιού. Όλες μαζί είναι δύο σχήματα (δέσμες και φως στο πάτωμα), χωρίς καμία πραγματική λάμπα.
 {
-  const c = document.createElement("canvas");
-  c.width = 8;
-  c.height = 64;
-  const x = c.getContext("2d"),
-    q2 = x.createLinearGradient(0, 0, 0, 64);
-  q2.addColorStop(0, "rgba(255,255,255,.9)");
-  q2.addColorStop(1, "rgba(255,255,255,0)");
-  x.fillStyle = q2;
-  x.fillRect(0, 0, 8, 64);
-  const t = new THREE.CanvasTexture(c);
-  [
-    [-9, -28],
-    [8, -24],
-    [-6, -8],
-    [10, -4],
-    [2, 4],
-  ].forEach((q, i) => {
-    const m = new THREE.Mesh(
-      new THREE.PlaneGeometry(2.6, 13),
-      new THREE.MeshBasicMaterial({
-        map: t,
-        color: 0x9fb8d8,
+  const D = MOON_DIR.clone().negate(),
+    W = 1.4,
+    HH = 2.4,
+    Y0 = IY + 5.5,
+    pos = [],
+    uv = [],
+    nor = [],
+    fp = [],
+    fuv = [],
+    P = (z, y) => new THREE.Vector3(14.85, y, z),
+    // πού σταματά η ακτίνα: στο πάτωμα (ύψος y) ή στον βόρειο τοίχο, ό,τι βρει πρώτα
+    F = (v, y) => v.clone().addScaledVector(D, Math.min((v.y - y) / -D.y, (v.z - ZN - 0.04) / -D.z)),
+    quad = (o, u, a, b, c, d, n) => {
+      [a, b, c, a, c, d].forEach((q) => o.push(q.x, q.y, q.z));
+      u.push(0, 0, 1, 0, 1, 1, 0, 0, 1, 1, 0, 1);
+      if (n) for (let i = 0; i < 6; i++) nor.push(n.x, n.y, n.z);
+    };
+  [-30, -22, -14, -6, 2].forEach((z) => {
+    const nv = new THREE.Vector3().crossVectors(D, new THREE.Vector3(0, 1, 0)).normalize(),
+      nh = new THREE.Vector3().crossVectors(D, new THREE.Vector3(0, 0, 1)).normalize();
+    [-0.42, 0, 0.42].forEach((s) => {
+      const lo = P(z + s * W, Y0 - HH / 2),
+        hi = P(z + s * W, Y0 + HH / 2);
+      quad(pos, uv, lo, F(lo, 0), F(hi, 0), hi, nv);
+    });
+    const l = P(z - W / 2, Y0),
+      r = P(z + W / 2, Y0);
+    quad(pos, uv, l, F(l, 0), F(r, 0), r, nh);
+    // το σχήμα του τζαμιού εκεί που πέφτει το φως (αν το κόβει στη μέση η γωνία, παραλείπεται)
+    const c = [P(z - W / 2, Y0 - HH / 2), P(z - W / 2, Y0 + HH / 2), P(z + W / 2, Y0 + HH / 2), P(z + W / 2, Y0 - HH / 2)].map((q) => F(q, 0.035)),
+      onWall = c.filter((q) => q.z < ZN + 0.06).length;
+    if (onWall % 4 === 0) quad(fp, fuv, c[0], c[1], c[2], c[3]);
+  });
+  const geo = (p, u, n) => {
+      const g = new THREE.BufferGeometry();
+      g.setAttribute("position", new THREE.Float32BufferAttribute(p, 3));
+      g.setAttribute("uv", new THREE.Float32BufferAttribute(u, 2));
+      if (n) g.setAttribute("normal", new THREE.Float32BufferAttribute(n, 3));
+      return g;
+    },
+    T = { value: 0 },
+    mat = (vs, fs, un) =>
+      new THREE.ShaderMaterial({
+        uniforms: Object.assign({ t: T }, un),
+        vertexShader: vs,
+        fragmentShader: fs,
         transparent: true,
-        opacity: 0.1,
-        blending: THREE.AdditiveBlending,
         depthWrite: false,
+        blending: THREE.CustomBlending,
+        blendSrc: THREE.OneFactor,
+        blendDst: THREE.OneFactor,
         side: THREE.DoubleSide,
-        fog: false,
-      }),
-    );
-    m.position.set(q[0], 6.5, q[1]);
-    m.rotation.set(0, i * 1.1, 0.28);
+      });
+  const beams = new THREE.Mesh(
+    geo(pos, uv, nor),
+    mat(
+      "varying vec2 q;varying vec3 w,n;void main(){q=uv;n=normal;w=position;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}",
+      `uniform float t;uniform sampler2D m;varying vec2 q;varying vec3 w,n;
+      void main(){
+        vec3 v=cameraPosition-w;float d=length(v);v/=d;
+        float a=smoothstep(0.,.3,q.y)*smoothstep(1.,.7,q.y)*(.22+.78*exp(-q.x*2.4))*smoothstep(1.,.86,q.x);
+        a*=pow(abs(dot(n,v)),1.3)*smoothstep(.6,3.5,d)*exp(-d*d*.0011);
+        a*=1.-.3*smoothstep(.03,.0,abs(fract(q.y*3.)-.5)-.44);
+        float s=texture2D(m,vec2(w.x*.09+t*.008,w.y*.12+w.z*.05-t*.012)).a;
+        gl_FragColor=vec4(vec3(.34,.5,.86)*a*(.35+s*1.1)*.105,1.);
+      }`,
+      { m: { value: mistT } },
+    ),
+  );
+  const pools = new THREE.Mesh(
+    geo(fp, fuv),
+    mat(
+      "varying vec2 q;varying vec3 w;void main(){q=uv;w=position;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}",
+      `uniform float t;uniform sampler2D f;varying vec2 q;varying vec3 w;
+      float b(float x,float c,float h){return smoothstep(h+.035,h,abs(x-c));}
+      void main(){
+        float a=smoothstep(0.,.09,q.y)*smoothstep(1.,.91,q.y)*smoothstep(0.,.07,q.x)*smoothstep(1.,.93,q.x);
+        a*=1.-.8*max(b(q.y,.5,.02),max(b(q.x,.333,.012),b(q.x,.667,.012)));
+        float d=distance(cameraPosition,w);
+        vec3 c=texture2D(f,vec2((w.x+15.)/30.*7.,(15.-w.z)/50.*11.5)).rgb;c*=c;c=mix(vec3(.035,.022,.016),c,step(-34.9,w.z));
+        gl_FragColor=vec4((c*2.6+.012)*vec3(.42,.6,1.)*a*.62*exp(-d*d*.0016),1.);
+      }`,
+      { f: { value: null } },
+    ),
+  );
+  pools.material.uniforms.f.value = floor.material.map;
+  [beams, pools].forEach((m) => {
+    m.userData.dyn = true;
+    m.renderOrder = 3;
+    m.onBeforeRender = () => {
+      T.value = performance.now() / 1000;
+      pools.material.uniforms.f.value = floor.material.map; // η καλή υφή φτάνει λίγο αργότερα
+    };
     scene.add(m);
   });
 }
 {
-  const sm = E(0xb8b0a0),
+  const sm = E(0x8a7c62),
     dm2 = new THREE.MeshBasicMaterial({ color: 0 }),
     gS2 = new THREE.SphereGeometry(1, 12, 10);
   for (let i = 0; i < 9; i++) {
@@ -386,11 +447,11 @@ scene.add(radioM);
   B(0.1, 1.1, 35, 0x4a3424, 19.95, 0.55, -52.5);
   B(7, 0.02, 3.2, 0x5a1018, 0, 0.03, -52);
   [-14, -6, 2, 10].forEach((x) => {
-    B(4, 1, 1.2, 0x4a3020, x, 0.5, -68.8);
+    table(4, 1, 1.2, x, 0, -68.8);
     OBP(x, -68.8, 2, 0.6, 9);
     [-1.4, 0, 1.4].forEach((o) => B(0.35, 0.12, 0.25, 0x8a8a90, x + o, 1.06, -68.7));
   });
-  B(6, 0.9, 1.6, 0x4a3020, 0, 0.45, -52);
+  table(6, 0.9, 1.6, 0, 0, -52);
   OBP(0, -52, 3, 0.8, 9);
   [-2, 0, 2].forEach((o) => {
     B(0.5, 0.5, 0.5, 0x3a2418, o, 0.25, -50.7);
@@ -417,7 +478,14 @@ scene.add(radioM);
     ),
     d = new THREE.Object3D(),
     cc = new THREE.Color(),
-    cols = [0xc8102e, 0x1d8a3a, 0x2a5ad8, 0xe8c020, 0xe8e4dc, 0x8a3ad8];
+    cols = [0x6a1418, 0x1f4a2a, 0x223a6a, 0x8a6a1c, 0x8a8070, 0x4a2a5a]; // παλιά, σκονισμένα παιχνίδια
+  // ανοιχτή ραφιέρα: πλάτη, δύο πλαϊνά και ράφια
+  const rack = (x, z) => {
+    const s = x < 0 ? 1 : -1;
+    B(0.06, 3.2, 2.2, 0x241610, x - s * 0.27, 1.6, z);
+    [-1.08, 1.08].forEach((q) => B(0.6, 3.2, 0.06, 0x3a2416, x, 1.6, z + q));
+    [0.06, 0.77, 1.67, 2.57, 3.17].forEach((y) => B(0.6, 0.06, 2.2, 0x3a2416, x, y, z));
+  };
   let n = 0;
   const put = (x, y, z) => {
     const s0 = 0.18 + R() * 0.2;
@@ -429,17 +497,17 @@ scene.add(radioM);
     toys.setColorAt(n++, cc.setHex(cols[n % 6]));
   };
   [-42, -48, -54, -60, -66].forEach((z) => {
-    B(0.6, 3.2, 2.2, 0x2e1e14, -19.4, 1.6, z);
+    rack(-19.4, z);
     OBP(-19.4, z, 0.4, 1.1, 9);
     [0.8, 1.7, 2.6].forEach((y) => {
-      for (let i = 0; i < 6; i++) put(-18.95, y, z - 0.9 + i * 0.36);
+      for (let i = 0; i < 6; i++) put(-19.3, y, z - 0.9 + i * 0.36);
     });
   });
   [-41, -45, -62, -66].forEach((z) => {
-    B(0.6, 3.2, 2.2, 0x2e1e14, 19.4, 1.6, z);
+    rack(19.4, z);
     OBP(19.4, z, 0.4, 1.1, 9);
     [0.8, 1.7, 2.6].forEach((y) => {
-      for (let i = 0; i < 6; i++) put(18.95, y, z - 0.9 + i * 0.36);
+      for (let i = 0; i < 6; i++) put(19.3, y, z - 0.9 + i * 0.36);
     });
   });
   for (let i = 0; i < 14; i++) put(-2.5 + R() * 5, 0.9, -52.5 + R() * 1.2);
@@ -519,14 +587,7 @@ scene.add(radioM);
       scene.add(sp);
     }),
   );
-  [-12, 0, 12].forEach((x) => {
-    const w = new THREE.Mesh(
-      new THREE.PlaneGeometry(1.2, 2),
-      new THREE.MeshBasicMaterial({ color: 0x6f8fd8 }),
-    );
-    w.position.set(x, 3.2, -69.85);
-    scene.add(w);
-  });
+  [-12, 0, 12].forEach((x) => nightWindow(x, 3.2, -69.92, 0, 1.2, 2));
   [0, 1, 2, 0, 1].forEach((k, i) => {
     const f = HALL.mk(k, 8.6 + i * 0.8, -68.8);
     f.g.scale.setScalar(0.2);
@@ -537,9 +598,7 @@ scene.add(radioM);
 const wdoor = new THREE.Group();
 wdoor.position.set(8.5, 0, ZN);
 {
-  const dm = new THREE.Mesh(new THREE.BoxGeometry(1, 2.2, 0.08), E(0x2a1a10));
-  dm.position.set(0.5, 1.1, 0);
-  wdoor.add(dm);
+  leaf(wdoor, 1, 2.2, 0.07, 0.5, 1.1, 0);
 }
 scene.add(wdoor);
 const mkM = new THREE.Group();

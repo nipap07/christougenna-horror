@@ -65,9 +65,10 @@ const POST = (() => {
   );
   // 4. Σκίαση γωνιών: για κάθε σημείο κοιτάζει 9 γειτονικά και μετρά πόσο «κλεισμένο» είναι.
   const mAO = mat(
-    `uniform sampler2D d;uniform vec2 px,pj,nf;varying vec2 u;
+    `uniform sampler2D d;uniform vec2 px,pj,nf,fs;varying vec2 u;
     float vz(float z){return nf.x*nf.y/(nf.y-z*(nf.y-nf.x));}
-    vec3 P(vec2 q){float z=vz(texture2D(d,q).r);return vec3((q*2.-1.)*pj*z,z);}
+    // το σημείο στο κέντρο του εικονοστοιχείου που διαβάζεται: αλλιώς βγαίνουν λεπτές ψεύτικες γραμμές σε λείες επιφάνειες
+    vec3 P(vec2 q){q=(floor(q*fs)+.5)/fs;float z=vz(texture2D(d,q).r);return vec3((q*2.-1.)*pj*z,z);}
     void main(){
       vec3 p=P(u);
       if(p.z>40.){gl_FragColor=vec4(1.,1.,1.,1.);return;}
@@ -86,7 +87,15 @@ const POST = (() => {
       float z=clamp(p.z/40.,0.,1.)*255.;
       gl_FragColor=vec4(ao,floor(z)/255.,fract(z),1.);
     }`,
-    { d: tx(), px: v2(), pj: v2(), nf: v2() },
+    { d: tx(), px: v2(), pj: v2(), nf: v2(), fs: v2() },
+  );
+  // Σβήνει τον κόκκο της σκίασης: μέσος όρος 3×3 γειτόνων στην ίδια απόσταση.
+  const mBlur = mat(
+    `uniform sampler2D a;uniform vec2 px;varying vec2 u;
+    void main(){vec4 c=texture2D(a,u);float z=(c.g*255.+c.b)/255.,o=0.,w=0.;
+      for(int i=0;i<9;i++){vec4 q=texture2D(a,u+vec2(float(i-(i/3)*3)-1.,float(i/3)-1.)*px);float k=1./(.0012+abs((q.g*255.+q.b)/255.-z));o+=q.r*k;w+=k;}
+      gl_FragColor=vec4(o/w,c.gb,1.);}`,
+    { a: tx(), px: v2() },
   );
   // 5. Τελικό πέρασμα.
   const mEnd = mat(
@@ -120,7 +129,7 @@ const POST = (() => {
       c=pow(c,vec3(1.)/(1.+lift))*gain;
       float v=length((u-.5)*vec2(1.18,1.3)),edge=smoothstep(.36,.95,v);
       c*=1.-.46*edge;
-      c=mix(c,vec3(.34,.0,.012),danger*smoothstep(.3,.86,v));
+      c=mix(c,vec3(.3,.0,.01),danger*.9*smoothstep(.42,1.02,v));
       c=mix(c*12.92,1.055*pow(max(c,vec3(1e-5)),vec3(1./2.4))-.055,step(.0031308,c));
       float g=h(gl_FragCoord.xy+fract(time*vec2(7.13,3.77))*173.)+h(gl_FragCoord.yx*1.37+fract(time*5.31)*91.)-1.;
       c+=g*(.028-.018*max(c.r,max(c.g,c.b)));
@@ -134,6 +143,7 @@ const POST = (() => {
 
   let rt = null,
     ao = null,
+    ab = null,
     bl = [];
   const plain = (w, h, type) =>
     new THREE.WebGLRenderTarget(Math.max(2, Math.round(w)), Math.max(2, Math.round(h)), {
@@ -148,7 +158,7 @@ const POST = (() => {
   cone.layers.mask = 0; // ο παλιός φωτεινός κώνος· τη δέσμη την κάνει το τελικό πέρασμα
   const free = () => {
     if (rt) rt.depthTexture.dispose(), rt.dispose();
-    if (ao) ao.dispose();
+    if (ao) ao.dispose(), ab.dispose();
     bl.forEach((q) => q.dispose());
     bl = [];
   };
@@ -172,7 +182,8 @@ const POST = (() => {
     });
     rt.samples = pr > 2.2 ? 2 : 4;
     ao = plain(w / 2, h / 2, THREE.UnsignedByteType);
-    ao.texture.minFilter = ao.texture.magFilter = THREE.NearestFilter;
+    ab = plain(w / 2, h / 2, THREE.UnsignedByteType);
+    [ao, ab].forEach((q) => (q.texture.minFilter = q.texture.magFilter = THREE.NearestFilter));
     let bw = w / 4,
       bh = h / 4;
     for (let i = 0; i < 5 && bh > 6; i++) {
@@ -224,7 +235,11 @@ const POST = (() => {
       px(A.px, ao);
       A.pj.value.set(pjx, pjy);
       A.nf.value.set(cam.near, cam.far);
+      A.fs.value.set(rt.width, rt.height);
       pass(mAO, ao);
+      mBlur.uniforms.a.value = ao.texture;
+      px(mBlur.uniforms.px, ao);
+      pass(mBlur, ab);
     }
     // λάμψη
     mPre.uniforms.t.value = rt.texture;
@@ -248,7 +263,7 @@ const POST = (() => {
     E.lift.value.set(now[3], now[4], now[5]);
     E.t.value = rt.texture;
     E.b.value = bl[0].texture;
-    E.a.value = ao.texture;
+    E.a.value = ab.texture;
     E.d.value = rt.depthTexture;
     px(E.px, rt);
     E.ax.value.set(0.5 / ao.width, 0.5 / ao.height);

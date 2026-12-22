@@ -6,6 +6,13 @@ const IY = 4.2,
     scene.add(m);
     return m;
   };
+// Κουτί που παίρνει υφή (ξύλο, σανίδες, ταπετσαρία) μόλις οριστούν τα υλικά στο js/11-corridor-postfx.js.
+const SKINQ = [],
+  sbox = (key, ...a) => {
+    const m = box(...a);
+    SKINQ.push([m, key]);
+    return m;
+  };
 const ZN = -35;
 const brT = (() => {
   const c = document.createElement("canvas");
@@ -33,7 +40,7 @@ const WM = new THREE.MeshStandardMaterial({
   bumpScale: 3,
   roughness: 0.9,
 });
-useTex(WM, "wall", 10, 4.3, 1.7);
+useTex(WM, "wall", 10, 4.3, [0.92, 1.12, 1.2]);
 // Ταβάνι: δικό του υλικό, για να πάρει άλλη υφή από τους τοίχους.
 const CM = WM.clone();
 useTex(CM, "ceiling", 10, 16, 1.5);
@@ -126,8 +133,8 @@ const NM = new THREE.MeshStandardMaterial({
   emissive: 0x0f4a24,
   emissiveIntensity: 0.35,
 });
-box(30, 0.3, 7, 0x5a3a26, 0, IY - 0.15, 11.5);
-box(30, IY - 0.3, 0.3, 0x3a2216, 0, (IY - 0.3) / 2, 8);
+sbox("hFloor", 30, 0.3, 7, 0x5a3a26, 0, IY - 0.15, 11.5);
+sbox("hWall", 30, IY - 0.3, 0.3, 0x3a2216, 0, (IY - 0.3) / 2, 8);
 box(27.5, 0.06, 0.08, 0x2b190f, 1.25, IY + 0.9, 8);
 for (let x = -12.25; x < 15; x += 0.5) {
   if (x > RG[0] && x < RG[1]) continue;

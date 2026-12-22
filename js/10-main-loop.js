@@ -718,7 +718,7 @@ function loop() {
       {
         const pu = 0.5 + 0.5 * Math.sin(performance.now() / 280);
         lamp.visible = spr.visible = HALL.on;
-        lampL.intensity = HALL.on ? 2.5 + 5 * pu : 0;
+        lampL.intensity = HALL.on ? 0.8 + 2.2 * pu : 0;
         lamp.scale.setScalar(0.9 + 0.25 * pu);
         spr.scale.setScalar(2.8 + 1.6 * pu);
       }
