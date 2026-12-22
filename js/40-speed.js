@@ -460,31 +460,82 @@ SPEED.begin = function () {
   }, 500);
 };
 // «Ζέσταμα»: όλα τα προγράμματα σχεδίασης, οι υφές και οι γεωμετρίες ανεβαίνουν στην κάρτα γραφικών πριν
-// ξεκινήσει το παιχνίδι. Αλλιώς ανέβαιναν την πρώτη φορά που έστριβε η κάμερα προς το μέρος τους, και
-// η εικόνα κόλλαγε.
+// ξεκινήσει το παιχνίδι. Αλλιώς ανέβαιναν την πρώτη φορά που έστριβε η κάμερα προς το μέρος τους, και η
+// εικόνα κόλλαγε. Γίνεται σε μικρές δόσεις (λίγα χιλιοστά ανά καρέ), για να μην παγώνει η αρχική οθόνη.
 SPEED.warm = function () {
-  const t0 = performance.now(),
-    cull = [],
-    hid = [];
-  scene.traverse((o) => {
-    if (o.userData.zone && !o.visible) hid.push(o), (o.visible = true);
-    if ((o.isMesh || o.isPoints || o.isSprite) && o.frustumCulled) cull.push(o), (o.frustumCulled = false);
-  });
-  const rt = new THREE.WebGLRenderTarget(32, 32);
-  try {
-    LIGHTS.tick(1);
+  const jobs = [],
+    seen = new Set(),
+    lamps = [];
+  scene.traverseVisible((o) => o.isLight && o.layers.test(cam.layers) && lamps.push(o));
+  // κάθε υλικό μία φορά, σε ένα μικρό σκηνικό με τα ίδια φώτα και την ίδια ομίχλη
+  const box = new THREE.Scene();
+  scene.traverse((o) =>
+    [].concat(o.material || []).forEach((m) => {
+      const k = m.uuid + (o.isInstancedMesh ? "i" : "") + (o.isSkinnedMesh ? "s" : "");
+      if (seen.has(k)) return;
+      seen.add(k);
+      jobs.push(() => {
+        box.fog = scene.fog;
+        box.environment = scene.environment;
+        box.children = lamps.concat(Object.create(o, { children: { value: [] }, material: { value: m } }));
+        rend.compile(box, cam);
+      });
+      for (const p in m) {
+        const t = m[p];
+        if (!t || !t.isTexture || !t.image || seen.has(t)) continue;
+        seen.add(t);
+        jobs.push(() => rend.initTexture && rend.initTexture(t));
+      }
+    }),
+  );
+  // τελευταία, μία πραγματική εικόνα με όλες τις ζώνες ανοιχτές: ανεβαίνουν οι γεωμετρίες
+  jobs.push(() => {
+    const cull = [],
+      hid = [];
+    scene.traverse((o) => {
+      if (o.userData.zone && !o.visible) hid.push(o), (o.visible = true);
+      if ((o.isMesh || o.isPoints || o.isSprite) && o.frustumCulled) cull.push(o), (o.frustumCulled = false);
+    });
     SPEED.batches.forEach((b) => (b.m.visible = true));
-    if (typeof POST !== "undefined" && POST.on) POST.warm();
-    else rend.render(scene, cam);
-  } catch (e) {
-    console.error(e);
-  }
-  rt.dispose();
-  cull.forEach((o) => (o.frustumCulled = true));
-  hid.forEach((o) => (o.visible = false));
-  SPEED.ready = true;
-  SPEED.warmMs = Math.round(performance.now() - t0);
+    LIGHTS.tick(1);
+    torch.shadow.needsUpdate = true;
+    rend.render(scene, cam);
+    cull.forEach((o) => (o.frustumCulled = true));
+    hid.forEach((o) => (o.visible = false));
+  });
+  const all = jobs.length,
+    step = () => {
+      const t0 = performance.now();
+      while (jobs.length && performance.now() - t0 < 14) {
+        try {
+          jobs.shift()();
+        } catch (e) {
+          console.error(e);
+        }
+      }
+      SPEED.done = 1 - jobs.length / all;
+      if (jobs.length) return void setTimeout(step, 0);
+      SPEED.ready = true;
+      QUAL.set(QUAL.i);
+    };
+  step();
 };
+
+// ---- Πρόοδος φόρτωσης: γεμίζει το ίδιο το κουμπί PLAY ----
+// Ως το 80% είναι τα αρχεία που κατεβαίνουν, το υπόλοιπο η προετοιμασία του κόσμου. Το κουμπί ανάβει και
+// πατιέται μόνο όταν όλα είναι έτοιμα, ώστε το παιχνίδι να ξεκινά χωρίς κολλήματα.
+{
+  const el = document.getElementById("bPlay");
+  let shown = 0;
+  const iv = setInterval(() => {
+    const p = SPEED.ready ? 1 : SPEED.begun ? 0.8 + 0.2 * (SPEED.done || 0) : LOAD.of ? 0.8 * (LOAD.n / LOAD.of) : 0;
+    shown = Math.max(shown, p);
+    if (el) el.style.setProperty("--p", (100 * shown).toFixed(1) + "%");
+    if (!SPEED.ready) return;
+    clearInterval(iv);
+    document.documentElement.classList.add("ready");
+  }, 80);
+}
 
 // ---- Αυτόματη ποιότητα ----
 // Ξεκινά από το μέγιστο που δίνει η οθόνη. Αν το κινητό δεν προλαβαίνει, κατεβαίνει ένα σκαλί τη φορά·

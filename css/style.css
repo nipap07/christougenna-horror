@@ -2222,3 +2222,17 @@ img.gi {
   z-index: 30;
   pointer-events: none;
 }
+
+/* ---- Φόρτωση: το κουμπί PLAY γεμίζει όσο κατεβαίνουν τα αρχεία (js/40-speed.js) ---- */
+html:not(.ready) #bPlay {
+  pointer-events: none;
+  color: rgba(255, 238, 220, 0.55);
+  background: linear-gradient(90deg, #b3121f 0, #8d0d18 var(--p, 0%), #1c0407 var(--p, 0%), #14030a 100%);
+  box-shadow: none;
+  animation: none;
+}
+html:not(.ready) #mSvg,
+html:not(.ready) #dCard .dBtns {
+  pointer-events: none;
+  opacity: 0.5;
+}
