@@ -30,6 +30,42 @@ const LVL = (() => {
     g.add(o);
     return o;
   };
+  // Υφές 2K (2048×2048) για χιόνι, πέτρα και ξύλο. Η πίστα ανοίγει αμέσως με τις υφές 1K που έχει
+  // ήδη το παιχνίδι· οι 2K κατεβαίνουν στο παρασκήνιο και παίρνουν τη θέση τους μόλις φτάσουν, ώστε
+  // το ξεκίνημα να μην καθυστερεί. Όλες οι υφές παίρνουν και το μέγιστο φιλτράρισμα της κάρτας.
+  const HD = { snow: 1, prison_wall: 1, floor: 1 },
+    hdCache = {};
+  const sharpen = (m, name) => {
+    let n = 0;
+    const iv = setInterval(() => {
+      if (++n > 80) return clearInterval(iv);
+      if (!m.map || !m.normalMap) return; // η υφή 1K δεν έφτασε ακόμα
+      clearInterval(iv);
+      const an = rend.capabilities.getMaxAnisotropy();
+      [m.map, m.normalMap, m.roughnessMap].forEach((t) => t && ((t.anisotropy = an), (t.needsUpdate = true)));
+      if (!HD[name]) return;
+      ["diff", "nor"].forEach((k) => {
+        const key = name + k,
+          put = (t) => {
+            const old = k === "diff" ? m.map : m.normalMap,
+              c = t.clone();
+            c.wrapS = c.wrapT = THREE.RepeatWrapping;
+            c.repeat.copy(old.repeat);
+            c.anisotropy = an;
+            if (k === "diff") (c.encoding = THREE.sRGBEncoding), (m.map = c);
+            else m.normalMap = c;
+            c.needsUpdate = true;
+            m.needsUpdate = true;
+            m.userData.hd = (m.userData.hd || 0) + 1;
+          };
+        if (hdCache[key]) return hdCache[key].image ? put(hdCache[key]) : hdCache[key].wait.push(put);
+        const w = [put];
+        hdCache[key] = new THREE.TextureLoader().load("assets/textures/" + name + "_2k_" + k + ".jpg", (t) => w.splice(0).forEach((f) => f(t)));
+        hdCache[key].wait = w;
+      });
+    }, 250);
+  };
+
   // εικονίδιο (emoji) σαν ταμπέλα που κοιτάζει πάντα την κάμερα και φαίνεται μέσα από τοίχους
   const icon = (ch, size) => {
     const c = document.createElement("canvas");
@@ -81,14 +117,17 @@ const LVL = (() => {
         d.mechanic.type === "noise"
           ? { floor: "factory_floor", wall: "prison_wall", ceil: "factory_wall", wood: "prison_floor", fence: "prison_wall" }
           : { floor: "floor", wall: "room_wall", ceil: "ceiling", wood: "floor", fence: "floor" };
-      useTex(plank, T.floor, 1, 1, 1.25);
-      useTex(wall, T.wall, 1, 1, 1.15);
-      useTex(ceilM, T.ceil, 1, 1, 0.9);
-      useTex(wood, T.wood, 1, 1, 1.0);
-      useTex(fence, T.fence, 1, 1, 0.55);
-      useTex(snow, "snow", 1, 1, 1.0);
-      useTex(iron, "pipe", 1, 1, 1.0);
-      [plank, wall, ceilM, wood, fence, snow, iron].forEach((m) => (m.userData.sharp = true));
+      const use = (m, n, lift) => {
+        useTex(m, n, 1, 1, lift);
+        sharpen(m, n);
+      };
+      use(plank, T.floor, 1.25);
+      use(wall, T.wall, 1.15);
+      use(ceilM, T.ceil, 0.9);
+      use(wood, T.wood, 1.0);
+      use(fence, T.fence, 0.55);
+      use(snow, "snow", 1.0);
+      use(iron, "pipe", 1.0);
     }
     d.doors.forEach((o) => {
       const a = d.rooms.find((r) => r.id === o.a);
@@ -469,19 +508,20 @@ const LVL = (() => {
     Q.wasSh = typeof torch !== "undefined" && torch.castShadow;
     setPR(Math.max(Q.base, Math.min(window.devicePixelRatio || 1, 3)));
     setShadow(true);
-    // οι υφές των πιστών με το μέγιστο φιλτράρισμα που δίνει η κάρτα γραφικών (καθαρές και λοξά)
-    const an = rend.capabilities.getMaxAnisotropy();
-    L.grp.traverse((o) => {
-      const m = o.material;
-      if (!m || !m.userData || !m.userData.sharp) return;
-      [m.map, m.normalMap, m.roughnessMap].forEach((t) => t && t.anisotropy !== an && ((t.anisotropy = an), (t.needsUpdate = true)));
-    });
+    Q.show();
   };
   Q.stop = () => {
     if (!Q.base) return;
     setPR(Q.base);
     setShadow(!!Q.wasSh);
     Q.base = 0;
+    Q.show();
+  };
+  // Με το κλειδί δοκιμών ανοιχτό, το 🧪 δείχνει την τρέχουσα ποιότητα (π.χ. «🧪 3× ☀» = πλήρης
+  // ανάλυση με σκιές, «🧪 2×» = έπεσε), για να φαίνεται στο κινητό αν η δικλείδα έκοψε κάτι.
+  Q.show = () => {
+    const el = document.getElementById("lvTest");
+    if (el) el.textContent = "🧪" + (Q.base ? " " + Q.pr + "×" + (Q.sh ? " ☀" : "") : "");
   };
   Q.tick = () => {
     const now = performance.now();
@@ -496,6 +536,7 @@ const LVL = (() => {
     else return;
     Q.stage++;
     Q.ms = 16;
+    Q.show();
   };
   L.quality = Q;
 
