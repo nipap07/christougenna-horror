@@ -63,7 +63,9 @@ const hud = () => {
   [...hb.children].forEach((d, i) => d.classList.toggle("on", i < got));
   $("h2").textContent =
     typeof GUIDE !== "undefined" && GUIDE.on
-      ? "🧍 " + kills + "/4   ★ " + score
+      ? typeof LVL !== "undefined" && LVL.on
+        ? "★ " + score // στις άλλες πίστες δεν υπάρχουν οι τέσσερις εργάτες του Πόλου
+        : "🧍 " + kills + "/4   ★ " + score
       : "Workers " + kills + "/4 · Score " + score;
 };
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));

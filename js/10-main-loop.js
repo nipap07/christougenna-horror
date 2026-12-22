@@ -923,6 +923,8 @@ function loop() {
       }
       want.y = Math.min(want.y, 3.6);
     }
+    // μέσα σε πίστα (js/31-level-run.js) η κάμερα μένει μέσα στους τοίχους της
+    if (typeof LVL !== "undefined" && LVL.on) LVL.cam(want);
   }
   if (!cPipe && !PRI.on) {
     const hx = PL.x,
