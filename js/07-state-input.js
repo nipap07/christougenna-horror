@@ -206,9 +206,11 @@ function finish(win) {
     "<br>Night " +
     dif +
     (win ? ". The next one is harder." : ".");
-  if (win) dif++;
-  $("go").textContent = win ? "Next night" : "Retry";
-  $("hm").style.display = win ? "none" : "";
+  // Με το τελευταίο καλώδιο (P8.end) ο Πόλος έχει κατακτηθεί: δεν υπάρχει επόμενη νύχτα, ανοίγει ο χάρτης.
+  const all = win && P8.end;
+  if (win && !all) dif++;
+  $("go").textContent = all ? "Continue" : win ? "Next night" : "Retry";
+  $("hm").style.display = win && !all ? "none" : "";
   if (win || deathBy === "fall" || deathBy === "bomb") $("ov").style.display = "flex";
   else
     scare(

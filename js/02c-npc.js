@@ -362,6 +362,7 @@ const NPC = { list: [], ready: false, on: !/[?&]oldnpc\b/.test(location.search) 
       const hold = new THREE.Group();
       hold.position.set(0, 0.09, 0.03);
       n.bones.hand_r.add(hold);
+      n.hold = hold;
       add(hold, C(0.012, 0.012, 0.9, 8), mat(0x3a2414, 0.7, 0), 0, 0, 0.2).rotation.x = Math.PI / 2;
       add(hold, Bx(0.008, 0.02, 0.26), STEEL, 0, 0, 0.78);
     }
@@ -376,7 +377,10 @@ const NPC = { list: [], ready: false, on: !/[?&]oldnpc\b/.test(location.search) 
       n = { g, q, L, wrap, bones: {}, eyes: [], acts: {}, cur: null, sp: 0 };
     let body = null;
     root.traverse((m) => {
-      if (m.isBone) n.bones[m.name] = m;
+      if (m.isBone) {
+        n.bones[m.name] = m;
+        m.userData.q0 = m.quaternion.clone(); // όρθια στάση, για τις δικές μας πόζες (χαιρετισμός)
+      }
       if (!m.isSkinnedMesh) return;
       m.castShadow = !!L.shadow;
       if (/Superhero/.test(m.material.name)) {
@@ -441,6 +445,55 @@ const NPC = { list: [], ready: false, on: !/[?&]oldnpc\b/.test(location.search) 
     a.reset().fadeIn(fade).play();
     if (n.cur) n.cur.fadeOut(fade);
     n.cur = a;
+  }
+  // Στρατιωτικός χαιρετισμός στην επιθεώρηση: το δεξί χέρι ανεβαίνει στο μέτωπο, το όπλο περνά στο αριστερό.
+  // Το χέρι λύνεται σαν τρίγωνο ώμος-αγκώνας-καρπός, οπότε ταιριάζει σε κάθε ύψος σώματος.
+  NPC.salute = function (g, on) {
+    const n = NPC.list.find((q) => q.g === g);
+    if (!n) return false;
+    n.salute = on;
+    if (n.hold) n.bones[on ? "hand_l" : "hand_r"].add(n.hold);
+    return true;
+  };
+  const v1 = new THREE.Vector3(),
+    v2 = new THREE.Vector3(),
+    qa = new THREE.Quaternion(),
+    qb = new THREE.Quaternion(),
+    qc = new THREE.Quaternion(),
+    at = (n, x, y, z) => n.wrap.localToWorld(new THREE.Vector3(x, y, z));
+  // στρίβει το κόκαλο b ώστε ο επόμενος κόμβος c να κοιτάζει προς το σημείο to (k: 0 καθόλου, 1 τελείως)
+  function aim(b, c, to, k) {
+    b.parent.getWorldQuaternion(qa);
+    b.getWorldPosition(v1);
+    v2.copy(c.position).normalize().applyQuaternion(b.userData.q0).applyQuaternion(qa);
+    qb.setFromUnitVectors(v2, v1.subVectors(to, v1).normalize());
+    qc.copy(qa).invert().multiply(qb).multiply(qa).multiply(b.userData.q0);
+    b.quaternion.slerp(qc, k);
+    b.updateMatrixWorld(true);
+  }
+  function saluteArm(n, k) {
+    const B = n.bones,
+      up = B.upperarm_r,
+      lo = B.lowerarm_r,
+      ha = B.hand_r,
+      fi = B.middle_01_r || ha.children.find((c) => c.isBone);
+    n.wrap.updateMatrixWorld(true);
+    const S = up.getWorldPosition(new THREE.Vector3()),
+      tip = at(n, -0.08, 1.735, 0.115),
+      W = at(n, -0.215, 1.655, 0.12),
+      a = lo.getWorldPosition(new THREE.Vector3()).distanceTo(S),
+      b = ha.getWorldPosition(new THREE.Vector3()).distanceTo(lo.getWorldPosition(new THREE.Vector3())),
+      u = W.clone().sub(S),
+      d = Math.min(u.length(), (a + b) * 0.999),
+      x = (a * a - b * b + d * d) / (2 * d),
+      h = Math.sqrt(Math.max(0, a * a - x * x));
+    u.normalize();
+    // ο αγκώνας βγαίνει προς τα έξω
+    const o = at(n, -1, 1.2, 0.25).sub(at(n, 0, 1.2, 0));
+    o.addScaledVector(u, -o.dot(u)).normalize();
+    aim(up, lo, S.clone().addScaledVector(u, x).addScaledVector(o, h), k);
+    aim(lo, ha, W, k);
+    if (fi) aim(ha, fi, tip, k);
   }
   const seen = (g) => {
     for (let o = g; o; o = o.parent) {
@@ -507,9 +560,16 @@ const NPC = { list: [], ready: false, on: !/[?&]oldnpc\b/.test(location.search) 
         moving = n.q.nc ? n.sp > 0.12 : (g.userData.wAmt || 0) > 0.05;
       if (moving) {
         n.still = false;
+        n.sal = 0;
         if (s > 2.5) play(n, "Jog_Fwd_Loop", clamp(s / 3.4, 0.8, 1.5), 0.2);
         else play(n, "Walk_Loop", clamp(s / 1.4, 0.6, 1.7), 0.2);
         n.mixer.update(dt);
+      } else if (n.salute || n.sal > 0) {
+        n.still = false;
+        n.sal = clamp((n.sal || 0) + (n.salute ? dt : -dt) * 3.5, 0, 1);
+        play(n, "Idle_Loop", 1, 0.25);
+        n.mixer.update(dt);
+        saluteArm(n, n.sal * n.sal * (3 - 2 * n.sal));
       } else if (n.q.nc) {
         // οι τσολιάδες παγώνουν στη θέση τους όταν δεν κινούνται, σαν αγάλματα
         if (!n.still) n.mixer.update(0);

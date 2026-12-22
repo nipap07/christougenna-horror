@@ -251,55 +251,13 @@ function guardGo(f, pts, dt, sp) {
   g.rotation.y = Math.atan2(dx, dz);
   return false;
 }
+// Επιθεώρηση: οι δύο φρουροί γυρίζουν ο ένας προς τον άλλο και χαιρετούν (η πόζα είναι στο js/02c-npc.js).
 function saluteOn(f, i) {
-  const a = f.a[0];
-  if (!f.sal) {
-    const sl = a.children[0],
-      cf = a.children[1],
-      fs = a.children[2],
-      seg = (L) => {
-        const gp = new THREE.Group(),
-          m = new THREE.Mesh(sl.geometry, sl.material);
-        m.scale.set(0.14, L, 0.14);
-        m.position.y = -L / 2;
-        gp.add(m);
-        return gp;
-      },
-      up = seg(0.7),
-      fo = seg(0.85),
-      fi = new THREE.Mesh(fs.geometry, fs.material),
-      cu = new THREE.Mesh(cf.geometry, cf.material);
-    fi.scale.set(0.17, 0.17, 0.17);
-    fi.position.y = -1;
-    fo.add(fi);
-    cu.scale.copy(cf.scale);
-    cu.position.y = -0.85;
-    fo.add(cu);
-    const dn = new THREE.Vector3(0, -1, 0),
-      d1 = new THREE.Vector3(-0.81, 0.05, 0.59).normalize(),
-      d2 = new THREE.Vector3(0.6, 0.8, 0).normalize(),
-      sh = new THREE.Vector3(-0.74, 3, 0);
-    up.position.copy(sh);
-    up.quaternion.setFromUnitVectors(dn, d1);
-    fo.position.copy(sh).addScaledVector(d1, 0.7);
-    fo.quaternion.setFromUnitVectors(dn, d2);
-    f.g.add(up);
-    f.g.add(fo);
-    f.sal = [up, fo];
-  }
-  a.visible = false;
-  f.sal.forEach((x) => {
-    x.visible = true;
-  });
   f.g.rotation.y = i === 0 ? Math.PI / 2 : -Math.PI / 2;
+  if (NPC.salute) NPC.salute(f.g, true);
 }
 function saluteOff(f) {
-  if (f.sal) {
-    f.sal.forEach((x) => {
-      x.visible = false;
-    });
-    f.a[0].visible = true;
-  }
+  if (NPC.salute) NPC.salute(f.g, false);
 }
 let SIR = null;
 function sirenOn() {

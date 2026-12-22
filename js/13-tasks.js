@@ -262,6 +262,7 @@ function houseLoad(t) {
 }
 const origGo = $("go").onclick;
 $("go").onclick = () => {
+  if (state === "over" && lastWin && P8.end) return $("hm").onclick();
   if (INT.done) {
     origGo();
     if (TK.s === 22) startHome();
