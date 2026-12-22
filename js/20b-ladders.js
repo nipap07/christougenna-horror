@@ -8,8 +8,8 @@
 const LAD = {
   N: [8],
   S: [TX],
-  W: [TZ],
-  E: [TZ],
+  W: [TZ, 5.85],
+  E: [TZ, 5.85],
   F: [-9, 9],
 };
 (function () {
@@ -229,7 +229,24 @@ const LAD = {
           nx = PL.x + (dx0 / dd) * sp * dt,
           nz = PL.z + (dz0 / dd) * sp * dt;
         if (onDeck(nx, nz)) PL.set(nx, PL.y, nz);
-        else if (onDeck(nx, PL.z)) PL.x = nx;
+        else if (jy2 > 0.3 && Math.abs(nx) < 14.5 && nz > ZN + 0.5 && nz < 7.2) {
+          // Πήδηξε πάνω από το κιγκλίδωμα (ή μέσα σε καταπακτή): πέφτει στο ισόγειο με τους κανόνες
+          // πτώσης του παιχνιδιού, όπως όταν αφήνει έναν τοίχο.
+          PL.set(nx, CAT + jy2, nz);
+          LAD.on = false;
+          LAD.air = 0;
+          climb = false;
+          cWall = false;
+          lvl = "down";
+          jy = CAT + jy2;
+          vy = Math.min(jv, 0);
+          falling = true;
+          // Το άλμα από την εξέδρα «κοστίζει» όσο η πτώση από τον πάνω όροφο (περίπου το ένα τρίτο της
+          // ζωής) και όχι όσο τα 7 μέτρα του πραγματικού ύψους, που θα το έκαναν σχεδόν πάντα θανατηφόρο.
+          fallY = Math.min(jy, IY + 0.1);
+          jy2 = jv = 0;
+          return;
+        } else if (onDeck(nx, PL.z)) PL.x = nx;
         else if (onDeck(PL.x, nz)) PL.z = nz;
         player.rotation.y += ad(player.rotation.y, Math.atan2(dx0, dz0)) * Math.min(1, dt * 10);
       }

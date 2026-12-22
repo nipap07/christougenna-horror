@@ -65,7 +65,7 @@ const hud = () => {
     typeof GUIDE !== "undefined" && GUIDE.on
       ? typeof LVL !== "undefined" && LVL.on
         ? "★ " + score // στις άλλες πίστες δεν υπάρχουν οι τέσσερις εργάτες του Πόλου
-        : "🧍 " + kills + "/4   ★ " + score
+        : "★ " + score // οι εργάτες (🧍 k/4) φαίνονται ήδη στην ένδειξη στόχου πάνω στη μέση
       : "Workers " + kills + "/4 · Score " + score;
 };
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
