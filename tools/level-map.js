@@ -34,6 +34,9 @@ L.rooms.forEach((r) => {
 \n`;
 });
 (L.solids || []).forEach((o) => (s += `<rect x="${X(o.x0)}" y="${Z(o.z0)}" width="${(o.x1 - o.x0) * S}" height="${(o.z1 - o.z0) * S}" fill="#4a3a2c" stroke="#6b5640"><title>${esc(o.name || "")}</title></rect>\n`));
+// σημεία κάλυψης (ατμός) και άνθρωποι που περιμένουν
+(L.cover || []).forEach((c) => (s += `<circle cx="${X(c.x)}" cy="${Z(c.z)}" r="${c.r * S}" fill="#dfe8f0" fill-opacity="0.16" stroke="#dfe8f0" stroke-dasharray="3 4"/>\n`));
+(L.people || []).forEach((q) => (s += `<text x="${X(q.x)}" y="${Z(q.z) + 5}" text-anchor="middle" font-size="15">🧍</text>\n`));
 // τα ονόματα των δωματίων πάνω από τα εμπόδια, για να διαβάζονται πάντα
 L.rooms.forEach((r) => {
   const t = esc(r.name || r.id);
@@ -82,6 +85,7 @@ row("— πράσινη: ανοιχτή πόρτα", "#7be08a");
 row("— κόκκινη: κλειδωμένη πόρτα", "#ff8d8d");
 row("○ πορτοκαλί: ζεστή ζώνη", "#ff8a2a");
 row("👁 εχθρός και περιπολία", "#c04bff");
+if ((L.cover || []).length) row("○ λευκό: κάλυψη θορύβου (ατμός)", "#dfe8f0");
 ly += 8;
 L.chapters.forEach((ch, ci) => {
   row(ci + 1 + ". " + ch.name, CH[ci % 3]);

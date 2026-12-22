@@ -423,7 +423,8 @@
     // Home μέσα από το παιχνίδι (παύση, όχι ήττα): το παιχνίδι μένει όπως είναι, βλ. js/14b-players.js
     if (state === "paused" && window.SG_HOLD_GAME && window.SG_HOLD_GAME()) return;
     try {
-      localStorage.setItem("sg_prog", String(sgProg()));
+      // η πρόοδος του Πόλου γράφεται μόνο όταν παιζόταν ο Πόλος, όχι άλλη πίστα
+      if (typeof LV === "undefined" || LV.cur === "pole") localStorage.setItem("sg_prog", String(sgProg()));
     } catch (e) {}
     try {
       location.reload();

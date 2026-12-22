@@ -8,7 +8,7 @@ const LV = (() => {
   const LIST = [
     ["pole", "North Pole", "✂️", "Cut the three wires", "🏠", true],
     ["lapland", "Lapland", "🛷", "Escape on the sled", "❄️", true],
-    ["iceland", "Iceland", "🌋", "Restart the power plant", "🤫", false],
+    ["iceland", "Iceland", "🌋", "Restart the power plant", "🤫", true],
     ["greenland", "Greenland", "📡", "Send the distress signal", "⚡", false],
     ["alaska", "Alaska", "🛗", "Ride the lift to the surface", "🔦", false],
     ["siberia", "Siberia", "🚂", "Stop the train", "⏱️", false],
