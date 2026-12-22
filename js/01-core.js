@@ -76,9 +76,16 @@ const nzT = (() => {
   t.anisotropy = 8;
   return t;
 })();
+// Τα χρώματα του παιχνιδιού διαλέχτηκαν με το μάτι για την παλιά εικόνα. Στον πίνακα HDR βγαίνουν ξεπλυμένα,
+// οπότε βαθαίνουν λίγο (τα σκούρα γίνονται πιο σκούρα και πιο ζεστά).
+const deep = (c) => {
+  const q = new THREE.Color(dim(c));
+  if (HDR_OK) q.setRGB(Math.pow(q.r, 1.4), Math.pow(q.g, 1.4), Math.pow(q.b, 1.4));
+  return q;
+};
 const M = (c) =>
   new THREE.MeshStandardMaterial({
-    color: dim(c),
+    color: deep(c),
     roughness: 0.8,
     metalness: 0.04,
     bumpMap: nzT,
@@ -86,7 +93,7 @@ const M = (c) =>
   });
 const E = (c) =>
   new THREE.MeshStandardMaterial({
-    color: dim(c),
+    color: deep(c),
     roughness: 0.85,
     metalness: 0.05,
     bumpMap: nzT,
@@ -99,7 +106,7 @@ const E = (c) =>
 // παγώνει. Γι' αυτό οι λάμπες που φτιάχνει το παιχνίδι είναι «ιδεατές»: κρατούν θέση, χρώμα και ένταση
 // όπως πάντα, αλλά δεν τις βλέπει ο σχεδιαστής. Σε κάθε καρέ οι πιο σημαντικές για τον παίκτη περνούν
 // σε λίγες πραγματικές, που είναι πάντα οι ίδιες στο πλήθος (LIGHTS.tick, πιο κάτω).
-const LIGHTS = { src: [], slot: [], N: 8 };
+const LIGHTS = { src: [], slot: [], N: 8, gain: 1 };
 {
   const Real = THREE.PointLight;
   LIGHTS.Real = Real;
@@ -119,12 +126,86 @@ const DARK_IN = 0x0c0806,
 scene.background = new THREE.Color(DARK_IN);
 scene.fog = new THREE.FogExp2(DARK_IN, 0.075);
 const cam = new THREE.PerspectiveCamera(70, VW() / VH(), 0.1, 90);
-const rend = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
-rend.setPixelRatio(
-  TOUCH
-    ? Math.min(devicePixelRatio, 2)
-    : Math.min(2.5, Math.max(devicePixelRatio, 1080 / VH())),
-);
+// Μπορεί η συσκευή να ζωγραφίσει σε πίνακα HDR (16 bit) με πολλαπλά δείγματα και να διαβάσει το βάθος του;
+// Δεν αρκεί να το δηλώνει: ζωγραφίζουμε μια μικρή δοκιμή και διαβάζουμε το αποτέλεσμα (js/11b-post.js).
+const HDR_OK = (() => {
+  if (/[?&]nopost\b/.test(location.search)) return false;
+  let gl = null;
+  try {
+    const c = document.createElement("canvas");
+    c.width = c.height = 4;
+    gl = c.getContext("webgl2", { antialias: false });
+    if (!gl || !(gl.getExtension("EXT_color_buffer_float") || gl.getExtension("EXT_color_buffer_half_float"))) return false;
+    const G = gl,
+      tex = (inf, f, t, lin) => {
+        const q = G.createTexture();
+        G.bindTexture(G.TEXTURE_2D, q);
+        G.texImage2D(G.TEXTURE_2D, 0, inf, 4, 4, 0, f, t, null);
+        const m = lin ? G.LINEAR : G.NEAREST;
+        G.texParameteri(G.TEXTURE_2D, G.TEXTURE_MIN_FILTER, m);
+        G.texParameteri(G.TEXTURE_2D, G.TEXTURE_MAG_FILTER, m);
+        G.texParameteri(G.TEXTURE_2D, G.TEXTURE_WRAP_S, G.CLAMP_TO_EDGE);
+        G.texParameteri(G.TEXTURE_2D, G.TEXTURE_WRAP_T, G.CLAMP_TO_EDGE);
+        return q;
+      },
+      col = tex(G.RGBA16F, G.RGBA, G.HALF_FLOAT, true),
+      dep = tex(G.DEPTH_COMPONENT24, G.DEPTH_COMPONENT, G.UNSIGNED_INT, false),
+      fb = G.createFramebuffer(),
+      ms = G.createFramebuffer(),
+      rb = (inf, at) => {
+        const q = G.createRenderbuffer();
+        G.bindRenderbuffer(G.RENDERBUFFER, q);
+        G.renderbufferStorageMultisample(G.RENDERBUFFER, 4, inf, 4, 4);
+        G.framebufferRenderbuffer(G.FRAMEBUFFER, at, G.RENDERBUFFER, q);
+      };
+    G.bindFramebuffer(G.FRAMEBUFFER, fb);
+    G.framebufferTexture2D(G.FRAMEBUFFER, G.COLOR_ATTACHMENT0, G.TEXTURE_2D, col, 0);
+    G.framebufferTexture2D(G.FRAMEBUFFER, G.DEPTH_ATTACHMENT, G.TEXTURE_2D, dep, 0);
+    if (G.checkFramebufferStatus(G.FRAMEBUFFER) !== G.FRAMEBUFFER_COMPLETE) return false;
+    G.bindFramebuffer(G.FRAMEBUFFER, ms);
+    rb(G.RGBA16F, G.COLOR_ATTACHMENT0);
+    rb(G.DEPTH_COMPONENT24, G.DEPTH_ATTACHMENT);
+    if (G.checkFramebufferStatus(G.FRAMEBUFFER) !== G.FRAMEBUFFER_COMPLETE) return false;
+    G.clearColor(2, 0.5, 0.25, 1);
+    G.clearDepth(0.5);
+    G.clear(G.COLOR_BUFFER_BIT | G.DEPTH_BUFFER_BIT);
+    G.bindFramebuffer(G.READ_FRAMEBUFFER, ms);
+    G.bindFramebuffer(G.DRAW_FRAMEBUFFER, fb);
+    G.blitFramebuffer(0, 0, 4, 4, 0, 0, 4, 4, G.COLOR_BUFFER_BIT | G.DEPTH_BUFFER_BIT, G.NEAREST);
+    G.bindFramebuffer(G.FRAMEBUFFER, null);
+    const sh = (t, s) => {
+        const q = G.createShader(t);
+        G.shaderSource(q, "#version 300 es\nprecision highp float;" + s);
+        G.compileShader(q);
+        return q;
+      },
+      p = G.createProgram();
+    G.attachShader(p, sh(G.VERTEX_SHADER, "void main(){vec2 v=vec2(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.);gl_Position=vec4(v,0.,1.);}"));
+    G.attachShader(p, sh(G.FRAGMENT_SHADER, "uniform sampler2D c,d;out vec4 o;void main(){vec2 u=gl_FragCoord.xy/4.;o=vec4(texture(c,u).rgb*.25,1.);o.b=texture(d,u).r;}"));
+    G.linkProgram(p);
+    if (!G.getProgramParameter(p, G.LINK_STATUS)) return false;
+    G.useProgram(p);
+    G.uniform1i(G.getUniformLocation(p, "c"), 0);
+    G.uniform1i(G.getUniformLocation(p, "d"), 1);
+    G.activeTexture(G.TEXTURE0);
+    G.bindTexture(G.TEXTURE_2D, col);
+    G.activeTexture(G.TEXTURE1);
+    G.bindTexture(G.TEXTURE_2D, dep);
+    G.disable(G.DEPTH_TEST);
+    G.drawArrays(G.TRIANGLES, 0, 3);
+    const b = new Uint8Array(4);
+    G.readPixels(1, 1, 1, 1, G.RGBA, G.UNSIGNED_BYTE, b);
+    return Math.abs(b[0] - 128) < 4 && Math.abs(b[1] - 32) < 4 && Math.abs(b[2] - 128) < 4 && !G.getError();
+  } catch (e) {
+    return false;
+  } finally {
+    const x = gl && gl.getExtension("WEBGL_lose_context");
+    if (x) x.loseContext();
+  }
+})();
+// Με τον πίνακα HDR η εξομάλυνση γίνεται εκεί· ο καμβάς δεν χρειάζεται δική του (γλιτώνει ~100 MB).
+const rend = new THREE.WebGLRenderer({ antialias: !HDR_OK, powerPreference: "high-performance" });
+rend.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
 rend.setSize(VW(), VH());
 rend.outputEncoding = THREE.sRGBEncoding;
 rend.toneMapping = THREE.ACESFilmicToneMapping;
@@ -135,6 +216,8 @@ document.body.prepend(rend.domElement);
 const amb = new THREE.AmbientLight(AMB_IN, 0.42);
 scene.add(amb);
 const H = 13;
+// Από πού φέγγει το φεγγάρι: το ίδιο για τον ουρανό, τις σκιές της αυλής και τις ακτίνες μέσα στην αίθουσα.
+const MOON_DIR = new THREE.Vector3(0.68, 0.43, 0.6).normalize();
 const chand = new THREE.PointLight(0xffc890, 0.6, 40);
 chand.position.set(7, H - 1.5, -8);
 scene.add(chand);
@@ -220,7 +303,8 @@ scene.add(chand);
       if (s.parent === scene) l.position.copy(s.position);
       else l.position.setFromMatrixPosition(s.matrixWorld);
       l.color.copy(s.color);
-      l.intensity = s.intensity * q.w;
+      // οι κόκκινες λάμπες συναγερμού βάφουν ό,τι ακουμπούν: μένουν πιο χαμηλά από τις ζεστές
+      l.intensity = s.intensity * q.w * (s.color.g + s.color.b < s.color.r * 0.45 ? Math.min(1, LIGHTS.gain) * 0.62 : LIGHTS.gain);
       l.distance = s.distance;
       l.decay = s.decay;
     }

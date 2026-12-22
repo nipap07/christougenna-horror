@@ -467,6 +467,10 @@ SPEED.warm = function () {
     seen = new Set(),
     lamps = [];
   scene.traverseVisible((o) => o.isLight && o.layers.test(cam.layers) && lamps.push(o));
+  const outside = (o) => {
+    for (let p = o; p; p = p.parent) if (p === NP || p.userData.dyn) return true;
+    return false;
+  };
   // κάθε υλικό μία φορά, σε ένα μικρό σκηνικό με τα ίδια φώτα και την ίδια ομίχλη
   const box = new THREE.Scene();
   scene.traverse((o) =>
@@ -474,12 +478,20 @@ SPEED.warm = function () {
       const k = m.uuid + (o.isInstancedMesh ? "i" : "") + (o.isSkinnedMesh ? "s" : "");
       if (seen.has(k)) return;
       seen.add(k);
-      jobs.push(() => {
+      const make = (out) => () => {
+        const was = moon.castShadow;
+        moon.castShadow = out;
         box.fog = scene.fog;
         box.environment = scene.environment;
         box.children = lamps.concat(Object.create(o, { children: { value: [] }, material: { value: m } }));
+        POST.on && rend.setRenderTarget(POST.dummy); // ίδια κωδικοποίηση χρώματος με τον πίνακα HDR
         rend.compile(box, cam);
-      });
+        rend.setRenderTarget(null);
+        moon.castShadow = was;
+      };
+      jobs.push(make(false));
+      // όσα φαίνονται έξω χρειάζονται και το πρόγραμμα με τις σκιές του φεγγαριού
+      if (POST.on && outside(o)) jobs.push(make(true));
       for (const p in m) {
         const t = m[p];
         if (!t || !t.isTexture || !t.image || seen.has(t)) continue;
@@ -499,7 +511,8 @@ SPEED.warm = function () {
     SPEED.batches.forEach((b) => (b.m.visible = true));
     LIGHTS.tick(1);
     torch.shadow.needsUpdate = true;
-    rend.render(scene, cam);
+    if (POST.on) POST.render(0.016);
+    else rend.render(scene, cam);
     cull.forEach((o) => (o.frustumCulled = true));
     hid.forEach((o) => (o.visible = false));
   });
@@ -555,7 +568,7 @@ const QUAL = (() => {
   Q.pr = () => steps[Q.i];
   Q.set = (i) => {
     Q.i = Math.max(0, Math.min(steps.length - 1, i));
-    if (typeof POST !== "undefined" && POST.on) POST.scale(Q.pr());
+    if (POST.on) POST.scale(Q.pr());
     else {
       rend.setPixelRatio(Q.pr());
       fitView(true);

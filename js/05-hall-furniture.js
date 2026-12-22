@@ -1,26 +1,68 @@
+// Ράχες παλιών βιβλίων: δέρμα σε λίγα σκούρα χρώματα, χρυσές γραμμές, φθορά, κενά και γερμένοι τόμοι.
 function bookTex() {
-  const c = document.createElement("canvas");
-  c.width = c.height = 256;
-  const x = c.getContext("2d");
-  x.fillStyle = "#150d08";
-  x.fillRect(0, 0, 256, 256);
+  const c = document.createElement("canvas"),
+    S = 1024;
+  c.width = c.height = S;
+  const x = c.getContext("2d"),
+    R = Math.random,
+    SKIN = ["#4a1f17", "#5c2a1c", "#3a2a1a", "#27331f", "#1d2b38", "#3d1622", "#6a4a2a", "#241a16", "#50401f", "#7a6548"];
+  x.fillStyle = "#0b0705";
+  x.fillRect(0, 0, S, S);
   for (let r = 0; r < 5; r++) {
-    let px = 4;
-    while (px < 250) {
-      const w = 6 + Math.random() * 10,
-        h = 34 + Math.random() * 12;
-      x.fillStyle =
-        "hsl(" + ((Math.random() * 360) | 0) + ",40%," + ((22 + Math.random() * 18) | 0) + "%)";
-      x.fillRect(px, r * 50 + 6 + (46 - h), w, h);
-      px += w + 1;
+    const y1 = r * 200 + 200;
+    let px = 10;
+    while (px < S - 14) {
+      if (R() < 0.07) {
+        px += 18 + R() * 46;
+        continue;
+      }
+      const w = 16 + R() * 34,
+        h = 118 + R() * 58,
+        lean = R() < 0.1 ? (R() - 0.5) * 0.22 : 0;
+      x.save();
+      x.translate(px + w / 2, y1);
+      x.rotate(lean);
+      x.fillStyle = SKIN[(R() * SKIN.length) | 0];
+      x.fillRect(-w / 2, -h, w, h);
+      // στρογγυλή ράχη: φως στη μέση, σκιά στις άκρες
+      const g = x.createLinearGradient(-w / 2, 0, w / 2, 0);
+      g.addColorStop(0, "rgba(0,0,0,.6)");
+      g.addColorStop(0.4, "rgba(255,235,200,.16)");
+      g.addColorStop(1, "rgba(0,0,0,.65)");
+      x.fillStyle = g;
+      x.fillRect(-w / 2, -h, w, h);
+      if (R() < 0.72) {
+        x.fillStyle = "rgba(205,165,85," + (0.35 + R() * 0.4) + ")";
+        [0.1, 0.14, 0.82, 0.86].forEach((k) => R() < 0.8 && x.fillRect(-w / 2 + 1, -h + h * k, w - 2, 2));
+        if (w > 26 && R() < 0.6) x.fillRect(-w * 0.28, -h * 0.72, w * 0.56, h * 0.16);
+      }
+      x.fillStyle = "rgba(0,0,0,.35)";
+      for (let k = 0; k < 5; k++) x.fillRect(-w / 2 + R() * w, -R() * h, 1 + R() * 2, 4 + R() * 18);
+      x.restore();
+      px += w + 1 + R() * 2;
     }
-    x.fillStyle = "#3a2414";
-    x.fillRect(0, r * 50 + 50, 256, 4);
+    const sh = x.createLinearGradient(0, r * 200 + 12, 0, r * 200 + 70);
+    sh.addColorStop(0, "rgba(0,0,0,.85)");
+    sh.addColorStop(1, "rgba(0,0,0,0)");
+    x.fillStyle = sh;
+    x.fillRect(0, r * 200 + 12, S, 60);
+    x.fillStyle = "#2a190e";
+    x.fillRect(0, y1, S, 12);
   }
-  return new THREE.CanvasTexture(c);
+  const t = new THREE.CanvasTexture(c);
+  t.encoding = THREE.sRGBEncoding;
+  t.anisotropy = 4;
+  return t;
 }
 const BT = bookTex();
 const SH = [];
+// Χρωματίζει το μοντέλο ενός επίπλου (τα υλικά είναι κοινά, οπότε αλλάζουν μία φορά για όλα τα ίδια).
+const tint = (g, c) =>
+  g.children[g.children.length - 1].traverse((o) => {
+    if (!o.isMesh || o.material.userData.tint) return;
+    o.material.userData.tint = 1;
+    o.material.color.setHex(c);
+  });
 const shelf = (x, y, z, ry, up) => {
   const g = new THREE.Group();
   g.add(new THREE.Mesh(new THREE.BoxGeometry(3, 3.4, 0.6), E(0x2a1a10)));
@@ -38,7 +80,10 @@ const shelf = (x, y, z, ry, up) => {
     base: -1.7,
     fit: "stretch",
     keep: [f],
-    done: () => (f.position.z = -0.2),
+    done: () => {
+      f.position.z = -0.2;
+      tint(g, 0x7a5a42);
+    },
   });
   const w = Math.abs(Math.cos(ry)) > 0.5;
   ob(x, z, w ? 3 : 0.6, w ? 0.6 : 3, up);
@@ -64,7 +109,7 @@ const sofa = (x, z, ry, c, w, y) => {
   g.rotation.y = ry;
   scene.add(g);
   // Φαρδύς καναπές ή πολυθρόνα, ανάλογα με το πλάτος. Το w + 0.3 είναι το πλάτος μαζί με τα μπράτσα.
-  useModel(g, w > 2 ? "sofa.glb" : "armchair.glb", [w + 0.3, 1.4, 1.1]);
+  useModel(g, w > 2 ? "sofa.glb" : "armchair.glb", [w + 0.3, 1.4, 1.1], { done: () => tint(g, 0x8a5a4a) });
 };
 // Η υφή απλώνεται ανάλογα με το μέγεθος κάθε πλευράς ενός κουτιού (tile = πλάτος μιας επανάληψης).
 const boxUV = (m, tile) => {
@@ -84,13 +129,54 @@ const boxUV = (m, tile) => {
   }
   return m;
 };
+// Ο πίνακας με τα μάτια: παλιό σκοτεινό πορτρέτο μιας μορφής με κουκούλα (δικό μας σχέδιο).
+const portrait = () => {
+  const c = document.createElement("canvas");
+  c.width = 384;
+  c.height = 280;
+  const x = c.getContext("2d"),
+    R = Math.random;
+  let g = x.createRadialGradient(200, 120, 20, 192, 140, 240);
+  g.addColorStop(0, "#4a3a22");
+  g.addColorStop(0.5, "#241a10");
+  g.addColorStop(1, "#0a0705");
+  x.fillStyle = g;
+  x.fillRect(0, 0, 384, 280);
+  x.fillStyle = "#070505";
+  x.beginPath();
+  x.moveTo(70, 280);
+  x.bezierCurveTo(92, 206, 130, 196, 146, 176);
+  x.bezierCurveTo(120, 108, 150, 46, 192, 40);
+  x.bezierCurveTo(236, 46, 264, 108, 238, 176);
+  x.bezierCurveTo(254, 196, 292, 206, 314, 280);
+  x.fill();
+  g = x.createRadialGradient(192, 118, 4, 192, 118, 54);
+  g.addColorStop(0, "#3a2c20");
+  g.addColorStop(1, "rgba(12,8,6,0)");
+  x.fillStyle = g;
+  x.beginPath();
+  x.ellipse(192, 118, 34, 50, 0, 0, 6.3);
+  x.fill();
+  for (let i = 0; i < 260; i++) {
+    x.strokeStyle = "rgba(" + (R() < 0.5 ? "0,0,0," : "150,120,70,") + (0.05 + R() * 0.1) + ")";
+    x.beginPath();
+    const px = R() * 384,
+      py = R() * 280;
+    x.moveTo(px, py);
+    x.lineTo(px + (R() - 0.5) * 26, py + (R() - 0.5) * 26);
+    x.stroke();
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.encoding = THREE.sRGBEncoding;
+  return new THREE.MeshStandardMaterial({ map: t, roughness: 0.45 });
+};
 // dark: ο πίνακας μένει σκοτεινός (για τον πίνακα με τα μάτια) και αλλάζει μόνο η κορνίζα.
 const frame = (x, y, z, ry, c, dark) => {
   const g = new THREE.Group();
   g.add(new THREE.Mesh(new THREE.BoxGeometry(1.7, 1.3, 0.08), E(0x6a5018)));
   const q = new THREE.Mesh(
     new THREE.PlaneGeometry(1.5, 1.1),
-    new THREE.MeshBasicMaterial({ color: c }),
+    dark ? portrait() : new THREE.MeshBasicMaterial({ color: c }),
   );
   q.position.z = 0.05;
   g.add(q);
@@ -112,15 +198,142 @@ const frame = (x, y, z, ry, c, dark) => {
       }),
   });
 };
-const flat = (r, c, x, y, z, sx, sz, op) => {
-  const m = new THREE.Mesh(
-    new THREE.CircleGeometry(r, 24),
-    new THREE.MeshBasicMaterial({ color: c, transparent: !!op, opacity: op || 1 }),
-  );
-  m.rotation.x = -Math.PI / 2;
-  m.position.set(x, y, z);
-  m.scale.set(sx || 1, sz || 1, 1);
+// Ξεραμένο αίμα: μια ακανόνιστη κηλίδα με πιτσιλιές και συρσίματα, τρία διαφορετικά σχέδια.
+const BLOODM = [0, 1, 2].map((k) => {
+  const c = document.createElement("canvas");
+  c.width = c.height = 256;
+  const x = c.getContext("2d"),
+    R = Math.random,
+    dot = (px, py, r, a) => {
+      x.fillStyle = "rgba(" + ((26 + R() * 40) | 0) + ",3,4," + a + ")";
+      x.beginPath();
+      x.ellipse(px, py, r, r * (0.7 + R() * 0.3), R() * 3, 0, 6.3);
+      x.fill();
+    };
+  for (let i = 0; i < 46; i++) {
+    const a = R() * 6.28,
+      d = Math.sqrt(R()) * 44;
+    dot(128 + Math.cos(a) * d * 1.2, 128 + Math.sin(a) * d, 12 + R() * 20, 0.55);
+  }
+  for (let i = 0; i < 70; i++) {
+    const a = R() * 6.28,
+      d = 58 + Math.pow(R(), 1.6) * 62;
+    dot(128 + Math.cos(a) * d, 128 + Math.sin(a) * d, 0.8 + R() * R() * 6, 0.85);
+  }
+  if (k) {
+    // κάτι σύρθηκε από εδώ
+    const g = x.createLinearGradient(128, 0, 256, 0);
+    g.addColorStop(0, "rgba(46,4,5,.8)");
+    g.addColorStop(1, "rgba(30,2,3,0)");
+    x.strokeStyle = g;
+    for (let i = 0; i < 9; i++) {
+      x.lineWidth = 1.5 + R() * 6;
+      x.beginPath();
+      x.moveTo(140, 104 + i * 6);
+      x.bezierCurveTo(180, 100 + i * 6 + R() * 8, 215, 96 + i * 7, 256, 92 + i * 8 + R() * 6);
+      x.stroke();
+    }
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.encoding = THREE.sRGBEncoding;
+  t.anisotropy = 4;
+  return new THREE.MeshStandardMaterial({
+    map: t,
+    transparent: true,
+    depthWrite: false,
+    roughness: 0.32,
+    metalness: 0.05,
+    polygonOffset: true,
+    polygonOffsetFactor: -3,
+    polygonOffsetUnits: -3,
+  });
+});
+let bloodN = 0;
+const blood = (x, z, r, y) => {
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(r * 3.2, r * 3.2), BLOODM[bloodN++ % 3]);
+  m.rotation.set(-Math.PI / 2, 0, x * 1.7 + z);
+  m.position.set(x, (y || 0) + 0.024, z);
   scene.add(m);
+};
+// Τραπέζι με τορνευτά πόδια (καπάκι, ποδιά, τραβέρσα) και καρέκλες με ψηλή πλάτη.
+const woodM = (() => {
+  // καρυδιά: μακριά νερά κατά μήκος, λίγα σκούρα ρόδια
+  const c = document.createElement("canvas");
+  c.width = 512;
+  c.height = 256;
+  const x = c.getContext("2d"),
+    R = Math.random;
+  x.fillStyle = "#5a3a22";
+  x.fillRect(0, 0, 512, 256);
+  for (let i = 0; i < 420; i++) {
+    const y = R() * 256,
+      a = R() * 6;
+    x.strokeStyle = (R() < 0.6 ? "rgba(28,14,7," : "rgba(150,100,60,") + (0.06 + R() * 0.16) + ")";
+    x.lineWidth = 0.5 + R() * 1.6;
+    x.beginPath();
+    for (let k = 0; k <= 16; k++) x.lineTo(k * 32, y + Math.sin(k * 0.5 + a) * 3 + Math.sin(k * 0.17 + a * 2) * 6);
+    x.stroke();
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.encoding = THREE.sRGBEncoding;
+  t.anisotropy = 4;
+  return new THREE.MeshStandardMaterial({ map: t, color: 0xd8c8b8, roughness: 0.48 });
+})();
+const wbox = (g, w, h, d, x, y, z) => {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), woodM);
+  m.position.set(x, y, z);
+  m.castShadow = m.receiveShadow = true;
+  g.add(m);
+  return m;
+};
+const LEGG = {};
+const table = (w, h, d, x, y, z) => {
+  const g = new THREE.Group(),
+    k = h.toFixed(2);
+  // το προφίλ του ποδιού: βάση, μέση, φούσκωμα, λαιμός
+  const lg = (LEGG[k] =
+    LEGG[k] ||
+    new THREE.LatheGeometry(
+      [[0, 0], [0.055, 0], [0.06, 0.05], [0.035, 0.1], [0.05, 0.3], [0.07, 0.52], [0.045, 0.66], [0.065, 0.72], [0.065, 1]].map(
+        (p) => new THREE.Vector2(p[0], p[1] * (h - 0.07)),
+      ),
+      10,
+    ));
+  wbox(g, w, 0.07, d, 0, h - 0.035, 0);
+  wbox(g, w - 0.3, 0.11, 0.04, 0, h - 0.125, d / 2 - 0.16);
+  wbox(g, w - 0.3, 0.11, 0.04, 0, h - 0.125, -d / 2 + 0.16);
+  wbox(g, 0.04, 0.11, d - 0.34, w / 2 - 0.16, h - 0.125, 0);
+  wbox(g, 0.04, 0.11, d - 0.34, -w / 2 + 0.16, h - 0.125, 0);
+  [-1, 1].forEach((sx) =>
+    [-1, 1].forEach((sz) => {
+      const l = new THREE.Mesh(lg, woodM);
+      l.position.set(sx * (w / 2 - 0.16), 0, sz * (d / 2 - 0.16));
+      l.castShadow = true;
+      g.add(l);
+    }),
+  );
+  g.position.set(x, y, z);
+  scene.add(g);
+  return g;
+};
+const chair = (x, z, ry, y) => {
+  const g = new THREE.Group();
+  wbox(g, 0.5, 0.05, 0.48, 0, 0.48, 0);
+  const cu = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.05, 0.42), E(0x3a0c10));
+  cu.position.set(0, 0.52, 0);
+  g.add(cu);
+  [-1, 1].forEach((s) => {
+    wbox(g, 0.05, 0.48, 0.05, s * 0.21, 0.24, 0.2);
+    wbox(g, 0.05, 1.2, 0.05, s * 0.21, 0.6, -0.21).rotation.x = -0.05;
+    wbox(g, 0.03, 0.03, 0.4, s * 0.21, 0.18, 0);
+  });
+  wbox(g, 0.42, 0.1, 0.035, 0, 1.12, -0.235);
+  wbox(g, 0.42, 0.05, 0.03, 0, 0.68, -0.215);
+  [-0.12, 0, 0.12].forEach((q) => wbox(g, 0.045, 0.42, 0.02, q, 0.89, -0.225));
+  g.position.set(x, y || 0, z);
+  g.rotation.y = ry;
+  scene.add(g);
 };
 // τζάκι
 useTex(boxUV(box(5, 3, 1.2, 0x3a2c28, 0, 1.5, -34.4), 2.2).material, "brick", 1, 1, 1.25);
@@ -231,23 +444,46 @@ frame(14.85, 2.4, -6, -Math.PI / 2, 0x201a10);
 frame(-14.85, 2.4, 5.5, Math.PI / 2, 0x1a1020);
 [-0.3, 0.3].forEach((dx) => {
   const e = new THREE.Mesh(
-    new THREE.SphereGeometry(0.05, 6, 6),
-    new THREE.MeshBasicMaterial({ color: 0xffe040 }),
+    new THREE.SphereGeometry(0.05, 8, 6),
+    new THREE.MeshBasicMaterial({ color: 0xffb020 }),
   );
-  e.position.set(4.5 + dx, 2.5, -34.78);
+  e.scale.set(0.42, 0.3, 0.2);
+  e.position.set(4.5 + dx * 0.17, 2.51, -34.78);
   scene.add(e);
 });
 sofa(-3.5, -29, Math.PI, 0x6a1a22, 3);
 ob(-3.5, -29, 3.3, 1.2, false, 1.4);
 sofa(3.5, -30, Math.PI, 0x2a3a5a, 1.2);
 ob(3.5, -30, 1.5, 1.2, false, 1.4);
-box(1.6, 0.5, 0.8, 0x2b190f, -3.5, 0.25, -31.2);
+table(1.6, 0.5, 0.8, -3.5, 0, -31.2);
 ob(-3.5, -31.2, 1.6, 0.8, false, 0.5);
-box(5, 0.9, 1.6, 0x3a2214, 8, 0.45, -3);
+// Φύλλο πόρτας με ταμπλάδες και στις δύο όψεις. along: "z" αν το πλάτος της πόρτας πάει κατά τον άξονα z.
+const leaf = (g, w, h, th, x, y, z, along) => {
+  const add = (a, b, c, px, py, pz) => {
+    const m = along === "z" ? wbox(g, c, b, a, x + pz, y + py, z + px) : wbox(g, a, b, c, x + px, y + py, z + pz);
+    return m;
+  };
+  add(w, h, th, 0, 0, 0);
+  const cols = w > 1.4 ? 3 : 2,
+    cw = (w - 0.16) / cols;
+  [-1, 1].forEach((s) => {
+    for (let i = 0; i < cols; i++)
+      [
+        [0.27, -0.29],
+        [0.36, 0.09],
+        [0.12, 0.38],
+      ].forEach((r) => {
+        const px = (i - (cols - 1) / 2) * cw;
+        add(cw - 0.1, h * r[0], 0.02, px, h * r[1], s * (th / 2 + 0.008));
+        add(cw - 0.22, h * r[0] - 0.12, 0.03, px, h * r[1], s * (th / 2 + 0.016));
+      });
+  });
+};
+table(5, 0.9, 1.6, 8, 0, -3);
 ob(8, -3, 5, 1.6, false, 0.9);
-[6, 8, 10].forEach((x) => {
-  box(0.6, 0.9, 0.6, 0x2b190f, x, 0.45, -4.4);
-  box(0.6, 0.9, 0.6, 0x2b190f, x, 0.45, -1.6);
+[6, 8, 10].forEach((x, i) => {
+  chair(x, -4.4 - (i === 1 ? 0.25 : 0), 0.08 * (i - 1));
+  chair(x, -1.6 + (i === 2 ? 0.2 : 0), Math.PI + (i === 0 ? 0.5 : -0.06 * i)); // μία μένει στραβά, σαν να σηκώθηκε κάποιος βιαστικά
 });
 [7, 9].forEach((x) => {
   const c = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.4, 8), M(0xf2e8d0));
@@ -286,7 +522,22 @@ SH.push(["N", -2.8, 2.8, 0, 3.3]);
     },
   });
 }
-flat(6.2, 0x3a2c20, TX, 0.02, TZ);
+{
+  // στρογγυλό φθαρμένο χαλί κάτω από τη στοίβα: ύφασμα, χρυσό σιρίτι και κρόσσια
+  const at = (r0, r1, m, y) => {
+    const o = new THREE.Mesh(r0 ? new THREE.RingGeometry(r0, r1, 72) : new THREE.CircleGeometry(r1, 72), m);
+    o.rotation.x = -Math.PI / 2;
+    o.position.set(TX, y, TZ);
+    o.receiveShadow = true;
+    scene.add(o);
+  };
+  const cl = new THREE.MeshStandardMaterial({ color: 0x3a1215, roughness: 0.97 }),
+    br = new THREE.MeshStandardMaterial({ color: 0x4a3414, roughness: 0.75, metalness: 0.2 });
+  at(0, 6.2, cl, 0.02);
+  at(5.55, 5.72, br, 0.026);
+  at(5.95, 6.2, br, 0.026);
+  useTex(cl, "rug", 5, 5, [0.36, 0.3, 0.32]);
+}
 [
   [-3, -4, 0.7],
   [2, -5, 0.5],
@@ -295,17 +546,19 @@ flat(6.2, 0x3a2c20, TX, 0.02, TZ);
   [12, -9, 0.5],
   [13.4, -10, 0.4],
   [-1, 2, 0.6],
-].forEach((a) => flat(a[2], 0x3a0505, a[0], 0.025, a[1], 1.3, 0.8, 0.85));
-// γιρλάντα, δοκάρια, πολυέλαιος
-box(27.5, 0.16, 0.16, 0x1f6a3a, 1.25, IY + 0.98, 8.1);
-for (let i = 0; i < 30; i++) {
-  const b = new THREE.Mesh(
-    new THREE.SphereGeometry(0.07, 6, 6),
-    new THREE.MeshBasicMaterial({ color: [0xff3b5c, 0xffd23f, 0x2f8bff, 0x2fd16a][i % 4] }),
-  );
-  b.position.set(-14.5 + i, IY + 0.9, 8.1);
-  if ((b.position.x > RG[0] && b.position.x < RG[1]) || b.position.x < -12.6) continue;
-  scene.add(b);
+].forEach((a) => blood(a[0], a[1], a[2]));
+// κουπαστή με παλιά φωτάκια (τα μισά καμένα), δοκάρια, πολυέλαιος
+box(27.5, 0.1, 0.2, 0x2b190f, 1.25, IY + 0.97, 8.03);
+{
+  const g = new THREE.SphereGeometry(0.045, 8, 6),
+    on = new THREE.MeshBasicMaterial({ color: 0xffa040 }),
+    off = new THREE.MeshStandardMaterial({ color: 0x1c1410, roughness: 0.25 });
+  for (let i = 0; i < 54; i++) {
+    const x = -12.2 + i * 0.5,
+      b = new THREE.Mesh(g, (i * 7) % 5 < 2 ? on : off);
+    b.position.set(x, IY + 0.84 - Math.abs(Math.sin(i * 0.785)) * 0.07, 8.12);
+    scene.add(b);
+  }
 }
 for (let i = -2; i <= 2; i++) box(0.5, 0.5, 50, 0x20120c, i * 7, H - 0.3, -10);
 const ring = new THREE.Mesh(new THREE.TorusGeometry(1.3, 0.06, 6, 24), E(0x2b190f));
@@ -413,39 +666,48 @@ const SCL = [];
 // δεύτερος όροφος
 shelf(-8, IY, 14.6, Math.PI, true);
 shelf(8, IY, 14.6, Math.PI, true);
-box(1.6, 0.8, 0.9, 0x4a2e1e, -10, IY + 0.4, 12);
+table(1.6, 0.8, 0.9, -10, IY, 12);
 ob(-10, 12, 1.6, 0.9, true, 0.8);
-box(1.2, 0.8, 1.2, 0x3a2214, 8, IY + 0.4, 12.6);
+table(1.2, 0.8, 1.2, 8, IY, 12.6);
 ob(8, 12.6, 1.2, 1.2, true, 0.8);
-const lampS = new THREE.Mesh(
-  new THREE.SphereGeometry(0.2, 8, 6),
-  new THREE.MeshBasicMaterial({ color: 0xffc070 }),
-);
-lampS.position.set(8, IY + 1, 12.6);
-scene.add(lampS);
+{
+  // επιτραπέζια λάμπα: μπρούντζινο πόδι και υφασμάτινο καπέλο που φέγγει από μέσα
+  const br = new THREE.MeshStandardMaterial({ color: 0x8a6a2a, metalness: 0.85, roughness: 0.35 }),
+    ft = new THREE.Mesh(
+      new THREE.LatheGeometry([[0, 0], [0.13, 0], [0.13, 0.03], [0.04, 0.06], [0.03, 0.14], [0.07, 0.22], [0.025, 0.3], [0.02, 0.4]].map((p) => new THREE.Vector2(p[0], p[1])), 14),
+      br,
+    ),
+    hd = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.13, 0.24, 0.26, 20, 1, true),
+      new THREE.MeshStandardMaterial({ color: 0xc89a5a, emissive: 0xffa040, emissiveIntensity: 0.9, roughness: 0.9, side: THREE.DoubleSide }),
+    );
+  ft.position.set(8, IY + 0.8, 12.6);
+  hd.position.set(8, IY + 1.3, 12.6);
+  scene.add(ft, hd);
+}
 const ul = new THREE.PointLight(0xffb060, 0.8, 12);
 ul.position.set(8, IY + 1.2, 12.6);
 scene.add(ul);
 sofa(-4, 13.6, Math.PI, 0x2a3a5a, 1.3, IY);
 ob(-4, 13.6, 1.5, 1.2, true, 1.4);
 const urug = new THREE.Mesh(new THREE.PlaneGeometry(6, 4), E(0x5a1a1f));
+useTex(urug.material, "rug", 2.6, 1.8, 0.42);
+urug.receiveShadow = true;
 urug.rotation.x = -Math.PI / 2;
 urug.position.set(0, IY + 0.02, 11);
 scene.add(urug);
 // πόρτα και διάδρομος στον δεύτερο όροφο
 const WC = 0x3a2620;
-box(0.3, H, 45.6, WC, 15.15, H / 2, -12.2);
-box(0.3, H, 2.6, WC, 15.15, H / 2, 13.7);
-box(0.3, H - IY - 2.4, 1.8, WC, 15.15, (H + IY + 2.4) / 2, DZ);
-box(0.3, IY, 1.8, WC, 15.15, IY / 2, DZ);
+sbox("hWall", 0.3, H, 45.6, WC, 15.15, H / 2, -12.2);
+sbox("hWall", 0.3, H, 2.6, WC, 15.15, H / 2, 13.7);
+sbox("hWall", 0.3, H - IY - 2.4, 1.8, WC, 15.15, (H + IY + 2.4) / 2, DZ);
+sbox("hWall", 0.3, IY, 1.8, WC, 15.15, IY / 2, DZ);
 [-0.95, 0.95].forEach((d) => box(0.16, 2.45, 0.16, 0x2b190f, 14.97, IY + 1.22, DZ + d));
 box(0.18, 0.16, 2.02, 0x2b190f, 14.965, IY + 2.46, DZ); // λίγο πιο χοντρό από τους παραστάτες, για να μην τρεμοπαίζει η ένωση
 const dg = new THREE.Group();
 dg.position.set(14.95, IY, DZ + 0.95);
 dg.rotation.y = 1.45;
-const dl = new THREE.Mesh(new THREE.BoxGeometry(0.08, 2.35, 1.8), E(0x3a2214));
-dl.position.set(0, 1.18, -0.9);
-dg.add(dl);
+leaf(dg, 1.8, 2.35, 0.06, 0, 1.18, -0.9, "z");
 const kn2 = new THREE.Mesh(
   new THREE.SphereGeometry(0.05, 8, 6),
   new THREE.MeshStandardMaterial({ color: 0xd4af37, metalness: 0.8, roughness: 0.3 }),
@@ -455,21 +717,21 @@ dg.add(kn2);
 scene.add(dg);
 const clen = CX1 - 15,
   ccx = (15 + CX1) / 2;
-box(clen, 0.3, CW, 0x4a2e1e, ccx, IY - 0.15, DZ);
+sbox("hFloor", clen, 0.3, CW, 0x4a2e1e, ccx, IY - 0.15, DZ);
 box(clen - 2, 0.02, 1.2, 0x6a1a22, ccx, IY + 0.01, DZ);
-box(clen, 0.3, CW, 0x20120c, ccx, IY + 3.15, DZ);
+sbox("hCeil", clen, 0.3, CW, 0x20120c, ccx, IY + 3.15, DZ);
 const gw = (z, gs) => {
   let a = 15;
   gs.forEach((g) => {
-    box(g - 0.55 - a, 3.3, 0.3, 0x4a3228, (a + g - 0.55) / 2, IY + 1.5, z);
-    box(1.1, 1.1, 0.3, 0x4a3228, g, IY + 2.75, z);
+    sbox("rWall", g - 0.55 - a, 3.3, 0.3, 0x4a3228, (a + g - 0.55) / 2, IY + 1.5, z);
+    sbox("rWall", 1.1, 1.1, 0.3, 0x4a3228, g, IY + 2.75, z);
     a = g + 0.55;
   });
-  box(CX1 - a, 3.3, 0.3, 0x4a3228, (a + CX1) / 2, IY + 1.5, z);
+  sbox("rWall", CX1 - a, 3.3, 0.3, 0x4a3228, (a + CX1) / 2, IY + 1.5, z);
 };
 gw(CZ0 - 0.15, [19, 28]);
 gw(CZ1 + 0.15, [24, 33]);
-box(0.3, 3.3, CW + 0.6, 0x4a3228, CX1 + 0.15, IY + 1.5, DZ);
+sbox("rWall", 0.3, 3.3, CW + 0.6, 0x4a3228, CX1 + 0.15, IY + 1.5, DZ);
 const wn = (z, gs) => {
   let a = 15;
   gs.forEach((g) => {
@@ -491,7 +753,7 @@ wn(CZ1 - 0.03, [24, 33]);
   scene.add(k);
 });
 [23, 34].forEach((x) => {
-  box(1, 2.2, 0.08, 0x2a1a10, x, IY + 1.1, CZ1 - 0.06);
+  leaf(scene, 1, 2.2, 0.08, x, IY + 1.1, CZ1 - 0.06);
   const k = new THREE.Mesh(
     new THREE.SphereGeometry(0.05, 8, 6),
     new THREE.MeshStandardMaterial({ color: 0xd4af37, metalness: 0.8, roughness: 0.3 }),
@@ -527,7 +789,7 @@ const MZ0 = -6.5,
   MW = 15 + MX1,
   MLen = 8 - MZ0,
   MCz = (8 + MZ0) / 2;
-box(MW, 0.3, MLen, 0x5a3a26, -15 + MW / 2, IY - 0.15, MCz);
+sbox("hFloor", MW, 0.3, MLen, 0x5a3a26, -15 + MW / 2, IY - 0.15, MCz);
 box(0.2, 0.5, MLen, 0x3a2216, MX1, IY - 0.55, MCz);
 box(1.2, 0.02, MLen - 1, 0x6a1a22, -13.75, IY + 0.01, MCz);
 box(0.08, 0.06, MLen, 0x2b190f, MX1, IY + 0.9, MCz);
@@ -540,12 +802,4 @@ for (let x = -14.75; x < MX1; x += 0.5) box(0.05, 0.9, 0.05, 0x2b190f, x, IY + 0
 });
 shelf(-14.6, IY, 3, Math.PI / 2, true);
 shelf(-14.6, IY, -2.5, Math.PI / 2, true);
-[-5, 0, 5].forEach((z) => {
-  const w = new THREE.Mesh(
-    new THREE.PlaneGeometry(1.2, 1.8),
-    new THREE.MeshBasicMaterial({ color: 0x2a4a80 }),
-  );
-  w.position.set(-14.9, IY + 2.2, z);
-  w.rotation.y = Math.PI / 2;
-  scene.add(w);
-});
+[-5, 0, 5].forEach((z) => nightWindow(-14.9, IY + 2.2, z, Math.PI / 2, 1.2, 1.8));

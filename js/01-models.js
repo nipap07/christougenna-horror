@@ -124,8 +124,9 @@ function useTex(mat, name, rx, ry, lift) {
     mat.roughnessMap = texView(t.rough, rx, ry);
     mat.bumpMap = null;
     mat.roughness = 1;
-    // lift > 1 φωτίζει μια σκούρα υφή, για να διαβάζεται στο μισοσκόταδο.
-    mat.color.setScalar(lift || 1);
+    // lift > 1 φωτίζει μια σκούρα υφή, για να διαβάζεται στο μισοσκόταδο. Ή [r, g, b] για να αλλάξει και τόνο.
+    if (lift && lift.length) mat.color.setRGB(...lift);
+    else mat.color.setScalar(lift || 1);
     mat.needsUpdate = true;
   });
 }
@@ -227,6 +228,9 @@ function useTreeCards(parent, files, list, hide) {
         m.setMatrixAt(i, d.matrix);
       });
       m.frustumCulled = false;
+      // σκιά με το σχήμα του δέντρου, όχι ολόκληρου του ορθογώνιου
+      m.castShadow = true;
+      m.customDepthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: t, alphaTest: 0.45, side: THREE.DoubleSide });
       parent.add(m);
     });
     (hide || []).forEach((h) => (h.visible = false));
