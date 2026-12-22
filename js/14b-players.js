@@ -236,6 +236,7 @@ const PLAYERS = (function () {
       if (window.SG_POLE) window.SG_POLE(prog(), score);
     };
     window.SG_HOLD_GAME = () => {
+      if (!onPole()) return false; // οι άλλες πίστες δεν «παγώνουν»: το Home τις τελειώνει
       held = true;
       heldAt = performance.now();
       keep();
@@ -243,15 +244,16 @@ const PLAYERS = (function () {
       return true;
     };
     // οι πόντοι και το ποσοστό γράφονται κάθε λίγα δευτερόλεπτα, ώστε να μη χάνονται αν κλείσει η εφαρμογή
+    const onPole = () => typeof LV === "undefined" || LV.cur === "pole";
     setInterval(() => {
-      if (state === "play") keep();
+      if (state === "play" && onPole()) keep();
     }, 4000);
     // αν χάσει, η πίστα ξεκινά πάλι από το μηδέν
     if (typeof finish === "function") {
       const f1 = finish;
       finish = function (win) {
         const r = f1.apply(this, arguments);
-        if (!win) {
+        if (!win && onPole()) {
           // Έχασε: οι πόντοι μηδενίζονται, το κεφάλαιο μένει. Στο επόμενο PLAY διαλέγει ο ίδιος αν θα
           // ξαναρχίσει από την αρχή του κεφαλαίου (0% / 60% / 80%) ή από την αρχή του παιχνιδιού.
           const base = [0, 60, 80][cur().chap] || 0;
@@ -355,6 +357,13 @@ const PLAYERS = (function () {
       const mb = document.getElementById("mBack");
       if (mb) mb.addEventListener("click", closeCard);
     }
+    // Ξεκίνημα άλλης πίστας από τον χάρτη (js/31-level-run.js): ορίζει προορισμό και ξεκινά το παιχνίδι
+    window.SG_START = () => {
+      held = false;
+      closeCard();
+      if (pole0) pole0.call(pole);
+      play0.call(bp);
+    };
     // PLAY: χωρίς αποθηκευμένο παιχνίδι ξεκινά αμέσως· αλλιώς ανοίγει ο χάρτης με την καρτέλα
     bp.onclick = function () {
       const p = cur();

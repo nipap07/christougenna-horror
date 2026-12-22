@@ -7,7 +7,7 @@ const LV = (() => {
   // [id, όνομα στον χάρτη, εικονίδιο στόχου, στόχος σε λίγες λέξεις, εικονίδιο μηχανισμού, χτισμένη;]
   const LIST = [
     ["pole", "North Pole", "✂️", "Cut the three wires", "🏠", true],
-    ["lapland", "Lapland", "🛷", "Escape on the sled", "❄️", false],
+    ["lapland", "Lapland", "🛷", "Escape on the sled", "❄️", true],
     ["iceland", "Iceland", "🌋", "Restart the power plant", "🤫", false],
     ["greenland", "Greenland", "📡", "Send the distress signal", "⚡", false],
     ["alaska", "Alaska", "🛗", "Ride the lift to the surface", "🔦", false],
@@ -47,7 +47,8 @@ const LV = (() => {
         // η επόμενη πίστα ξεχωρίζει: χρυσό περίγραμμα και το εικονίδιο του στόχου της
         c.setAttribute("stroke", st === "soon" ? "#e0b860" : st === "locked" ? "#7a6a45" : "#555");
         c.setAttribute("stroke-width", st === "soon" ? 2.5 : 1);
-        if (t && l) t.textContent = st === "soon" ? l.goal[0] : "🔒";
+        if (t && l) t.textContent = st === "soon" || st === "open" ? l.goal[0] : "🔒";
+        if (st === "open") (c.setAttribute("stroke", "#e0b860"), c.setAttribute("stroke-width", 2.5), c.setAttribute("fill", "#3a2c12"));
       });
     paint();
     L.paint = paint;
@@ -63,7 +64,11 @@ const LV = (() => {
           "<button class=\"dX\" aria-label=\"Close\">✕</button><div class=\"dT\">" + g.dataset.n + "</div>" +
           (l
             ? "<div class=\"dGoal\"><i>" + l.goal[0] + "</i><span>" + l.goal[1] + "</span></div>" +
-              "<div class=\"dRow\"><span>" + l.mech + "</span><b>" + (st === "locked" ? "🔒 " + need.goal[0] + " " + need.name : "🚧") + "</b></div>"
+              (st === "open"
+                ? "<div class=\"dRow\"><span>🏆 Record</span><b>★ " + L.rec(l.id).best + "</b></div>" +
+                  "<div class=\"dRow\"><span>Last game</span><b>" + (L.rec(l.id).games ? "★ " + L.rec(l.id).last : "—") + "</b></div>" +
+                  "<div class=\"dBtns\"><button class=\"dGo\" id=\"dLv\">▶ " + l.mech + " Start</button></div>"
+                : "<div class=\"dRow\"><span>" + l.mech + "</span><b>" + (st === "locked" ? "🔒 " + need.goal[0] + " " + need.name : "🚧") + "</b></div>")
             : "<div class=\"dRow\"><span>🔒</span><b>🚧</b></div>");
         card.style.display = "block";
         const r = bRect(g),
@@ -76,6 +81,8 @@ const LV = (() => {
         card.style.left = Math.max(10, Math.min(W - cw_ - 10, x)) + "px";
         card.style.top = Math.max(10, Math.min(H - ch_ - 10, (r.top + r.bottom) / 2 - ch_ / 2)) + "px";
         card.querySelector(".dX").onclick = () => (card.style.display = "none");
+        const b = card.querySelector("#dLv");
+        if (b) b.onclick = () => LVL.play(l.id);
       };
     });
     // όταν τελειώνει ένα παιχνίδι, ο χάρτης ξαναβάφεται (ίσως ξεκλείδωσε η επόμενη πίστα)

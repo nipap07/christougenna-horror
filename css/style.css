@@ -1995,3 +1995,71 @@ html.noText .gx[data-ic]::before {
   font-weight: 700;
   color: #f3e6c4;
 }
+
+/* Ενδείξεις πίστας (js/31-level-run.js): τρέχων στόχος ➜ στόχος της πίστας, και πάγος στις άκρες */
+#lvChip {
+  display: none;
+  position: fixed;
+  left: 50%;
+  top: calc(8px + var(--sat, 0px));
+  transform: translateX(-50%);
+  z-index: 30;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 14px;
+  border-radius: 22px;
+  background: rgba(8, 6, 8, 0.72);
+  border: 1px solid rgba(224, 184, 96, 0.6);
+  pointer-events: none;
+}
+html.inLevel #lvChip {
+  display: flex;
+}
+html.inLevel #gChip {
+  display: none !important;
+}
+#lvChip .c {
+  font-size: 1.5rem;
+}
+#lvChip .a {
+  color: #e0b860;
+  font-size: 0.9rem;
+}
+#lvChip .g {
+  font-size: 1.5rem;
+  filter: drop-shadow(0 0 6px rgba(224, 184, 96, 0.9));
+}
+#lvChip .d {
+  display: flex;
+  gap: 4px;
+  margin-left: 4px;
+}
+#lvChip .d b {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.2);
+}
+#lvChip .d b.ok {
+  background: #7be08a;
+}
+#lvChip .d b.now {
+  background: #e0b860;
+}
+#lvChip.warm {
+  border-color: #ff8a3a;
+  box-shadow: 0 0 14px rgba(255, 138, 58, 0.6);
+}
+#lvFrost {
+  position: fixed;
+  inset: 0;
+  z-index: 6;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(ellipse at center, rgba(150, 200, 255, 0) 45%, rgba(170, 215, 255, 0.55) 100%);
+}
+/* στις πίστες δεν υπάρχει ακόμη σκαρφάλωμα ούτε «βοήθεια»: τα κουμπιά τους κρύβονται */
+html.inLevel #bCl,
+html.inLevel #bAtk {
+  display: none !important;
+}
