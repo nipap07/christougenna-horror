@@ -5,6 +5,29 @@
     pants: [0x3f4c61, 0x3a3f6b, 0x1c1c1f, 0x5a3d26, 0x6b6f76, 0x4a5a2e, 0x2f4f7f],
     skin: [0xc68d62, 0xe3b896, 0xf3d2b3, 0x8d5a3b, 0x5c3a28],
   };
+  // Πλήρης παλέτα: τα αρχικά χρώματα μένουν πρώτα και ακολουθούν όλες οι αποχρώσεις του κύκλου
+  // (12 αποχρώσεις × 3 τόνους) και μια κλίμακα από λευκό ως μαύρο. Το δέρμα έχει δική του κλίμακα,
+  // από το πιο ανοιχτό ως το πιο σκούρο φυσικό χρώμα.
+  {
+    const hsl = (h, sa, l) => new THREE.Color().setHSL(h / 360, sa, l).getHex(),
+      wheel = [];
+    [
+      [0.78, 0.52],
+      [0.7, 0.32],
+      [0.55, 0.72],
+    ].forEach((t) => {
+      for (let h = 0; h < 360; h += 30) wheel.push(hsl(h, t[0], t[1]));
+    });
+    for (let i = 0; i < 7; i++) wheel.push(hsl(0, 0, 0.95 - i * 0.14));
+    const more = (base) => base.concat(wheel.filter((c) => !base.includes(c)));
+    OPT.coat = more(OPT.coat);
+    OPT.pants = more(OPT.pants);
+    const A = new THREE.Color(0xfbe3cf),
+      B = new THREE.Color(0x2c1a12),
+      skin = [];
+    for (let i = 0; i < 16; i++) skin.push(A.clone().lerp(B, i / 15).getHex());
+    OPT.skin = OPT.skin.concat(skin.filter((c) => !OPT.skin.includes(c)));
+  }
   const NM = { coat: "Coat", beanie: "Hat", pants: "Pants", skin: "Skin" },
     ORIG = { coat: 0x5c7a6d, beanie: 0xff9f1c, pants: 0x3f4c61, skin: 0xc68d62 },
     CUR = Object.assign({}, ORIG);
@@ -154,6 +177,22 @@
     const r = document.createElement("div");
     r.className = "ar";
     r.innerHTML = "<b>" + NM[k] + "</b>";
+    // Τα χρώματα μπαίνουν σε λωρίδα που κυλά δεξιά-αριστερά με το δάχτυλο (ή τη ροδέλα).
+    const strip = document.createElement("div");
+    strip.className = "strip";
+    let sx = 0,
+      sl = 0,
+      drag = false,
+      down = false;
+    strip.addEventListener("pointerdown", (e) => ((down = true), (drag = false), (sx = cX(e)), (sl = strip.scrollLeft)));
+    strip.addEventListener("pointermove", (e) => {
+      if (!down) return;
+      const dx = cX(e) - sx;
+      if (Math.abs(dx) > 6) drag = true;
+      if (drag) strip.scrollLeft = sl - dx;
+    });
+    ["pointerup", "pointercancel", "pointerleave"].forEach((ev) => strip.addEventListener(ev, () => (down = false)));
+    strip.addEventListener("wheel", (e) => ((strip.scrollLeft += e.deltaY || e.deltaX), e.preventDefault()), { passive: false });
     OPT[k].forEach((c) => {
       const b = document.createElement("button");
       b.className = "sw";
@@ -161,13 +200,20 @@
       b.dataset.c = c;
       b.style.background = hx(c);
       b.onclick = () => {
+        if (drag) return; // ήταν σύρσιμο της λωρίδας, όχι επιλογή χρώματος
         CUR[k] = c;
         apply();
         save();
       };
-      r.appendChild(b);
+      strip.appendChild(b);
     });
+    r.appendChild(strip);
     rows.appendChild(r);
+    // το διαλεγμένο χρώμα φαίνεται από την αρχή, όπου κι αν βρίσκεται στη λωρίδα
+    setTimeout(() => {
+      const on = [...strip.children].find((b) => +b.dataset.c === CUR[k]);
+      if (on) strip.scrollLeft = Math.max(0, on.offsetLeft - strip.clientWidth / 2 + 24);
+    }, 0);
   }
   {
     const fg = $("aForms");
