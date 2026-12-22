@@ -517,11 +517,18 @@ const LVL = (() => {
     Q.base = 0;
     Q.show();
   };
-  // Με το κλειδί δοκιμών ανοιχτό, το 🧪 δείχνει την τρέχουσα ποιότητα (π.χ. «🧪 3× ☀» = πλήρης
+  // Με το κλειδί δοκιμών ανοιχτό, μια ένδειξη πάνω δεξιά, κάτω από την μπαταρία, δείχνει την τρέχουσα ποιότητα (π.χ. «🧪 3× ☀» = πλήρης
   // ανάλυση με σκιές, «🧪 2×» = έπεσε), για να φαίνεται στο κινητό αν η δικλείδα έκοψε κάτι.
   Q.show = () => {
-    const el = document.getElementById("lvTest");
-    if (el) el.textContent = "🧪" + (Q.base ? " " + Q.pr + "×" + (Q.sh ? " ☀" : "") : "");
+    let el = document.getElementById("lvQ");
+    if (!el) {
+      el = document.createElement("div");
+      el.id = "lvQ";
+      document.body.appendChild(el);
+    }
+    const on = Q.base && typeof LV !== "undefined" && LV.test;
+    el.style.display = on ? "block" : "none";
+    if (on) el.textContent = "🧪 " + Q.pr + "×" + (Q.sh ? " ☀" : "");
   };
   Q.tick = () => {
     const now = performance.now();
