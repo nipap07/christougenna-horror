@@ -1,0 +1,202 @@
+#!/usr/bin/env node
+// Έλεγχος σχεδίου πίστας:  node tools/level-check.js levels/lapland.json
+// Βρίσκει λάθη ΠΡΙΝ χτιστεί η πίστα στο παιχνίδι: στόχους που δεν φτάνονται, κλειδωμένες πόρτες
+// χωρίς κλειδί, εχθρούς πάνω στον παίκτη, διαδρομές που δεν βγαίνουν με τον μηχανισμό της πίστας.
+// Κωδικός εξόδου 0 = κανένα σφάλμα, 1 = υπάρχουν σφάλματα.
+"use strict";
+const T = require("./level-lib.js");
+
+const MECH = {
+  // κρύο: έξω από ζεστή ζώνη η ζωή πέφτει κατά drain το δευτερόλεπτο
+  cold: ["drain"],
+  // θόρυβος: ο εχθρός ακούει το τρέξιμο ως hear μέτρα
+  noise: ["hear"],
+  // ρεύμα: οι πόρτες με power ανοίγουν όταν ανάψει η γεννήτρια
+  power: [],
+  // σκοτάδι: ο φακός κρατά battery δευτερόλεπτα
+  dark: ["battery"],
+  // χρόνος: όλη η πίστα σε limit δευτερόλεπτα
+  timer: ["limit"],
+  none: [],
+};
+
+function check(L) {
+  const err = [],
+    warn = [],
+    info = [];
+  const E = (m) => err.push(m),
+    W = (m) => warn.push(m);
+
+  // 1. Δομή
+  for (const k of ["id", "name", "order", "bounds", "rooms", "spawn", "exit", "chapters", "goal", "mechanic"])
+    if (L[k] === undefined) E("Λείπει το πεδίο «" + k + "».");
+  if (err.length) return { err, warn, info, route: [] };
+  const ids = new Set();
+  const uniq = (id, what) => {
+    if (!id) E(what + " χωρίς id.");
+    else if (ids.has(id)) E("Το id «" + id + "» υπάρχει δύο φορές.");
+    ids.add(id);
+  };
+  L.rooms.forEach((r) => uniq(r.id, "Δωμάτιο"));
+  const objs = T.objectives(L);
+  objs.forEach((o) => uniq(o.id, "Στόχος"));
+  if (L.chapters.length !== 3) W("Η πίστα έχει " + L.chapters.length + " κεφάλαια· ο κοινός σκελετός προβλέπει 3.");
+
+  // 2. Ο ένας, ξεκάθαρος στόχος της πίστας
+  const g = L.goal;
+  if (!g.icon || !g.title) E("Ο στόχος της πίστας (goal) θέλει εικονίδιο (icon) και τίτλο (title).");
+  if ((g.title || "").split(/\s+/).length > 6) W("Ο τίτλος του στόχου έχει πάνω από 6 λέξεις· πρέπει να διαβάζεται με μια ματιά.");
+  const last = objs[objs.length - 1];
+  if (!last) E("Η πίστα δεν έχει κανέναν στόχο.");
+  else if (g.objective !== last.id) E("Ο στόχος της πίστας (goal.objective = «" + g.objective + "») πρέπει να είναι ο ΤΕΛΕΥΤΑΙΟΣ στόχος («" + last.id + "»).");
+  objs.forEach((o) => {
+    if (!o.icon) E("Ο στόχος «" + o.id + "» δεν έχει εικονίδιο· η καθοδήγηση γίνεται με εικόνες, όχι με λόγια.");
+  });
+  if (last && last.icon !== g.icon) W("Το εικονίδιο του τελευταίου στόχου (" + last.icon + ") διαφέρει από το εικονίδιο του στόχου της πίστας (" + g.icon + ").");
+
+  // 3. Γεωμετρία
+  const b = L.bounds;
+  L.rooms.forEach((r) => {
+    if (!(r.x1 > r.x0 && r.z1 > r.z0)) E("Το δωμάτιο «" + r.id + "» έχει ανάποδες ή μηδενικές διαστάσεις.");
+    if (r.x0 < b.x0 || r.x1 > b.x1 || r.z0 < b.z0 || r.z1 > b.z1) E("Το δωμάτιο «" + r.id + "» βγαίνει έξω από τα όρια της πίστας.");
+  });
+  for (let i = 0; i < L.rooms.length; i++)
+    for (let j = i + 1; j < L.rooms.length; j++) {
+      const p = L.rooms[i],
+        q = L.rooms[j];
+      if (Math.min(p.x1, q.x1) - Math.max(p.x0, q.x0) > 0.01 && Math.min(p.z1, q.z1) - Math.max(p.z0, q.z0) > 0.01)
+        E("Τα δωμάτια «" + p.id + "» και «" + q.id + "» πέφτουν το ένα πάνω στο άλλο.");
+    }
+  const R = (id) => L.rooms.find((r) => r.id === id);
+  const keys = new Set(objs.filter((o) => o.gives).map((o) => o.gives));
+  (L.doors || []).forEach((d) => {
+    const p = R(d.a),
+      q = R(d.b);
+    if (!p || !q) return E("Η πόρτα στο (" + d.x + ", " + d.z + ") ενώνει δωμάτιο που δεν υπάρχει (" + d.a + " – " + d.b + ").");
+    // πρέπει να βρίσκεται πάνω στον κοινό τοίχο των δύο δωματίων
+    const onV = (Math.abs(p.x1 - q.x0) < 0.01 || Math.abs(q.x1 - p.x0) < 0.01) && Math.abs(d.x - (Math.abs(p.x1 - q.x0) < 0.01 ? p.x1 : p.x0)) < 0.01 && d.z > Math.max(p.z0, q.z0) && d.z < Math.min(p.z1, q.z1),
+      onH = (Math.abs(p.z1 - q.z0) < 0.01 || Math.abs(q.z1 - p.z0) < 0.01) && Math.abs(d.z - (Math.abs(p.z1 - q.z0) < 0.01 ? p.z1 : p.z0)) < 0.01 && d.x > Math.max(p.x0, q.x0) && d.x < Math.min(p.x1, q.x1);
+    if (!onV && !onH) E("Η πόρτα " + d.a + " – " + d.b + " στο (" + d.x + ", " + d.z + ") δεν βρίσκεται πάνω στον κοινό τους τοίχο.");
+    if (d.locked && !keys.has(d.locked)) E("Η πόρτα " + d.a + " – " + d.b + " θέλει «" + d.locked + "», αλλά κανένας στόχος δεν το δίνει.");
+  });
+  (L.solids || []).forEach((s) => {
+    if (!T.roomAt(L, (s.x0 + s.x1) / 2, (s.z0 + s.z1) / 2)) W("Το εμπόδιο «" + (s.name || "?") + "» δεν βρίσκεται μέσα σε δωμάτιο.");
+  });
+
+  // 4. Μηχανισμός της πίστας
+  const m = L.mechanic;
+  if (!MECH[m.type]) E("Άγνωστος μηχανισμός «" + m.type + "». Επιτρέπονται: " + Object.keys(MECH).join(", ") + ".");
+  else MECH[m.type].forEach((k) => m[k] === undefined && E("Ο μηχανισμός «" + m.type + "» θέλει την τιμή «" + k + "»."));
+
+  // 5. Βάδισμα: παίζουμε την πίστα στόχο-στόχο, ανοίγοντας πόρτες όπως θα τις άνοιγε ο παίκτης
+  const G = T.grid(L),
+    open = new Set(),
+    done = new Set(),
+    route = [];
+  const walk = (x, z) => {
+    const c = T.cellOf(G, x, z);
+    return c >= 0 && G.room[c] >= 0;
+  };
+  if (!walk(L.spawn.x, L.spawn.z)) E("Η αφετηρία του παίκτη είναι μέσα σε τοίχο ή εμπόδιο.");
+  let at = [L.spawn.x, L.spawn.z],
+    total = 0;
+  const leg = (name, x, z) => {
+    if (!walk(x, z)) {
+      E("«" + name + "» στο (" + x + ", " + z + ") είναι μέσα σε τοίχο ή εμπόδιο.");
+      return false;
+    }
+    const r = T.dist(L, G, [at], open),
+      d = r.D[T.cellOf(G, x, z)];
+    if (!isFinite(d)) {
+      E("«" + name + "» ΔΕΝ ΦΤΑΝΕΤΑΙ από το προηγούμενο σημείο (κλειστή πόρτα ή αποκομμένος χώρος).");
+      return false;
+    }
+    route.push({ name, pts: T.pathTo(G, r, x, z), d });
+    total += d;
+    at = [x, z];
+    return true;
+  };
+  for (const o of objs) {
+    (o.needs || []).forEach((n) => !done.has(n) && E("Ο στόχος «" + o.id + "» χρειάζεται τον «" + n + "», που έρχεται αργότερα ή δεν υπάρχει."));
+    leg(o.id, o.x, o.z);
+    done.add(o.id);
+    if (o.gives) open.add(o.gives);
+  }
+  leg("έξοδος", L.exit.x, L.exit.z);
+  info.push("Διαδρομή: " + total.toFixed(0) + " μ. βάδισμα, περίπου " + Math.ceil(total / T.WALK / 6) / 10 + "′ χωρίς στάσεις και χωρίς εχθρούς.");
+  if (total < 120) W("Η διαδρομή είναι πολύ σύντομη (" + total.toFixed(0) + " μ.)· η πίστα θα τελειώνει σε λιγότερο από μισό λεπτό βάδισμα.");
+
+  // 6. Σκάλες, ζεστές ζώνες, εχθροί
+  (L.ladders || []).forEach((l) => !walk(l.x, l.z) && E("Η σκάλα στο (" + l.x + ", " + l.z + ") δεν έχει πάτημα μπροστά της."));
+  (L.enemies || []).forEach((e, i) => {
+    const nm = e.kind + " #" + (i + 1);
+    if (!walk(e.x, e.z)) E("Ο εχθρός " + nm + " ξεκινά μέσα σε τοίχο ή εμπόδιο.");
+    const ds = Math.hypot(e.x - L.spawn.x, e.z - L.spawn.z);
+    if (ds < 10) E("Ο εχθρός " + nm + " ξεκινά " + ds.toFixed(1) + " μ. από τον παίκτη· θέλει τουλάχιστον 10.");
+    (e.patrol || []).forEach((p) => !walk(p[0], p[1]) && E("Σημείο περιπολίας του " + nm + " στο (" + p + ") είναι μέσα σε τοίχο."));
+    if (e.speed >= T.WALK && !(L.hides || []).length) E("Ο εχθρός " + nm + " είναι πιο γρήγορος από τον παίκτη και η πίστα δεν έχει κρυψώνες (hides).");
+  });
+
+  // 7. Κρύο: βγαίνει κάθε στόχος πριν παγώσει ο παίκτης;
+  if (m.type === "cold" && m.drain > 0) {
+    const act = new Set(),
+      op = new Set();
+    let prev = [L.spawn.x, L.spawn.z],
+      worst = 0;
+    for (const o of objs) {
+      const warm = (L.warm || []).filter((w) => !w.after || act.has(w.after));
+      if (!warm.length) {
+        E("Στον στόχο «" + o.id + "» δεν υπάρχει καμία ζεστή ζώνη ακόμη.");
+        break;
+      }
+      // χειρότερη περίπτωση: από την πιο κοντινή ζεστασιά ως τον στόχο και πίσω
+      const r = T.dist(L, G, warm.map((w) => [w.x, w.z]), op),
+        c = T.cellOf(G, o.x, o.z),
+        d = c >= 0 ? r.D[c] : Infinity;
+      if (isFinite(d)) {
+        const far = Math.max(0, d - Math.min(...warm.map((w) => w.r))),
+          lost = ((far * 2) / T.WALK) * m.drain;
+        worst = Math.max(worst, lost);
+        if (lost > 0.8) E("Κρύο: ο στόχος «" + o.id + "» απέχει " + far.toFixed(0) + " μ. από ζεστασιά· πήγαινε-έλα κοστίζει " + Math.round(lost * 100) + "% ζωή (όριο 80%).");
+        else if (lost > 0.55) W("Κρύο: ο στόχος «" + o.id + "» κοστίζει " + Math.round(lost * 100) + "% ζωή πήγαινε-έλα· είναι στο όριο.");
+      }
+      act.add(o.id);
+      if (o.gives) op.add(o.gives);
+      prev = [o.x, o.z];
+    }
+    info.push("Κρύο: ο πιο απαιτητικός στόχος κοστίζει " + Math.round(worst * 100) + "% ζωή πήγαινε-έλα από τη ζεστασιά.");
+    if (worst < 0.15) W("Κρύο: κανένας στόχος δεν κοστίζει πάνω από 15% ζωή· ο μηχανισμός δεν θα γίνει αισθητός.");
+  }
+  if (m.type === "timer") {
+    const need = total / T.WALK;
+    if (need > m.limit * 0.8) E("Χρόνος: μόνο το βάδισμα θέλει " + need.toFixed(0) + "″ από τα " + m.limit + "″· δεν μένει περιθώριο.");
+  }
+  return { err, warn, info, route, G };
+}
+
+if (require.main === module) {
+  const files = process.argv.slice(2);
+  if (!files.length) {
+    console.log("Χρήση: node tools/level-check.js levels/<πίστα>.json [...]");
+    process.exit(2);
+  }
+  let bad = 0;
+  for (const f of files) {
+    let L;
+    try {
+      L = T.load(f);
+    } catch (e) {
+      console.log("✗ " + f + ": δεν διαβάζεται (" + e.message + ")");
+      bad++;
+      continue;
+    }
+    const r = check(L);
+    console.log((r.err.length ? "✗ " : "✓ ") + f + " — " + (L.name || "?") + ": " + r.err.length + " σφάλματα, " + r.warn.length + " προειδοποιήσεις");
+    r.err.forEach((m) => console.log("   ΣΦΑΛΜΑ  " + m));
+    r.warn.forEach((m) => console.log("   προσοχή " + m));
+    r.info.forEach((m) => console.log("   · " + m));
+    if (r.err.length) bad++;
+  }
+  process.exit(bad ? 1 : 0);
+}
+module.exports = { check };

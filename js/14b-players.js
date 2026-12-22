@@ -65,6 +65,14 @@ const PLAYERS = (function () {
       p.games++;
       p.hist.unshift({ t: Date.now(), s: score, w: !!win });
       p.hist.length = Math.min(p.hist.length, 200);
+      // ρεκόρ και προηγούμενο σκορ ΑΝΑ ΠΙΣΤΑ (βλ. js/30-levels.js)· «done» σημαίνει ότι κατακτήθηκε ο στόχος της
+      const id = (typeof LV !== "undefined" && LV.cur) || "pole",
+        lv = (p.lv = p.lv || {}),
+        r = (lv[id] = lv[id] || { best: 0, last: 0, games: 0, done: false });
+      r.last = score;
+      r.best = Math.max(r.best, score);
+      r.games++;
+      if (win) r.done = true;
       save();
     },
     chapter(n) {
@@ -296,13 +304,18 @@ const PLAYERS = (function () {
     };
     const openCard = () => {
       if (!wm || !pole) return;
-      const p = cur(),
+      const p0 = cur(),
+        // τα νούμερα της καρτέλας είναι της πίστας· για παλιούς παίκτες ισχύουν τα συνολικά τους
+        rec = (p0.lv && p0.lv.pole) || p0,
+        p = Object.assign({}, p0, { best: rec.best, last: rec.last, games: rec.games }),
+        goal = typeof LV !== "undefined" ? LV.get("pole").goal : null,
         can = held || p.chap > 0,
         pr = prog(),
         pts = held ? score : +ls("sg_pts") || 0;
       card.innerHTML =
         "<button class=\"dX\" aria-label=\"Close\">✕</button>" +
         "<div class=\"dT\">North Pole</div><div class=\"dS\">" + esc(p.name) + "</div>" +
+        (goal ? "<div class=\"dGoal\"><i>" + goal[0] + "</i><span>" + goal[1] + "</span></div>" : "") +
         "<div class=\"dBar\"><i style=\"width:" + pr + "%\"></i></div>" +
         "<div class=\"dRow\"><span>Progress</span><b>" + pr + "%</b></div>" +
         "<div class=\"dRow\"><span>🏆 Record</span><b>★ " + p.best + "</b></div>" +
