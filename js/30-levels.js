@@ -25,10 +25,16 @@ const LV = (() => {
   L.rec = rec;
   // open: παίζεται τώρα · locked: θέλει πρώτα την προηγούμενη · soon: ξεκλείδωτη αλλά δεν έχει χτιστεί
   // · far: εκτός καταλόγου (οι μακρινοί προορισμοί του χάρτη)
+  // Κλειδί δοκιμών: πέντε γρήγορα πατήματα στο λογότυπο της αρχικής ανοίγουν όλες τις πίστες, για να
+  // δοκιμάζονται χωρίς να τελειώνει κάθε φορά ο Πόλος. Άλλα πέντε το κλείνουν. Μένει στη συσκευή.
+  L.test = false;
+  try {
+    L.test = localStorage.getItem("sg_test") === "1";
+  } catch (e) {}
   L.state = (id) => {
     const l = L.get(id);
     if (!l) return "far";
-    if (l.requires && !rec(l.requires).done) return "locked";
+    if (!L.test && l.requires && !rec(l.requires).done) return "locked";
     return l.built ? "open" : "soon";
   };
 
@@ -52,6 +58,29 @@ const LV = (() => {
       });
     paint();
     L.paint = paint;
+    const logo = document.getElementById("hLogo"),
+      flag = document.createElement("div");
+    flag.id = "lvTest";
+    flag.textContent = "🧪";
+    flag.style.display = L.test ? "block" : "none";
+    document.getElementById("home").appendChild(flag);
+    L.setTest = (on) => {
+      L.test = on;
+      try {
+        localStorage.setItem("sg_test", on ? "1" : "0");
+      } catch (e) {}
+      flag.style.display = on ? "block" : "none";
+      paint();
+    };
+    if (logo) {
+      let taps = [];
+      logo.style.pointerEvents = "auto";
+      logo.addEventListener("pointerdown", () => {
+        const t = performance.now();
+        taps = taps.filter((x) => t - x < 2500).concat([t]);
+        if (taps.length >= 5) (taps = []), L.setTest(!L.test);
+      });
+    }
     wm.querySelectorAll(".lk").forEach((g) => {
       let dn = null;
       g.addEventListener("pointerdown", (e) => (dn = [cX(e), cY(e)]));
