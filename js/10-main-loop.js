@@ -743,21 +743,17 @@ function loop() {
       }
       if (dr.off > 0) {
         dr.off -= dt;
-        torch.intensity = tOn && Math.random() < 0.5 ? 0.5 : 0;
+        torch.intensity = tOn ? 1.7 : 0; // χαμηλώνει ήρεμα για λίγο, δεν αναβοσβήνει
       } else {
         torch.intensity = tOn
-          ? 2.6 * (1 - stress * 0.4 * Math.random()) * (bat < 0.2 ? 0.4 + 0.6 * Math.random() : 1)
+          ? 2.6 * (1 - stress * 0.15) * (bat < 0.2 ? 0.7 + 0.15 * Math.sin(performance.now() / 260) : 1)
           : 0;
         if (nearD < 11 && st !== "chase" && Math.random() < dt * 0.6) {
           dr.off = 0.2 + Math.random() * 0.5;
-          snd(70, 0.25, "sawtooth", 0.25, -30);
         }
       }
       dr.b -= dt;
-      if (nearD < 10 && dr.b <= 0) {
-        dr.b = 1.7 - (1 - nearD / 10) * 0.8;
-        noise(0.55, 0.05 + 0.14 * (1 - nearD / 10));
-      }
+      // (το βουητό που δυνάμωνε όσο πλησίαζαν οι τσολιάδες αφαιρέθηκε)
       const g = dr.g;
       dr.t -= dt;
       if (!g.visible && dr.t <= 0) {
@@ -973,7 +969,7 @@ function loop() {
   cam.position.y +=
     Math.sin(performance.now() / 1100) * 0.012 +
     (moving && !cPipe && !climb ? Math.sin(ph * 2) * 0.025 : 0);
-  const sh = (nearD < 12 ? (1 - nearD / 12) * 0.05 : 0) + seen * 0.05;
+  const sh = seen * 0.03; // μόνο ελαφρύ λίκνισμα όταν σε βλέπει ο Στρατηγός· οι τσολιάδες δεν κουνούν την οθόνη
   // Όταν ο Στρατηγός είναι κοντά η κάμερα «ανασαίνει» βαριά: αργό, ομαλό λίκνισμα. Παλιά πηδούσε
   // τυχαία σε κάθε καρέ και η εικόνα τρεμόπαιζε.
   if (sh > 0) {

@@ -35,7 +35,11 @@ const GUIDE = { on: !/[?&]text\b/.test(location.search), t: 0, seen: {} };
         .filter((e, i) => !e.dead && !e.rescued && !e.carried && e.g.visible && !(skipDave && i === 3))
         .map((e) => ({ x: e.g.position.x, z: e.g.position.z, y: e.g.position.y, lvl: e.g.position.y > 2 ? "up" : "down", ic: "🧍" })),
     keeps = () =>
-      gifts.filter((g) => g.visible).map((g) => ({ x: g.position.x, z: g.position.z, y: g.position.y, lvl: g.position.y > 2 ? "up" : "down", ic: "🧸" }));
+      gifts
+        .map((g, i) => (g.visible ? { x: g.position.x, z: g.position.z, y: g.position.y, lvl: g.position.y > 2 ? "up" : "down", ic: "gift:" + i } : null))
+        .filter(Boolean),
+    // μετά τους εργάτες και τα ενθύμια: πίσω στον πάνω όροφο, από τη σκάλα του εξώστη
+    upstairs = () => (lvl === "up" ? { x: 0, z: 11, y: IY, lvl: "up", ic: "🏁" } : { x: PL.x < 0 ? -9 : 9, z: 7.2, y: 0, lvl: "down", ic: "🪜" });
   function target() {
     const s = TK.s;
     if (INT.on) return null;
@@ -48,7 +52,8 @@ const GUIDE = { on: !/[?&]text\b/.test(location.search), t: 0, seen: {} };
     if (s === 0) return key(0);
     if (s === 1) return door(0);
     if (s === 2) return note(0);
-    if (s === 3 || s === 10) return CARRY ? exit() : near(workers(false)) || exit();
+    // Πρώτα οι εργάτες ως την έξοδο, μετά τα ενθύμια ένα-ένα (με την πραγματική τους εικόνα), μετά πάνω.
+    if (s === 3 || s === 10) return CARRY ? exit() : near(workers(false)) || (kills < 4 ? exit() : near(keeps()) || upstairs());
     if (s === 4) return key(1);
     if (s === 5) return door(1);
     if (s === 6) return note(1);
@@ -101,8 +106,15 @@ const GUIDE = { on: !/[?&]text\b/.test(location.search), t: 0, seen: {} };
       const t = prison();
       return (t ? t.ic : "⛓️") + (PRI.mbOn ? "  🔓 " + PRI.nfree : "");
     }
-    if (s === 3 || s === 10) return "🧍 " + kills + "/4 ➜ 🚪";
-    if (s === 11) return "🧸 " + got + "/5  🧍 " + kills + "/3";
+    if (s === 3 || s === 10) {
+      if (kills < 4 || CARRY) return "🧍 " + kills + "/4 ➜ 🚪";
+      const k = near(keeps());
+      return k ? pic(k.ic) + " " + got + "/5" : "🪜 ⬆️";
+    }
+    if (s === 11) {
+      const k = near(keeps());
+      return (k ? pic(k.ic) : "🧸") + " " + got + "/5  🧍 " + kills + "/3";
+    }
     if (s === 12) return "🫣";
     if (s === 13) return "👣";
     if (s === 16) return "✉️ " + LT.got + "/5";
@@ -113,6 +125,67 @@ const GUIDE = { on: !/[?&]text\b/.test(location.search), t: 0, seen: {} };
     const t = target();
     return t ? t.ic : "";
   }
+
+  // ---- Η πραγματική εικόνα κάθε ενθυμίου ----
+  // Αντί για γενικό εικονίδιο, ο οδηγός δείχνει το ίδιο το αντικείμενο που πρέπει να μαζευτεί: το
+  // φωτογραφίζουμε μία φορά από τη σκηνή (σε μικρό καμβά) και η εικόνα μπαίνει στον δείκτη, στο
+  // βέλος και στην ένδειξη στόχου.
+  const giftCv = {};
+  function giftShot(i) {
+    if (giftCv[i]) return giftCv[i];
+    const N = 128,
+      rt = new THREE.WebGLRenderTarget(N, N),
+      sc = new THREE.Scene(),
+      o = gifts[i].clone(true),
+      cv = document.createElement("canvas");
+    cv.width = cv.height = N;
+    try {
+      o.position.set(0, 0, 0);
+      o.rotation.set(0, 0.6, 0);
+      o.visible = true;
+      sc.add(o, new THREE.AmbientLight(0xffffff, 1.5));
+      const dl = new THREE.DirectionalLight(0xffffff, 1.6);
+      dl.position.set(2, 4, 3);
+      sc.add(dl);
+      const bb = new THREE.Box3().setFromObject(o),
+        c = bb.getCenter(new THREE.Vector3()),
+        r = bb.getSize(new THREE.Vector3()).length() / 2 || 0.5,
+        cm = new THREE.PerspectiveCamera(30, 1, 0.05, 50);
+      cm.position.set(c.x + r * 1.7, c.y + r * 1.5, c.z + r * 2.9);
+      cm.lookAt(c);
+      const prev = rend.getRenderTarget(),
+        ca = rend.getClearAlpha(),
+        px = new Uint8Array(N * N * 4);
+      rend.setRenderTarget(rt);
+      rend.setClearAlpha(0);
+      rend.clear();
+      rend.render(sc, cm);
+      rend.readRenderTargetPixels(rt, 0, 0, N, N, px);
+      rend.setClearAlpha(ca);
+      rend.setRenderTarget(prev);
+      const x = cv.getContext("2d"),
+        im = x.createImageData(N, N);
+      // το WebGL γράφει τις γραμμές από κάτω προς τα πάνω και σε «γραμμικό» χρώμα: τις γυρίζουμε και τις φωτίζουμε
+      for (let y = 0; y < N; y++)
+        for (let k = 0; k < N * 4; k++) {
+          const v = px[(N - 1 - y) * N * 4 + k];
+          im.data[y * N * 4 + k] = k % 4 === 3 ? v : Math.round(255 * Math.pow(v / 255, 1 / 2.2));
+        }
+      x.putImageData(im, 0, 0);
+    } catch (e) {
+      const x = cv.getContext("2d");
+      x.font = "90px serif";
+      x.textAlign = "center";
+      x.textBaseline = "middle";
+      x.fillText("🧸", 64, 70);
+    }
+    rt.dispose();
+    cv.url = cv.toDataURL();
+    return (giftCv[i] = cv);
+  }
+  const isGift = (ic) => typeof ic === "string" && ic.indexOf("gift:") === 0,
+    // το εικονίδιο σε μορφή για την ένδειξη στόχου και το βέλος (εικόνα για ενθύμια, αλλιώς το ίδιο το emoji)
+    pic = (ic) => (isGift(ic) ? "<img class=\"gi\" src=\"" + giftShot(+ic.slice(5)).url + "\">" : ic);
 
   // ---- τα αντικείμενα στη σκηνή ----
   const icoTex = {},
@@ -131,7 +204,8 @@ const GUIDE = { on: !/[?&]text\b/.test(location.search), t: 0, seen: {} };
       g.font = "72px system-ui, 'Apple Color Emoji', sans-serif";
       g.textAlign = "center";
       g.textBaseline = "middle";
-      g.fillText(ch, 64, 70);
+      if (isGift(ch)) g.drawImage(giftShot(+ch.slice(5)), 14, 14, 100, 100);
+      else g.fillText(ch, 64, 70);
       return (icoTex[ch] = new THREE.CanvasTexture(c));
     };
   const grp = new THREE.Group(),
@@ -194,7 +268,7 @@ const GUIDE = { on: !/[?&]text\b/.test(location.search), t: 0, seen: {} };
       c = playing ? chip() : "";
     if (c !== lastChip) {
       lastChip = c;
-      chipEl.textContent = c;
+      chipEl.innerHTML = c;
       chipEl.style.display = c ? "block" : "none";
     }
     const t = playing ? target() : null;
@@ -209,7 +283,7 @@ const GUIDE = { on: !/[?&]text\b/.test(location.search), t: 0, seen: {} };
       lastIc = t.ic;
       spr.material.map = ico(t.ic);
       spr.material.needsUpdate = true;
-      arrow.children[1].textContent = t.ic;
+      arrow.children[1].innerHTML = pic(t.ic);
     }
     const d = Math.hypot(t.x - PL.x, t.z - PL.z),
       k = 0.5 + 0.5 * Math.sin(GUIDE.t * 4);
@@ -240,9 +314,14 @@ const GUIDE = { on: !/[?&]text\b/.test(location.search), t: 0, seen: {} };
       x /= m;
       y /= m;
     }
+    // Το βέλος μένει σε «καθαρή» ζώνη της οθόνης: ποτέ πάνω στον μοχλό, στα κουμπιά, στις θήκες
+    // αντικειμένων ή στις ενδείξεις πάνω. Η μύτη του εξακολουθεί να δείχνει τη σωστή κατεύθυνση.
+    let ax = Math.max(0.2, Math.min(0.8, 0.5 + x * 0.5)),
+      ay = Math.max(0.2, Math.min(0.72, 0.5 - y * 0.5));
+    if (ay > 0.46) ax = Math.max(0.34, Math.min(0.6, ax));
     arrow.style.display = "block";
-    arrow.style.left = (0.5 + x * 0.5) * 100 + "%";
-    arrow.style.top = (0.5 - y * 0.5) * 100 + "%";
+    arrow.style.left = ax * 100 + "%";
+    arrow.style.top = ay * 100 + "%";
     arrow.children[0].style.transform = "rotate(" + Math.atan2(x, y) + "rad)";
     arrow.children[0].style.visibility = off ? "visible" : "hidden";
     arrow.children[2].textContent = other ? (t.lvl === "up" ? "⬆" : "⬇") : "";
@@ -269,12 +348,67 @@ const GUIDE = { on: !/[?&]text\b/.test(location.search), t: 0, seen: {} };
     [/hurt|fell|fall|ouch/i, "💔"],
   ];
   let toastT = 0;
+  // ---- Σημειώματα χωρίς γράμματα ----
+  // Κάθε σημείωμα του παιχνιδιού αποδίδεται με δύο-τρεις σειρές εικονιδίων που λένε την ίδια ιστορία.
+  // Το κείμενο του Πέτρου μένει όπως είναι στον κώδικα· εδώ αλλάζει μόνο αυτό που βλέπει ο παίκτης.
+  const PIC = [
+    [/Subject: HELP/, ["👷 ✉️", "🎖️ 🌙 👣 🤐", "🆘 🙏"]],
+    [/Do not go there/, ["👷‍♀️ ✉️", "🚪🚫 ➜ 💂💂 💨", "👦 🔑 ⬇️"]],
+    [/psychopath/, ["👷 ✉️", "🎖️ 📬 ➜ 📪 ➜ 📭", "🤫 ➜ 😈"]],
+    [/strange machine/, ["📅 25", "🏠 ⬆️ ⚙️", "🔌🚫 ➜ ⚙️ 💨"]],
+    [/red light/, ["🔴💡 ➜ 🚪", "⛓️ 👥👥", "👀 ⬅️ 🚫"]],
+    [/WORKSHOP LOG/, ["👷🔨 ➜ 💂", "💂🛡️ 🧸", "💂🛡️ 👷⛓️"]],
+    [/hidden one/, ["👷 ✉️", "💂🔑 ➜ 🚪❓", "🔍 👷⭐"]],
+    [/ASSEMBLY LINE/, ["🏭 🤖", "🟡👁 🧠 · 🔴👁 🎛️", "🟡✖️ ➕ 🔴✖️ ➜ 🤖💤"]],
+    [/PRODUCTION PLAN/, ["🧒 💭🚫 ➜ 🤖➕", "🎖️ ➜ 🤖 · 🏠🏠🏠", "🎺 🥁 📅"]],
+    [/LETTERS RECEIVED/, ["✉️ 4312", "🤖 ✉️✉️✉️ ⏱️", "🤖👑 ✉️ ➜ 👁️"]],
+    [/MAIN POWER/, ["⚡ 🔌", "✂️ ➜ 🤖💤 🤖💤", "🤖👑 😡"]],
+    [/drew the lamp/, ["👷‍♀️ ✏️ 💡📦", "🤖🎭 🙂", "🔴👁 ➜ ⏹️"]],
+    [/Do not trust the evzones/, ["💂 🚫🤝", "💂 ➜ 🎖️ ✖️", "💂 ➜ 🤖🎭 ✔️"]],
+    [/GUARD LOG/, ["🌙 41", "⛓️ 7 😴 🚪 5", "🤖🎭 ➜ 🧒 ❤️"]],
+    [/INFIRMARY/, ["🏥", "👷 ➜ 👻", "⚙️ 🥤 💭 🌙"]],
+    [/night of the parade/, ["📦💡 🎺 🌙", "🤖🎭 ⬆️📦 ⏱️ 💡", "🏠⬆️ 🔧 🧩"]],
+    [/Scratched into the door/, ["🚪 🚫", "💂🔑 ➜ 🚪 ✔️", "💂 ↩️ ➜ ✋🔑"]],
+  ];
+  const pictures = (tx) => {
+    const code = /SAFE CODE, (FIRST|SECOND|THIRD|FOURTH) NUMBER: (\d)/.exec(tx);
+    if (code) {
+      // ο κωδικός του χρηματοκιβωτίου: ποια θέση και ποιο ψηφίο
+      const at = ["FIRST", "SECOND", "THIRD", "FOURTH"].indexOf(code[1]);
+      let cells = "";
+      for (let i = 0; i < 3; i++) cells += "<i class=\"" + (i === at ? "on" : "") + "\">" + (i === at ? code[2] : "") + "</i>";
+      return "<div class=\"pr\">🔐</div><div class=\"pr code\">" + cells + "</div>";
+    }
+    const hit = PIC.find((q) => q[0].test(tx));
+    if (hit) return hit[1].map((r) => "<div class=\"pr\">" + r + "</div>").join("");
+    // άγνωστο σημείωμα: τουλάχιστον οι αριθμοί του, που μπορεί να χρειάζονται
+    const nums = (tx.match(/\d+/g) || []).join(" · ");
+    return "<div class=\"pr\">📜</div>" + (nums ? "<div class=\"pr\">" + nums + "</div>" : "");
+  };
+  if (GUIDE.on)
+    addEventListener("DOMContentLoaded", () => {
+      const el = document.getElementById("note");
+      if (!el) return;
+      const draw = () => {
+        const p = el.querySelector("p"),
+          sm = el.querySelector("small");
+        if (!p || el.querySelector(".pic")) return;
+        // «Note 2 of 7» γίνεται σειρά από τελείες, με φωτισμένη την τρέχουσα
+        const m = /(\d+)\D+(\d+)/.exec(sm ? sm.textContent : "");
+        let dots = "";
+        if (m) for (let i = 1; i <= +m[2]; i++) dots += "<b class=\"" + (i === +m[1] ? "on" : "") + "\"></b>";
+        const click = el.onclick;
+        el.innerHTML = "<span class=\"px\">✕</span><div class=\"pd\">" + dots + "</div><div class=\"pic\">" + pictures(p.innerHTML) + "</div>";
+        el.onclick = click;
+      };
+      new MutationObserver(draw).observe(el, { childList: true });
+    });
+
   GUIDE.say = function (t) {
-    // ατάκα χαρακτήρα («Dave: ...»): μένει όπως είναι. Οδηγίες που απλώς αρχίζουν με λέξη και άνω-κάτω
-    // τελεία («Climbing: ...») δεν είναι ατάκες.
-    if (/^[A-Z][A-Za-z ]{1,14}: /.test(t) && !/^(Climbing|Pipe|Hint|Tip|Note|Task|Warning|Alarm|Lost letter)/i.test(t))
-      return false;
-    const m = MAP.find((q) => q[0].test(t));
+    // Κανένα γράμμα στην οθόνη: κάθε μήνυμα γίνεται εικονίδιο (αν υπάρχει αντιστοίχιση) ή δεν
+    // εμφανίζεται καθόλου. Οι ατάκες χαρακτήρων («Dave: ...») δείχνουν μόνο ένα συννεφάκι ομιλίας.
+    if (/^[A-Z][A-Za-z ]{1,14}: /.test(t) && !/^(Climbing|Pipe|Hint|Tip|Note|Task|Warning|Alarm|Lost letter)/i.test(t)) t = "💬";
+    const m = t === "💬" ? [0, "💬"] : MAP.find((q) => q[0].test(t));
     if (m) {
       toast.textContent = m[1];
       toast.className = "";
