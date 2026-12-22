@@ -89,7 +89,10 @@ function check(L) {
   else MECH[m.type].forEach((k) => m[k] === undefined && E("Ο μηχανισμός «" + m.type + "» θέλει την τιμή «" + k + "»."));
 
   // 5. Βάδισμα: παίζουμε την πίστα στόχο-στόχο, ανοίγοντας πόρτες όπως θα τις άνοιγε ο παίκτης
-  const G = T.grid(L),
+  // Η διαδρομή υπολογίζεται σαν να είναι οι παγίδες εμπόδια: πρέπει να υπάρχει δρόμος που δεν τις πατά.
+  const traps = (L.hazards || []).filter((h) => h.kind !== "vent"),
+    G0 = T.grid(L),
+    G = T.grid(Object.assign({}, L, { solids: (L.solids || []).concat(traps.map((h) => ({ x0: h.x - h.r, x1: h.x + h.r, z0: h.z - h.r, z1: h.z + h.r }))) })),
     open = new Set(),
     done = new Set(),
     route = [];
@@ -118,13 +121,40 @@ function check(L) {
   };
   for (const o of objs) {
     (o.needs || []).forEach((n) => !done.has(n) && E("Ο στόχος «" + o.id + "» χρειάζεται τον «" + n + "», που έρχεται αργότερα ή δεν υπάρχει."));
-    leg(o.id, o.x, o.z);
+    const P = T.points(o);
+    P.forEach((q, k) => leg(o.id + (P.length > 1 ? " #" + (k + 1) : ""), q.x, q.z));
     done.add(o.id);
     if (o.gives) open.add(o.gives);
   }
   leg("έξοδος", L.exit.x, L.exit.z);
   info.push("Διαδρομή: " + total.toFixed(0) + " μ. βάδισμα, περίπου " + Math.ceil(total / T.WALK / 6) / 10 + "′ χωρίς στάσεις και χωρίς εχθρούς.");
   if (total < 120) W("Η διαδρομή είναι πολύ σύντομη (" + total.toFixed(0) + " μ.)· η πίστα θα τελειώνει σε λιγότερο από μισό λεπτό βάδισμα.");
+
+  // 5β. Αστέρια, ροφήματα, κίνδυνοι
+  const base = (x, z) => {
+    const c = T.cellOf(G0, x, z);
+    return c >= 0 && G0.room[c] >= 0;
+  };
+  const stars = L.stars || [];
+  if (stars.length !== 3) W("Η πίστα έχει " + stars.length + " αστέρια· ο κανόνας είναι ακριβώς 3.");
+  if (stars.length) {
+    const r = T.dist(L, G, [[L.spawn.x, L.spawn.z]], open);
+    stars.forEach((q, k) => {
+      const c = T.cellOf(G, q.x, q.z);
+      if (c < 0 || !isFinite(r.D[c])) E("Το αστέρι #" + (k + 1) + " στο (" + q.x + ", " + q.z + ") δεν φτάνεται.");
+      else if (route.some((g) => (g.pts || []).some((p) => Math.hypot(p[0] - q.x, p[1] - q.z) < 1.5))) W("Το αστέρι #" + (k + 1) + " είναι πάνω στη βασική διαδρομή· δεν θέλει καμία παράκαμψη.");
+    });
+  }
+  (L.heals || []).forEach((q, k) => !base(q.x, q.z) && E("Το ρόφημα #" + (k + 1) + " είναι μέσα σε τοίχο ή εμπόδιο."));
+  const targets = objs.flatMap((o) => T.points(o)).concat(stars, L.heals || [], [L.exit]);
+  (L.hazards || []).forEach((h, k) => {
+    const nm = (h.kind === "vent" ? "Ο ατμός" : "Η παγίδα") + " #" + (k + 1);
+    if (!base(h.x, h.z)) E(nm + " στο (" + h.x + ", " + h.z + ") είναι μέσα σε τοίχο ή εμπόδιο.");
+    if (Math.hypot(h.x - L.spawn.x, h.z - L.spawn.z) < 3) E(nm + " είναι πάνω στην αφετηρία του παίκτη.");
+    if (h.kind === "vent") {
+      if (!(h.period - h.on >= 1.5)) E(nm + " δεν αφήνει χρόνο να περάσεις (σβηστός μόνο " + (h.period - h.on).toFixed(1) + "″· θέλει τουλάχιστον 1,5″).");
+    } else if (targets.some((t) => Math.hypot(t.x - h.x, t.z - h.z) < h.r + 0.9)) E(nm + " είναι πάνω σε στόχο, αστέρι ή έξοδο· δεν αποφεύγεται.");
+  });
 
   // 6. Σκάλες, ζεστές ζώνες, εχθροί
   (L.ladders || []).forEach((l) => !walk(l.x, l.z) && E("Η σκάλα στο (" + l.x + ", " + l.z + ") δεν έχει πάτημα μπροστά της."));
@@ -151,8 +181,10 @@ function check(L) {
       }
       // χειρότερη περίπτωση: από την πιο κοντινή ζεστασιά ως τον στόχο και πίσω
       const r = T.dist(L, G, warm.map((w) => [w.x, w.z]), op),
-        c = T.cellOf(G, o.x, o.z),
-        d = c >= 0 ? r.D[c] : Infinity;
+        d = Math.max(...T.points(o).map((q) => {
+          const c = T.cellOf(G, q.x, q.z);
+          return c >= 0 ? r.D[c] : Infinity;
+        }));
       if (isFinite(d)) {
         const far = Math.max(0, d - Math.min(...warm.map((w) => w.r))),
           lost = ((far * 2) / T.WALK) * m.drain;
@@ -162,7 +194,7 @@ function check(L) {
       }
       act.add(o.id);
       if (o.gives) op.add(o.gives);
-      prev = [o.x, o.z];
+
     }
     info.push("Κρύο: ο πιο απαιτητικός στόχος κοστίζει " + Math.round(worst * 100) + "% ζωή πήγαινε-έλα από τη ζεστασιά.");
     if (worst < 0.15) W("Κρύο: κανένας στόχος δεν κοστίζει πάνω από 15% ζωή· ο μηχανισμός δεν θα γίνει αισθητός.");
@@ -177,7 +209,7 @@ function check(L) {
     ears.forEach((e) => e.speed >= T.WALK && E("Θόρυβος: ο εχθρός που ακούει είναι πιο γρήγορος από τον παίκτη (" + e.speed + " μ./δευτ.)."));
     const near = (x, z) => Math.min(...pts.map((p) => Math.hypot(p[0] - x, p[1] - z)));
     if (pts.length) {
-      objs.forEach((o) => near(o.x, o.z) < m.hear * 0.2 && W("Θόρυβος: ο στόχος «" + o.id + "» είναι πάνω στην περιπολία· ακούγεται ακόμη και σκυφτός."));
+      objs.forEach((o) => T.points(o).some((q) => near(q.x, q.z) < m.hear * 0.2) && W("Θόρυβος: ο στόχος «" + o.id + "» είναι πάνω στην περιπολία· ακούγεται ακόμη και σκυφτός."));
       let all = 0,
         loud = 0;
       route.forEach((leg) => (leg.pts || []).forEach((p) => (all++, near(p[0], p[1]) < m.hear && loud++)));
