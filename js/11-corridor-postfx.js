@@ -97,7 +97,7 @@ const HALL = { on: false, o: 0, figs: [], ls: [], tc: 0, said: false, end: false
       f.l[1].rotation.x = -w;
       f.k[0].rotation.x = Math.max(0, -Math.cos(f.ph)) * 0.95 * f.am;
       f.k[1].rotation.x = Math.max(0, Math.cos(f.ph)) * 0.95 * f.am;
-      if (!f.sal || !f.sal[0].visible) f.a[0].rotation.x = -0.2 - w * 0.7;
+      f.a[0].rotation.x = -0.2 - w * 0.7;
       f.a[1].rotation.x = -0.2 + w * 0.7;
     }
   }
