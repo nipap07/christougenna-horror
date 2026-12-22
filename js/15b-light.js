@@ -26,7 +26,7 @@ const MOOD = (() => {
     house: [[0.012, 0.009, 0.008], [0.045, 0.03, 0.022], [0.03, 0.018, 0.012],
       [[0, -2, -4.6, 2.4, 1.6, [5, 1.9, 0.5]], [4.7, 2.4, 1, 1.2, 2.4, [0.5, 0.85, 1.7]], [-4.7, 2.4, -1, 1.2, 2.4, [0.5, 0.85, 1.7]], [0, 4.6, 0, 1.6, 1.6, [2.6, 1.7, 0.9]]]],
     out: [[0.012, 0.02, 0.045], [0.05, 0.075, 0.13], [0.16, 0.18, 0.23],
-      [[-2, 3, 4.2, 1, 1, [9, 11, 15]], [0, -1, 4.6, 2, 1.2, [1.6, 0.9, 0.35]]]],
+      [[-2, 3, 4.2, 1, 1, [2.2, 2.7, 3.7]], [0, -1, 4.6, 2, 1.2, [0.8, 0.45, 0.18]]]],
     jail: [[0.03, 0.028, 0.024], [0.06, 0.055, 0.045], [0.04, 0.036, 0.03], [[0, 4.6, 0, 1.4, 1.4, [4, 3, 1.8]], [4.7, 2, 0, 0.8, 2, [0.4, 0.6, 1.1]]]],
     fac: [[0.004, 0.004, 0.005], [0.014, 0.013, 0.013], [0.012, 0.011, 0.01], [[4.6, 0, 0, 0.8, 0.8, [1.6, 0.25, 0.1]], [-4.6, 0, 1, 0.8, 0.8, [1.6, 0.25, 0.1]]]],
   };
@@ -45,9 +45,9 @@ const MOOD = (() => {
       side: THREE.BackSide,
       depthWrite: false,
       fog: false,
-      uniforms: { hz: { value: new THREE.Color() }, up: { value: new THREE.Color() }, md: { value: DIR }, t: { value: 0 }, k: { value: 1 } },
+      uniforms: { hz: { value: new THREE.Color() }, up: { value: new THREE.Color() }, md: { value: DIR }, t: { value: 0 }, k: { value: 1 }, au: { value: 0 } },
       vertexShader: "varying vec3 d;void main(){d=position;vec4 p=projectionMatrix*mat4(mat3(viewMatrix))*vec4(position,1.);gl_Position=p.xyww;}",
-      fragmentShader: `uniform vec3 hz,up,md;uniform float t,k;varying vec3 d;
+      fragmentShader: `uniform vec3 hz,up,md;uniform float t,k,au;varying vec3 d;
         float h(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
         float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1.,0.)),f.x),mix(h(i+vec2(0.,1.)),h(i+vec2(1.,1.)),f.x),f.y);}
         float fb(vec2 p){return n(p)*.5+n(p*2.03+7.)*.28+n(p*4.1+3.)*.15+n(p*8.3)*.07;}
@@ -57,7 +57,7 @@ const MOOD = (() => {
           // αστέρια: ένα το πολύ σε κάθε κελί ενός πλέγματος, με αργό τρεμούλιασμα
           vec2 g=vec2(atan(r.x,r.z)*46.,r.y*62.),i=floor(g),f=fract(g)-.5;float q=h(i);
           vec2 o=vec2(h(i+3.7),h(i+9.1))-.5;float s=1.-smoothstep(0.,.085*(.4+q),length((f-o*.7)*vec2(max(.25,sqrt(1.-r.y*r.y)),1.)));
-          c+=vec3(.75,.85,1.)*s*step(.72,q)*(.35+.9*fract(q*57.))*(.75+.25*sin(t*(1.+q*3.)+q*90.))*smoothstep(.03,.3,y)*k;
+          c+=vec3(.75,.85,1.)*s*step(.8,q)*(.12+1.1*pow(fract(q*57.),3.))*(.75+.25*sin(t*(1.+q*3.)+q*90.))*smoothstep(.03,.3,y)*k;
           float m=dot(r,md),a=acos(clamp(m,-1.,1.));
           // σύννεφα που περνούν μπροστά από το φεγγάρι
           vec2 w=r.xz/(y+.16)*1.25+vec2(t*.012,t*.004);float cl=smoothstep(.42,.8,fb(w))*smoothstep(.0,.22,y);
@@ -65,6 +65,17 @@ const MOOD = (() => {
           float disc=(1.-smoothstep(.94,1.,length(mp)))*step(0.,m),ma=.62+.42*smoothstep(.3,.7,fb(mp*1.6+4.));
           c+=vec3(1.,.96,.88)*disc*ma*3.2*k*(1.-cl*.82);
           c+=vec3(.5,.62,.85)*(.16*exp(-max(0.,a-.07)*8.)+.05*exp(-a*2.6))*k;
+          // βόρειο σέλας (μόνο στις πίστες): δύο ταινίες φωτός που κυματίζουν χαμηλά στον βορρά
+          if(au>0.&&r.z<.35&&r.y>.02){
+            vec3 ac=vec3(0.);
+            for(int i=0;i<9;i++){
+              float q2=float(i)/9.;vec2 p=r.xz/(r.y+.06)*(1.+q2*.85)*.55;
+              float w1=p.y+2.1+sin(p.x*.9+t*.05)*.75+sin(p.x*2.3-t*.08+1.)*.22,w2=p.y+3.9+sin(p.x*.55-t*.04)*1.1;
+              float b=(1./(1.+w1*w1*22.)+.55/(1.+w2*w2*14.))*(.4+.6*n(vec2(p.x*5.,t*.2+q2*.5)));
+              ac+=mix(vec3(.1,.95,.48),vec3(.5,.18,.85),q2)*b*(1.-q2)*exp(-q2*1.3);
+            }
+            c+=ac*.085*smoothstep(.02,.2,r.y)*smoothstep(.35,-.1,r.z)*au*(1.-cl*.6);
+          }
           c=mix(c,hz*1.5+vec3(.4,.5,.7)*(.10*exp(-a*3.))*k,cl*.75);
           gl_FragColor=vec4(c,1.);
         }`,
@@ -100,6 +111,12 @@ const MOOD = (() => {
     C.addScaledVector(ax, Math.round(u / st) * st - u).addScaledVector(ay, Math.round(w / st) * st - w);
     moon.target.position.copy(C);
     moon.position.copy(C).addScaledVector(DIR, 90);
+    // Το js/40-speed.js «παγώνει» όσα δεν κινούνται: εδώ οι θέσεις γράφονται ρητά, αλλιώς το φεγγάρι
+    // συνεχίζει να σημαδεύει το κέντρο του κόσμου.
+    [moon, moon.target].forEach((o) => {
+      o.updateMatrix();
+      o.matrixWorld.copy(o.matrix);
+    });
     moon.shadow.needsUpdate = true;
   }
 
@@ -125,6 +142,7 @@ const MOOD = (() => {
     U.hz.value.copy(scene.fog.color);
     U.up.value.copy(scene.fog.color).multiplyScalar(0.22);
     U.t.value = performance.now() / 1000;
+    U.au.value = LVL.on ? 1 : 0;
     U.k.value = INT.back ? 0.35 : 1; // όταν ο Στρατηγός περιμένει έξω, ο ουρανός είναι κόκκινος και το φεγγάρι θαμπό
     moonFollow();
   };

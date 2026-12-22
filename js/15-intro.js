@@ -192,7 +192,7 @@ const TRE = [],
     bumpScale: 1.5,
     roughness: 0.85,
   });
-  useTex(snowM, "snow", 34, 34);
+  useTex(snowM, "snow", 34, 34, [0.86, 0.96, 1.1]);
   const g = new THREE.Mesh(gg, snowM);
   NP.add(g);
   for (let i = 0; i < 60; i++) {
@@ -260,21 +260,10 @@ const TRE = [],
   introHouse(NP, lcv);
   [75, 95, 112].forEach((z) =>
     [-3.6, 3.6].forEach((x) => {
-      const p = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.1, 3.2, 6), E(0x2a2a30));
-      p.position.set(x, 1.6, z);
-      NP.add(p);
-      const sp = new THREE.Sprite(
-        new THREE.SpriteMaterial({
-          map: GLOW,
-          color: 0xffb060,
-          blending: THREE.AdditiveBlending,
-          depthWrite: false,
-          transparent: true,
-        }),
-      );
-      sp.position.set(x, 3.3, z);
-      sp.scale.set(2.2, 2.2, 1);
-      NP.add(sp);
+      const q = new THREE.Group();
+      q.position.y = SNH(x, z);
+      KIT.post(q, x, z, x < 0 ? 1 : -1); // φανοστάτης με δικό του φως (js/11c-kit.js)
+      NP.add(q);
     }),
   );
   const km = new THREE.MeshBasicMaterial({ color: 0xffd24a });
