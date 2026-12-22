@@ -366,13 +366,12 @@ const PLAYERS = (function () {
       if (pole0) pole0.call(pole);
       play0.call(bp);
     };
-    // PLAY: χωρίς αποθηκευμένο παιχνίδι ξεκινά αμέσως· αλλιώς ανοίγει ο χάρτης με την καρτέλα
+    // PLAY: συνεχίζει κατευθείαν από εκεί που είχε μείνει ο παίκτης (παγωμένο παιχνίδι ή κεφάλαιο).
+    // Το «από την αρχή» υπάρχει στην καρτέλα του προορισμού, στον χάρτη.
     bp.onclick = function () {
       const p = cur();
-      if (DEST_OK() && !held && !p.chap) return play0.call(bp);
-      const bm = document.getElementById("bMap");
-      if (bm && bm.onclick) bm.onclick();
-      setTimeout(openCard, 60);
+      if (held || (DEST_OK() && p.chap)) return go(true);
+      return play0.call(bp);
     };
   }
   // το PLAY ζητά πρώτα προορισμό στον χάρτη· μέχρι τότε αφήνουμε το παλιό κουμπί να το χειριστεί

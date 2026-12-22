@@ -38,6 +38,15 @@ const GUIDE = { on: !/[?&]text\b/.test(location.search), t: 0, seen: {} };
       gifts
         .map((g, i) => (g.visible ? { x: g.position.x, z: g.position.z, y: g.position.y, lvl: g.position.y > 2 ? "up" : "down", ic: "gift:" + i } : null))
         .filter(Boolean),
+    // τα ενθύμια με σταθερή σειρά: πρώτα το αρκουδάκι (θέση 1), μετά τα υπόλοιπα
+    nextKeep = () => {
+      const k = keeps();
+      for (const i of [1, 0, 2, 3, 4]) {
+        const q = k.find((g) => g.ic === "gift:" + i);
+        if (q) return q;
+      }
+      return k[0] || null;
+    },
     // μετά τους εργάτες και τα ενθύμια: πίσω στον πάνω όροφο, από τη σκάλα του εξώστη
     upstairs = () => (lvl === "up" ? { x: 0, z: 11, y: IY, lvl: "up", ic: "🏁" } : { x: PL.x < 0 ? -9 : 9, z: 7.2, y: 0, lvl: "down", ic: "🪜" });
   function target() {
@@ -53,7 +62,7 @@ const GUIDE = { on: !/[?&]text\b/.test(location.search), t: 0, seen: {} };
     if (s === 1) return door(0);
     if (s === 2) return note(0);
     // Πρώτα οι εργάτες ως την έξοδο, μετά τα ενθύμια ένα-ένα (με την πραγματική τους εικόνα), μετά πάνω.
-    if (s === 3 || s === 10) return CARRY ? exit() : near(workers(false)) || (kills < 4 ? exit() : near(keeps()) || upstairs());
+    if (s === 3 || s === 10) return CARRY ? exit() : near(workers(false)) || (kills < 4 ? exit() : nextKeep() || upstairs());
     if (s === 4) return key(1);
     if (s === 5) return door(1);
     if (s === 6) return note(1);
@@ -108,11 +117,11 @@ const GUIDE = { on: !/[?&]text\b/.test(location.search), t: 0, seen: {} };
     }
     if (s === 3 || s === 10) {
       if (kills < 4 || CARRY) return "🧍 " + kills + "/4 ➜ 🚪";
-      const k = near(keeps());
+      const k = nextKeep();
       return k ? pic(k.ic) + " " + got + "/5" : "🪜 ⬆️";
     }
     if (s === 11) {
-      const k = near(keeps());
+      const k = nextKeep();
       return (k ? pic(k.ic) : "🧸") + " " + got + "/5  🧍 " + kills + "/3";
     }
     if (s === 12) return "🫣";

@@ -1,0 +1,127 @@
+// Καθόλου γράμματα: ό,τι κείμενο εμφανίζεται σε μενού, εισαγωγή, διαλόγους και οθόνες τέλους γίνεται
+// εικονίδιο. Δεν αλλάζουμε τα κείμενα του Πέτρου μέσα στον κώδικα· τα «μεταφράζουμε» την ώρα που
+// εμφανίζονται. Με ?text στη διεύθυνση το παιχνίδι δείχνει τα αρχικά κείμενα.
+//  1. Γνωστές φράσεις έχουν δικό τους εικονίδιο (πίνακας DICT).
+//  2. Ό,τι άλλο περιέχει γράμματα χάνει τα γράμματα και κρατά αριθμούς, εικονίδια και σύμβολα.
+// Εξαιρούνται: ο τίτλος του παιχνιδιού, τα ονόματα των παικτών, τα ονόματα των τόπων στον χάρτη, τα
+// σημειώματα (έχουν δικές τους εικόνες στο js/13b-guide.js) και τα κουμπιά αφής (έχουν ήδη εικονίδια).
+(function () {
+  if (typeof GUIDE === "undefined" || !GUIDE.on) return;
+  const DICT = [
+    // αρχική, εμφάνιση, χάρτης
+    [/^MAN$/, "👨"],
+    [/^LADY$/, "👩"],
+    [/^PLAY$/, "▶"],
+    [/^Done$/, "✔"],
+    [/^Colors$/, ""],
+    [/^Skin$/, "✋"],
+    [/^Coat$/, "🧥"],
+    [/^Pants$/, "👖"],
+    [/^Hat$/, "🧢"],
+    [/^Some things are better left in the dark\.$/, ""],
+    // οθόνη έναρξης / τέλους, μενού εξόδου
+    [/^Start$/, "▶"],
+    [/^Retry$/, "↺"],
+    [/^Next night$/, "▶ 🌙"],
+    [/^Home$/, "🏠"],
+    [/^Continue$/, "▶"],
+    [/^Exit$/, "⏏"],
+    [/^Close$/, "✕"],
+    [/^To be continued/, "⏳ …"],
+    // παίκτες
+    [/^Players$/, "👥"],
+    [/^Add$/, "➕"],
+    [/^Play$/, "▶"],
+    [/^playing$/, "🎮"],
+    [/^paused$/, "⏸"],
+    [/^best$/, "🏆"],
+    [/^last$/, "⏱️"],
+    [/^games$/, "🎮"],
+    [/^The house$/, "🏠"],
+    [/^The prison$/, "⛓️"],
+    [/^The last night$/, "🌙"],
+    // καρτέλα προορισμού
+    [/^Progress$/, "📊"],
+    [/Record$/, "🏆"],
+    [/^Last game$/, "⏱️"],
+    [/^Saved game$/, "💾"],
+    [/Start from the beginning$/, "↺"],
+    [/Start$/, "▶"],
+    // χρηματοκιβώτιο και πίνακας καλωδίων
+    [/^Warden's safe$/, "🔐"],
+    [/^OPEN$/, "🔓"],
+    [/^Electrical panel$/, "⚡ ✂️"],
+    [/^Which wire do you cut/, "❓ ➜ 💣"],
+    [/^(RED|BLUE|GREEN)$/, "✂️"],
+    // εισαγωγή
+    [/^THE NORTH POLE$/, "🧭 ❄️"],
+    [/^A blizzard\. No stars/, "🌨️ 🌑 🧍⬇️"],
+    [/^A NOTE UNDER THE KEY$/, "🔑 📜"],
+    [/^Go to the General's house\.$/, "➜ 🏚️ 🎖️"],
+    [/^SANTA'S HOUSE$/, "🏚️"],
+    [/^Tap to continue$/, "👆"],
+    [/^Tap the door$/, "👆 🚪"],
+    [/^(Tap|Click) /, "👆"],
+  ];
+  // πού ΔΕΝ πειράζουμε το κείμενο
+  const SKIP = "#hT, .plN b, #dCard .dS, svg, #note, #touch, .gx, script, style, input, textarea, #gChip, #gToast, #gArrow, #lvChip";
+  // κουτιά διαλόγου: κάθε ατάκα γίνεται συννεφάκι ομιλίας
+  const TALK = "#dlp, #idlg p";
+  // κείμενα που απλώς εξαφανίζονται: οδηγίες πληκτρολογίου, η παλιά περιγραφή της οθόνης έναρξης, ονόματα ομιλητών
+  const DROP = "#hint, #op, #idlg b, #aTit";
+  const LET = /[A-Za-z\u0370-\u03ff\u1f00-\u1fff]/;
+  const conv = (node) => {
+    const t = node.nodeValue;
+    if (!t || !LET.test(t)) return;
+    const el = node.parentElement;
+    if (!el || el.closest(SKIP)) return;
+    const s = t.trim();
+    let out;
+    if (/^Afterlight$/.test(s)) return; // ο τίτλος του παιχνιδιού μένει
+    if (el.closest(DROP)) out = "";
+    else if (el.closest(TALK)) out = "💬";
+    else {
+      const d = DICT.find((q) => q[0].test(s));
+      out = d
+        ? d[1]
+        : s
+            .replace(/[A-Za-z\u0370-\u03ff\u1f00-\u1fff][A-Za-z\u0370-\u03ff\u1f00-\u1fff'’]*/g, "")
+            .replace(/[,;:.!?()"“”'’—–-]+/g, " ")
+            .replace(/\s{2,}/g, " ")
+            .trim();
+    }
+    if (out !== t) node.nodeValue = out;
+  };
+  const walk = (root) => {
+    if (root.nodeType === 3) return conv(root);
+    if (root.nodeType !== 1 || root.closest(SKIP)) return;
+    const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    const list = [];
+    while (w.nextNode()) list.push(w.currentNode);
+    list.forEach(conv);
+    // και τα «βοηθητικά» κείμενα των πεδίων
+    root.querySelectorAll && root.querySelectorAll("input[placeholder]").forEach((i) => (i.placeholder = "✏️"));
+  };
+  addEventListener("DOMContentLoaded", () => {
+    walk(document.body);
+    new MutationObserver((ms) => {
+      for (const m of ms) {
+        if (m.type === "characterData") conv(m.target);
+        else m.addedNodes.forEach(walk);
+      }
+    }).observe(document.body, { childList: true, characterData: true, subtree: true });
+  });
+
+  // Οθόνη τέλους του Πόλου: αποτέλεσμα, πόντοι, ρεκόρ και νύχτα, χωρίς την ιστορία σε λόγια.
+  addEventListener("DOMContentLoaded", () => {
+    if (typeof finish !== "function") return;
+    const f0 = finish;
+    finish = function (win) {
+      const r = f0.apply(this, arguments);
+      if (typeof LV !== "undefined" && LV.cur !== "pole") return r;
+      $("ot").textContent = win ? "🏁 ✓" : deathBy === "bomb" ? "💥" : deathBy === "fall" ? "🤕 ⬇️" : "🎖️ ✋";
+      $("op").innerHTML = "<b>★ " + score + "</b> &nbsp;·&nbsp; 🏆 " + best + " &nbsp;·&nbsp; 🌙 " + dif;
+      return r;
+    };
+  });
+})();

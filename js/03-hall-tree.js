@@ -433,8 +433,23 @@ const gifts = [0xff3b5c, 0x2f8bff, 0xffd23f, 0x2fd16a, 0xc05cff].map((c, i) => {
       m.position.set(0, 0.42, 0);
       m.rotation.x = -0.6;
     } else if (q === 1) {
-      m = new THREE.Mesh(new THREE.SphereGeometry(0.15, 10, 8), IM[2]);
-      m.position.set(0, 0.45, 0);
+      // το αρκουδάκι: σώμα, κεφάλι, αυτιά, μουσούδα, χέρια και πόδια
+      m = new THREE.Group();
+      const part = (r, x, y, z, mt) => {
+        const o = new THREE.Mesh(new THREE.SphereGeometry(r, 12, 10), mt || IM[2]);
+        o.position.set(x, y, z);
+        m.add(o);
+      };
+      part(0.19, 0, 0.19, 0);
+      part(0.14, 0, 0.46, 0);
+      part(0.055, -0.11, 0.58, 0);
+      part(0.055, 0.11, 0.58, 0);
+      part(0.06, 0, 0.43, 0.11, IM[5]);
+      part(0.075, -0.2, 0.26, 0.04);
+      part(0.075, 0.2, 0.26, 0.04);
+      part(0.085, -0.11, 0.05, 0.12);
+      part(0.085, 0.11, 0.05, 0.12);
+      m.position.set(0, 0.25, 0);
     } else if (q === 2) {
       m = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.07, 14), IM[5]);
       m.rotation.x = Math.PI / 2;
