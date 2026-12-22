@@ -2206,3 +2206,19 @@ img.gi {
   color: #e0b860;
   margin-left: 4px;
 }
+
+/* Ένδειξη ποιότητας μέσα στις πίστες (μόνο με το κλειδί δοκιμών) */
+#lvQ {
+  display: none;
+  position: fixed;
+  right: calc(14px + var(--sar, 0px));
+  top: calc(74px + var(--sat, 0px));
+  padding: 3px 9px;
+  font: 700 0.95rem system-ui, sans-serif;
+  color: #ffe9b0;
+  background: rgba(10, 4, 4, 0.72);
+  border: 1px solid #7d141b;
+  border-radius: 8px;
+  z-index: 30;
+  pointer-events: none;
+}
