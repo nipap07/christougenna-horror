@@ -1975,3 +1975,23 @@ html.noText .gx[data-ic]::before {
   border-color: #e0b860;
   background: linear-gradient(180deg, #e6c070, #b98a35);
 }
+#dCard .dGoal {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 2px 0 9px;
+  padding: 7px 9px;
+  border-radius: 8px;
+  background: rgba(224, 184, 96, 0.1);
+  border: 1px solid rgba(224, 184, 96, 0.35);
+}
+#dCard .dGoal i {
+  font-style: normal;
+  font-size: 1.5rem;
+  line-height: 1;
+}
+#dCard .dGoal span {
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: #f3e6c4;
+}
