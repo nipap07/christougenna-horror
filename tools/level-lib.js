@@ -175,4 +175,8 @@ function objectives(L) {
   (L.chapters || []).forEach((ch, ci) => (ch.objectives || []).forEach((o) => out.push(Object.assign({ chapter: ci }, o))));
   return out;
 }
-module.exports = { STEP, BODY, WALK, load, inRect, roomAt, grid, cellOf, posOf, dist, pathTo, objectives };
+// Τα σημεία ενός στόχου: ένα, ή πολλά όταν έχει κομμάτια (parts) που μαζεύονται με όποια σειρά.
+function points(o) {
+  return o.parts ? o.parts.map((q) => ({ x: q[0], z: q[1] })) : [{ x: o.x, z: o.z }];
+}
+module.exports = { points, STEP, BODY, WALK, load, inRect, roomAt, grid, cellOf, posOf, dist, pathTo, objectives };

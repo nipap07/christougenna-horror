@@ -96,6 +96,7 @@ const LV = (() => {
               (st === "open"
                 ? "<div class=\"dRow\"><span>🏆 Record</span><b>★ " + L.rec(l.id).best + "</b></div>" +
                   "<div class=\"dRow\"><span>Last game</span><b>" + (L.rec(l.id).games ? "★ " + L.rec(l.id).last : "—") + "</b></div>" +
+                  "<div class=\"dRow\"><span>⭐</span><b>" + "⭐".repeat(L.rec(l.id).stars || 0) + "☆".repeat(3 - (L.rec(l.id).stars || 0)) + "</b></div>" +
                   "<div class=\"dBtns\"><button class=\"dGo\" id=\"dLv\">▶ " + l.mech + " Start</button></div>"
                 : "<div class=\"dRow\"><span>" + l.mech + "</span><b>" + (st === "locked" ? "🔒 " + need.goal[0] + " " + need.name : "🚧") + "</b></div>")
             : "<div class=\"dRow\"><span>🔒</span><b>🚧</b></div>");

@@ -58,6 +58,14 @@ const PLAYERS = (function () {
   const api = {
     cur,
     // γράφει ένα τελειωμένο παιχνίδι στο ιστορικό του ενεργού παίκτη
+    // τα περισσότερα αστέρια που έχει μαζέψει ο παίκτης σε μια πίστα
+    stars(id, n) {
+      const p = cur(),
+        lv = (p.lv = p.lv || {}),
+        r = (lv[id] = lv[id] || { best: 0, last: 0, games: 0, done: false });
+      r.stars = Math.max(r.stars || 0, n);
+      save();
+    },
     record(score, win) {
       const p = cur();
       p.last = score;

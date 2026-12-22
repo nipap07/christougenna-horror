@@ -2193,3 +2193,12 @@ img.gi {
   height: 100%;
   width: 100%;
 }
+#lvChip .n {
+  font: 700 1rem Georgia, serif;
+  color: #f3e6c4;
+}
+#lvChip .s {
+  font-size: 0.9rem;
+  color: #e0b860;
+  margin-left: 4px;
+}

@@ -56,9 +56,11 @@ L.rooms.forEach((r) => {
 });
 // η διαδρομή του παίκτη, με χρώμα ανά κεφάλαιο
 const objs = T.objectives(L);
+const legObj = [];
+objs.forEach((o) => T.points(o).forEach(() => legObj.push(o)));
 R.route.forEach((leg, i) => {
   if (!leg.pts) return;
-  const o = objs[i],
+  const o = legObj[i],
     col = o ? CH[o.chapter % 3] : "#ffffff";
   s += `<polyline points="${leg.pts.map((p) => X(p[0]) + "," + Z(p[1])).join(" ")}" fill="none" stroke="${col}" stroke-width="2" stroke-opacity="0.55" stroke-dasharray="2 5" stroke-linecap="round"/>\n`;
 });
@@ -67,11 +69,19 @@ R.route.forEach((leg, i) => {
   if (e.patrol) s += `<polygon points="${e.patrol.map((p) => X(p[0]) + "," + Z(p[1])).join(" ")}" fill="none" stroke="#c04bff" stroke-dasharray="7 5" stroke-opacity="0.7"/>\n`;
   s += `<circle cx="${X(e.x)}" cy="${Z(e.z)}" r="11" fill="#2a0f3a" stroke="#c04bff" stroke-width="2"/><text x="${X(e.x)}" y="${Z(e.z) + 6}" text-anchor="middle" font-size="15">👁</text>\n`;
 });
+// κίνδυνοι, ροφήματα, αστέρια
+(L.hazards || []).forEach((h) => (s += h.kind === "vent"
+  ? `<circle cx="${X(h.x)}" cy="${Z(h.z)}" r="${h.r * S}" fill="#ff5a3a" fill-opacity="0.28" stroke="#ff5a3a"/><text x="${X(h.x)}" y="${Z(h.z) + 5}" text-anchor="middle" font-size="13">♨️</text>\n`
+  : `<circle cx="${X(h.x)}" cy="${Z(h.z)}" r="${h.r * S}" fill="#888f99" fill-opacity="0.5" stroke="#d0d4da"/><text x="${X(h.x)}" y="${Z(h.z) + 5}" text-anchor="middle" font-size="12">⚠️</text>\n`));
+(L.heals || []).forEach((q) => (s += `<text x="${X(q.x)}" y="${Z(q.z) + 6}" text-anchor="middle" font-size="16">☕</text>\n`));
+(L.stars || []).forEach((q) => (s += `<text x="${X(q.x)}" y="${Z(q.z) + 6}" text-anchor="middle" font-size="18">⭐</text>\n`));
 objs.forEach((o, i) => {
   const goal = o.id === L.goal.objective;
-  s += `<circle cx="${X(o.x)}" cy="${Z(o.z)}" r="${goal ? 17 : 13}" fill="#10131c" stroke="${CH[o.chapter % 3]}" stroke-width="${goal ? 4 : 2}"/>
-<text x="${X(o.x)}" y="${Z(o.z) + 6}" text-anchor="middle" font-size="${goal ? 19 : 15}">${esc(o.icon || "?")}</text>
-<text x="${X(o.x) + 15}" y="${Z(o.z) - 11}" fill="${CH[o.chapter % 3]}" font-size="13" font-weight="bold">${i + 1}</text>\n`;
+  T.points(o).forEach((q) => {
+    s += `<circle cx="${X(q.x)}" cy="${Z(q.z)}" r="${goal ? 17 : 13}" fill="#10131c" stroke="${CH[o.chapter % 3]}" stroke-width="${goal ? 4 : 2}"/>
+<text x="${X(q.x)}" y="${Z(q.z) + 6}" text-anchor="middle" font-size="${goal ? 19 : 15}">${esc(o.icon || "?")}</text>
+<text x="${X(q.x) + 15}" y="${Z(q.z) - 11}" fill="${CH[o.chapter % 3]}" font-size="13" font-weight="bold">${i + 1}</text>\n`;
+  });
 });
 s += `<circle cx="${X(L.spawn.x)}" cy="${Z(L.spawn.z)}" r="10" fill="#7be08a"/><text x="${X(L.spawn.x)}" y="${Z(L.spawn.z) + 5}" text-anchor="middle" font-size="12">▶</text>
 <rect x="${X(L.exit.x) - 10}" y="${Z(L.exit.z) - 10}" width="20" height="20" fill="#ffffff"/><text x="${X(L.exit.x)}" y="${Z(L.exit.z) + 5}" text-anchor="middle" font-size="12">⚑</text>\n`;
@@ -85,11 +95,13 @@ row("— πράσινη: ανοιχτή πόρτα", "#7be08a");
 row("— κόκκινη: κλειδωμένη πόρτα", "#ff8d8d");
 row("○ πορτοκαλί: ζεστή ζώνη", "#ff8a2a");
 row("👁 εχθρός και περιπολία", "#c04bff");
+if ((L.hazards || []).length) row("⚠️ παγίδα   ♨️ καυτός ατμός", "#ff8d8d");
+row("⭐ αστέρι   ☕ ρόφημα (ζωή)", "#e0b860");
 if ((L.cover || []).length) row("○ λευκό: κάλυψη θορύβου (ατμός)", "#dfe8f0");
 ly += 8;
 L.chapters.forEach((ch, ci) => {
   row(ci + 1 + ". " + ch.name, CH[ci % 3]);
-  objs.forEach((o, i) => o.chapter === ci && row("   " + (i + 1) + "  " + o.icon + "  " + o.id + (o.gives ? "  → " + o.gives : ""), "#c9b48a"));
+  objs.forEach((o, i) => o.chapter === ci && row("   " + (i + 1) + "  " + o.icon + "  " + o.id + (o.parts ? " ×" + o.parts.length : "") + (o.gives ? "  → " + o.gives : ""), "#c9b48a"));
 });
 ly += 8;
 row("ΣΤΟΧΟΣ ΠΙΣΤΑΣ", "#e0b860");

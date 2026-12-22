@@ -280,25 +280,72 @@ const LVL = (() => {
       return { c, m };
     });
     // στόχοι: φωτεινή στήλη και εικονίδιο· φαίνεται μόνο ο τρέχων
+    // Ένας στόχος μπορεί να έχει πολλά κομμάτια (parts) που μαζεύονται με όποια σειρά θέλει ο παίκτης.
     L.objs = [];
     d.chapters.forEach((ch, ci) =>
       ch.objectives.forEach((o) => {
-        const mk = new THREE.Group(),
-          beam = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 7, 8), new THREE.MeshBasicMaterial({ color: 0xe0b860, transparent: true, opacity: 0.55, depthTest: false })),
-          ring = new THREE.Mesh(new THREE.TorusGeometry(0.6, 0.05, 8, 28), new THREE.MeshBasicMaterial({ color: 0xe0b860 })),
-          ic = icon(o.icon, 1.1);
-        beam.position.y = 3.5;
-        beam.renderOrder = 998;
-        ring.rotation.x = Math.PI / 2;
-        ring.position.y = 0.06;
-        ic.position.y = 2.3;
-        mk.add(beam, ring, ic);
-        mk.position.set(o.x, 0, o.z);
-        mk.visible = false;
-        g.add(mk);
-        L.objs.push({ o, ch: ci, mk, ring });
+        const pts = o.parts ? o.parts.map((q) => ({ x: q[0], z: q[1] })) : [{ x: o.x, z: o.z }];
+        pts.forEach((q) => {
+          const mk = new THREE.Group(),
+            beam = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 7, 8), new THREE.MeshBasicMaterial({ color: 0xe0b860, transparent: true, opacity: 0.55, depthTest: false })),
+            ring = new THREE.Mesh(new THREE.TorusGeometry(0.6, 0.05, 8, 28), new THREE.MeshBasicMaterial({ color: 0xe0b860 })),
+            ic = icon(o.icon, pts.length > 1 ? 0.9 : 1.1);
+          beam.position.y = 3.5;
+          beam.renderOrder = 998;
+          ring.rotation.x = Math.PI / 2;
+          ring.position.y = 0.06;
+          ic.position.y = 2.3;
+          mk.add(beam, ring, ic);
+          mk.position.set(q.x, 0, q.z);
+          mk.visible = false;
+          g.add(mk);
+          q.mk = mk;
+          q.ring = ring;
+          q.got = false;
+        });
+        L.objs.push({ o, ch: ci, pts });
       }),
     );
+    // προαιρετικά αστέρια, ζεστά ροφήματα που δίνουν ζωή, και κίνδυνοι (παγίδες, καυτός ατμός)
+    const pick = (list, ch, size) =>
+      (list || []).map((q) => {
+        const m = new THREE.Group(),
+          ic = icon(ch, size);
+        ic.position.y = 1.2;
+        m.add(ic);
+        m.position.set(q.x, 0, q.z);
+        g.add(m);
+        return { q, m, got: false };
+      });
+    L.stars = pick(d.stars, "⭐", 0.8);
+    L.heals = pick(d.heals, "☕", 0.7);
+    const spike = M(0x7a7f88, 0.4),
+      hot = new THREE.MeshBasicMaterial({ color: 0xff5a3a, transparent: true, opacity: 0.4, side: THREE.DoubleSide, depthWrite: false });
+    L.haz = (d.hazards || []).map((h) => {
+      const m = new THREE.Group();
+      m.position.set(h.x, 0, h.z);
+      let col = null;
+      if (h.kind === "vent") {
+        // σχάρα στο πάτωμα· όταν «φυσάει», κόκκινη στήλη καυτού ατμού
+        box(m, h.r * 1.5, 0.08, h.r * 1.5, iron, 0, 0.04, 0);
+        col = new THREE.Mesh(new THREE.CylinderGeometry(h.r * 0.7, h.r, 3.2, 12, 1, true), hot);
+        col.position.y = 1.6;
+        m.add(col);
+      } else {
+        // παγίδα: δόντια από σίδερο σε κύκλο· φαίνεται, αρκεί να κοιτάς πού πατάς
+        const base = new THREE.Mesh(new THREE.CylinderGeometry(h.r, h.r, 0.05, 14), iron);
+        base.position.y = 0.03;
+        m.add(base);
+        for (let t = 0; t < 10; t++) {
+          const c = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.3, 4), spike),
+            a = (t / 10) * 6.283;
+          c.position.set(Math.cos(a) * h.r * 0.8, 0.2, Math.sin(a) * h.r * 0.8);
+          m.add(c);
+        }
+      }
+      g.add(m);
+      return { h, m, col, cool: 0 };
+    });
     // η έξοδος: ανοίγει μόνο όταν κατακτηθεί ο στόχος της πίστας
     L.exitM = new THREE.Group();
     const ei = icon(d.goal.icon, 1.4),
@@ -344,7 +391,10 @@ const LVL = (() => {
       cur = L.objs[L.i];
     let dots = "";
     d.chapters.forEach((ch, ci) => (dots += "<b class=\"" + (cur ? (ci < cur.ch ? "ok" : ci === cur.ch ? "now" : "") : "ok") + "\"></b>"));
-    chip.innerHTML = "<span class=\"c\">" + (cur ? cur.o.icon : "⚑") + "</span><span class=\"a\">➜</span><span class=\"g\">" + d.goal.icon + "</span><span class=\"d\">" + dots + "</span>";
+    const n = cur ? cur.pts.filter((q) => q.got).length : 0,
+      cnt = cur && cur.pts.length > 1 ? "<span class=\"n\">" + n + "/" + cur.pts.length + "</span>" : "",
+      st = (L.stars || []).length ? "<span class=\"s\">⭐" + L.stars.filter((q) => q.got).length + "</span>" : "";
+    chip.innerHTML = "<span class=\"c\">" + (cur ? cur.o.icon : "⚑") + "</span>" + cnt + "<span class=\"a\">➜</span><span class=\"g\">" + d.goal.icon + "</span><span class=\"d\">" + dots + "</span>" + st;
   };
 
   // ---- Ξεκίνημα και σταμάτημα ----
@@ -356,7 +406,7 @@ const LVL = (() => {
       L.cache[id] = d;
       L.d = d;
       const grp = build(d);
-      d.rt = { grp, objs: L.objs, doorM: L.doorM, warm: L.warm, foes: L.foes, exitM: L.exitM, folk: L.folk, cover: L.cover };
+      d.rt = { grp, objs: L.objs, doorM: L.doorM, warm: L.warm, foes: L.foes, exitM: L.exitM, folk: L.folk, cover: L.cover, stars: L.stars, heals: L.heals, haz: L.haz };
     }
     L.d = d;
     Object.assign(L, d.rt);
@@ -369,6 +419,10 @@ const LVL = (() => {
     L.warm.forEach((w) => (w.on = !w.w.after));
     L.foes.forEach((f) => (f.g.position.set(f.e.x, 0, f.e.z + OZ), (f.g.visible = false), (f.chase = 0), (f.cool = 0), (f.heard = null)));
     L.folk.forEach((f) => (f.visible = true));
+    L.objs.forEach((q) => q.pts.forEach((p) => (p.got = false)));
+    L.stars.concat(L.heals).forEach((q) => ((q.got = false), (q.m.visible = true)));
+    L.haz.forEach((q) => (q.cool = 0));
+    tStart = performance.now();
     L.exitM.visible = false;
     L.noise = 0;
     saved = saved || { fog: scene.fog.density, amb: amb.color.getHex(), ai: amb.intensity };
@@ -478,10 +532,19 @@ const LVL = (() => {
 
     // στόχοι: μαζεύονται περπατώντας πάνω τους, με τη σειρά
     const cur = L.objs[L.i];
-    L.objs.forEach((q, k) => (q.mk.visible = k === L.i));
+    L.objs.forEach((q, k) => q.pts.forEach((p) => (p.mk.visible = k === L.i && !p.got)));
     if (cur) {
-      cur.ring.scale.setScalar(1 + Math.sin(tt * 4) * 0.15);
-      if (Math.hypot(px - cur.o.x, pz - cur.o.z) < 1.3) {
+      cur.pts.forEach((p) => {
+        if (p.got) return;
+        p.ring.scale.setScalar(1 + Math.sin(tt * 4) * 0.15);
+        if (Math.hypot(px - p.x, pz - p.z) < 1.3) {
+          p.got = true;
+          score += 25;
+          if (typeof snd === "function") snd(540, 0.15, "sine", 0.25, 10);
+          paintChip();
+        }
+      });
+      if (cur.pts.every((p) => p.got)) {
         if (cur.o.gives) L.keys.add(cur.o.gives);
         L.warm.forEach((w) => w.w.after === cur.o.id && (w.on = true));
         (d.people || []).forEach((q, k) => q.free === cur.o.id && (L.folk[k].visible = false));
@@ -501,6 +564,49 @@ const LVL = (() => {
         return;
       }
     }
+
+    // αστέρια (προαιρετικά, για πόντους) και ζεστά ροφήματα (δίνουν πίσω ζωή)
+    L.stars.forEach((q) => {
+      if (q.got) return;
+      q.m.rotation.y += dt * 2;
+      q.m.position.y = 0.15 * Math.sin(tt * 3 + q.q.x);
+      if (Math.hypot(px - q.q.x, pz - q.q.z) < 1.2) {
+        q.got = true;
+        q.m.visible = false;
+        score += 150;
+        if (typeof snd === "function") snd(880, 0.3, "triangle", 0.3, 20);
+        paintChip();
+        if (typeof hud === "function") hud();
+      }
+    });
+    L.heals.forEach((q) => {
+      if (q.got || hurt < 0.05) return;
+      if (Math.hypot(px - q.q.x, pz - q.q.z) < 1.2) {
+        q.got = true;
+        q.m.visible = false;
+        hurt = Math.max(0, hurt - 0.3);
+        if (typeof snd === "function") snd(500, 0.3, "sine", 0.3, 8);
+      }
+    });
+    // κίνδυνοι: η παγίδα δαγκώνει όποιον την πατήσει (το άλμα την περνά)· ο ατμός καίει όσο φυσάει
+    L.haz.forEach((q) => {
+      const h = q.h,
+        near = Math.hypot(px - h.x, pz - h.z) < h.r;
+      q.cool = Math.max(0, q.cool - dt);
+      if (h.kind === "vent") {
+        const ph = (tt + (h.shift || 0)) % h.period,
+          on = ph < h.on,
+          soon = ph > h.period - 0.8; // προειδοποίηση: η στήλη αχνοφαίνεται λίγο πριν φυσήξει
+        q.col.visible = on || soon;
+        q.col.material.opacity = on ? 0.42 + Math.sin(tt * 20) * 0.08 : 0.1;
+        q.col.scale.y = on ? 1 : 0.35;
+        if (on && near && jy < 2) hurt = Math.min(1, hurt + 0.35 * dt);
+      } else if (near && jy < 0.35 && !q.cool) {
+        hurt = Math.min(1, hurt + 0.2);
+        q.cool = 2;
+        if (typeof snd === "function") snd(140, 0.25, "square", 0.4, -40);
+      }
+    });
 
     // ζεστασιά και κρύο
     let warm = false;
@@ -533,10 +639,12 @@ const LVL = (() => {
       } else if (dp < (crouchAmt > 0.5 ? 5 : 9) && !f.cool) f.chase = 6;
       f.chase = Math.max(0, f.chase - dt);
       let tx, tz, sp;
+      const chId = cur ? d.chapters[cur.ch].id : "",
+        fast = (f.e.boost && f.e.boost[chId]) || f.e.speed; // σε κάποια κεφάλαια ο εχθρός γίνεται πιο γρήγορος
       if (f.chase > 0 && f.heard) {
-        (tx = f.heard[0]), (tz = f.heard[1]), (sp = f.e.speed || 3.4);
+        (tx = f.heard[0]), (tz = f.heard[1]), (sp = fast || 3.4);
         if (Math.hypot(tx - ex, tz - ez) < 0.7) (f.heard = null), (f.chase = Math.min(f.chase, 1.5));
-      } else if (f.chase > 0 && f.e.kind !== "listener") (tx = px), (tz = pz), (sp = f.e.speed || 2.7);
+      } else if (f.chase > 0 && f.e.kind !== "listener") (tx = px), (tz = pz), (sp = fast || 2.7);
       else {
         const p = f.e.patrol[f.pi % f.e.patrol.length];
         (tx = p[0]), (tz = p[1]), (sp = 1.3);
@@ -588,10 +696,13 @@ const LVL = (() => {
     const lv = L.on && typeof LV !== "undefined" ? LV.get(L.id) : null,
       r = f0.apply(this, arguments);
     if (!lv) return r;
-    const nx = LV.list[lv.order + 1];
+    const nx = LV.list[lv.order + 1],
+      got = L.stars.filter((q) => q.got).length;
+    if (win && typeof PLAYERS !== "undefined" && PLAYERS.stars) PLAYERS.stars(lv.id, got);
     $("ot").textContent = win ? lv.goal[0] + " ✓" : hurt >= 0.999 && L.d.mechanic.type === "cold" ? "❄️" : "💀";
     $("op").innerHTML =
       "<span class=\"lvEnd\">" + lv.goal[0] + " " + lv.name + "</span><br><b>★ " + score + "</b> &nbsp;·&nbsp; 🏆 " + LV.rec(lv.id).best +
+      (L.stars.length ? " &nbsp;·&nbsp; " + "⭐".repeat(got) + "☆".repeat(L.stars.length - got) : "") +
       (win && nx ? "<br><span class=\"lvNext\">🔓 " + nx.goal[0] + " " + nx.name + "</span>" : "");
     $("go").textContent = win ? "▶" : "↺";
     $("go").onclick = ((old) => () => {
