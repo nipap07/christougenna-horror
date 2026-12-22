@@ -8,7 +8,10 @@ let hvLast = -1,
 function hudLive() {
   const vg = Math.round(100 * Math.min(0.6, seen * 0.45 + hurt * 0.4 + (st === "chase" ? 0.22 : 0))) / 100,
     hv = Math.round(100 - Math.min(1, hurt) * 100);
-  if (vg !== vgLast) $("vig").style.opacity = vgLast = vg;
+  if (vg !== vgLast) {
+    vgLast = POST.danger = vg;
+    if (!POST.on) $("vig").style.opacity = vg;
+  }
   if (hv === hvLast) return;
   hvLast = hv;
   $("hp").style.width = hv + "%";
@@ -1017,35 +1020,49 @@ function loop() {
   if (HOME_EL.style.display !== "none") return; // η αρχική οθόνη τα σκεπάζει όλα: δεν ζωγραφίζεται ο χώρος πίσω της
   LIGHTS.tick(dt);
   {
+    // στους σωλήνες, πάνω από μια τρύπα: μικρή εικόνα του δωματίου από κάτω
     const hh = cPipe ? holeAt(0.5) : null,
-      pk = $("peek"),
       show = hh !== null;
     if (show && !peekPrev) maybeScare(0.3, 0);
+    if (show !== peekPrev) $("peek").style.display = show ? "block" : "none";
     peekPrev = show;
-    pk.style.display = show ? "block" : "none";
-    if (comp) {
-      try {
-        comp.render(dt);
-      } catch (e) {
-        comp = null;
-        rend.toneMapping = THREE.ACESFilmicToneMapping;
-        rend.render(scene, cam);
-      }
-    } else rend.render(scene, cam);
-    if (show) {
-      const r = bRect(pk),
-        hx = pax ? TX : hh,
-        hz = pax ? hh : TZ;
-      cam2.position.set(hx, PY - PR - 0.1, hz);
-      cam2.lookAt(hx, 0, hz);
-      rend.setScissorTest(true);
-      rend.setViewport(r.left, VH() - r.bottom, r.width, r.height);
-      rend.setScissor(r.left, VH() - r.bottom, r.width, r.height);
-      rend.shadowMap.autoUpdate = false; // ο χάρτης σκιών αυτού του καρέ υπάρχει ήδη
-      rend.render(scene, cam2);
-      rend.shadowMap.autoUpdate = true;
-      rend.setScissorTest(false);
-      rend.setViewport(0, 0, VW(), VH());
+    const peek = !show
+      ? null
+      : (to) => {
+          const r = bRect($("peek")),
+            k = to ? to.width / VW() : 1,
+            box = [r.left * k, (VH() - r.bottom) * k, r.width * k, r.height * k].map(Math.round),
+            hx = pax ? TX : hh,
+            hz = pax ? hh : TZ;
+          cam2.position.set(hx, PY - PR - 0.1, hz);
+          cam2.lookAt(hx, 0, hz);
+          rend.shadowMap.autoUpdate = false; // ο χάρτης σκιών αυτού του καρέ υπάρχει ήδη
+          if (to) {
+            to.viewport.set(...box);
+            to.scissor.set(...box);
+            to.scissorTest = true;
+            rend.setRenderTarget(to);
+            rend.render(scene, cam2);
+            to.viewport.set(0, 0, to.width, to.height);
+            to.scissor.set(0, 0, to.width, to.height);
+            to.scissorTest = false;
+          } else {
+            rend.setScissorTest(true);
+            rend.setViewport(...box);
+            rend.setScissor(...box);
+            rend.render(scene, cam2);
+            rend.setScissorTest(false);
+            rend.setViewport(0, 0, VW(), VH());
+          }
+          rend.shadowMap.autoUpdate = true;
+        };
+    if (POST.on) {
+      POST.beam = cone.visible ? 0.0125 * torch.intensity : 0;
+      POST.peek = peek;
+      POST.render(dt);
+    } else {
+      rend.render(scene, cam);
+      if (peek) peek(null);
     }
   }
 }

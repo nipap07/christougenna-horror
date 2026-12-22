@@ -140,34 +140,88 @@ const D = [
 D.forEach((d, i) => {
   if (i) box(0.2, 3.2, 1.8, 0x24150c, d[0] * 0.995, 1.6, d[1]);
 });
-for (let i = 0; i < 6; i++) {
-  const w = new THREE.Mesh(
-    new THREE.PlaneGeometry(1.2, 1.8),
-    new THREE.MeshBasicMaterial({ color: 0x2a4a80 }),
-  );
-  w.position.set(-14.9, 2.4, -33 + i * 7);
-  w.rotation.y = Math.PI / 2;
-  if (i !== 4) scene.add(w);
+// Παράθυρα: τζάμι με νύχτα, δάσος και πάγο στις άκρες, μέσα σε ξύλινο κούφωμα με καΐτια και περβάζι.
+const WINT = (() => {
+  const c = document.createElement("canvas");
+  c.width = 256;
+  c.height = 384;
+  const x = c.getContext("2d"),
+    R = Math.random;
+  let g = x.createLinearGradient(0, 0, 0, 384);
+  g.addColorStop(0, "#0a1630");
+  g.addColorStop(0.62, "#29477c");
+  g.addColorStop(1, "#6d8dbd");
+  x.fillStyle = g;
+  x.fillRect(0, 0, 256, 384);
+  g = x.createRadialGradient(178, 92, 4, 178, 92, 120);
+  g.addColorStop(0, "rgba(225,238,255,.95)");
+  g.addColorStop(0.1, "rgba(180,205,245,.5)");
+  g.addColorStop(1, "rgba(120,160,230,0)");
+  x.fillStyle = g;
+  x.fillRect(0, 0, 256, 384);
+  // δύο σειρές έλατα στο βάθος
+  [["#3b5684", 250, 60], ["#0c1626", 300, 95]].forEach(([col, y, h]) => {
+    x.fillStyle = col;
+    for (let i = -1; i < 12; i++) {
+      const px = i * 24 + R() * 16,
+        hh = h * (0.7 + R() * 0.7);
+      for (let k = 0; k < 4; k++) {
+        const w = (hh * 0.34 * (k + 1.4)) / 4,
+          t = y - hh + (hh * k) / 4.4;
+        x.beginPath();
+        x.moveTo(px, t);
+        x.lineTo(px + w, t + hh * 0.36);
+        x.lineTo(px - w, t + hh * 0.36);
+        x.fill();
+      }
+    }
+    x.fillRect(0, y, 256, 384 - y);
+  });
+  // πάγος στις άκρες του τζαμιού
+  for (let i = 0; i < 1500; i++) {
+    const e = Math.pow(R(), 2.6),
+      side = (R() * 4) | 0,
+      px = side === 0 ? e * 70 : side === 1 ? 256 - e * 70 : R() * 256,
+      py = side === 2 ? e * 60 : side === 3 ? 384 - e * 95 : R() * 384;
+    x.strokeStyle = "rgba(215,232,255," + (0.05 + R() * 0.2) + ")";
+    x.lineWidth = 0.6 + R();
+    x.beginPath();
+    x.moveTo(px, py);
+    const a = R() * 6.3,
+      l = 4 + R() * 12;
+    x.lineTo(px + Math.cos(a) * l, py + Math.sin(a) * l);
+    x.stroke();
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.encoding = THREE.sRGBEncoding;
+  t.anisotropy = 4;
+  return t;
+})();
+const WINM = new THREE.MeshBasicMaterial({ map: WINT, color: 0xb8c4d8 }),
+  WINF = E(0x2b190f);
+function nightWindow(x, y, z, ry, w, h) {
+  const g = new THREE.Group(),
+    add = (a, b, c, px, py, pz) => {
+      const o = new THREE.Mesh(new THREE.BoxGeometry(a, b, c), WINF);
+      o.position.set(px, py, pz);
+      g.add(o);
+    };
+  g.add(new THREE.Mesh(new THREE.PlaneGeometry(w, h), WINM));
+  [-1, 1].forEach((s) => {
+    add(0.1, h + 0.2, 0.14, s * (w / 2 + 0.05), 0, 0.03);
+    add(w + 0.2, 0.1, 0.14, 0, s * (h / 2 + 0.05), 0.03);
+  });
+  add(0.05, h, 0.06, 0, 0, 0.02);
+  for (let k = 1; k < 3; k++) add(w, 0.04, 0.06, 0, -h / 2 + (h * k) / 3, 0.02);
+  add(w + 0.36, 0.07, 0.26, 0, -h / 2 - 0.12, 0.09);
+  g.position.set(x, y, z);
+  g.rotation.y = ry;
+  scene.add(g);
 }
-[-30, -24, -18].forEach((z) => {
-  const w = new THREE.Mesh(
-    new THREE.PlaneGeometry(1.2, 1.8),
-    new THREE.MeshBasicMaterial({ color: 0x2a4a80 }),
-  );
-  w.position.set(14.9, 2.4, z);
-  w.rotation.y = -Math.PI / 2;
-  scene.add(w);
-});
+for (let i = 0; i < 6; i++) if (i !== 4) nightWindow(-14.9, 2.4, -33 + i * 7, Math.PI / 2, 1.2, 1.8);
+[-30, -24, -18].forEach((z) => nightWindow(14.9, 2.4, z, -Math.PI / 2, 1.2, 1.8));
 [-30, -22, -14, -6, 2].forEach((z) =>
-  [-1, 1].forEach((sx) => {
-    const w = new THREE.Mesh(
-      new THREE.PlaneGeometry(1.4, 2.4),
-      new THREE.MeshBasicMaterial({ color: 0x2a4a80 }),
-    );
-    w.position.set(sx * 14.9, IY + 5.5, z);
-    w.rotation.y = (-sx * Math.PI) / 2;
-    scene.add(w);
-  }),
+  [-1, 1].forEach((sx) => nightWindow(sx * 14.9, IY + 5.5, z, (-sx * Math.PI) / 2, 1.4, 2.4)),
 );
 // δέντρο
 const tree = new THREE.Group();

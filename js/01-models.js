@@ -227,6 +227,9 @@ function useTreeCards(parent, files, list, hide) {
         m.setMatrixAt(i, d.matrix);
       });
       m.frustumCulled = false;
+      // σκιά με το σχήμα του δέντρου, όχι ολόκληρου του ορθογώνιου
+      m.castShadow = true;
+      m.customDepthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: t, alphaTest: 0.45, side: THREE.DoubleSide });
       parent.add(m);
     });
     (hide || []).forEach((h) => (h.visible = false));

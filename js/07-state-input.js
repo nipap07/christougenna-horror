@@ -430,7 +430,7 @@ function fitView(force) {
   fitFov();
   cam.updateProjectionMatrix();
   rend.setSize(fitW, fitH);
-  if (comp) comp.setSize(fitW, fitH);
+  if (POST.on) POST.size();
 }
 const fitSoon = () => {
   fitView(true);

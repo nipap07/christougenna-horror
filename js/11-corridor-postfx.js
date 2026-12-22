@@ -244,9 +244,11 @@ lcv.width = lcv.height = 64;
 {
   const x = lcv.getContext("2d"),
     q = x.createRadialGradient(32, 32, 0, 32, 32, 32);
-  q.addColorStop(0, "rgba(255,255,255,1)");
-  q.addColorStop(0.3, "rgba(255,255,255,.4)");
-  q.addColorStop(1, "rgba(255,255,255,0)");
+  // στενός πυρήνας και μακριά, μαλακή ουρά: χωρίς ορατό «δίσκο» γύρω από κάθε λάμπα
+  for (let i = 0; i <= 16; i++) {
+    const u = i / 16;
+    q.addColorStop(u, "rgba(255,255,255," + Math.pow(1 - u, 2.2) * Math.exp(-u * 1.6) + ")");
+  }
   x.fillStyle = q;
   x.fillRect(0, 0, 64, 64);
 }
@@ -309,63 +311,6 @@ const cone = (() => {
   dust.material.map = new THREE.CanvasTexture(c);
   dust.material.size = 0.14;
   dust.material.needsUpdate = true;
-}
-if (!TOUCH) {
-  spot.castShadow = true;
-  spot.shadow.mapSize.set(512, 512);
-}
-let comp = null;
-try {
-  if (
-    !TOUCH &&
-    THREE.EffectComposer &&
-    THREE.UnrealBloomPass &&
-    THREE.RenderPass &&
-    THREE.ShaderPass
-  ) {
-    const ms =
-        rend.capabilities.isWebGL2 &&
-        rend.extensions.has("EXT_color_buffer_float") &&
-        THREE.WebGLMultisampleRenderTarget,
-      rt = new (ms || THREE.WebGLRenderTarget)(VW(), VH(), {
-        type: THREE.HalfFloatType,
-        format: THREE.RGBAFormat,
-        minFilter: THREE.LinearFilter,
-        magFilter: THREE.LinearFilter,
-      });
-    if (ms) rt.samples = 4;
-    comp = new THREE.EffectComposer(rend, rt);
-    comp.setPixelRatio(rend.getPixelRatio());
-    comp.setSize(VW(), VH());
-    const rp = new THREE.RenderPass(scene, cam),
-      rr = rp.render.bind(rp);
-    rp.render = function (...a) {
-      rend.toneMapping = THREE.NoToneMapping;
-      try {
-        rr(...a);
-      } finally {
-        rend.toneMapping = THREE.ACESFilmicToneMapping;
-      }
-    };
-    comp.addPass(rp);
-    comp.addPass(
-      // Η εικόνα εδώ είναι HDR πριν το tone mapping: κατώφλι πάνω από 1 σημαίνει ότι λάμπουν
-      // μόνο οι πραγματικά φωτεινές πηγές, όχι ολόκληρο το φωτισμένο χιόνι.
-      new THREE.UnrealBloomPass(new THREE.Vector2(VW(), VH()), 0.3, 0.5, 1.6),
-    );
-    comp.addPass(
-      new THREE.ShaderPass({
-        uniforms: { tDiffuse: { value: null } },
-        vertexShader:
-          "varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
-        fragmentShader:
-          "uniform sampler2D tDiffuse;varying vec2 vUv;void main(){gl_FragColor=texture2D(tDiffuse,vUv);\n#include <tonemapping_fragment>\n#include <encodings_fragment>\n}",
-      }),
-    );
-  }
-} catch (e) {
-  comp = null;
-  rend.toneMapping = THREE.ACESFilmicToneMapping;
 }
 {
   const d = new THREE.Object3D(),

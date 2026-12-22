@@ -471,7 +471,7 @@ function startIntro3D() {
   HOUSE.creak = false;
   HOUSE.gy = SNH(0, 113);
   INT.enter = false;
-  moon.intensity = 1.1;
+  moon.intensity = POST.on ? 1.7 : 1.1;
   lantern.intensity = 2;
   amb.intensity = 0.75;
   amb.color.setHex(AMB_OUT);
