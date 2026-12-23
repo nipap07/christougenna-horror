@@ -110,6 +110,7 @@ const FAC = { it: [], belt: [], gear: [], pis: [], w: [], bots: [], row: null, s
     const sp = WORKS.spr(i % 2 ? 0xff3010 : 0xffb030, 3, 0.7);
     sp.position.set(q[0], 5.58, q[1]);
     scene.add(sp);
+    WORKS.light("fac", sp, i % 2 ? 0xff4a28 : 0xffa858, i % 2 ? 2.2 : 1.9, 10.5, i === 2 ? 0.4 : 0);
   });
   // σωλήνες στους τοίχους
   KIT.pipes(scene, -17, -164.4, -17, -130.9, 1, 0, 4.7, 3);

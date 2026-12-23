@@ -113,6 +113,7 @@ scene.add(prL);
     const sp = WORKS.spr(0xffa030, 1.7, 0.85, true);
     sp.position.set(0, 4.42, z);
     scene.add(sp);
+    WORKS.light("pr", sp, 0xffa860, 1.3, 10.5, z === -211 ? 0.3 : 0);
     WORKS.cage(scene, 0, 4.38, z);
   });
   PRI.g = [HALL.mk(0, 0, -216), HALL.mk(1, 0, -196)];

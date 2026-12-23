@@ -43,6 +43,18 @@ const DOORS = (() => {
   // δυτική: οδηγεί στην αίθουσα των τσολιάδων (ο άξονάς της στο js/11)
   big(hdoor, 1.8, 3.2);
   frame(-14.92, 1, -8.05, 1.8, 3.2);
+  {
+    // λάμπα συναγερμού: σιδερένια βάση, σκούρο κόκκινο γυαλί (ανάβει το lamp, js/11), συρμάτινο πλέγμα
+    const g = new THREE.Group();
+    g.position.copy(lamp.position);
+    g.rotation.z = -Math.PI / 2; // ο άξονάς της κοιτάζει μέσα στην αίθουσα (+x)
+    scene.add(g);
+    put(g, lathe([[0.17, -0.14], [0.17, -0.1], [0.135, -0.075], [0.125, -0.03], [0.11, -0.03]], 22), MT.iron);
+    put(g, new THREE.SphereGeometry(0.1, 16, 12), PROPS.std(0x4a0906, 0.2, 0.1)).castShadow = false;
+    [0, 1, 2].forEach((i) => (put(g, new THREE.TorusGeometry(0.128, 0.006, 5, 18, Math.PI), MT.iron, 0, 0, 0, 0, (i * Math.PI) / 3, 0).castShadow = false));
+    put(g, new THREE.TorusGeometry(0.112, 0.006, 5, 22), MT.iron, 0, 0.064, 0, Math.PI / 2).castShadow = false;
+    [0, 1, 2, 3].forEach((i) => put(g, new THREE.SphereGeometry(0.014, 6, 5), STEEL, Math.cos((i * Math.PI) / 2 + 0.7) * 0.15, -0.095, Math.sin((i * Math.PI) / 2 + 0.7) * 0.15));
+  }
   // ανατολική: πίσω της μόνο σκοτάδι
   EDOOR.position.set(14.9, 0, D[1][1] - 0.9);
   big(EDOOR, 1.8, 3.2);
@@ -68,6 +80,7 @@ const DOORS = (() => {
       [-0.76, -0.68, 0.7, 0.78].forEach((z) => put(p, new THREE.SphereGeometry(0.014, 6, 5), STEEL, -0.02, (R() - 0.5) * 0.09, z));
     });
   }
+  ROOMS.forEach((r) => LINTELS.push(["z", (r.s < 0 ? CZ0 : CZ1) + r.s * 0.15, r.x - 0.55, r.x + 0.55, IY + 2.2, IY]));
   return [hdoor, EDOOR, wdoor].concat(ROOMS.map((r) => r.g));
 })();
 // Γυρίζει ένα φύλλο. Την πρώτη φορά που κουνιέται βγαίνει από τις ενώσεις των ακίνητων (js/40-speed.js).

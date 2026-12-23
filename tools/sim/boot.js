@@ -87,7 +87,7 @@ module.exports = function boot(opt) {
       this.getRenderTarget = () => null; this.setRenderTarget = () => {}; this.readRenderTargetPixels = () => {};
       this.setScissorTest = () => {}; this.setViewport = () => {}; this.setScissor = () => {};
       this.compile = () => {}; this.initTexture = () => {};
-      this.render = (s, c) => { self.calls++; };
+      this.render = (s, c) => { self.calls++; ${opt.matrices ? "s.updateMatrixWorld();" : ""} }; // opt.matrices: οι πόρτες που ανοίγουν αλλάζουν θέση και για την ακτίνα της κάμερας
     };`, ctx);
   if (!opt.noLoaders)
     for (const f of ["loaders/GLTFLoader.js", "utils/SkeletonUtils.js"]) vm.runInContext(read(T3 + "/examples/js/" + f), ctx, { filename: f });

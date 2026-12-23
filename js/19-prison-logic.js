@@ -425,11 +425,12 @@ function prNotes() {
     skin(box(8.2, HP, 0.3, wall, cx, HP / 2, -178.85), "pWall");
   });
   const MT = KIT.mats(),
-    lampAt = (x, z) => {
+    lampAt = (x, z, col, k, dist, fl) => {
       WORKS.lamp(scene, x, 3.7, z, HP);
-      const sp = WORKS.spr(0xffa030, 2.3, 0.85, true);
+      const sp = WORKS.spr(col === 0xffa860 ? 0xffa030 : col, 2.3, 0.85, true);
       sp.position.set(x, 3.68, z);
       scene.add(sp);
+      WORKS.light("pr", sp, col, k, dist, fl);
     };
   // τραπεζαρία των φρουρών: τραπέζι, δύο πάγκοι, τενεκεδένια πιάτα
   table(3.4, 0.9, 1.4, -6, 0, -181);
@@ -499,9 +500,9 @@ function prNotes() {
     [-8, -175],
     [8, -176],
     [0, -181],
-    [-18, -185],
-    [18, -185],
-  ].forEach((q) => lampAt(q[0], q[1]));
+  ].forEach((q, i) => lampAt(q[0], q[1], 0xffa860, 1.45, 11, i === 3 ? 0.25 : 0));
+  lampAt(-18, -185, 0xa4d0ac, 1, 9.5, 0.45); // αναρρωτήριο: άρρωστο πρασινωπό φως που τρεμοπαίζει
+  lampAt(18, -185, 0xffae70, 0.95, 9.5); // γραφείο: ζεστό φως
   // αλυσίδες από το ταβάνι
   [
     [-10, -188],
@@ -1095,13 +1096,17 @@ function priStep(dt) {
   prStatues(dt);
   facStep(dt);
   prMb(dt);
+  // Φωτίζουν οι λάμπες που φαίνονται. Το prL μένει μόνο σαν αχνό φως γύρω από τον ήρωα (το μάτι που
+  // συνηθίζει στο σκοτάδι) και σαν κόκκινος συναγερμός· παλιά φώτιζε μόνο του όλη τη φυλακή.
   prL.intensity =
-    PRI.vph === 7 ? 2.2 : PRI.vph === 1 || PRI.vph === 2 ? 1.45 + 0.25 * Math.sin(performance.now() / 160) : 1.6;
+    PRI.vph === 7 ? 2.2 : PRI.vph === 1 || PRI.vph === 2 ? 0.95 + 0.3 * Math.sin(performance.now() / 160) : PRI.free ? 0.42 : 0.8;
+  WORKS.shine("pr", PRI.vph === 7 ? 0.3 : 1);
+  WORKS.shine("fac", FAC.stop ? 0 : 1);
   prL.color.setHex(
     PRI.vph === 7 ? (Math.sin(performance.now() / 160) > 0 ? 0xff2010 : 0x701008) : 0xffb070,
   );
   if (PRI.fac) {
-    prL.intensity = PRI.lever ? 1.1 + 0.5 * Math.sin(performance.now() / 180) : 0.45;
+    prL.intensity = PRI.lever ? 1.1 + 0.5 * Math.sin(performance.now() / 180) : 0.36;
     prL.color.setHex(PRI.lever ? 0xff2010 : 0x8a3020);
   }
   if (PRI.vph === 0) {
