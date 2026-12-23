@@ -1479,7 +1479,8 @@ html:not(.ready) #dCard .dBtns {
   border-color: var(--line-soft);
   box-shadow: none;
 }
-#fsCard {
+#fsCard,
+#warnCard {
   display: none;
   position: absolute;
   inset: 0;
@@ -1487,6 +1488,52 @@ html:not(.ready) #dCard .dBtns {
   align-items: center;
   justify-content: center;
   background: rgba(4, 2, 3, 0.84);
+}
+/* πρώτη εκκίνηση: ακουστικά, φώτα που αναβοσβήνουν, τρομάγματα */
+#warnCard .plBox {
+  width: auto;
+  padding: 30px 40px 26px;
+  align-items: center;
+  gap: 24px;
+}
+#warnCard .wr {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+}
+#warnCard i {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 92px;
+  height: 92px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  color: var(--ink);
+  background: rgba(20, 8, 10, 0.6);
+}
+#warnCard i .ic {
+  width: 54px;
+  height: 54px;
+}
+#warnCard .blink .ic {
+  animation: warnBlink 1.6s steps(1) infinite;
+}
+@keyframes warnBlink {
+  0%,
+  62% {
+    color: var(--gold);
+  }
+  63%,
+  100% {
+    color: rgba(224, 184, 96, 0.28);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #warnCard .blink .ic {
+    animation: none;
+  }
 }
 #fsCard .plBox {
   width: auto;

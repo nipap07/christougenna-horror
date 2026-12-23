@@ -21,8 +21,8 @@ const ROOMS = [
     zc = wz + r.s * 0.15,
     g = new THREE.Group();
   g.position.set(r.x - 0.5, IY, zc);
-  const wd = E(0x3a2314),
-    pn = E(0x4e2f1b),
+  const wd = woodD,
+    pn = woodM,
     gd = new THREE.MeshStandardMaterial({ color: 0xc9a04a, metalness: 0.8, roughness: 0.3 }),
     mk = (geo, m, x, y, z) => {
       const o = new THREE.Mesh(geo, m);
@@ -51,10 +51,19 @@ const ROOMS = [
     0.92,
     sd * 0.058,
   );
-  box(0.1, 2.3, 0.4, 0x2a1810, r.x - 0.6, IY + 1.15, zc);
-  box(0.1, 2.3, 0.4, 0x2a1810, r.x + 0.6, IY + 1.15, zc);
-  box(1.3, 0.12, 0.4, 0x2a1810, r.x, IY + 2.26, zc);
-  box(1.1, 0.02, 0.3, 0x1a1008, r.x, IY + 0.01, zc);
+  // κάσα με γείσο
+  [
+    [0.12, 2.3, 0.42, -0.6, 1.15],
+    [0.12, 2.3, 0.42, 0.6, 1.15],
+    [1.36, 0.14, 0.44, 0, 2.27],
+    [1.5, 0.05, 0.5, 0, 2.36],
+    [1.1, 0.02, 0.3, 0, 0.01],
+  ].forEach((a) => {
+    const o = new THREE.Mesh(new THREE.BoxGeometry(a[0], a[1], a[2]), woodD);
+    o.position.set(r.x + a[3], IY + a[4], zc);
+    o.receiveShadow = true;
+    scene.add(boxUV(o, 1.1));
+  });
   {
     const c = document.createElement("canvas");
     c.width = 64;
@@ -86,16 +95,15 @@ const ROOMS = [
 const roomL = new THREE.PointLight(0xffa860, 0, 12);
 scene.add(roomL);
 const KEYS = {
-  has: [0, 0, 0, 0, 0],
+  has: [0, 0, 0, 0],
   ms: [],
   pos: [
     [-13.6, -33.5, 0.35, "down"],
     [-13.8, -2, IY + 0.35, "up"],
     [-47, -11.3, 0.35, "down"],
-    [0, -8, 9.8, "pipe"],
-    [0, -18.4, 8.9, "tree"],
+    [0, -8, 9.8, "pipe"], // προαιρετικό: το κλειδί του τέταρτου δωματίου κρύβεται μέσα στον σωλήνα
   ],
-  tx: ["Fireplace key", "Balcony key", "Hall key", "Pipe key", "Workshop key"],
+  tx: ["Fireplace key", "Balcony key", "Hall key", "Pipe key"],
 };
 KEYS.pos.forEach((q) => {
   const g = new THREE.Group(),
@@ -370,12 +378,12 @@ MB.visible = false;
 scene.add(MB);
 const FB = new THREE.Group();
 FB.position.set(-14.75, 1.6, -18);
-FB.add(new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.9, 0.6), E(0x4a4d52)));
+// ηλεκτρικός πίνακας: το ντουλάπι του (καλώδια, μοχλός, σήμα) στο js/12b-props.js
 const fbLed = new THREE.Mesh(
-  new THREE.SphereGeometry(0.05, 8, 6),
+  new THREE.SphereGeometry(0.028, 12, 8),
   new THREE.MeshBasicMaterial({ color: 0x20ff40 }),
 );
-fbLed.position.set(0.12, 0.3, 0);
+fbLed.position.set(0.128, 0.33, 0.17);
 FB.add(fbLed);
 scene.add(FB);
 const radioM = new THREE.Group();

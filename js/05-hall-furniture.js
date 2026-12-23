@@ -241,8 +241,8 @@ const BLOODM = [0, 1, 2].map((k) => {
     map: t,
     transparent: true,
     depthWrite: false,
-    roughness: 0.32,
-    metalness: 0.05,
+    roughness: 0.58, // σχεδόν στεγνό: πιο λείο γινόταν λευκός καθρέφτης κάτω από τον φακό
+    metalness: 0,
     polygonOffset: true,
     polygonOffsetFactor: -3,
     polygonOffsetUnits: -3,
@@ -280,6 +280,10 @@ const woodM = (() => {
   t.anisotropy = 4;
   return new THREE.MeshStandardMaterial({ map: t, color: 0xd8c8b8, roughness: 0.48 });
 })();
+// Το ίδιο ξύλο πιο σκούρο, για κάσες, πόρτες και επενδύσεις.
+const woodD = woodM.clone();
+woodD.color.setHex(0x6e5c50);
+woodD.roughness = 0.6;
 const wbox = (g, w, h, d, x, y, z) => {
   const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), woodM);
   m.position.set(x, y, z);
@@ -397,34 +401,40 @@ const FLK = [fire]; // ό,τι τρεμοπαίζει: [mesh, …]
   l.position.set(a[0], a[1], a[2]);
   scene.add(l);
 });
-// Κερί με φλόγα. Δεν προσθέτει φως: είναι φωτεινό σχήμα δίπλα σε φως που υπάρχει ήδη.
-const candle = (x, y, z, h) => {
-  const b = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.1, 0.13, 0.08, 10),
-    new THREE.MeshStandardMaterial({ color: 0x8a6a2a, metalness: 0.8, roughness: 0.35 }),
-  );
-  b.position.set(x, y + 0.04, z);
-  scene.add(b);
-  const w = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.05, h, 8), M(0xf2e8d0));
-  w.position.set(x, y + 0.08 + h / 2, z);
-  scene.add(w);
-  const f = new THREE.Mesh(
-    new THREE.SphereGeometry(0.05, 8, 6).translate(0, 0.05, 0),
-    new THREE.MeshBasicMaterial({ color: 0xffc866 }),
-  );
-  f.scale.set(1, 1.9, 1);
-  f.position.set(x, y + 0.08 + h, z);
-  scene.add(f);
-  FLK.push(f);
+// Κερί με φλόγα: μπρούντζινο πιατάκι, λιωμένη άκρη, σταγόνες, φιτίλι, φλόγα σαν σταγόνα. Δεν προσθέτει φως:
+// είναι φωτεινό σχήμα δίπλα σε φως που υπάρχει ήδη. Το χρώμα της φλόγας είναι πάνω από το λευκό, ώστε στον πίνακα
+// HDR (js/11b-post.js) να φέγγει γύρω της.
+const CANDLE = {
+  dish: new THREE.LatheGeometry([[0, 0], [0.085, 0], [0.12, 0.022], [0.126, 0.036], [0.114, 0.03], [0.062, 0.014], [0.058, 0.05], [0.05, 0.05], [0.05, 0.02], [0, 0.02]].map((p) => new THREE.Vector2(...p)), 20),
+  wax: new THREE.LatheGeometry([[0.05, 0], [0.047, 0.3], [0.045, 0.88], [0.049, 0.955], [0.044, 1], [0.03, 0.985], [0, 0.965]].map((p) => new THREE.Vector2(...p)), 14),
+  drip: new THREE.SphereGeometry(0.011, 8, 6).scale(1, 4.4, 1),
+  wick: new THREE.CylinderGeometry(0.004, 0.005, 0.04, 6),
+  flame: new THREE.LatheGeometry([[0, 0], [0.015, 0.012], [0.024, 0.036], [0.021, 0.062], [0.01, 0.098], [0, 0.135]].map((p) => new THREE.Vector2(...p)), 12),
+  brass: new THREE.MeshStandardMaterial({ color: 0x8a6a2a, metalness: 0.8, roughness: 0.35 }),
+  waxM: new THREE.MeshStandardMaterial({ color: new THREE.Color(0xd9caa6).convertSRGBToLinear(), roughness: 0.5, emissive: 0x2a1406 }),
+  black: new THREE.MeshBasicMaterial({ color: 0x050403 }),
+  fire: new THREE.MeshBasicMaterial({ fog: false }),
+};
+CANDLE.fire.color.setRGB(...(HDR_OK ? [3.6, 1.9, 0.62] : [1, 0.82, 0.45]));
+const candle = (x, y, z, h, g, still) => {
+  const add = (geo, m, py, dx, dz) => {
+    const o = new THREE.Mesh(geo, m);
+    o.position.set(x + (dx || 0), y + py, z + (dz || 0));
+    (g || scene).add(o);
+    return o;
+  };
+  add(CANDLE.dish, CANDLE.brass, 0);
+  add(CANDLE.wax, CANDLE.waxM, 0.02).scale.y = h;
+  [0.6, 2.4, 4.6].forEach((a, i) => add(CANDLE.drip, CANDLE.waxM, 0.02 + h * (0.86 - i * 0.13), Math.cos(a) * 0.046, Math.sin(a) * 0.046));
+  add(CANDLE.wick, CANDLE.black, h + 0.02);
+  const f = add(CANDLE.flame, CANDLE.fire, h + 0.03);
+  if (!still) FLK.push(f);
   return f;
 };
 [-2.3, -1.9, 1.9, 2.3].forEach((x, i) => candle(x, 3.225, -33.85, i % 3 ? 0.34 : 0.48));
 const fl = new THREE.PointLight(0xff7a30, 1.2, 24);
 fl.position.set(0, 1.3, -32.5);
 scene.add(fl);
-[-1.6, 0, 1.6].forEach((x, i) =>
-  box(0.3, 0.5, 0.1, [0xd02030, 0x1f9a4a, 0xf2f2f2][i], x, 2.75, -33.65),
-);
 // ράφια, πίνακες, καναπέδες, τραπεζαρία
 shelf(-9, 0, -34.6, 0);
 shelf(11.6, 0, -34.6, 0);
@@ -485,17 +495,8 @@ ob(8, -3, 5, 1.6, false, 0.9);
   chair(x, -4.4 - (i === 1 ? 0.25 : 0), 0.08 * (i - 1));
   chair(x, -1.6 + (i === 2 ? 0.2 : 0), Math.PI + (i === 0 ? 0.5 : -0.06 * i)); // μία μένει στραβά, σαν να σηκώθηκε κάποιος βιαστικά
 });
-[7, 9].forEach((x) => {
-  const c = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.4, 8), M(0xf2e8d0));
-  c.position.set(x, 1.1, -3);
-  scene.add(c);
-  const f = new THREE.Mesh(
-    new THREE.SphereGeometry(0.06, 6, 6),
-    new THREE.MeshBasicMaterial({ color: 0xffb040 }),
-  );
-  f.position.set(x, 1.36, -3);
-  scene.add(f);
-});
+candle(7, 0.9, -3, 0.27);
+candle(9, 0.9, -3, 0.17);
 const cl = new THREE.PointLight(0xffaa55, 0.8, 12);
 cl.position.set(8, 1.6, -3);
 scene.add(cl);
@@ -656,7 +657,7 @@ const SCL = [];
     FLK.forEach((f, i) => {
       const k = 1 + Math.sin(t * (7 + (i % 5)) + i * 1.7) * 0.12 + Math.sin(t * 23 + i) * 0.05;
       if (i < 3) f.scale.y = (i ? 0.8 : 1) * k;
-      else f.scale.set(1 + (k - 1) * 0.5, 1.9 * k, 1 + (k - 1) * 0.5);
+      else f.scale.set(1 + (k - 1) * 0.5, 1.1 * k, 1 + (k - 1) * 0.5);
     });
     if (chGlow) chGlow.emissiveIntensity = on ? 1.1 + Math.sin(t * 9) * 0.08 : 0;
     SCL.forEach((l, i) => (l.intensity = on ? 0.55 + Math.sin(t * 8 + i * 2) * 0.06 : 0));
@@ -718,7 +719,23 @@ scene.add(dg);
 const clen = CX1 - 15,
   ccx = (15 + CX1) / 2;
 sbox("hFloor", clen, 0.3, CW, 0x4a2e1e, ccx, IY - 0.15, DZ);
-box(clen - 2, 0.02, 1.2, 0x6a1a22, ccx, IY + 0.01, DZ);
+{
+  // χαλί-διάδρομος: ίδια πλέξη με τα άλλα χαλιά, με χρυσό σιρίτι στις δύο άκρες
+  const r = new THREE.Mesh(new THREE.PlaneGeometry(clen - 2, 1.3), E(0x5a1a1f));
+  useTex(r.material, "rug", (clen - 2) / 2.3, 0.57, 0.42);
+  r.receiveShadow = true;
+  r.rotation.x = -Math.PI / 2;
+  r.position.set(ccx, IY + 0.014, DZ);
+  scene.add(r);
+  const gold = new THREE.MeshStandardMaterial({ color: new THREE.Color(0x8a6a2c).convertSRGBToLinear(), roughness: 0.8 });
+  [-0.58, 0.58].forEach((dz) => {
+    const e = new THREE.Mesh(new THREE.PlaneGeometry(clen - 2, 0.045), gold);
+    e.receiveShadow = true;
+    e.rotation.x = -Math.PI / 2;
+    e.position.set(ccx, IY + 0.017, DZ + dz);
+    scene.add(e);
+  });
+}
 sbox("hCeil", clen, 0.3, CW, 0x20120c, ccx, IY + 3.15, DZ);
 const gw = (z, gs) => {
   let a = 15;
@@ -732,14 +749,34 @@ const gw = (z, gs) => {
 gw(CZ0 - 0.15, [19, 28]);
 gw(CZ1 + 0.15, [24, 33]);
 sbox("rWall", 0.3, 3.3, CW + 0.6, 0x4a3228, CX1 + 0.15, IY + 1.5, DZ);
+// Ξύλινη επένδυση ως τη μέση του τοίχου: ταμπλάδες ανάμεσα σε σοβατεπί και κουπαστή.
 const wn = (z, gs) => {
+  const s = z < DZ ? 1 : -1,
+    run = (x0, x1) => {
+      const w = x1 - x0,
+        c = (x0 + x1) / 2,
+        n = Math.max(1, Math.round(w / 0.95)),
+        put = (bw, bh, bd, x, y, dz, m) => {
+          const o = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, bd), m);
+          o.position.set(x, IY + y, z + s * dz);
+          o.receiveShadow = true;
+          scene.add(boxUV(o, 1.3));
+        };
+      put(w, 1, 0.05, c, 0.5, 0, woodD);
+      put(w, 0.14, 0.05, c, 0.07, 0.04, woodD);
+      put(w, 0.07, 0.09, c, 1.0, 0.035, woodD);
+      for (let i = 0; i < n; i++) {
+        const x = x0 + (w * (i + 0.5)) / n;
+        put(w / n - 0.2, 0.6, 0.03, x, 0.53, 0.03, woodD);
+        put(w / n - 0.34, 0.46, 0.03, x, 0.53, 0.045, woodM);
+      }
+    };
   let a = 15;
   gs.forEach((g) => {
-    const w = g - 0.6 - a;
-    if (w > 0) box(w, 1, 0.06, 0x2a1810, (a + g - 0.6) / 2, IY + 0.5, z);
+    if (g - 0.6 > a) run(a, g - 0.6);
     a = g + 0.6;
   });
-  box(CX1 - a, 1, 0.06, 0x2a1810, (a + CX1) / 2, IY + 0.5, z);
+  run(a, CX1);
 };
 wn(CZ0 + 0.03, [19, 28]);
 wn(CZ1 - 0.03, [24, 33]);
@@ -773,16 +810,6 @@ box(0.08, 2.3, 1.2, 0x2a1a10, CX1 - 0.06, IY + 1.15, DZ);
 const cr1 = new THREE.PointLight(0xffa860, 0.6, 16);
 cr1.position.set(27, IY + 2.4, DZ);
 scene.add(cr1);
-[19, 24, 29, 34].forEach((x) => {
-  [CZ0 + 0.12, CZ1 - 0.12].forEach((z) => {
-    const b = new THREE.Mesh(
-      new THREE.SphereGeometry(0.09, 8, 6),
-      new THREE.MeshBasicMaterial({ color: 0xffc070 }),
-    );
-    b.position.set(x, IY + 2.2, z);
-    scene.add(b);
-  });
-});
 // δεύτερο, πιο στενό πάτωμα (εξώστης) αριστερά στον δεύτερο όροφο
 const MZ0 = -6.5,
   MX1 = -12.5,

@@ -32,6 +32,7 @@ function loop() {
     sm = 0;
   ncAnim(dt);
   if (typeof NPC !== "undefined" && NPC.tick) NPC.tick(dt);
+  if (state === "play") PROPS.tick(dt);
   if (typeof WATCH !== "undefined") WATCH.tick(dt);
   if (typeof GUIDE !== "undefined" && GUIDE.tick) GUIDE.tick(dt);
   if (state === "play" && !INT.on && !PRI.on && typeof frontDoorStep === "function") frontDoorStep(dt);
@@ -622,7 +623,7 @@ function loop() {
         say("Space: jump onto the railing, or press E to climb down the wall.", 2200);
       KEYS.ms.forEach((g, i) => {
         const q = KEYS.pos[i];
-        const act = (i === 0 && TK.s === 0) || (i === 1 && TK.s === 4) || (i === 2 && TK.s === 7);
+        const act = (i === 0 && TK.s === 0) || (i === 1 && TK.s === 4) || (i === 2 && TK.s === 7) || (i === 3 && TK.s >= 3 && TK.s < 21);
         g.visible = !KEYS.has[i] && act;
         if (g.userData.b) g.userData.b.visible = g.visible;
         g.rotation.y += dt * 1.5;
@@ -632,9 +633,7 @@ function loop() {
         if (
           q[3] === "pipe"
             ? cPipe && pax === 1 && Math.abs(pu + 8) < 1.3
-            : q[3] === "tree"
-              ? climb && !cWall && !cPipe && PL.y > 8 && Math.hypot(PL.x - q[0], PL.z - q[1]) < 2.2
-              : lvl === q[3] && !climb && !cPipe && Math.hypot(PL.x - q[0], PL.z - q[1]) < 1.5
+            : lvl === q[3] && !climb && !cPipe && Math.hypot(PL.x - q[0], PL.z - q[1]) < 1.5
         ) {
           KEYS.has[i] = 1;
           say(KEYS.tx[i] + " found!", 3500);
@@ -654,7 +653,7 @@ function loop() {
             r.open = true;
             say("Unlocked.", 1800);
             snd(140, 0.3, "square", 0.2, -20);
-          } else if (msgT <= 0) say("Locked. You need a key.", 2200);
+          } else if (msgT <= 0) say(r.k === 3 ? "Locked. Its key is up in the pipe." : "Locked. You need a key.", 2200);
         }
       });
       {
@@ -678,7 +677,7 @@ function loop() {
           nb = 9;
         NT.ms.forEach((m, i) => {
           const dd = Math.hypot(PL.x - m.position.x, PL.z - m.position.z);
-          if (lvl === NT.pos[i][3] && !climb && !cPipe && dd < 2.2 && dd < nb) {
+          if (lvl === NT.pos[i][3] && !climb && !cPipe && st !== "chase" && dd < (i === NT.cur || !NT.got[i] ? 2.2 : 1.1) && dd < nb) {
             nb = dd;
             nr = i;
           }

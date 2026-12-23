@@ -89,25 +89,28 @@ PRI.mbOn = false;
 PRI.mbT = 0;
 const KPD = [0, 0, 0];
 function addNote(x, y, z, tx) {
-  box(0.4, 0.03, 0.3, 0xe8dcc0, x, y, z);
-  const sp = new THREE.Sprite(
-    new THREE.SpriteMaterial({
-      map: GLOW,
-      color: 0xfff0c0,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false,
-      transparent: true,
-      opacity: 0.5,
-    }),
-  );
-  sp.position.set(x, y + 0.25, z);
-  sp.scale.set(0.8, 0.8, 1);
-  scene.add(sp);
+  NT.put(x, y, z, Math.sin(x * 7 + z) * 0.7);
   PRI.pn.push({ x, z, tx });
 }
-addNote(-4, 0.04, -162.5, "SAFE CODE, FIRST NUMBER: 7. (Warden's memo. Burn after reading.)");
-addNote(-6, 0.95, -181, "SAFE CODE, SECOND NUMBER: 3. (Do not leave this on the table again.)");
-addNote(-21.3, 0.6, -185.5, "SAFE CODE, THIRD NUMBER: 9. (For the warden's eyes only.)");
+// Ο κωδικός αλλάζει σε κάθε παιχνίδι: αλλιώς όποιος τον ήξερε προσπερνούσε το εργοστάσιο και το αναρρωτήριο.
+const CODE = [
+  [-4, 0.04, -162.5, "FIRST", "(Warden's memo. Burn after reading.)"],
+  [-6, 0.95, -181, "SECOND", "(Do not leave this on the table again.)"],
+  [-21.3, 0.6, -185.5, "THIRD", "(For the warden's eyes only.)"],
+].map((q) => {
+  addNote(q[0], q[1], q[2], "");
+  return { n: PRI.pn[PRI.pn.length - 1], i: PRI.pn.length - 1, at: q[3], end: q[4] };
+});
+function newCode() {
+  PRI.code = CODE.map((c) => {
+    const d = 1 + Math.floor(Math.random() * 9);
+    c.n.tx = "SAFE CODE, " + c.at + " NUMBER: " + d + ". " + c.end;
+    if (typeof GUIDE !== "undefined") GUIDE.seen[c.i] = 0; // καινούργιος αριθμός: το σημείωμα είναι ξανά αδιάβαστο
+    return d;
+  }).join("");
+  KPD.fill(0);
+}
+newCode();
 function kpR() {
   document.querySelectorAll("#kp .kn").forEach((e, i) => {
     e.textContent = KPD[i];
@@ -131,7 +134,7 @@ $("kpC").onclick = () => {
   $("kp").style.display = "none";
 };
 $("kpO").onclick = () => {
-  if (KPD.join("") === "739") {
+  if (KPD.join("") === PRI.code) {
     PRI.kp = false;
     $("kp").style.display = "none";
     PRI.mbGot = true;
@@ -149,7 +152,7 @@ function mbPlay() {
     if (!PRI.mbOn) return;
     snd(N[i % N.length], 0.35, "sine", 0.18, 0);
     i++;
-    setTimeout(nx, i % 9 === 0 ? 900 : 380);
+    later(nx, i % 9 === 0 ? 900 : 380);
   })();
 }
 function prMb(dt) {
@@ -346,7 +349,7 @@ function prSanta(dt) {
       PRI.gt = 3;
       say("Shh! A guard is coming...", 2500);
       shh();
-      setTimeout(() => speak("GENERAL", "A guard is coming."), 550);
+      later(() => speak("GENERAL", "A guard is coming."), 550);
     }
     return;
   }
@@ -663,7 +666,7 @@ function prNotes() {
     ["MARTA", "Shh! Quietly. The guards hear everything."],
     [
       "MARTA",
-      "The real the General used to bring us cocoa on winter evenings. The thing walking these halls only counts us.",
+      "The real General used to bring us cocoa on winter evenings. The thing walking these halls only counts us.",
     ],
   ]);
   {
@@ -962,6 +965,16 @@ TLK.hook = (sp) => {
     noise(0.2, 0.2);
   }
 };
+// Στο κελί: στην αρχή, και κάθε φορά που τον πιάνουν.
+function toCell(ms) {
+  PL.set(-3.5, 0, -201);
+  vy = jy = 0;
+  player.rotation.y = Math.PI / 2;
+  camYaw = Math.PI / 2;
+  pitch = 0;
+  cut(ms);
+  camPos.set(-4.4, 2.2, -201);
+}
 function startPrison() {
   AMB.on = false;
   PRI.on = true;
@@ -1001,11 +1014,8 @@ function startPrison() {
   lvl = "down";
   climb = false;
   cPipe = false;
-  PL.set(-3.5, 0, -201);
-  player.rotation.y = Math.PI / 2;
-  camYaw = Math.PI / 2;
-  pitch = 0;
-  camPos.set(-4.4, 2.2, -201);
+  newCode();
+  toCell(900);
   santa.visible = false;
   st = "out";
   tm = 1e9;
@@ -1020,11 +1030,34 @@ function startPrison() {
   $("idlg").style.display = "none";
   say("You wake up in a cold cell. Guards walk the corridor.", 5000);
 }
-// Υπάρχει ελεύθερη ευθεία (χωρίς τοίχο) από το (x, z) ως τον παίκτη;
-function prClear(x, z) {
-  for (let k = 1; k < 14; k++)
-    if (!prOK(x + ((PL.x - x) * k) / 14, z + ((PL.z - z) * k) / 14, 0)) return false;
+// Υπάρχει ελεύθερη ευθεία (χωρίς τοίχο) από το (x, z) ως το (x1, z1);
+function prLine(x, z, x1, z1, r) {
+  const n = Math.max(14, Math.ceil(Math.hypot(x1 - x, z1 - z) / 0.5));
+  for (let k = 1; k < n; k++) if (!prOK(x + ((x1 - x) * k) / n, z + ((z1 - z) * k) / n, r || 0)) return false;
   return true;
+}
+const prClear = (x, z) => prLine(x, z, PL.x, PL.z);
+// Το επόμενο σημείο της περιπολίας. Αν μετά από κυνηγητό δεν βλέπει το σημείο που είχε σειρά, πηγαίνει στο
+// κοντινότερο που βλέπει, αντί να κόψει δρόμο μέσα από τον τοίχο.
+function patrolTo() {
+  const R = PRI.route,
+    p = santa.position,
+    see = (w) => prLine(p.x, p.z, w[0], w[1]);
+  let w = R[PRI.wi % R.length];
+  if (Math.hypot(w[0] - p.x, w[1] - p.z) < 1.2) w = R[++PRI.wi % R.length];
+  if (see(w)) return w;
+  let b = -1,
+    d = 1e9;
+  R.forEach((q, i) => {
+    const e = Math.hypot(q[0] - p.x, q[1] - p.z);
+    if (e > 1.2 && e < d && see(q)) {
+      d = e;
+      b = i;
+    }
+  });
+  if (b < 0) return w;
+  PRI.wi = b;
+  return R[b];
 }
 function priStep(dt) {
   const mvi = moveIn(dt),
@@ -1139,10 +1172,7 @@ function priStep(dt) {
       tz = PL.z;
       sp = 2.7;
     } else {
-      const w = PRI.route[PRI.wi % PRI.route.length];
-      tx = w[0];
-      tz = w[1];
-      if (Math.hypot(tx - santa.position.x, tz - santa.position.z) < 1.2) PRI.wi++;
+      [tx, tz] = patrolTo();
     }
     const mx = tx - santa.position.x,
       mz = tz - santa.position.z,
@@ -1154,9 +1184,7 @@ function priStep(dt) {
     if (PRI.vs % 0.65 < dt) snd(45, 0.25, "square", 0.4, 0);
     if (!inC && d < 1.7) {
       leaveFactory();
-      PL.set(-3.5, 0, -201);
-      vy = 0;
-      jy = 0;
+      toCell();
       PRI.gp = 5;
       alarmEnd("The Imposter caught you and threw you back into the cell.");
     } else if ((inC && PRI.alT > 5) || PRI.alT > 50 || (PRI.fa && !PRI.fac && PRI.alT > 3))
@@ -1243,9 +1271,7 @@ function priStep(dt) {
           (dg < (crouchAmt > 0.5 ? 2.8 : 5) && gdot(g, dg) > 0.7)) &&
         prClear(g.position.x, g.position.z)
       ) {
-        PL.set(-3.5, 0, -201);
-        vy = 0;
-        jy = 0;
+        toCell();
         PRI.gp = 5;
         say("A guard grabbed you and threw you back into the cell.", 4000);
         snd(60, 0.4, "square", 0.4, -20);

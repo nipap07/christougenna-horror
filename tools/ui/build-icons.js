@@ -126,6 +126,9 @@ const USE = {
   "sharp-smile": "🙂",
   shirt: "🧥",
   trousers: "👖",
+  headphones: "🎧",
+  screaming: "😱",
+  sunbeams: "🔆",
 };
 // δικά μας σχήματα, όπου το σετ δεν έχει κάτι κατάλληλο (512×512)
 const OWN = {

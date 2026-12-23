@@ -294,6 +294,8 @@ function facStep(dt) {
         PL.set(0, 0, -166);
         vy = 0;
         jy = 0;
+        camYaw = player.rotation.y = 0;
+        cut();
         PRI.gp = 4;
         say("A worker shoved you back to the entrance.", 3500);
         snd(60, 0.4, "square", 0.4, -20);

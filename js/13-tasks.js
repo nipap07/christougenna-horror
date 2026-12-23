@@ -101,7 +101,7 @@ function taskTick() {
           ["ALEX", "Then you know the General changed. But that is not the General."],
           [
             "ALEX",
-            "It is a machine. The evzones built it in the attic and dressed it in his suit. The real the General is locked away somewhere.",
+            "It is a machine. The evzones built it in the attic and dressed it in his suit. The real General is locked away somewhere.",
           ],
           [
             "ALEX",

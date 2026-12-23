@@ -61,6 +61,20 @@ const later = (fn, ms) => {
     fn();
   }, 40);
 };
+// Κόψιμο όπως στον κινηματογράφο: όταν ο παίκτης βρίσκεται ξαφνικά αλλού (τον έπιασαν, πέρασε μια πόρτα), η
+// εικόνα μαυρίζει την ίδια στιγμή και ανοίγει στο νέο σημείο, με την κάμερα ήδη πίσω του. Παλιά η κάμερα
+// ταξίδευε ως εκεί μέσα από τους τοίχους. Καλείται αφού έχουν οριστεί η νέα θέση και το camYaw.
+const cut = (ms = 650) => {
+  const f = $("fade");
+  f.style.transition = "none";
+  f.style.opacity = 1;
+  camPos.set(PL.x - Math.sin(camYaw) * 2.2, PL.y + 2.2, PL.z - Math.cos(camYaw) * 2.2);
+  later(() => {
+    f.style.transition = "opacity " + ms / 1000 + "s";
+    f.style.opacity = 0;
+    later(() => (f.style.transition = ""), ms);
+  }, 110);
+};
 const GC = ["#ff3b5c", "#2f8bff", "#ffd23f", "#2fd16a", "#c05cff"];
 const hud = () => {
   const hb = $("hb");

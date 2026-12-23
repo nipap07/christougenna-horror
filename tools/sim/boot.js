@@ -11,6 +11,7 @@ module.exports = function boot(opt) {
   const stats = { moCalls: 0, moRecords: 0, textSets: 0, styleSets: 0, classSets: 0, forcedLayout: 0, toast: [], osc: [], reloads: 0, errors: [], lsWrites: [], fetches: [], renders: 0 };
   const D = makeDom(clock, stats);
   const store = opt.store || new Map();
+  if (!opt.first) store.set("sg_warn", "1"); // η κάρτα της πρώτης εκκίνησης έχει δικό της έλεγχο
   const ls = {
     getItem: (k) => { if (opt.lsThrow) throw new Error("SecurityError"); return store.has(k) ? store.get(k) : null; },
     setItem: (k, v) => { if (opt.lsThrow || opt.lsFull) throw new Error("QuotaExceededError"); store.set(k, String(v)); stats.lsWrites.push([clock.now, k, String(v)]); },
