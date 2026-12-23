@@ -5,7 +5,11 @@ const onDeck = () => climb && typeof LAD !== "undefined" && LAD.on;
 // Ζωή και κόκκινη κορνίζα, σε ΚΑΘΕ χώρο. Γράφονται στη σελίδα μόνο όταν αλλάζουν.
 let hvLast = -1,
   vgLast = -1;
+let slotsOn = null;
 function hudLive() {
+  // οι θήκες των ενθυμίων φαίνονται μόνο στα κεφάλαια που τα μαζεύεις
+  const so = !INT.on && !PRI.on && TK.s >= 3 && TK.s <= 11 && TK.s !== 12;
+  if (so !== slotsOn) $("hb").style.display = (slotsOn = so) ? "" : "none";
   const vg = Math.round(100 * Math.min(0.6, seen * 0.45 + hurt * 0.4 + (st === "chase" ? 0.22 : 0))) / 100,
     hv = Math.round(100 - Math.min(1, hurt) * 100);
   if (vg !== vgLast) {
@@ -15,7 +19,7 @@ function hudLive() {
   if (hv === hvLast) return;
   hvLast = hv;
   $("hp").style.width = hv + "%";
-  $("hp").style.background = hv < 40 ? "#ff3b3b" : "#7bff3a";
+  $("hpw").classList.toggle("low", hv < 40);
   $("hpn").textContent = hv;
 }
 const clock = new THREE.Clock(),
@@ -43,8 +47,10 @@ function loop() {
       (((keys.KeyC || keys.ShiftLeft) && (!climb || onDeck()) ? 1 : 0) - crouchAmt) * Math.min(1, dt * 10);
     if (keys.ArrowUp) pitch = Math.min(1, pitch + 1.4 * dt);
     if (keys.ArrowDown) pitch = Math.max(-1.1, pitch - 1.4 * dt);
-    const fw = (keys.KeyW ? 1 : 0) - (keys.KeyS ? 1 : 0),
-      sd = (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0);
+    const mvi = moveIn(dt),
+      axis = climb && !onDeck(), // σε σκάλα, σωλήνα ή στη στοίβα: μόνο καθαρά πάνω-κάτω ή δεξιά-αριστερά
+      fw = axis ? (Math.abs(mvi.fw) > 0.4 ? Math.sign(mvi.fw) * mvi.k : 0) : mvi.fw,
+      sd = axis ? (Math.abs(mvi.sd) > 0.6 ? Math.sign(mvi.sd) * mvi.k : 0) : mvi.sd;
     if (climb) {
       if (cPipe) {
         pipeStep(dt, fw);
@@ -92,7 +98,7 @@ function loop() {
           dd = Math.hypot(dx0, dz0) || 1,
           dx = dx0 / dd,
           dz = dz0 / dd,
-          sp = (fw < 0 && !sd ? 3.2 : 4.2) * (1 - crouchAmt * 0.5) * (1 - hurt * 0.3);
+          sp = runSpeed(mvi) * (1 - crouchAmt * 0.5) * (1 - hurt * 0.3);
         player.rotation.y += ad(player.rotation.y, Math.atan2(dx0, dz0)) * Math.min(1, dt * 10);
         const oz = PL.z;
         let px = clamp(
@@ -882,15 +888,17 @@ function loop() {
   pmk.forEach((m) => (m.visible = Math.sin(t * 3) > -0.3));
   tl.intensity = 0.9 + Math.sin(t * 5) * 0.1 + (Math.random() < 0.02 ? -0.4 : 0);
   star.rotation.y = t;
-  const keyMv = keys.KeyW || keys.KeyA || keys.KeyD,
-    backOnly = keys.KeyS && !keyMv;
+  // Η κάμερα γυρίζει μόνη της πίσω από τον ήρωα όσο εκείνος περπατά. Προς τα πίσω όλο και λιγότερο, ως
+  // καθόλου, και όταν στέκεται μένει όπου κοιτάζει: αλλιώς γύριζε την πλάτη στον εχθρό τη στιγμή που ο
+  // παίκτης οπισθοχωρούσε κοιτάζοντάς τον.
+  const follow = MOVE.k * clamp((MOVE.fw + 0.9) / 0.5, 0, 1);
   if (keys.ArrowLeft || keys.ArrowRight || keys.ArrowUp || keys.ArrowDown || touchLook) manualT = 3;
   else if (manualT > 0) manualT -= dt;
   if (keys.ArrowLeft) camYaw += 1.8 * dt;
   if (keys.ArrowRight) camYaw -= 1.8 * dt;
   const wallCam = climb && !onDeck();
-  if (state === "play" && manualT <= 0 && (wallCam || !backOnly)) {
-    camYaw += ad(camYaw, player.rotation.y) * Math.min(1, dt * (wallCam ? 7 : 2.4));
+  if (state === "play" && manualT <= 0 && (wallCam || follow > 0)) {
+    camYaw += ad(camYaw, player.rotation.y) * Math.min(1, dt * (wallCam ? 7 : 2.4 * follow));
     pitch += (0.1 - pitch) * Math.min(1, dt * 2.5);
   }
   const Y = camYaw,

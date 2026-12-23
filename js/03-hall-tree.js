@@ -474,54 +474,228 @@ const gifts = [0xff3b5c, 0x2f8bff, 0xffd23f, 0x2fd16a, 0xc05cff].map((c, i) => {
   lt.add(sh, bl);
   lt.position.y = 11.9;
   tree.add(lt);
+  // ---- Τα πέντε ενθύμια ----
+  // Μικρά αντικείμενα με ιστορία, πάνω στα χαρτόκουτά τους: κορνίζα, αρκουδάκι, ρολόι τσέπης, ημερολόγιο,
+  // χιονόμπαλα. Η εικόνα τους μπαίνει και στις θήκες της οθόνης (GUIDE.gift, js/13b-guide.js).
+  const pict = (w, h, draw) => {
+      const c = document.createElement("canvas");
+      c.width = w;
+      c.height = h;
+      draw(c.getContext("2d"), w, h);
+      const t = new THREE.CanvasTexture(c);
+      t.encoding = THREE.sRGBEncoding;
+      t.anisotropy = 4;
+      return t;
+    },
+    std = (c, r, m, o) => new THREE.MeshStandardMaterial(Object.assign({ color: deep(c), roughness: r, metalness: m || 0 }, o)),
+    gold = std(0xd8a441, 0.34, 0.85),
+    dark = std(0x3a2314, 0.62),
+    add = (g, geo, mt, x, y, z, rx, ry, rz) => {
+      const o = new THREE.Mesh(geo, mt);
+      o.position.set(x || 0, y || 0, z || 0);
+      o.rotation.set(rx || 0, ry || 0, rz || 0);
+      g.add(o);
+      return o;
+    },
+    box = (x, y, z) => new THREE.BoxGeometry(x, y, z),
+    ball = (r) => new THREE.SphereGeometry(r, 18, 14),
+    cyl = (a, b, h, n) => new THREE.CylinderGeometry(a, b, h, n || 28);
+  const KEEPSAKE = [
+    // κορνίζα με παλιά φωτογραφία: ένας μεγάλος και ένα παιδί μπροστά στο δέντρο, με σπασμένο τζάμι
+    (g) => {
+      const ph = pict(256, 192, (x, w, h) => {
+        const bg = x.createRadialGradient(w / 2, h * 0.45, 10, w / 2, h / 2, w * 0.62);
+        bg.addColorStop(0, "#d9c096");
+        bg.addColorStop(1, "#6d4f2e");
+        x.fillStyle = bg;
+        x.fillRect(0, 0, w, h);
+        x.fillStyle = "#4b3620";
+        x.beginPath();
+        x.moveTo(190, 26);
+        x.lineTo(232, 150);
+        x.lineTo(148, 150);
+        x.fill();
+        const man = (X, k) => {
+          x.fillStyle = "#2c1d10";
+          x.beginPath();
+          x.arc(X, 150 - 96 * k, 15 * k, 0, 7);
+          x.fill();
+          x.beginPath();
+          x.moveTo(X - 26 * k, 160);
+          x.quadraticCurveTo(X - 30 * k, 150 - 74 * k, X, 150 - 80 * k);
+          x.quadraticCurveTo(X + 30 * k, 150 - 74 * k, X + 26 * k, 160);
+          x.fill();
+        };
+        man(82, 1.12);
+        man(128, 0.66);
+        x.strokeStyle = "rgba(255,255,255,.75)";
+        x.lineWidth = 1.6;
+        [[0, 60], [60, 192], [256, 40], [200, 192], [130, 0]].forEach((p) => {
+          x.beginPath();
+          x.moveTo(112, 84);
+          x.lineTo((112 + p[0]) / 2 + 9, (84 + p[1]) / 2 - 7);
+          x.lineTo(p[0], p[1]);
+          x.stroke();
+        });
+      });
+      const f = new THREE.Group();
+      add(f, box(0.5, 0.38, 0.02), std(0xffffff, 0.35, 0, { map: ph }), 0, 0.23, 0);
+      [0.02, 0.44].forEach((y) => add(f, box(0.6, 0.06, 0.05), gold, 0, y, 0.005));
+      [-0.27, 0.27].forEach((x) => add(f, box(0.06, 0.48, 0.05), gold, x, 0.23, 0.005));
+      add(f, box(0.06, 0.4, 0.02), dark, 0, 0.17, -0.1, 0.5);
+      f.rotation.x = -0.2;
+      g.add(f);
+    },
+    // αρκουδάκι: φθαρμένη γούνα, κόκκινος φιόγκος, ένα κουμπί για μάτι και μια ραφή στη θέση του άλλου
+    (g) => {
+      const fur = std(0xffffff, 1, 0, {
+          map: pict(128, 128, (x, w, h) => {
+            x.fillStyle = "#8f6236";
+            x.fillRect(0, 0, w, h);
+            for (let i = 0; i < 2600; i++) {
+              x.fillStyle = Math.random() < 0.5 ? "rgba(58,34,14,.3)" : "rgba(208,160,104,.24)";
+              x.fillRect(Math.random() * w, Math.random() * h, 1.2, 3.4);
+            }
+          }),
+        }),
+        pad = std(0xd9b98c, 0.95),
+        ink = std(0x0c0a0a, 0.2),
+        red = std(0x9c1420, 0.6);
+      const b = (r, mt, x, y, z, sy) => {
+        const o = add(g, ball(r), mt, x, y, z);
+        if (sy) o.scale.y = sy;
+      };
+      b(0.185, fur, 0, 0.19, 0, 1.08);
+      b(0.12, pad, 0, 0.18, 0.095, 1.05);
+      b(0.15, fur, 0, 0.48, 0.01);
+      [-1, 1].forEach((q) => {
+        b(0.058, fur, q * 0.115, 0.6, 0);
+        b(0.036, pad, q * 0.115, 0.6, 0.032);
+        b(0.075, fur, q * 0.2, 0.25, 0.06, 1.35);
+        b(0.088, fur, q * 0.12, 0.07, 0.16);
+        b(0.05, pad, q * 0.125, 0.075, 0.215);
+        add(g, new THREE.ConeGeometry(0.055, 0.11, 10), red, q * 0.07, 0.345, 0.135, 0, 0, q * 1.57);
+      });
+      b(0.024, red, 0, 0.345, 0.15);
+      b(0.068, pad, 0, 0.445, 0.115);
+      b(0.022, ink, 0, 0.472, 0.178);
+      b(0.022, ink, -0.058, 0.52, 0.135);
+      [0.7, -0.7].forEach((r) => add(g, box(0.055, 0.009, 0.01), ink, 0.058, 0.52, 0.142, 0, 0.35, r));
+    },
+    // ρολόι τσέπης, σταματημένο πέντε λεπτά πριν τα μεσάνυχτα
+    (g) => {
+      const face = pict(256, 256, (x) => {
+        x.fillStyle = "#efe4c8";
+        x.fillRect(0, 0, 256, 256);
+        x.translate(128, 128);
+        x.fillStyle = x.strokeStyle = "#1d140c";
+        for (let i = 0; i < 60; i++) {
+          x.save();
+          x.rotate((i * Math.PI) / 30);
+          x.fillRect(-1, -118, 2, i % 5 ? 6 : 12);
+          x.restore();
+        }
+        x.font = "bold 25px Georgia, serif";
+        x.textAlign = "center";
+        x.textBaseline = "middle";
+        ["XII", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI"].forEach((n, i) => x.fillText(n, Math.sin((i * Math.PI) / 6) * 90, -Math.cos((i * Math.PI) / 6) * 90));
+        const hand = (a, l, w) => {
+          x.save();
+          x.rotate(a);
+          x.beginPath();
+          x.moveTo(-w, 14);
+          x.lineTo(0, -l);
+          x.lineTo(w, 14);
+          x.fill();
+          x.restore();
+        };
+        hand(-0.04, 54, 6);
+        hand(-0.52, 84, 4.5);
+      });
+      const w = new THREE.Group();
+      add(w, cyl(0.2, 0.2, 0.06), gold, 0, 0, 0, Math.PI / 2);
+      add(w, new THREE.TorusGeometry(0.2, 0.022, 10, 36), gold, 0, 0, 0.026);
+      add(w, new THREE.CircleGeometry(0.186, 36), std(0xffffff, 0.3, 0, { map: face }), 0, 0, 0.033);
+      add(w, cyl(0.026, 0.034, 0.06, 12), gold, 0, 0.24, 0);
+      add(w, new THREE.TorusGeometry(0.045, 0.01, 8, 20), gold, 0, 0.3, 0);
+      w.position.set(0, 0.22, 0);
+      w.rotation.x = -0.22;
+      g.add(w);
+      // η αλυσίδα πέφτει μπροστά
+      for (let i = 0; i < 13; i++) {
+        const t = i / 12;
+        add(g, new THREE.TorusGeometry(0.024, 0.0065, 6, 12), gold, 0.03 + t * 0.26, Math.max(0.02, 0.5 - Math.sin(t * 1.9) * 0.52), -0.06 + t * 0.3, i % 2 ? 1.2 : 0.2, i, 0);
+      }
+    },
+    // ημερολόγιο: τριμμένο δέρμα, κιτρινισμένες σελίδες, λουρί με πόρπη, πάνω σε ένα παλιό βιβλίο
+    (g) => {
+      const hide = std(0xffffff, 0.72, 0, {
+          map: pict(256, 256, (x, w, h) => {
+            x.fillStyle = "#5a2417";
+            x.fillRect(0, 0, w, h);
+            for (let i = 0; i < 700; i++) {
+              x.fillStyle = Math.random() < 0.55 ? "rgba(20,6,2,.16)" : "rgba(190,110,70,.12)";
+              const r = 2 + Math.random() * 12;
+              x.beginPath();
+              x.ellipse(Math.random() * w, Math.random() * h, r, r * 0.4, Math.random() * 3, 0, 7);
+              x.fill();
+            }
+            x.strokeStyle = "#c79a4a";
+            x.lineWidth = 3;
+            x.strokeRect(20, 20, w - 40, h - 40);
+          }),
+        }),
+        page = std(0xffffff, 0.95, 0, {
+          map: pict(64, 64, (x) => {
+            x.fillStyle = "#d8c49a";
+            x.fillRect(0, 0, 64, 64);
+            x.fillStyle = "rgba(90,64,30,.45)";
+            for (let y = 1; y < 64; y += 3) x.fillRect(0, y, 64, 1);
+          }),
+        }),
+        book = (y, mt, w, h, d, ry) => {
+          const o = new THREE.Group();
+          [0, h].forEach((q) => add(o, box(w, 0.022, d), mt, 0, q, 0));
+          add(o, box(0.022, h + 0.02, d), mt, -w / 2 + 0.011, h / 2, 0);
+          add(o, box(w - 0.05, h - 0.02, d - 0.04), page, 0.004, h / 2, 0);
+          o.position.y = y;
+          o.rotation.y = ry;
+          g.add(o);
+          return o;
+        };
+      book(0.012, std(0x24402c, 0.8), 0.46, 0.09, 0.34, 0.35);
+      const d = book(0.135, hide, 0.42, 0.12, 0.31, -0.25);
+      add(d, box(0.05, 0.155, 0.325), dark, 0.11, 0.06, 0);
+      add(d, box(0.075, 0.012, 0.075), gold, 0.11, 0.142, 0.06);
+      add(d, box(0.02, 0.008, 0.2), std(0x9c1420, 0.6), -0.02, 0.05, 0.2, 0.7);
+    },
+    // χιονόμπαλα: το σπίτι του Στρατηγού μέσα στο χιόνι
+    (g) => {
+      const snow = std(0xf2f6ff, 0.9),
+        wall = std(0x5a3a2a, 0.9),
+        win = new THREE.MeshBasicMaterial({ color: 0xffb040 });
+      add(g, cyl(0.2, 0.24, 0.07), dark, 0, 0.035, 0);
+      add(g, cyl(0.185, 0.195, 0.06), gold, 0, 0.095, 0);
+      const c = 0.31;
+      add(g, new THREE.SphereGeometry(0.19, 24, 12, 0, 6.3, Math.PI * 0.62, Math.PI * 0.38), snow, 0, c, 0);
+      add(g, cyl(0.176, 0.176, 0.01), snow, 0, c - 0.072, 0);
+      add(g, box(0.15, 0.11, 0.1), wall, -0.02, c - 0.015, 0);
+      add(g, new THREE.ConeGeometry(0.125, 0.09, 4), snow, -0.02, c + 0.085, 0, 0, Math.PI / 4);
+      [-0.055, 0.015].forEach((x) => add(g, box(0.026, 0.034, 0.004), win, x, c - 0.005, 0.052));
+      add(g, new THREE.ConeGeometry(0.04, 0.12, 9), std(0x1f4a30, 0.9), 0.1, c - 0.01, 0.05);
+      add(g, ball(0.215), new THREE.MeshStandardMaterial({ color: 0xbfd8ff, roughness: 0.05, metalness: 0, transparent: true, opacity: 0.2, depthWrite: false }), 0, c, 0);
+      const shine = new THREE.MeshBasicMaterial({ color: 0xdfeaff });
+      add(g, new THREE.TorusGeometry(0.205, 0.0045, 6, 20, 1.15), shine, 0, c, 0.05, 0, -0.25, 1.75);
+      add(g, new THREE.TorusGeometry(0.205, 0.0035, 6, 14, 0.5), shine, 0, c, 0.05, 0, 0.25, -0.75);
+    },
+  ];
   gifts.forEach((g, i) => {
     while (g.children.length) g.remove(g.children[0]);
-    const bx = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.5, 0.7), CB[i % 5]);
-    g.add(bx);
-    [
-      [0, 0.4],
-      [1, 0.34],
-      [2, 0.34],
-      [3, 0.4],
-      [1, 0.38],
-    ]
-      .slice(i, i + 1)
-      .forEach(() => {});
-    const q = i % 5;
-    let m;
-    if (q === 0) {
-      m = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.3, 0.04), IM[1]);
-      m.position.set(0, 0.42, 0);
-      m.rotation.x = -0.6;
-    } else if (q === 1) {
-      // το αρκουδάκι: σώμα, κεφάλι, αυτιά, μουσούδα, χέρια και πόδια
-      m = new THREE.Group();
-      const part = (r, x, y, z, mt) => {
-        const o = new THREE.Mesh(new THREE.SphereGeometry(r, 12, 10), mt || IM[2]);
-        o.position.set(x, y, z);
-        m.add(o);
-      };
-      part(0.19, 0, 0.19, 0);
-      part(0.14, 0, 0.46, 0);
-      part(0.055, -0.11, 0.58, 0);
-      part(0.055, 0.11, 0.58, 0);
-      part(0.06, 0, 0.43, 0.11, IM[5]);
-      part(0.075, -0.2, 0.26, 0.04);
-      part(0.075, 0.2, 0.26, 0.04);
-      part(0.085, -0.11, 0.05, 0.12);
-      part(0.085, 0.11, 0.05, 0.12);
-      m.position.set(0, 0.25, 0);
-    } else if (q === 2) {
-      m = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.07, 14), IM[5]);
-      m.rotation.x = Math.PI / 2;
-      m.position.set(0, 0.5, 0);
-    } else if (q === 3) {
-      m = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.12, 0.22), IM[3]);
-      m.position.set(0, 0.31, 0);
-    } else {
-      m = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.2, 0.2), IM[4]);
-      m.position.set(0, 0.35, 0);
-    }
+    g.add(new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.5, 0.7), CB[i % 5]));
+    const m = new THREE.Group();
+    KEEPSAKE[i](m);
+    m.position.y = 0.25;
+    m.scale.setScalar(1.12);
     g.add(m);
   });
   tree.userData.keep = new Set(tree.children);

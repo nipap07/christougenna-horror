@@ -4,28 +4,88 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Afterlight</title>
-<link href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&family=Creepster&display=swap" rel="stylesheet">
+<meta name="description" content="Afterlight: a horror game of stealth and escape at the top of the world. Play it on your phone.">
+<meta name="theme-color" content="#050304">
+<meta name="color-scheme" content="dark">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Afterlight">
+<meta name="format-detection" content="telephone=no">
+<link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="assets/ui/logo-180.png">
 <link rel="apple-touch-icon" href="assets/ui/logo-180.png">
+<meta property="og:title" content="Afterlight">
+<meta property="og:type" content="website">
 <meta property="og:image" content="https://nipap07.github.io/christougenna-horror/assets/ui/logo-wide.jpg">
+<link rel="preload" href="assets/fonts/fell-sc.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/barlow-condensed-600.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-<div id="shade"></div><div id="hud"><span id="h2" class="pill"></span></div><div id="cross"></div><div id="peek"></div><canvas id="scare"></canvas><button id="mus" type="button" title="Music (M)">♪</button><div id="hb"></div><div id="bat"><i></i></div><div id="task"></div><div id="idlg"><b>WORKER</b><p></p><span>Tap or press E to continue</span></div><div id="fade"></div><div id="intro"><canvas id="sn"></canvas><div id="isc"></div></div><div id="hpw"><div id="hpb"><i id="hp"></i></div><span id="hpn">100</span></div>
+<!-- Μέσα στο παιχνίδι. data-i: όνομα εικονιδίου από το js/01b-icons.js, μπαίνει μπροστά από τη λέξη. -->
+<div id="shade"></div>
 <div id="vig"></div>
+<div id="cross"></div>
+<div id="peek"></div>
+<canvas id="scare"></canvas>
+<div id="hpw" data-i="hearts"><div id="hpb"><i id="hp"></i></div><span id="hpn">100</span></div>
+<div id="batw" data-i="flashlight"><div id="bat"><i></i></div></div>
+<div id="hud"><span id="h2"></span></div>
+<button id="mus" type="button" aria-label="Music" data-i="sound-on"></button>
+<div id="hb"></div>
+<div id="task"></div>
 <div id="msg"></div>
-<div id="hint">W/A/S/D: move (the character turns toward where it goes and the camera follows). Arrow keys: camera (returns by itself after 3 s). Click: help an elf. E: climb. Space: jump. C or Shift: crouch.</div>
-<div id="touch"><div id="joy"><div id="knob"></div></div><div id="bAtk" class="tb">Help</div><div id="bJmp" class="tb">Jump</div><div id="bCr" class="tb">Crouch</div><div id="bCl" class="tb">Climb</div><div id="bFl" class="tb">Light</div></div>
-<div id="note"></div><div id="ov"><h1 id="ot">Afterlight</h1><p id="op">A winter night. Downstairs in the hall: a giant stack of boxes full of keepsakes, 4 workers and the General. Go down only through the pipes: climb high on a wall (press E), find the grey pipes, get inside and crawl toward the stack (there is a hole every 4 meters to look down). Grab the 5 keepsakes, strike the workers and climb back up a wall. If he sees you, he chases you. You only lose if he catches you. </p><button id="go">Start</button><button id="hm" style="display:none">Home</button></div>
-<div id="kp"><div id="kpT">Warden's safe</div><div id="kpD"><div class="kd"><button data-d="0" data-s="1">▲</button><span class="kn">0</span><button data-d="0" data-s="-1">▼</button></div><div class="kd"><button data-d="1" data-s="1">▲</button><span class="kn">0</span><button data-d="1" data-s="-1">▼</button></div><div class="kd"><button data-d="2" data-s="1">▲</button><span class="kn">0</span><button data-d="2" data-s="-1">▼</button></div></div><div class="kb"><button id="kpO">OPEN</button><button id="kpC">Close</button></div></div>
-<div id="home"><div id="hBg"></div><div id="hSn"></div><canvas id="hCv"></canvas><div id="hBadge"><button id="bMan">MAN</button><button id="bLady">LADY</button></div><img id="hLogo" src="assets/ui/logo.jpg" alt="Afterlight" decoding="async"><h1 id="hT">Afterlight</h1><p id="hTag" style="position:absolute;left:0;right:0;top:calc(calc(2.5 * var(--vh)) + clamp(2.9rem,calc(9.4 * var(--vw)),5.9rem));margin:0;z-index:2;pointer-events:none;font:italic clamp(.8rem,calc(2.4 * var(--vw)),1.1rem) Georgia,serif;letter-spacing:.06em;color:#d9b25a;opacity:.9;text-align:center;text-shadow:0 0 10px #000,1px 1px 0 #000">Some things are better left in the dark.</p><button class="hb gr" id="bMap">🗺 MAP</button><div id="hL"><button class="hb" id="bPlayers">👥 Players</button><button class="hb pu" id="bApp">👕 Appearance</button></div><div id="plPanel"></div><div id="hD"></div><button id="bPlay">PLAY</button>
-<div id="apr" class="pn"><div id="aTabs"><button class="hb pu on" data-t="c">🎨 Colors</button><button class="hb pu" data-t="f">🎭 Form</button><button class="hb" id="aBack">Done</button></div><div id="aPanel"><h2 id="aTit">Colors</h2><div id="aRows"></div><div id="aForms" style="display:none"></div></div></div>
-<div id="wmap" class="pn"><div id="mScroll"><svg id="mSvg" viewBox="-300 -300 1000 1000"></svg></div><button class="hb pu" id="mBack">◀ Back</button><div id="mTip">Drag the map to explore. Only the North Pole is open: tap it.</div></div></div>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/utils/SkeletonUtils.js"></script>
+<div id="hint">W/A/S/D: move. Arrow keys: camera. Click: help a worker. E: climb. Space: jump. C or Shift: crouch.</div>
+<div id="touch">
+  <div id="joy"><div id="jr"><div id="knob"></div></div></div>
+  <div id="bAtk" class="tb" role="button">Help</div>
+  <div id="bJmp" class="tb" role="button">Jump</div>
+  <div id="bCr" class="tb" role="button">Crouch</div>
+  <div id="bCl" class="tb" role="button">Climb</div>
+  <div id="bFl" class="tb" role="button">Light</div>
+</div>
+<div id="note"></div>
+<div id="idlg"><b>WORKER</b><p></p><span>Tap or press E to continue</span></div>
+<div id="ov"><h1 id="ot">Afterlight</h1><p id="op"></p><div class="btns"><button id="go">Start</button><button id="hm" data-i="house" style="display:none">Home</button></div></div>
+<div id="kp">
+  <div id="kpT" data-i="strongbox"></div>
+  <div id="kpD">
+    <div class="kd"><button data-d="0" data-s="1" aria-label="First number up" data-i="up"></button><span class="kn">0</span><button data-d="0" data-s="-1" aria-label="First number down" data-i="down"></button></div>
+    <div class="kd"><button data-d="1" data-s="1" aria-label="Second number up" data-i="up"></button><span class="kn">0</span><button data-d="1" data-s="-1" aria-label="Second number down" data-i="down"></button></div>
+    <div class="kd"><button data-d="2" data-s="1" aria-label="Third number up" data-i="up"></button><span class="kn">0</span><button data-d="2" data-s="-1" aria-label="Third number down" data-i="down"></button></div>
+  </div>
+  <div class="kb"><button id="kpO" class="pri" data-i="padlock-open">Open</button><button id="kpC">Close</button></div>
+</div>
+<div id="fade"></div>
+<!-- Αρχική οθόνη -->
+<div id="home">
+  <div id="hBg"></div>
+  <div id="hSn"></div>
+  <canvas id="hCv"></canvas>
+  <h1 id="hT">Afterlight</h1>
+  <a id="hCr" href="credits.html">Credits</a>
+  <button id="bFull" data-i="expand">Full screen</button>
+  <img id="hLogo" src="assets/ui/logo.jpg" alt="Afterlight" decoding="async">
+  <button id="bMap" data-i="treasure-map">Map</button>
+  <div id="hL"><button id="bPlayers" data-i="three-friends">Players</button><button id="bApp" data-i="clothes">Appearance</button></div>
+  <div id="hBadge"><button id="bMan">Man</button><button id="bLady">Lady</button></div>
+  <button id="bPlay">Play</button>
+  <div id="hD"></div>
+  <div id="plPanel"></div>
+  <div id="fsCard"></div>
+  <div id="apr">
+    <div id="aTabs"><button class="on" data-t="c" data-i="palette">Colors</button><button data-t="f" data-i="drama-masks">Form</button><button id="aBack" class="pri" data-i="check">Done</button></div>
+    <div id="aPanel"><h2 id="aTit">Colors</h2><div id="aRows"></div><div id="aForms" style="display:none"></div></div>
+  </div>
+  <div id="wmap"><div id="mMap"></div><button id="mBack" data-i="left">Back</button><div id="mTip"></div></div>
+</div>
+<script src="vendor/three/three.min.js"></script>
+<script src="vendor/three/GLTFLoader.js"></script>
+<script src="vendor/three/SkeletonUtils.js"></script>
 <script src="js/01-core.js"></script>
 <script src="js/01-models.js"></script>
+<script src="js/01b-icons.js"></script>
 <script src="js/02-characters.js"></script>
 <script src="js/02b-human.js"></script>
 <script src="js/02c-npc.js"></script>
@@ -63,5 +123,6 @@
 <script src="js/31-level-run.js"></script>
 <script src="js/40-speed.js"></script>
 <script src="js/99-start.js"></script>
+<script src="js/99b-install.js"></script>
 </body>
 </html>

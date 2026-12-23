@@ -360,7 +360,9 @@ const SPEED = (() => {
     if (!SPEED.begun) {
       // όλα τα αρχεία κατέβηκαν (ή πέρασε πολλή ώρα και δεν περιμένουμε άλλο)
       const now = performance.now();
-      if ((LOAD.idle && now - LOAD.idle > 400 && (NPC.ready || !NPC.on)) || now > 20000) SPEED.begin();
+      // Σε αργό δίκτυο περιμένει όσο συνεχίζουν να έρχονται αρχεία· αν δεν έρθει τίποτα για 15 δευτερόλεπτα,
+      // ξεκινά με ό,τι έχει (όσα λείπουν μένουν στην απλή τους μορφή).
+      if ((LOAD.idle && now - LOAD.idle > 400 && (NPC.ready || !NPC.on)) || now - LOAD.at > 15000) SPEED.begin();
       return;
     }
     const W = S.watch;
@@ -500,6 +502,8 @@ SPEED.warm = function () {
       }
     }),
   );
+  // οι φωτογραφίες των ενθυμίων για τις θήκες της οθόνης
+  if (GUIDE.gift) gifts.forEach((g, i) => jobs.push(() => GUIDE.gift(i)));
   // τελευταία, μία πραγματική εικόνα με όλες τις ζώνες ανοιχτές: ανεβαίνουν οι γεωμετρίες
   jobs.push(() => {
     const cull = [],
@@ -586,7 +590,7 @@ const QUAL = (() => {
     }
     const on = state === "play" && typeof LV !== "undefined" && LV.test;
     el.style.display = on ? "block" : "none";
-    if (on) el.textContent = "🧪 " + Q.pr() + "× · " + Math.round(1000 / Q.ms);
+    if (on) el.innerHTML = ICONS.html("🧪 ") + Q.pr() + "× · " + Math.round(1000 / Q.ms);
   };
   Q.tick = () => {
     const now = performance.now(),

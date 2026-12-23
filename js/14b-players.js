@@ -11,7 +11,7 @@
 const PLAYERS = (function () {
   const KEY = "sg_players",
     KEYS = ["sg_app", "sg_prog", "sg_pts", "sg_girl", "nk_best", "sg_ck"],
-    CHAP = ["The house", "The prison", "The last night"],
+    CHAP = ["🏠", "⛓", "🌙"], // σπίτι, φυλακή, τελευταία νύχτα
     get = (k) => {
       try {
         return localStorage.getItem(k);
@@ -145,22 +145,26 @@ const PLAYERS = (function () {
                 .slice(0, 5)
                 .map((x) => "<i class=\"" + (x.w ? "w" : "") + "\">" + x.s + " <small>" + day(x.t) + "</small></i>")
                 .join("")
-            : "<i>no games yet</i>";
+            : "";
         return (
-          "<div class=\"plRow" + (on ? " on" : "") + "\"><div class=\"plN\"><b>" + esc(p.name) + "</b><span>" + CHAP[p.chap] + "</span></div>" +
-          "<div class=\"plS\"><b>" + p.best + "</b><span>best</span></div>" +
-          "<div class=\"plS\"><b>" + p.last + "</b><span>last</span></div>" +
-          "<div class=\"plS\"><b>" + p.games + "</b><span>games</span></div>" +
+          "<div class=\"plRow" + (on ? " on" : "") + "\"><div class=\"plN\"><b>" + esc(p.name) + "</b></div>" +
+          ICONS.html(
+            "<div class=\"plS\"><span>" + CHAP[p.chap] + "</span></div>" +
+              "<div class=\"plS\"><span>🏆</span><b>" + p.best + "</b></div>" +
+              "<div class=\"plS\"><span>🕘</span><b>" + p.last + "</b></div>" +
+              "<div class=\"plS\"><span>🎮</span><b>" + p.games + "</b></div>",
+          ) +
           "<div class=\"plH\">" + h + "</div>" +
           "<div class=\"plB\">" +
-          (on ? "<em>playing</em>" : "<button data-use=\"" + p.id + "\">Play</button><button data-del=\"" + p.id + "\" class=\"x\">✕</button>") +
+          (on ? "<em>" + ICONS.html("▶") + "</em>" : "<button data-use=\"" + p.id + "\">Play</button><button data-del=\"" + p.id + "\" class=\"x\" aria-label=\"Delete player\">" + ICONS.html("✕") + "</button>") +
           "</div></div>"
         );
       })
       .join("");
     P.innerHTML =
-      "<div class=\"plBox\"><h2>Players</h2><div class=\"plList\">" + rows + "</div>" +
-      "<div class=\"plNew\"><input id=\"plName\" maxlength=\"14\" placeholder=\"New player name\" autocomplete=\"off\"><button id=\"plAdd\">Add</button><button id=\"plClose\">Close</button></div></div>";
+      "<div class=\"plBox\"><h2 aria-label=\"Players\">" + ICONS.html("👥") + "</h2><div class=\"plList\">" + rows + "</div>" +
+      "<div class=\"plNew\"><input id=\"plName\" maxlength=\"14\" aria-label=\"New player name\" autocomplete=\"off\" autocapitalize=\"words\" spellcheck=\"false\"><button id=\"plAdd\">" + ICONS.html("➕") + "Add</button><button id=\"plClose\">Close</button></div></div>";
+    document.getElementById("plName").style.backgroundImage = ICONS.url("✏", "#a99b89");
     P.querySelectorAll("[data-use]").forEach((b) => (b.onclick = () => api.use(b.dataset.use)));
     P.querySelectorAll("[data-del]").forEach(
       (b) =>
@@ -178,7 +182,7 @@ const PLAYERS = (function () {
     document.getElementById("plClose").onclick = () => (P.style.display = "none");
   }
   if (B && P) {
-    B.innerHTML = "👥 " + esc(cur().name);
+    B.innerHTML = ICONS.html("👥") + esc(cur().name);
     B.onclick = () => {
       render();
       P.style.display = "flex";
@@ -336,17 +340,16 @@ const PLAYERS = (function () {
         pr = prog(),
         pts = held ? score : +ls("sg_pts") || 0;
       card.innerHTML =
-        "<button class=\"dX\" aria-label=\"Close\">✕</button>" +
+        "<button class=\"cls\" aria-label=\"Close\">" + ICONS.html("✕") + "</button>" +
         "<div class=\"dT\">North Pole</div><div class=\"dS\">" + esc(p.name) + "</div>" +
-        (goal ? "<div class=\"dGoal\"><i>" + goal[0] + "</i><span>" + goal[1] + "</span></div>" : "") +
+        (goal ? "<div class=\"dGoal\" title=\"" + goal[1] + "\">" + ICONS.html("🏠 ➜ " + goal[0]) + "</div>" : "") +
         "<div class=\"dBar\"><i style=\"width:" + pr + "%\"></i></div>" +
-        "<div class=\"dRow\"><span>Progress</span><b>" + pr + "%</b></div>" +
-        "<div class=\"dRow\"><span>🏆 Record</span><b>★ " + p.best + "</b></div>" +
-        "<div class=\"dRow\"><span>Last game</span><b>" + (p.games ? "★ " + p.last : "—") + "</b></div>" +
-        (can ? "<div class=\"dRow\"><span>Saved game</span><b>" + (held ? "paused" : CHAP[p.chap]) + " · ★ " + pts + "</b></div>" : "") +
+        "<div class=\"dRow\"><span>" + pr + "%</span>" + (can ? "<b>" + ICONS.html("💾 " + (held ? "⏸" : CHAP[p.chap] || CHAP[0])) + " " + pts + "</b>" : "") + "</div>" +
+        "<div class=\"dRow\"><span>" + ICONS.html("🏆") + "</span><b>" + p.best + "</b></div>" +
+        "<div class=\"dRow\"><span>" + ICONS.html("🕘") + "</span><b>" + (p.games ? p.last : "—") + "</b></div>" +
         "<div class=\"dBtns\">" +
-        (can ? "<button class=\"dGo\" id=\"dCont\">▶ Continue</button>" : "") +
-        "<button class=\"" + (can ? "dAlt" : "dGo") + "\" id=\"dNew\">↺ Start from the beginning</button></div>";
+        (can ? "<button class=\"dGo\" id=\"dCont\">" + ICONS.html("▶") + "Continue</button>" : "") +
+        "<button class=\"" + (can ? "dAlt" : "dGo") + "\" id=\"dNew\">" + ICONS.html(can ? "↺" : "▶") + (can ? "Start from the beginning" : "Start") + "</button></div>";
       card.style.display = "block";
       // δίπλα στον προορισμό: δεξιά του αν χωράει, αλλιώς αριστερά· πάντα μέσα στην οθόνη
       const r = bRect(pole),
@@ -360,21 +363,13 @@ const PLAYERS = (function () {
       const y = Math.max(10, Math.min(H - ch_ - 10, (r.top + r.bottom) / 2 - ch_ / 2));
       card.style.left = x + "px";
       card.style.top = y + "px";
-      card.querySelector(".dX").onclick = closeCard;
+      card.querySelector(".cls").onclick = closeCard;
       card.querySelector("#dNew").onclick = () => go(false);
       const c = card.querySelector("#dCont");
       if (c) c.onclick = () => go(true);
     };
     if (pole) {
-      // ένα σύρσιμο του χάρτη δεν μετράει για πάτημα
-      let dn = null;
-      pole.addEventListener("pointerdown", (e) => (dn = [cX(e), cY(e)]));
-      pole.onclick = (e) => {
-        if (dn && e && Math.abs(cX(e) - dn[0]) + Math.abs(cY(e) - dn[1]) > 8) return;
-        openCard();
-      };
-      const sc = document.getElementById("mScroll");
-      if (sc) sc.addEventListener("scroll", closeCard);
+      pole.onclick = openCard;
       const mb = document.getElementById("mBack");
       if (mb) mb.addEventListener("click", closeCard);
     }
@@ -387,10 +382,15 @@ const PLAYERS = (function () {
       play0.call(bp);
     };
     // PLAY: συνεχίζει κατευθείαν από εκεί που είχε μείνει ο παίκτης (παγωμένο παιχνίδι ή κεφάλαιο).
-    // Το «από την αρχή» υπάρχει στην καρτέλα του προορισμού, στον χάρτη.
+    // Το «από την αρχή» υπάρχει στην καρτέλα του προορισμού, στον χάρτη. Σε καινούργιο παίκτη, ή όταν ο Πόλος
+    // έχει τελειώσει, ανοίγει ο χάρτης με την καρτέλα της επόμενης πίστας έτοιμη.
     bp.onclick = function () {
       const p = cur();
       if (held || (DEST_OK() && (p.chap || ls("sg_ck")))) return go(true);
+      if (!DEST_OK() || LV.rec("pole").done) {
+        document.getElementById("bMap").onclick();
+        return LV.openNext();
+      }
       return play0.call(bp);
     };
   }

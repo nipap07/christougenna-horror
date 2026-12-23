@@ -185,16 +185,6 @@ function startHome() {
     9000,
   );
 }
-function toBeCont() {
-  const d = document.createElement("div");
-  d.style.cssText =
-    "position:fixed;inset:0;z-index:250;background:#000;color:#d9b25a;display:flex;align-items:center;justify-content:center;font:2rem Georgia,serif;opacity:0;transition:opacity 3s";
-  d.textContent = "To be continued...";
-  document.body.appendChild(d);
-  setTimeout(() => {
-    d.style.opacity = 1;
-  }, 50);
-}
 function cableTry() {
   if (TK.s !== 22 || P8.end || state !== "play") return false;
   let b = null,
@@ -226,8 +216,6 @@ function p8Run() {
   if (!el) {
     el = document.createElement("div");
     el.id = "p8c";
-    el.style.cssText =
-      "position:fixed;left:50%;top:calc(64px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:6;pointer-events:none;font:700 1.7rem Georgia,serif;letter-spacing:.1em;color:#ff4a3a;text-shadow:0 0 8px #000,0 0 14px #a00;display:none";
     document.body.appendChild(el);
   }
   const f = () => {
@@ -251,11 +239,11 @@ function p8Run() {
         )
           say("Press E / Cut to open the electrical panel.", 1200);
       }
-      const s = "\u{1F4A3} " + p8fmt(r);
+      const s = p8fmt(r);
       if (el._s !== s) {
         el._s = s;
-        el.style.display = "block";
-        el.textContent = s;
+        el.style.display = "flex";
+        el.innerHTML = ICONS.html("💣") + s;
       }
       el.style.opacity = r < 30000 ? 0.6 + 0.4 * Math.abs(Math.sin(performance.now() / 180)) : 1;
       if (r <= 0) {
@@ -285,24 +273,19 @@ function bombBlast() {
   finish(false);
 }
 
+// Κουμπί Exit και παύση: Home ή Continue, μέσα σε οθόνη που σκεπάζει το παιχνίδι.
 {
-  const css =
-    "font:700 .85rem Georgia,serif;letter-spacing:.08em;color:#f3e6c4;background:rgba(10,4,6,.7);border:1px solid rgba(217,178,90,.6);border-radius:6px;padding:8px 16px;cursor:pointer";
   const b = document.createElement("button");
   b.id = "exBtn";
-  b.textContent = "Exit";
-  b.classList.add("gx"); // εικονίδιο αντί για λέξη (js/13b-guide.js)
-  b.style.cssText =
-    css +
-    ";position:fixed;left:calc(14px + env(safe-area-inset-left,0px));top:calc(104px + env(safe-area-inset-top,0px));z-index:70;display:none";
+  b.innerHTML = ICONS.html("⏏") + "Exit";
   document.body.appendChild(b);
   const o = document.createElement("div");
-  o.style.cssText =
-    "position:fixed;inset:0;z-index:800;background:rgba(0,0,0,.75);display:none;flex-direction:column;align-items:center;justify-content:center;gap:16px";
-  const mk = (t, f) => {
+  o.id = "pause";
+  o.className = "modal";
+  const mk = (ic, t, f, pri) => {
     const x = document.createElement("button");
-    x.textContent = t;
-    x.style.cssText = css + ";min-width:200px;font-size:1.1rem;padding:14px 22px";
+    x.innerHTML = ICONS.html(ic) + t;
+    if (pri) x.className = "pri";
     x.onclick = f;
     o.appendChild(x);
   };
@@ -330,11 +313,11 @@ function bombBlast() {
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) op();
   });
-  mk("Home", () => {
+  mk("🏠", "Home", () => {
     o.style.display = "none";
     $("hm").onclick();
   });
-  mk("Continue", cl);
+  mk("▶", "Continue", cl, true);
   document.body.appendChild(o);
   b.onclick = op;
   addEventListener("keydown", (e) => {
@@ -344,7 +327,7 @@ function bombBlast() {
     }
   });
   setInterval(() => {
-    b.style.display = state === "play" ? "block" : "none";
+    b.style.display = state === "play" ? "flex" : "none";
   }, 200);
 }
 
@@ -464,12 +447,10 @@ function p8Roll(c) {
   x.textAlign = "center";
   // χωρίς λόγια: ένα καλώδιο με το σωστό χρώμα και το ψαλίδι πάνω του
   x.fillStyle = "#1a0f06";
-  x.fillRect(10, 72, 236, 36);
+  x.fillRect(10, 116, 236, 36);
   x.fillStyle = "#" + P8.COL[c.ok].toString(16).padStart(6, "0");
-  x.fillRect(14, 76, 228, 28);
-  x.font = "96px system-ui, 'Apple Color Emoji', sans-serif";
-  x.textBaseline = "middle";
-  x.fillText("✂️", 128, 92);
+  x.fillRect(14, 120, 228, 28);
+  ICONS.draw(x, "✂️", 128, 66, 92, "#2a1608");
   c.nt.needsUpdate = true;
 }
 function p8Ui() {
@@ -477,25 +458,17 @@ function p8Ui() {
   if (o) return o;
   o = document.createElement("div");
   o.id = "p8w";
-  o.style.cssText =
-    "position:fixed;inset:0;z-index:790;background:rgba(0,0,0,.78);display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;font:700 1.1rem Georgia,serif;color:#f3e6c4;text-align:center";
-  const t = document.createElement("div");
-  t.innerHTML =
-    'Electrical panel<br><span style="font-weight:400;font-size:.85rem">Which wire do you cut? A wrong choice sets off the bomb.</span>';
-  o.appendChild(t);
+  o.className = "modal";
+  o.innerHTML = "<div class=\"t\">" + ICONS.html("⚡") + "</div><div class=\"wires\"></div>";
   P8.NM.forEach((n, i) => {
     const b = document.createElement("button");
-    b.textContent = n;
-    b.style.cssText =
-      "min-width:220px;padding:14px;font:700 1.1rem Georgia,serif;color:#fff;border:2px solid #fff6;border-radius:8px;background:#" +
-      P8.COL[i].toString(16).padStart(6, "0");
+    b.style.setProperty("--c", "#" + P8.COL[i].toString(16).padStart(6, "0"));
+    b.innerHTML = ICONS.html("✂️") + "<i></i>" + n;
     b.onclick = () => p8Pick(i);
-    o.appendChild(b);
+    o.lastChild.appendChild(b);
   });
   const x = document.createElement("button");
   x.textContent = "Close";
-  x.style.cssText =
-    "padding:8px 20px;font:1rem Georgia,serif;color:#f3e6c4;background:#0008;border:1px solid #d9b25a99;border-radius:6px";
   x.onclick = () => {
     o.style.display = "none";
     p8Resume();

@@ -1,54 +1,105 @@
 const PL = player.position;
-$("op").innerHTML =
-  "A winter night. Downstairs in the hall: a giant stack of boxes full of keepsakes, 4 workers and the General. Go down only through the pipes: climb high on a wall (press E), find the grey pipes, get inside and crawl toward the stack (there is a hole every 4 meters to look down). Grab the 5 keepsakes, strike the workers and climb back up a wall. If he sees you, he chases you. You only lose if he catches you. <b>Warning: intense jump scares, flashing lights and loud sounds.</b><br><small>WASD move · Space jump · C crouch · E climb (A/D sideways, Space let go) · click help an worker</small>";
+// Γραπτές οδηγίες της οθόνης έναρξης: φαίνονται μόνο με ?text στη διεύθυνση.
+$("op").textContent =
+  "Joystick on the left to move, drag on the right to turn the camera. Warning: intense jump scares, flashing lights and loud sounds.";
+
+// ---- Κίνηση ----
+// Μία κοινή είσοδος για όλους τους χώρους (σπίτι, αυλή, φυλακή, πίστες). Ο μοχλός δίνει συνεχείς τιμές: κάθε
+// κατεύθυνση και κάθε ταχύτητα, από αργό βάδισμα ως τρέξιμο. Το πληκτρολόγιο δίνει 0 ή 1. Η ταχύτητα ανεβαίνει
+// και πέφτει μέσα σε ένα δέκατο του δευτερολέπτου, ώστε ο ήρωας να μην ξεκινά και να μη σταματά απότομα.
+const STICK = { on: false, x: 0, y: 0 }, // y: μπροστά θετικό, x: δεξιά θετικό, μήκος έως 1
+  MOVE = { fw: 0, sd: 0, k: 0 };
+// fw, sd: μοναδιαία κατεύθυνση ως προς την κάμερα (0, 0 όταν στέκεται) · k: ταχύτητα από 0 έως 1
+function moveIn(dt) {
+  let y = STICK.on ? STICK.y : (keys.KeyW ? 1 : 0) - (keys.KeyS ? 1 : 0),
+    x = STICK.on ? STICK.x : (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0);
+  const l = Math.hypot(x, y),
+    k = Math.min(1, l);
+  MOVE.k += (k - MOVE.k) * Math.min(1, dt * (k > MOVE.k ? 13 : 19));
+  if (l > 0.01) {
+    MOVE.fw = y / l;
+    MOVE.sd = x / l;
+  } else if (MOVE.k < 0.08) MOVE.fw = MOVE.sd = MOVE.k = 0;
+  return MOVE;
+}
+// Προς τα πίσω ο ήρωας πάει πιο αργά (3,2 αντί για 4,2), με ομαλό πέρασμα στις ενδιάμεσες κατευθύνσεις.
+const runSpeed = (m) => (4.2 - Math.max(0, -m.fw - 0.5) * 2) * m.k;
+
 // χειριστήρια αφής
 if (TOUCH) {
   document.body.classList.add("touch");
-  $("op").innerHTML +=
-    "<br><br>On mobile: hold the phone in landscape. Joystick on the left to move, drag a finger on the screen to turn the camera, buttons on the right.";
   addEventListener("contextmenu", (e) => e.preventDefault());
-  const jy_ = $("joy"),
-    kn = $("knob");
+  const jz = $("joy"),
+    ring = $("jr"),
+    kn = $("knob"),
+    R = 50; // πόσο μακριά από το κέντρο φτάνει η «τέρμα» ταχύτητα
   let jid = null,
-    jcx = 0,
-    jcy = 0;
-  const R = 48;
+    jx = 0, // κέντρο του μοχλού σε αυτό το άγγιγμα
+    jy_ = 0,
+    hx = 0, // κέντρο του δαχτυλιδιού όταν ξεκουράζεται
+    hy = 0;
+  const seat = () => (ring.style.transform = jid === null ? "" : "translate(" + (jx - hx) + "px," + (jy_ - hy) + "px)");
   const upd = (e) => {
-    let dx = cX(e) - jcx,
-      dy = cY(e) - jcy;
+    let dx = cX(e) - jx,
+      dy = cY(e) - jy_;
     const d = Math.hypot(dx, dy);
-    if (d > R) {
-      dx = (dx / d) * R;
-      dy = (dy / d) * R;
+    if (d > R * 1.35) {
+      // ο αντίχειρας ξέφυγε: ο μοχλός τον ακολουθεί, για να μη χάνεται ποτέ ο έλεγχος
+      const p = d - R * 1.35;
+      jx += (dx / d) * p;
+      jy_ += (dy / d) * p;
+      dx -= (dx / d) * p;
+      dy -= (dy / d) * p;
+      seat();
     }
-    kn.style.transform = "translate(" + dx + "px," + dy + "px)";
-    keys.KeyW = dy < -R * 0.35;
-    keys.KeyS = dy > R * 0.35;
-    keys.KeyD = dx > R * 0.35;
-    keys.KeyA = dx < -R * 0.35;
+    const m = Math.hypot(dx, dy),
+      q = Math.min(1, m / R),
+      v = q < 0.16 ? 0 : 0.3 + (0.7 * (q - 0.16)) / 0.84, // νεκρή ζώνη στο κέντρο, μετά ομαλά από βάδισμα σε τρέξιμο
+      c = m > R ? R / m : 1;
+    kn.style.transform = "translate(" + dx * c + "px," + dy * c + "px)";
+    STICK.on = true;
+    STICK.x = m ? (dx / m) * v : 0;
+    STICK.y = m ? (-dy / m) * v : 0;
+    jz.classList.toggle("run", v > 0.95);
+    // όσα σημεία του κώδικα ρωτούν μόνο «πάει μπροστά;» συνεχίζουν να διαβάζουν τα πλήκτρα
+    keys.KeyW = STICK.y > 0.3;
+    keys.KeyS = STICK.y < -0.3;
+    keys.KeyD = STICK.x > 0.3;
+    keys.KeyA = STICK.x < -0.3;
   };
-  jy_.addEventListener("pointerdown", (e) => {
+  jz.addEventListener("pointerdown", (e) => {
     e.preventDefault();
+    if (jid !== null) return;
     jid = e.pointerId;
     try {
-      jy_.setPointerCapture(jid);
+      jz.setPointerCapture(jid);
     } catch (x) {}
-    const r = bRect(jy_);
-    jcx = r.left + r.width / 2;
-    jcy = r.top + r.height / 2;
+    ring.style.transform = "";
+    const r = bRect(ring),
+      z = bRect(jz);
+    hx = r.left + r.width / 2;
+    hy = r.top + r.height / 2;
+    // το δαχτυλίδι μένει ολόκληρο μέσα στην περιοχή του
+    jx = Math.max(z.left + r.width / 2, cX(e));
+    jy_ = Math.min(z.top + z.height - r.height / 2, cY(e));
+    jz.classList.add("on");
+    seat();
     upd(e);
   });
-  jy_.addEventListener("pointermove", (e) => {
+  jz.addEventListener("pointermove", (e) => {
     if (e.pointerId === jid) upd(e);
   });
   const jend = (e) => {
     if (e.pointerId !== jid) return;
     jid = null;
+    STICK.on = false;
+    STICK.x = STICK.y = 0;
     kn.style.transform = "";
+    jz.classList.remove("on", "run");
+    seat();
     keys.KeyW = keys.KeyS = keys.KeyA = keys.KeyD = false;
   };
-  jy_.addEventListener("pointerup", jend);
-  jy_.addEventListener("pointercancel", jend);
+  ["pointerup", "pointercancel", "lostpointercapture"].forEach((n) => jz.addEventListener(n, jend));
   const btn = (id, fn) => {
     const b = $(id);
     b.addEventListener("pointerdown", (e) => {

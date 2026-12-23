@@ -40,11 +40,11 @@
   let DEST = null;
   window.SG_DEST = () => DEST; // το js/14b-players.js ρωτά αν έχει διαλεχτεί προορισμός
   const FORMS = {
-    survivor: { n: "Survivor", i: "🧍", c: { coat: 0x5c7a6d, beanie: 0xff9f1c, pants: 0x3f4c61 } },
-    elf: { n: "Cleaner", i: "🧹", c: { coat: 0x5a8fc0, beanie: 0x3a6ea5, pants: 0x3b4f66 } },
+    survivor: { n: "Survivor", i: "🏃", c: { coat: 0x5c7a6d, beanie: 0xff9f1c, pants: 0x3f4c61 } },
+    elf: { n: "Cleaner", i: "👷", c: { coat: 0x5a8fc0, beanie: 0x3a6ea5, pants: 0x3b4f66 } },
     santa: { n: "General", i: "🎖️", c: { coat: 0x3f4d2e, beanie: 0x3d4a2c, pants: 0x2f3a25 } },
     nutcracker: { n: "Evzone", i: "💂", c: { coat: 0x1d2c52, beanie: 0xc0161f, pants: 0xf1eee6 } },
-    reindeer: { n: "Grandpa", i: "👴", c: { coat: 0x7a5a3b, beanie: 0x6a5a48, pants: 0x4b4036 } },
+    reindeer: { n: "Grandpa", i: "🧍", c: { coat: 0x7a5a3b, beanie: 0x6a5a48, pants: 0x4b4036 } },
   };
   let FORM = "survivor";
   try {
@@ -176,7 +176,7 @@
   for (const k of ["skin", "coat", "pants"]) {
     const r = document.createElement("div");
     r.className = "ar";
-    r.innerHTML = "<b>" + NM[k] + "</b>";
+    r.innerHTML = "<b title=\"" + NM[k] + "\">" + ICONS.html({ skin: "✋", coat: "🧥", pants: "👖" }[k]) + "</b>";
     // Τα χρώματα μπαίνουν σε λωρίδα που κυλά δεξιά-αριστερά με το δάχτυλο (ή τη ροδέλα).
     const strip = document.createElement("div");
     strip.className = "strip";
@@ -196,6 +196,7 @@
     OPT[k].forEach((c) => {
       const b = document.createElement("button");
       b.className = "sw";
+      b.setAttribute("aria-label", NM[k]);
       b.dataset.k = k;
       b.dataset.c = c;
       b.style.background = hx(c);
@@ -219,9 +220,9 @@
     const fg = $("aForms");
     for (const k in FORMS) {
       const b = document.createElement("button");
-      b.className = "hb fm";
+      b.className = "fm";
       b.dataset.f = k;
-      b.innerHTML = FORMS[k].i + " " + FORMS[k].n;
+      b.innerHTML = ICONS.html(FORMS[k].i) + FORMS[k].n;
       b.onclick = () => setForm(k);
       fg.appendChild(b);
     }
@@ -235,7 +236,6 @@
           .forEach((x) => x.classList.toggle("on", x === b));
         $("aRows").style.display = c ? "" : "none";
         $("aForms").style.display = c ? "none" : "grid";
-        $("aTit").textContent = c ? "Colors" : "Form";
       }),
   );
   // MAN / LADY στην αρχική οθόνη: η επιλογή αποθηκεύεται και η σελίδα ξαναφορτώνει με το άλλο σώμα.
@@ -255,95 +255,54 @@
   });
   apply();
   applyForm(player);
-  const svg = $("mSvg"),
-    NS = "http://www.w3.org/2000/svg";
-  let h = "";
-  for (let r = 240; r <= 1200; r += 48)
-    h += '<circle cx="200" cy="200" r="' + r + '" fill="none" stroke="#1f3a63" stroke-width="1"/>';
-  for (let a = 0; a < 360; a += 30) {
-    const t = (a * Math.PI) / 180;
-    h +=
-      '<line x1="200" y1="200" x2="' +
-      (200 + 1300 * Math.cos(t)) +
-      '" y2="' +
-      (200 + 1300 * Math.sin(t)) +
-      '" stroke="#1f3a63" stroke-width="1"/>';
-  }
-  h +=
-    '<defs><radialGradient id="mg"><stop offset="0" stop-color="#1d3556"/><stop offset="1" stop-color="#08101c"/></radialGradient></defs><circle cx="200" cy="200" r="192" fill="url(#mg)" stroke="#d9b25a" stroke-width="3"/>';
-  [48, 96, 144].forEach(
-    (r) =>
-      (h +=
-        '<circle cx="200" cy="200" r="' + r + '" fill="none" stroke="#35507a" stroke-width="1"/>'),
-  );
-  for (let a = 0; a < 360; a += 30) {
-    const t = (a * Math.PI) / 180;
-    h +=
-      '<line x1="200" y1="200" x2="' +
-      (200 + 192 * Math.cos(t)) +
-      '" y2="' +
-      (200 + 192 * Math.sin(t)) +
-      '" stroke="#35507a" stroke-width="1"/>';
-  }
-  [
-    ["Lapland", -100, 120],
-    ["Greenland", -30, 135],
-    ["Siberia", 40, 150],
-    ["Alaska", 150, 140],
-    ["Canada", 200, 115],
-    ["Iceland", 95, 95],
-    ["Alps", -60, 250],
-    ["Tokyo", 0, 265],
-    ["New York", 180, 265],
-    ["Brazil", 135, 300],
-    ["Egypt", 30, 310],
-    ["Sahara", -120, 330],
-    ["India", 60, 360],
-    ["Chile", 110, 390],
-    ["Madagascar", -30, 380],
-    ["Australia", 90, 420],
-  ].forEach((L) => {
-    const t = (L[1] * Math.PI) / 180,
-      x = 200 + L[2] * Math.cos(t),
-      y = 200 + L[2] * Math.sin(t);
-    h +=
-      '<g class="lk" data-n="' +
-      L[0] +
-      '" style="cursor:pointer"><circle cx="' +
-      x +
-      '" cy="' +
-      y +
-      '" r="15" fill="#222" stroke="#555"/><text x="' +
-      x +
-      '" y="' +
-      (y + 5) +
-      '" text-anchor="middle" font-size="14">🔒</text><text x="' +
-      x +
-      '" y="' +
-      (y + 30) +
-      '" text-anchor="middle" font-size="12" fill="#777">' +
-      L[0] +
-      "</text></g>";
-  });
-  h +=
-    '<g id="pole" style="cursor:pointer"><circle cx="200" cy="200" r="26" fill="#d9b25a" opacity=".25"><animate attributeName="r" values="22;32;22" dur="2s" repeatCount="indefinite"/></circle><circle cx="200" cy="200" r="16" fill="#fff" stroke="#d9b25a" stroke-width="3"/><text x="200" y="206" text-anchor="middle" font-size="17">🔓</text><text x="232" y="232" text-anchor="middle" font-size="30">👆<animateTransform attributeName="transform" type="translate" values="0 0;-7 -7;0 0" dur="1s" repeatCount="indefinite"/></text><text x="200" y="238" text-anchor="middle" font-size="13" fill="#f3e6c4">North Pole</text></g>';
-  svg.innerHTML = h;
-  // Η μπάρα κάτω από τον Βόρειο Πόλο: ποσοστό της πίστας και πόντοι. Ξαναζωγραφίζεται όποτε αλλάζουν.
+  // ---- Χάρτης της Αρκτικής ----
+  // Η εικόνα βγαίνει από το tools/ui/build-map.js (ίδια προβολή, ίδιες σταθερές). Οι πινέζες μπαίνουν στα
+  // πραγματικά γεωγραφικά τους σημεία: [όνομα, γεωγραφικό πλάτος, μήκος]. Τη σειρά, τους στόχους και το τι
+  // είναι ανοιχτό τα ξέρει το js/30-levels.js, που βάφει τις πινέζες.
+  const MAP = { W: 1960, H: 900, K: 14 };
+  MAP.xy = (lat, lon) => {
+    const t = (lon * Math.PI) / 180,
+      r = (90 - lat) * MAP.K;
+    return [MAP.W / 2 + Math.sin(t) * r, MAP.H / 2 + Math.cos(t) * r];
+  };
+  const mm = $("mMap"),
+    spots = [
+      ["North Pole", 90, 0],
+      ["Lapland", 67.8, 26],
+      ["Iceland", 64.9, -18.6],
+      ["Greenland", 72, -40],
+      ["Alaska", 64.5, -150],
+      ["Siberia", 66, 105],
+      ["Canada", 65, -100],
+    ].map((q) => ({ n: q[0], p: MAP.xy(q[1], q[2]) }));
+  // η διαδρομή από πίστα σε πίστα, με μια ελαφριά καμπύλη
+  mm.innerHTML =
+    '<svg viewBox="0 0 ' + MAP.W + " " + MAP.H + '" preserveAspectRatio="none">' +
+    spots
+      .slice(1)
+      .map((s, i) => {
+        const a = spots[i].p,
+          b = s.p,
+          cx = (a[0] + b[0]) / 2 + (b[1] - a[1]) * 0.16,
+          cy = (a[1] + b[1]) / 2 - (b[0] - a[0]) * 0.16;
+        return '<path class="rt" d="M' + a.map(Math.round).join(" ") + "Q" + Math.round(cx) + " " + Math.round(cy) + " " + b.map(Math.round).join(" ") + '" fill="none" stroke="#d9b25a" stroke-width="2.6" stroke-dasharray="3 11" stroke-linecap="round" opacity=".5"/>';
+      })
+      .join("") +
+    "</svg>" +
+    spots
+      .map(
+        (s, i) =>
+          '<button class="pin' + (i ? " lk" : "") + '"' + (i ? "" : ' id="pole"') + ' data-n="' + s.n + '" style="left:' + ((s.p[0] / MAP.W) * 100).toFixed(2) + "%;top:" + ((s.p[1] / MAP.H) * 100).toFixed(2) + '%"><i></i><span>' + s.n + "</span></button>",
+      )
+      .join("");
+  // Ο Βόρειος Πόλος: ποσοστό της πίστας (δακτύλιος) και πόντοι. Ξαναβάφεται όποτε αλλάζουν.
   window.SG_POLE = (n, pts) => {
     n = Math.max(0, Math.min(100, +n || 0));
-    const pl = svg.querySelector("#pole");
-    if (!pl) return;
-    pl.querySelectorAll(".pg").forEach((e) => e.remove());
-    pl.insertAdjacentHTML(
-      "beforeend",
-      '<rect class="pg" x="165" y="248" width="70" height="8" rx="4" fill="#000" opacity=".5" stroke="#d9b25a" stroke-width="1"/><rect class="pg" x="166" y="249" width="' +
-        (68 * n) / 100 +
-        '" height="6" rx="3" fill="#d9b25a"/><text class="pg" x="200" y="274" text-anchor="middle" font-size="13" fill="#d9b25a">' +
-        n +
-        "% / 100" +
-        (pts ? "  ·  ★ " + pts : "") +
-        "</text>",
-    );
+    const pl = $("pole");
+    pl.style.setProperty("--pg", n);
+    let sm = pl.querySelector("small");
+    if (!sm) pl.appendChild((sm = document.createElement("small")));
+    sm.textContent = n + "%" + (pts ? " · " + pts : "");
   };
   {
     let pg = null,
@@ -360,11 +319,6 @@
   }
   function show(el, on) {
     el.style.display = on ? "flex" : "none";
-    if (on && el.id === "wmap") {
-      const m = $("mScroll");
-      m.scrollLeft = (m.scrollWidth - m.clientWidth) / 2;
-      m.scrollTop = (m.scrollHeight - m.clientHeight) / 2;
-    }
   }
   function dest() {
     $("hD").textContent = DEST ? "Destination: " + DEST : "";
@@ -382,54 +336,16 @@
     show($("apr"), false);
   };
   $("bMap").onclick = () => {
-    $("mTip").textContent = "Drag the map to explore. Only the North Pole is open: tap it.";
     show($("wmap"), true);
   };
   $("mBack").onclick = () => show($("wmap"), false);
-  svg.querySelectorAll(".lk").forEach(
-    (g) =>
-      (g.onclick = () => {
-        if (dragged) return;
-        $("mTip").textContent = "🔒 " + g.dataset.n + " is locked.";
-      }),
-  );
-  let dragged = false;
-  {
-    const sc = $("mScroll");
-    let d = null;
-    sc.addEventListener("pointerdown", (e) => {
-      if (e.pointerType === "mouse")
-        d = { x: cX(e), y: cY(e), l: sc.scrollLeft, t: sc.scrollTop, m: 0 };
-    });
-    addEventListener("pointermove", (e) => {
-      if (!d) return;
-      const dx = cX(e) - d.x,
-        dy = cY(e) - d.y;
-      d.m = Math.max(d.m, Math.abs(dx) + Math.abs(dy));
-      if (d.m > 6) {
-        dragged = true;
-        sc.scrollLeft = d.l - dx;
-        sc.scrollTop = d.t - dy;
-      }
-    });
-    addEventListener("pointerup", () => {
-      if (d) {
-        d = null;
-        setTimeout(() => {
-          dragged = false;
-        }, 60);
-      }
-    });
-  }
   $("pole").onclick = () => {
-    if (dragged) return;
     DEST = "North Pole";
     dest();
     show($("wmap"), false);
   };
   $("bPlay").onclick = () => {
     if (!DEST) {
-      $("mTip").textContent = "Choose your destination first: tap the North Pole.";
       show($("wmap"), true);
       return;
     }
@@ -496,21 +412,36 @@
     hly = 0,
     hph = 0,
     hH = 2,
-    hrp = 0,
+    hW = 0, // μέγεθος του καμβά την τελευταία φορά: αλλάζει μόνο όταν χρειάζεται
+    hHt = 0,
     hRel = -1e9;
   try {
     const cv = $("hCv");
     hr = new THREE.WebGLRenderer({ canvas: cv, alpha: true, antialias: true });
     hr.setClearColor(0x000000, 0);
-    hr.outputEncoding = THREE.LinearEncoding;
+    hr.outputEncoding = THREE.sRGBEncoding;
+    hr.toneMapping = THREE.ACESFilmicToneMapping;
+    hr.toneMappingExposure = 1.1;
     hr.shadowMap.enabled = true;
     hr.shadowMap.type = THREE.PCFSoftShadowMap;
     hr.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
     hsc = new THREE.Scene();
     hcam = new THREE.PerspectiveCamera(30, 1, 0.1, 60);
-    hsc.add(new THREE.HemisphereLight(0xcfe0ff, 0x303a66, 0.55));
-    const k = new THREE.DirectionalLight(0xfff2dc, 0.85);
-    k.position.set(2.5, 5, 4);
+    // Φωτισμός πορτρέτου, στα χρώματα της εικόνας δίπλα: ζεστό κύριο φως από μπροστά, κόκκινο περίγραμμα από
+    // πίσω αριστερά, παγωμένο μπλε από πίσω δεξιά, και κόκκινη ανταύγεια από το στεφάνι του βάθρου.
+    const lit = (col, k, x, y, z) => {
+        const l = new THREE.DirectionalLight(col, k);
+        l.position.set(x, y, z);
+        hsc.add(l);
+        return l;
+      },
+      k = lit(0xffdcb4, 1.05, 2.6, 4, 3.6);
+    lit(0xff2a1c, 2.4, -3.6, 2.2, -2.2);
+    lit(0x4d8dff, 1.7, 3.6, 2.6, -2.6);
+    hsc.add(new THREE.HemisphereLight(0x8fa6d8, 0x401216, 0.16));
+    const glow = new THREE.PointLight(0xff2418, 0.9, 2.2, 2);
+    glow.position.set(0, 0.12, 0.5);
+    hsc.add(glow);
     k.castShadow = true;
     k.shadow.mapSize.set(1024, 1024);
     k.shadow.camera.left = -2.5;
@@ -520,12 +451,24 @@
     k.shadow.camera.near = 0.5;
     k.shadow.camera.far = 14;
     k.shadow.bias = -0.0005;
-    hsc.add(k);
-    const rl = new THREE.DirectionalLight(0x7fb0ff, 0.45);
-    rl.position.set(-3, 2, -3);
-    hsc.add(rl);
-    // Η φιγούρα της αρχικής οθόνης είναι το ίδιο μοντέλο με τον ήρωα του παιχνιδιού.
-    hsc.add(new THREE.AmbientLight(0xffffff, 0.75)); // το μοντέλο θέλει περισσότερο φως από τα παλιά στερεά
+    k.shadow.normalBias = 0.02;
+    {
+      // μικρό «στούντιο» για τις αντανακλάσεις στο μέταλλο: ένα λευκό πάνελ ψηλά, ένα κόκκινο και ένα μπλε στα πλάγια
+      const st_ = new THREE.Scene(),
+        pan = (col, g, x, y, z, w, h) => {
+          const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(col).multiplyScalar(g), side: THREE.DoubleSide }));
+          m.position.set(x, y, z);
+          m.lookAt(0, 0, 0);
+          st_.add(m);
+        };
+      st_.background = new THREE.Color(0x07070b);
+      pan(0xfff0dc, 5, 2, 5, 3, 4, 2);
+      pan(0xff2a1c, 7, -5, 1.5, 0.5, 1.6, 5);
+      pan(0x3f7dff, 6, 5, 1.5, -0.5, 1.6, 5);
+      const pm = new THREE.PMREMGenerator(hr);
+      hsc.environment = pm.fromScene(st_, 0.03).texture;
+      pm.dispose();
+    }
     hch = new THREE.Group();
     hch.rotation.set(0, 0.5, 0);
     hsc.add(hch);
@@ -533,6 +476,8 @@
       HUMAN.make(
         (I) => {
           hch.add(I.root);
+          // δέρμα και ύφασμα παίρνουν μόνο λίγη από την αντανάκλαση που θέλει το μέταλλο του βάθρου
+          I.root.traverse((o) => o.isMesh && (o.material.envMapIntensity = 0.22));
           hInst = I;
           I.play("Walk_Loop", 0);
         },
@@ -542,16 +487,57 @@
     const ht = 1.85;
     // Βάθρο: σκουριασμένο ατσάλινο τύμπανο με πριτσίνια, κόκκινο φωτεινό στεφάνι, και μπροστά ένα
     // φινιστρίνι με μάτι που κοιτάζει (assets/ui/eye.jpg).
-    const steel = new THREE.MeshStandardMaterial({ color: 0x1b2740, metalness: 0.55, roughness: 0.6 }),
-      rim = new THREE.MeshStandardMaterial({ color: 0x0d1424, metalness: 0.6, roughness: 0.5 }),
+    const worn = (w, h, top) => {
+      // φθαρμένο ατσάλι: βουρτσισμένες γραμμές, σκουριά που στάζει από τα πριτσίνια, γδαρσίματα
+      const c = document.createElement("canvas"),
+        x = c.getContext("2d");
+      c.width = w;
+      c.height = h;
+      x.fillStyle = "#6d7178";
+      x.fillRect(0, 0, w, h);
+      for (let i = 0; i < 900; i++) {
+        const v = Math.random();
+        x.fillStyle = v < 0.5 ? "rgba(20,22,28,.10)" : "rgba(210,215,225,.07)";
+        if (top) {
+          x.beginPath();
+          x.lineWidth = 1 + Math.random() * 2;
+          x.strokeStyle = x.fillStyle;
+          x.arc(w / 2, h / 2, Math.random() * w * 0.7, v * 12, v * 12 + 0.4 + Math.random());
+          x.stroke();
+        } else x.fillRect(Math.random() * w, Math.random() * h, 20 + Math.random() * 160, 1 + Math.random() * 1.6);
+      }
+      for (let i = 0; i < (top ? 26 : 70); i++) {
+        const X = Math.random() * w,
+          Y = top ? Math.random() * h : Math.random() * h * 0.5,
+          r = 6 + Math.random() * 34,
+          g = x.createRadialGradient(X, Y, 0, X, Y, r);
+        g.addColorStop(0, "rgba(96,42,16,.55)");
+        g.addColorStop(1, "rgba(70,28,10,0)");
+        x.save();
+        x.translate(X, Y);
+        x.scale(1, top ? 1 : 2.4);
+        x.translate(-X, -Y);
+        x.fillStyle = g;
+        x.fillRect(X - r, Y - r, r * 2, r * 2);
+        x.restore();
+      }
+      const t = new THREE.CanvasTexture(c);
+      t.encoding = THREE.sRGBEncoding;
+      t.wrapS = t.wrapT = THREE.RepeatWrapping;
+      t.anisotropy = 8;
+      return t;
+    };
+    const steel = new THREE.MeshStandardMaterial({ map: worn(1024, 256), metalness: 0.75, roughness: 0.46 }),
+      deck = new THREE.MeshStandardMaterial({ map: worn(512, 512, true), color: 0x9a9da6, metalness: 0.7, roughness: 0.5 }),
+      rim = new THREE.MeshStandardMaterial({ color: 0x3a3e47, metalness: 0.9, roughness: 0.34 }),
       pr = ht * 0.5,
       ph_ = ht * 0.34;
-    const pod = new THREE.Mesh(new THREE.CylinderGeometry(pr, pr * 1.08, ph_, 48), steel);
+    const pod = new THREE.Mesh(new THREE.CylinderGeometry(pr, pr * 1.08, ph_, 64), [steel, deck, steel]);
     pod.position.y = -ph_ / 2;
     pod.receiveShadow = true;
     hsc.add(pod);
     [0, -ph_].forEach((y) => {
-      const b = new THREE.Mesh(new THREE.CylinderGeometry(pr * 1.06, pr * 1.06, ht * 0.03, 48), rim);
+      const b = new THREE.Mesh(new THREE.CylinderGeometry(pr * 1.06, pr * 1.06, ht * 0.03, 64), [rim, deck, rim]);
       b.position.y = y === 0 ? -ht * 0.015 : y + ht * 0.015;
       b.scale.setScalar(y === 0 ? 1 : 1.03);
       b.scale.y = 1;
@@ -566,8 +552,28 @@
     }
     const rg = new THREE.Mesh(
       new THREE.TorusGeometry(pr * 0.93, ht * 0.012, 8, 64),
-      new THREE.MeshBasicMaterial({ color: 0xc8141c }),
+      new THREE.MeshBasicMaterial({ color: 0xff0a06, toneMapped: false }),
     );
+    {
+      // φωτοστέφανο γύρω από το κόκκινο στεφάνι
+      const c = document.createElement("canvas"),
+        x = c.getContext("2d");
+      c.width = c.height = 256;
+      const g = x.createRadialGradient(128, 128, 60, 128, 128, 128);
+      g.addColorStop(0, "rgba(255,30,20,0)");
+      g.addColorStop(0.52, "rgba(255,34,24,.5)");
+      g.addColorStop(0.66, "rgba(255,30,20,.32)");
+      g.addColorStop(1, "rgba(255,20,10,0)");
+      x.fillStyle = g;
+      x.fillRect(0, 0, 256, 256);
+      const hl = new THREE.Mesh(
+        new THREE.PlaneGeometry(pr * 2.12, pr * 2.12),
+        new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }),
+      );
+      hl.rotation.x = -Math.PI / 2;
+      hl.position.y = ht * 0.006;
+      hsc.add(hl);
+    }
     rg.rotation.x = Math.PI / 2;
     rg.position.y = ht * 0.004;
     hsc.add(rg);
@@ -575,11 +581,7 @@
       const er = ph_ * 0.4,
         eye = new THREE.Mesh(
           new THREE.CircleGeometry(er, 40),
-          new THREE.MeshBasicMaterial({
-            map: new THREE.TextureLoader().load("assets/ui/eye.jpg", (t) => {
-              t.encoding = THREE.sRGBEncoding;
-            }),
-          }),
+          new THREE.MeshBasicMaterial({ map: new THREE.TextureLoader().load("assets/ui/eye.jpg"), toneMapped: false }),
         ),
         ring = new THREE.Mesh(new THREE.TorusGeometry(er, ht * 0.012, 8, 40), rim);
       // μπροστά, προς την κάμερα· πατάει πάνω στην καμπύλη του τύμπανου
@@ -593,14 +595,22 @@
     hr = null;
   }
   function homeLoop(t) {
-    if ($("home").style.display === "none" || !hr) return;
+    if (!hr) return;
+    if ($("home").style.display === "none") {
+      // το παιχνίδι τρέχει: η μνήμη της εικόνας του ήρωα ελευθερώνεται
+      hr.setSize(1, 1, false);
+      hW = 0;
+      return;
+    }
     hRaf = requestAnimationFrame(homeLoop);
     const dt = Math.min(0.05, ((t || 0) - hT0) / 1000 || 0.016);
     hT0 = t || 0;
     const cv = $("hCv"),
       w = cv.clientWidth,
       hh = cv.clientHeight;
-    if (w && hh) {
+    if (w && hh && (w !== hW || hh !== hHt)) {
+      hW = w;
+      hHt = hh;
       hr.setSize(w, hh, false);
       hcam.aspect = w / hh;
       hcam.updateProjectionMatrix();
@@ -618,9 +628,9 @@
     if (hInst) hInst.mixer.update(dt);
     {
       // το κάδρο πιάνει τον ήρωα και ολόκληρο το βάθρο με το μάτι
-      const R = hH * 3.1;
-      hcam.position.set(0, hH * 0.36 + R * Math.sin(hph), R * Math.cos(hph));
-      hcam.lookAt(0, hH * 0.36, 0);
+      const R = hH * 2.86;
+      hcam.position.set(0, hH * 0.345 + R * Math.sin(hph + 0.05), R * Math.cos(hph + 0.05));
+      hcam.lookAt(0, hH * 0.345, 0);
     }
     hr.render(hsc, hcam);
   }

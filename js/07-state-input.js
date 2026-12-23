@@ -73,13 +73,13 @@ const hud = () => {
       d.style.setProperty("--c", c);
       hb.appendChild(d);
     });
-  [...hb.children].forEach((d, i) => d.classList.toggle("on", i < got));
-  $("h2").textContent =
-    typeof GUIDE !== "undefined" && GUIDE.on
-      ? typeof LVL !== "undefined" && LVL.on
-        ? "★ " + score // στις άλλες πίστες δεν υπάρχουν οι τέσσερις εργάτες του Πόλου
-        : "★ " + score // οι εργάτες (🧍 k/4) φαίνονται ήδη στην ένδειξη στόχου πάνω στη μέση
-      : "Workers " + kills + "/4 · Score " + score;
+  [...hb.children].forEach((d, i) => {
+    d.classList.toggle("on", !gifts[i].visible); // ανάβει η θήκη αυτού ακριβώς που μάζεψε
+    if (state === "play" && !d.querySelector("img") && typeof GUIDE !== "undefined" && GUIDE.gift)
+      d.innerHTML = "<img alt=\"\" src=\"" + GUIDE.gift(i).url + "\">";
+  });
+  if (typeof GUIDE !== "undefined" && GUIDE.on) $("h2").innerHTML = ICONS.html("★") + score;
+  else $("h2").textContent = "Workers " + kills + "/4 · Score " + score;
 };
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const ad = (a, b) => {
@@ -209,7 +209,7 @@ function finish(win) {
   // Με το τελευταίο καλώδιο (P8.end) ο Πόλος έχει κατακτηθεί: δεν υπάρχει επόμενη νύχτα, ανοίγει ο χάρτης.
   const all = win && P8.end;
   if (win && !all) dif++;
-  $("go").textContent = all ? "Continue" : win ? "Next night" : "Retry";
+  $("go").innerHTML = ICONS.html(all ? "▶" : win ? "🌙" : "↺") + (all ? "Continue" : win ? "Next night" : "Retry");
   $("hm").style.display = win && !all ? "none" : "";
   if (win || deathBy === "fall" || deathBy === "bomb") $("ov").style.display = "flex";
   else
@@ -230,7 +230,6 @@ $("go").onclick = () => {
       else if (d.webkitRequestFullscreen) d.webkitRequestFullscreen();
       if (screen.orientation && screen.orientation.lock)
         screen.orientation.lock("landscape").catch(() => {});
-      if (navigator.wakeLock) navigator.wakeLock.request("screen").catch(() => {});
     } catch (e) {}
   }
   if (!lastWin) {
@@ -329,6 +328,7 @@ addEventListener("keyup", (e) => {
 // Αφήνει όλα τα πλήκτρα (παύση, πίνακας, άλλη εφαρμογή). Το σκύψιμο είναι διακόπτης και μένει όπως ήταν.
 function dropKeys() {
   for (const k in keys) if (k !== "KeyC") keys[k] = false;
+  if (typeof STICK !== "undefined") STICK.on = false;
   jh = false;
 }
 addEventListener("blur", dropKeys);
