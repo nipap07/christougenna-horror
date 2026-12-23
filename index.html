@@ -12,6 +12,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Afterlight">
 <meta name="format-detection" content="telephone=no">
+<link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="assets/ui/logo-180.png">
 <link rel="apple-touch-icon" href="assets/ui/logo-180.png">
 <meta property="og:title" content="Afterlight">
@@ -64,6 +65,7 @@
   <canvas id="hCv"></canvas>
   <h1 id="hT">Afterlight</h1>
   <a id="hCr" href="credits.html">Credits</a>
+  <button id="bFull" data-i="expand">Full screen</button>
   <img id="hLogo" src="assets/ui/logo.jpg" alt="Afterlight" decoding="async">
   <button id="bMap" data-i="treasure-map">Map</button>
   <div id="hL"><button id="bPlayers" data-i="three-friends">Players</button><button id="bApp" data-i="clothes">Appearance</button></div>
@@ -71,15 +73,16 @@
   <button id="bPlay">Play</button>
   <div id="hD"></div>
   <div id="plPanel"></div>
+  <div id="fsCard"></div>
   <div id="apr">
     <div id="aTabs"><button class="on" data-t="c" data-i="palette">Colors</button><button data-t="f" data-i="drama-masks">Form</button><button id="aBack" class="pri" data-i="check">Done</button></div>
     <div id="aPanel"><h2 id="aTit">Colors</h2><div id="aRows"></div><div id="aForms" style="display:none"></div></div>
   </div>
   <div id="wmap"><div id="mMap"></div><button id="mBack" data-i="left">Back</button><div id="mTip"></div></div>
 </div>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/utils/SkeletonUtils.js"></script>
+<script src="vendor/three/three.min.js"></script>
+<script src="vendor/three/GLTFLoader.js"></script>
+<script src="vendor/three/SkeletonUtils.js"></script>
 <script src="js/01-core.js"></script>
 <script src="js/01-models.js"></script>
 <script src="js/01b-icons.js"></script>
@@ -120,5 +123,6 @@
 <script src="js/31-level-run.js"></script>
 <script src="js/40-speed.js"></script>
 <script src="js/99-start.js"></script>
+<script src="js/99b-install.js"></script>
 </body>
 </html>

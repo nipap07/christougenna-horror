@@ -1465,12 +1465,67 @@ html:not(.ready) #dCard .dBtns {
   color: rgba(239, 228, 207, 0.5);
   text-decoration: none;
 }
+/* πλήρης οθόνη: μόνο στο Safari του iPhone, όπου χρειάζεται εικονίδιο στην αρχική οθόνη (js/99b-install.js) */
+#bFull {
+  display: none;
+  position: absolute;
+  z-index: 3;
+  left: calc(92px + var(--sal));
+  top: calc(12px + var(--sat));
+  min-height: 44px;
+  padding: 0 14px;
+  font-size: 0.82rem;
+  background: rgba(10, 6, 8, 0.5);
+  border-color: var(--line-soft);
+  box-shadow: none;
+}
+#fsCard {
+  display: none;
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  align-items: center;
+  justify-content: center;
+  background: rgba(4, 2, 3, 0.84);
+}
+#fsCard .plBox {
+  width: auto;
+  padding: 30px 62px 30px 34px;
+  flex-direction: row;
+  align-items: center;
+  gap: 16px;
+}
+#fsCard i {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 74px;
+  height: 74px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  color: var(--ink);
+}
+#fsCard i .ic {
+  width: 40px;
+  height: 40px;
+}
+#fsCard .i-next {
+  width: 18px;
+  height: 18px;
+  color: var(--gold);
+}
+#fsCard img {
+  width: 74px;
+  height: 74px;
+  border-radius: 17px;
+  box-shadow: 0 0 0 1.5px var(--gold), 0 0 24px rgba(217, 178, 90, 0.35);
+}
 #lvTest {
   display: none;
   position: absolute;
   z-index: 4;
-  left: calc(96px + var(--sal));
-  top: calc(16px + var(--sat));
+  right: calc(34px + var(--sar));
+  top: calc(82px + var(--sat));
   pointer-events: none;
 }
 #lvTest .ic {
@@ -1576,6 +1631,7 @@ html:not(.ready) #dCard .dBtns {
   color: var(--gold-hi);
 }
 #home.ap #hT,
+#home.ap #bFull,
 #home.ap #hL,
 #home.ap #hCr,
 #home.ap #bMap,
@@ -1726,7 +1782,7 @@ html:not(.ready) #dCard .dBtns {
   display: none;
   position: absolute;
   z-index: 7;
-  width: 292px;
+  width: min(292px, calc(39 * var(--vw)));
   max-height: calc(96 * var(--vh));
   overflow-y: auto;
   scrollbar-width: none;
@@ -1964,6 +2020,15 @@ html:not(.ready) #dCard .dBtns {
   }
   #bPlay {
     min-width: 170px;
+  }
+  #bFull {
+    width: 44px;
+    padding: 0;
+    font-size: 0;
+  }
+  #bFull .ic {
+    width: 20px;
+    height: 20px;
   }
 }
 

@@ -167,7 +167,7 @@ const TRE = [],
     });
   }
   // Οι κώνοι αντικαθίστανται από χιονισμένα έλατα μόλις φορτώσουν οι εικόνες τους.
-  useTreeCards(NP, ["fir_1.png", "fir_2.png", "fir_3.png"], FIRS, ims.concat(cp));
+  useTreeCards(NP, ["fir_1.webp", "fir_2.webp", "fir_3.webp"], FIRS, ims.concat(cp));
   // Το σπίτι χτίζεται στο js/15a-house.js. Εδώ μένουν μόνο το κούφωμα και η πόρτα που ανοίγει.
   introHouse(NP, lcv);
   [75, 95, 112].forEach((z) =>

@@ -12,7 +12,7 @@ const quiet = "st='out';tm=1e9;santa.visible=false;WATCH.on=false;WATCH.next=1e9
   G.ev("startPrison(); PRI.hold=true; startHome();"); await G.run(0.5); G.ev("for (const c of CAB) { p8Panel(c); p8Pick(c.ok); }"); await G.run(5);
   ok("ending recorded, Lapland opens, Home visible", G.ev("LV.rec('pole').done") && G.ev("LV.state('lapland')") === "open" && G.$("ov").style.display === "flex");
   G.click("#hm"); ok("Home stores 100 %", G.store.get("sg_prog") === "100");
-  K = boot({ store: G.store, patch }); await K.run(0.5); K.click("#bPlay"); await K.run(1); ok("finished game: PLAY starts anew", K.ev("INT.on") && K.ev("TK.s") === 0);
+  K = boot({ store: G.store, patch }); await K.run(0.5); K.click("#bPlay"); await K.run(1); ok("finished Pole: PLAY opens the map on Lapland", K.$("wmap").style.display === "flex" && !!K.$("dLv") && K.$("dCard").textContent.includes("Lapland"));
   G = await start({ store: pl(2) }); await G.run(1); ok("Continue last night: score + rod", G.ev("score") === 1450 && G.ev("PRI.hold") === true, G.$("h2").textContent);
   G.ev("PL.set(24,IY,10.9);lvl='up';jy=0;vy=0;tryClimb()"); ok("panel opens", G.$("p8w") && G.$("p8w").style.display === "flex"); { const c = G.ev("P8.dl") - G.clock.now; await G.run(20); tap(G, G.$("p8w").querySelectorAll("button").slice(-1)[0]); ok("bomb clock stands still while the panel is open", Math.abs(G.ev("P8.dl") - G.clock.now - c) < 50 && G.ev("state") === "play"); }
   G = await start({ store: pl(1) }); await G.run(1); ok("Continue prison: score kept", G.ev("score") === 1450 && G.ev("PRI.on"));

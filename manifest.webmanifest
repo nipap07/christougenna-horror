@@ -1,0 +1,20 @@
+{
+  "name": "Afterlight",
+  "short_name": "Afterlight",
+  "description": "A horror game of stealth and escape at the top of the world.",
+  "lang": "en",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "landscape",
+  "background_color": "#050304",
+  "theme_color": "#050304",
+  "categories": ["games"],
+  "icons": [
+    { "src": "assets/ui/icon-192.webp", "sizes": "192x192", "type": "image/webp" },
+    { "src": "assets/ui/icon-512.webp", "sizes": "512x512", "type": "image/webp" },
+    { "src": "assets/ui/logo-180.png", "sizes": "180x180", "type": "image/png" }
+  ]
+}

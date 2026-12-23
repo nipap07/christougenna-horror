@@ -888,15 +888,17 @@ function loop() {
   pmk.forEach((m) => (m.visible = Math.sin(t * 3) > -0.3));
   tl.intensity = 0.9 + Math.sin(t * 5) * 0.1 + (Math.random() < 0.02 ? -0.4 : 0);
   star.rotation.y = t;
-  const keyMv = keys.KeyW || keys.KeyA || keys.KeyD,
-    backOnly = keys.KeyS && !keyMv;
+  // Η κάμερα γυρίζει μόνη της πίσω από τον ήρωα όσο εκείνος περπατά. Προς τα πίσω όλο και λιγότερο, ως
+  // καθόλου, και όταν στέκεται μένει όπου κοιτάζει: αλλιώς γύριζε την πλάτη στον εχθρό τη στιγμή που ο
+  // παίκτης οπισθοχωρούσε κοιτάζοντάς τον.
+  const follow = MOVE.k * clamp((MOVE.fw + 0.9) / 0.5, 0, 1);
   if (keys.ArrowLeft || keys.ArrowRight || keys.ArrowUp || keys.ArrowDown || touchLook) manualT = 3;
   else if (manualT > 0) manualT -= dt;
   if (keys.ArrowLeft) camYaw += 1.8 * dt;
   if (keys.ArrowRight) camYaw -= 1.8 * dt;
   const wallCam = climb && !onDeck();
-  if (state === "play" && manualT <= 0 && (wallCam || !backOnly)) {
-    camYaw += ad(camYaw, player.rotation.y) * Math.min(1, dt * (wallCam ? 7 : 2.4));
+  if (state === "play" && manualT <= 0 && (wallCam || follow > 0)) {
+    camYaw += ad(camYaw, player.rotation.y) * Math.min(1, dt * (wallCam ? 7 : 2.4 * follow));
     pitch += (0.1 - pitch) * Math.min(1, dt * 2.5);
   }
   const Y = camYaw,

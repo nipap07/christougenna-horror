@@ -846,7 +846,7 @@ const LVL = (() => {
       $("go").onclick = old;
       $("ov").style.display = "none";
       // ξανά η ίδια πίστα αν έχασε· αν κέρδισε, πίσω στον χάρτη για την επόμενη
-      if (win) return $("hm").onclick();
+      if (win) return LV.next(lv.id);
       const id = L.id;
       L.stop();
       LV.cur = id;

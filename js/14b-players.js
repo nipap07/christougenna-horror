@@ -382,10 +382,15 @@ const PLAYERS = (function () {
       play0.call(bp);
     };
     // PLAY: συνεχίζει κατευθείαν από εκεί που είχε μείνει ο παίκτης (παγωμένο παιχνίδι ή κεφάλαιο).
-    // Το «από την αρχή» υπάρχει στην καρτέλα του προορισμού, στον χάρτη.
+    // Το «από την αρχή» υπάρχει στην καρτέλα του προορισμού, στον χάρτη. Σε καινούργιο παίκτη, ή όταν ο Πόλος
+    // έχει τελειώσει, ανοίγει ο χάρτης με την καρτέλα της επόμενης πίστας έτοιμη.
     bp.onclick = function () {
       const p = cur();
       if (held || (DEST_OK() && (p.chap || ls("sg_ck")))) return go(true);
+      if (!DEST_OK() || LV.rec("pole").done) {
+        document.getElementById("bMap").onclick();
+        return LV.openNext();
+      }
       return play0.call(bp);
     };
   }

@@ -4,12 +4,13 @@
 // δίκτυο, ή άνοιγμα του index.html με διπλό κλικ), μένουν τα κουτιά και το παιχνίδι παίζει.
 // Οι συγκρούσεις (ob) και το σκαρφάλωμα (SH) δεν αλλάζουν: μετράνε τα ίδια κουτιά.
 const MODELS = { dir: "assets/models/", on: true, cache: {}, wait: {}, loaded: 0, failed: 0 };
-// Πόσα αρχεία έχουν κατεβεί από όσα ζητήθηκαν. idle: από πότε δεν εκκρεμεί κανένα.
-const LOAD = { n: 0, of: 0, idle: 0 };
+// Πόσα αρχεία έχουν κατεβεί από όσα ζητήθηκαν. idle: από πότε δεν εκκρεμεί κανένα. at: πότε κατέβηκε το τελευταίο.
+const LOAD = { n: 0, of: 0, idle: 0, at: 0 };
 THREE.DefaultLoadingManager.onStart = THREE.DefaultLoadingManager.onProgress = (u, n, of) => {
   LOAD.n = n;
   LOAD.of = of;
-  LOAD.idle = n < of ? 0 : performance.now();
+  LOAD.at = performance.now();
+  LOAD.idle = n < of ? 0 : LOAD.at;
 };
 
 // group: το THREE.Group με τα κουτιά.  file: όνομα αρχείου .glb.

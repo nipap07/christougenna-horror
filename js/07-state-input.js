@@ -230,7 +230,6 @@ $("go").onclick = () => {
       else if (d.webkitRequestFullscreen) d.webkitRequestFullscreen();
       if (screen.orientation && screen.orientation.lock)
         screen.orientation.lock("landscape").catch(() => {});
-      if (navigator.wakeLock) navigator.wakeLock.request("screen").catch(() => {});
     } catch (e) {}
   }
   if (!lastWin) {

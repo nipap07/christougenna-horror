@@ -213,6 +213,7 @@ const GUIDE = { on: !/[?&]text\b/.test(location.search), t: 0, seen: {} };
       ICONS.draw(cv.getContext("2d"), "⭐", 64, 64, 90);
     }
     rt.dispose();
+    o.traverse((c) => c.geometry && c.geometry.dispose()); // στη σκηνή ζωγραφίζονται ενωμένα, δεν χρειάζονται άλλο
     cv.url = cv.toDataURL();
     return (giftCv[i] = cv);
   }
@@ -279,6 +280,7 @@ const GUIDE = { on: !/[?&]text\b/.test(location.search), t: 0, seen: {} };
   ring.rotation.x = -Math.PI / 2;
   ring.position.y = 0.05;
   spr.renderOrder = 999;
+  spr.material.map = ico("🔑"); // από την αρχή με εικόνα, ώστε το πρόγραμμά του να ετοιμαστεί στη φόρτωση
   grp.add(beam, ring, spr);
   grp.visible = false;
   scene.add(grp);

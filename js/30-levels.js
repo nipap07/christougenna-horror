@@ -37,6 +37,15 @@ const LV = (() => {
     return l.built ? "open" : "soon";
   };
 
+  // Τέλος πίστας με νίκη: πίσω στην αρχική, με τον χάρτη ανοιχτό στην επόμενη πίστα
+  L.next = (id) => {
+    const l = L.get(id);
+    try {
+      sessionStorage.setItem("sg_next", (LIST[l.order + 1] || l).id);
+    } catch (e) {}
+    document.getElementById("hm").onclick();
+  };
+
   // ---- Ο χάρτης: κάθε κλειδωμένος προορισμός δείχνει καρτέλα με τον στόχο του και τι του λείπει ----
   addEventListener("DOMContentLoaded", () => {
     const wm = document.getElementById("wmap"),
@@ -67,6 +76,10 @@ const LV = (() => {
     };
     paint();
     L.paint = paint;
+    L.openNext = () => {
+      const g = wm.querySelector(".pin.next");
+      if (g) g.onclick();
+    };
     const logo = document.getElementById("hLogo"),
       flag = document.createElement("div");
     flag.id = "lvTest";
@@ -121,6 +134,18 @@ const LV = (() => {
         if (b) b.onclick = () => LVL.play(l.id);
       };
     });
+    // «Continue» μετά από νίκη: μόλις ξαναφορτώσει η αρχική, ανοίγει ο χάρτης με την καρτέλα της επόμενης πίστας
+    let nx = null;
+    try {
+      nx = sessionStorage.getItem("sg_next");
+      sessionStorage.removeItem("sg_next");
+    } catch (e) {}
+    const to = nx && L.get(nx),
+      pin = to && [...wm.querySelectorAll(".pin")].find((g) => g.dataset.n === to.name);
+    if (pin) {
+      document.getElementById("bMap").onclick();
+      pin.onclick();
+    }
     // όταν τελειώνει ένα παιχνίδι, ο χάρτης ξαναβάφεται (ίσως ξεκλείδωσε η επόμενη πίστα)
     if (typeof finish === "function") {
       const f0 = finish;
