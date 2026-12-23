@@ -1,0 +1,10 @@
+// εικόνες και κινήσεις από τα glb του ήρωα, για το εργαστήριο
+const fs = require('fs');
+const rd = (f) => { const b = fs.readFileSync(f), jl = b.readUInt32LE(12); return { J: JSON.parse(b.slice(20, 20 + jl).toString()), bin: b.slice(20 + jl + 8) }; };
+const h = rd(__dirname + '/../../assets/models/hero.glb'); fs.mkdirSync(__dirname + '/src', { recursive: true });
+h.J.images.forEach((im) => { const v = h.J.bufferViews[im.bufferView]; fs.writeFileSync(__dirname + '/src/' + im.name.replace('.png', '') + (im.mimeType === 'image/png' ? '.png' : '.jpg'), h.bin.slice(v.byteOffset || 0, (v.byteOffset || 0) + v.byteLength)); });
+const a = rd(__dirname + '/../../assets/models/hero_anims.glb'), J = a.J, bin = a.bin;
+const N = { SCALAR: 1, VEC3: 3, VEC4: 4 };
+const acc = (i) => { const q = J.accessors[i], v = J.bufferViews[q.bufferView], n = N[q.type], o = (v.byteOffset || 0) + (q.byteOffset || 0); const S = { 5126: 4, 5122: 2, 5120: 1, 5123: 2 }[q.componentType], st = v.byteStride || S * n, out = []; for (let k = 0; k < q.count; k++) { const r = []; for (let c = 0; c < n; c++) { const p = o + k * st + c * S; let x = q.componentType === 5126 ? bin.readFloatLE(p) : q.componentType === 5122 ? bin.readInt16LE(p) : q.componentType === 5123 ? bin.readUInt16LE(p) : bin.readInt8(p); if (q.normalized) x = q.componentType === 5122 ? Math.max(x / 32767, -1) : q.componentType === 5120 ? Math.max(x / 127, -1) : x / 65535; r.push(x); } out.push(n === 1 ? r[0] : r); } return out; };
+const out = {}; J.animations.forEach((an) => { const T = {}; let d = 0; an.channels.forEach((c) => { const s = an.samplers[c.sampler], n = J.nodes[c.target.node].name; if (c.target.path !== 'rotation' && !(n === 'pelvis' && c.target.path === 'translation')) return; const t = acc(s.input); d = Math.max(d, t[t.length - 1]); T[n + '.' + c.target.path] = { t, v: acc(s.output) }; }); out[an.name] = { d, T }; });
+const p = J.nodes.find((n) => n.name === 'pelvis'); out.pelvis = p.translation; fs.writeFileSync(__dirname + '/anims.json', JSON.stringify(out)); console.log(Object.keys(out).map((k) => k + ' ' + (out[k].d || 0).toFixed(2)).join(', '), out.pelvis);

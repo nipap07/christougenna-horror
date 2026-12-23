@@ -41,7 +41,7 @@
     survivor: { n: "Survivor", i: "🏃", c: { coat: 0x5c7a6d, pants: 0x3f4c61 } },
     elf: { n: "Cleaner", i: "👷", c: { coat: 0x5a8fc0, pants: 0x3b4f66 } },
     santa: { n: "General", i: "🎖️", c: { coat: 0x3e0a12, pants: 0x1c1c1f } },
-    nutcracker: { n: "Evzone", i: "💂", c: { coat: 0x1d2c52, pants: 0xf1eee6 } },
+    nutcracker: { n: "Executioner", i: "💂", c: { coat: 0x3a2a22, pants: 0x33261f } },
     reindeer: { n: "Grandpa", i: "🧍", c: { coat: 0x7a5a3b, pants: 0x4b4036 } },
   };
   let FORM = "survivor";

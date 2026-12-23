@@ -431,7 +431,7 @@ function togTorch() {
   snd(300, 0.05, "square", 0.12, 0);
 }
 function wake(n) {
-  say("The evzones woke up!", 3000);
+  say("The guards woke up!", 3000);
   noise(0.8, 0.5);
   snd(60, 1, "sawtooth", 0.4, -30);
   for (let i = 0; i < n; i++) {
@@ -548,7 +548,6 @@ function tickX(dt) {
         dd = Math.hypot(dx, dz) || 1;
       if (!(dd < 45 && (V3.x * dx + V3.z * dz) / dd > 0.72) && lvl === "down" && !climb && !cPipe) {
         f.g.rotation.y = Math.atan2(dx, dz);
-        f.j.rotation.x = Math.abs(Math.sin(performance.now() / 300 + i)) * 0.9;
         if (dd > 1.5) {
           evzMove(f, dx, dz, dd, 2.2, dt);
         } else if (state === "play") finish(false);
@@ -557,7 +556,7 @@ function tickX(dt) {
     if (awT <= 0) {
       AW.forEach(HALL.free);
       AW.length = 0;
-      say("The evzones returned to their places.", 2500);
+      say("The guards returned to their places.", 2500);
     }
   }
   taskTick();

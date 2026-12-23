@@ -37,7 +37,7 @@ function callEvz() {
   setTimeout(() => {
     GN.cd = 0;
   }, 25000);
-  gDlg("GENERAL", "Evzones! An intruder in the house! To me, all of you!");
+  gDlg("GENERAL", "Guards! An intruder in the house! To me, all of you!");
   if (AW.filter((f) => f.gd).length < 10)
     for (let i = 0; i < 10; i++) {
       // γύρω από τον Στρατηγό, αλλά ποτέ πάνω στον παίκτη (τουλάχιστον 5 μ. μακριά του)
@@ -50,7 +50,7 @@ function callEvz() {
         x = clamp(santa.position.x + Math.cos(a) * rad, -13, 13);
         z = clamp(santa.position.z + Math.sin(a) * rad, ZN + 2, 7);
       } while (Math.hypot(PL.x - x, PL.z - z) < 5 && ++k < 30);
-      const f = HALL.mk(i % 3, x, z);
+      const f = HALL.mk(i % 6, x, z);
       f.gd = true;
       AW.push(f);
     }
@@ -58,7 +58,7 @@ function callEvz() {
   noise(0.8, 0.5);
   snd(60, 1, "sawtooth", 0.4, -30);
 }
-// Οι τσολιάδες δεν περνούν μέσα από έπιπλα: τα χαμηλά (καναπέδες, τραπέζια, κουτιά) τα πηδούν και
+// Τα τέρατα δεν περνούν μέσα από έπιπλα: τα χαμηλά (καναπέδες, τραπέζια, κουτιά) τα πηδούν και
 // τα ψηλά (βιβλιοθήκες, κολόνες) τα παρακάμπτουν. Τα εμπόδια είναι τα ίδια που σταματούν τον ήρωα (OB).
 function evzObs(x, z) {
   let h = 0;
@@ -124,7 +124,6 @@ function evzStep(f, i, dt) {
       dd = Math.hypot(dx, dz);
     if (dd > 0.6) {
       f.g.rotation.y = Math.atan2(dx, dz);
-      f.j.rotation.x = Math.abs(Math.sin(performance.now() / 300 + i)) * 0.9;
       evzMove(f, dx, dz, dd, 2.7, dt);
     }
   }

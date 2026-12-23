@@ -83,15 +83,16 @@ node tools/level-check.test.js    # τα σχέδια των πιστών
 | `js/02-characters.js` | Ο «σκελετός λογικής» που στρίβει το παιχνίδι |
 | `js/02a-cloth.js` | Ράφτης: ρούχα κομμένα πάνω στο σώμα, κουκούλες, φουστανέλες |
 | `js/02b-human.js` | Ο ήρωας, αγόρι ή κορίτσι |
-| `js/02c-npc.js` | Στρατηγός, τσολιάδες, εργάτες, κρατούμενοι |
+| `js/02c-npc.js` | Στρατηγός, εργάτες, κρατούμενοι |
+| `js/02e-monsters.js`, `tools/monsters/` | Τα έξι τέρατα, και το εργαστήριο που τα φτιάχνει |
 | `js/02d-watcher.js` | Η Σκιά |
-| `js/22-general.js` | Κυνηγητό του Στρατηγού και των τσολιάδων |
+| `js/22-general.js` | Κυνηγητό του Στρατηγού και των τεράτων |
 | **Χώροι** | |
 | `js/15a-house.js`, `js/15-intro.js` | Το σπίτι απ' έξω, η αυλή και η εισαγωγή |
 | `js/03-hall-tree.js`, `js/05-hall-furniture.js` | Κεντρική αίθουσα, στοίβα με τα κουτιά, ενθύμια, έπιπλα, πάνω όροφος |
 | `js/12f-doors.js` | Οι μεγάλες πόρτες του ισογείου |
 | `js/04-climb-pipes-logic.js`, `js/06-pipes-atmosphere.js`, `js/20b-ladders.js` | Σκαρφάλωμα, αεραγωγοί, σκάλες και εξέδρα |
-| `js/11-corridor-postfx.js`, `js/12e-gallery.js` | Αίθουσα των τσολιάδων, σημειώματα |
+| `js/11-corridor-postfx.js`, `js/12e-gallery.js` | Αίθουσα των τεράτων, σημειώματα |
 | `js/12-rooms-items.js`, `js/12b-props.js` | Τα τέσσερα δωμάτια, κλειδιά, ρεύμα, μουσικό κουτί |
 | `js/12d-workshop.js`, `js/20-workshop-walls.js` | Εργαστήριο παιχνιδιών |
 | `js/17-prison-build.js`, `js/17b-prison-paths.js`, `js/19-prison-logic.js` | Φυλακή: κτίριο, δρόμοι των φρουρών, λογική |

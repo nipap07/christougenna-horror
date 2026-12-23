@@ -30,7 +30,6 @@ function loop() {
     t = clock.elapsedTime;
   let moving = false,
     sm = 0;
-  ncAnim(dt);
   if (typeof NPC !== "undefined" && NPC.tick) NPC.tick(dt);
   if (state === "play") PROPS.tick(dt);
   if (typeof WATCH !== "undefined") WATCH.tick(dt);
@@ -414,7 +413,7 @@ function loop() {
         say("The General has left. You have a little time.", 3000);
       }
     } else if (st === "chase") {
-      sm = 0; // στέκεται και φωνάζει τους τσολιάδες· παλιά περπατούσε επί τόπου
+      sm = 0; // στέκεται και φωνάζει τα τέρατα· παλιά περπατούσε επί τόπου
       const cdx = PL.x - santa.position.x,
         cdz = PL.z - santa.position.z,
         cd = Math.hypot(cdx, cdz) || 1;
@@ -740,11 +739,6 @@ function loop() {
             dd = Math.hypot(dx, dz) || 1;
           if (!PW.off && dd < 45 && (V3.x * dx + V3.z * dz) / dd > 0.72) return;
           f.g.rotation.y = Math.atan2(dx, dz);
-          f.j.rotation.x = Math.abs(Math.sin(ht * 3.2 + i * 1.7)) * 0.95;
-          if (f.a) {
-            f.a[0].rotation.x = -0.45 + Math.sin(ht * 1.6 + i) * 0.15;
-            f.a[1].rotation.x = -0.45 + Math.cos(ht * 1.4 + i) * 0.15;
-          }
           if (dd > 1.7) {
             const sp = (HALL.end ? 2.2 : 1.1) * dt;
             f.g.position.x += (dx / dd) * sp;
@@ -757,8 +751,8 @@ function loop() {
           }
         });
         HALL.ls.forEach((l, i) => {
-          l.intensity = Math.random() < 0.03 ? 0.2 : 1.4 + 0.8 * Math.abs(Math.sin(ht * 2 + i));
-          HALL.glow[i].opacity = l.intensity * 0.42; // το φανάρι τρεμοπαίζει μαζί με το φως του
+          l.intensity = Math.random() < 0.03 ? 0.12 : 0.85 + 0.5 * Math.abs(Math.sin(ht * 2 + i));
+          HALL.glow[i].opacity = l.intensity * 0.68; // το φανάρι τρεμοπαίζει μαζί με το φως του
         });
         if (!HALL.end && PL.x < -68) {
           HALL.end = true;
@@ -780,7 +774,7 @@ function loop() {
         }
       }
       dr.b -= dt;
-      // (το βουητό που δυνάμωνε όσο πλησίαζαν οι τσολιάδες αφαιρέθηκε)
+      // (το βουητό που δυνάμωνε όσο πλησίαζαν τα τέρατα αφαιρέθηκε)
       const g = dr.g;
       dr.t -= dt;
       if (!g.visible && dr.t <= 0) {
@@ -1003,7 +997,7 @@ function loop() {
   cam.position.y +=
     Math.sin(performance.now() / 1100) * 0.012 +
     (moving && !cPipe && !climb ? Math.sin(ph * 2) * 0.025 : 0);
-  const sh = seen * 0.03; // μόνο ελαφρύ λίκνισμα όταν σε βλέπει ο Στρατηγός· οι τσολιάδες δεν κουνούν την οθόνη
+  const sh = seen * 0.03; // μόνο ελαφρύ λίκνισμα όταν σε βλέπει ο Στρατηγός· τα τέρατα δεν κουνούν την οθόνη
   // Όταν ο Στρατηγός είναι κοντά η κάμερα «ανασαίνει» βαριά: αργό, ομαλό λίκνισμα. Παλιά πηδούσε
   // τυχαία σε κάθε καρέ και η εικόνα τρεμόπαιζε.
   if (sh > 0) {

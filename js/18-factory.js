@@ -124,7 +124,7 @@ const FAC = { it: [], belt: [], gear: [], pis: [], w: [], bots: [], row: null, s
   FAC.lv.rotation.x = -0.5;
   scene.add(FAC.lv);
   [-8, 8].forEach((x, i) => {
-    const f = HALL.mk(i, x, i ? -143 : -151);
+    const f = HALL.mk(i ? 3 : 4, x, i ? -143 : -151);
     FAC.w.push({ f, dir: i ? -1 : 1 });
   });
   const pn = addNote;

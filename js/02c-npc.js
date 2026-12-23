@@ -1,8 +1,9 @@
-// Οι υπόλοιποι χαρακτήρες με ρεαλιστικό σώμα: ο Στρατηγός, οι εργάτες, οι κρατούμενοι και οι τσολιάδες.
+// Οι υπόλοιποι χαρακτήρες με ρεαλιστικό σώμα: ο Στρατηγός, οι εργάτες και οι κρατούμενοι. Τα έξι τέρατα που φυλάνε
+// τον τόπο έχουν δικά τους σώματα (js/02e-monsters.js) και εδώ μόνο κινούνται.
 //
 // Όλοι μοιράζονται ΕΝΑ μοντέλο σώματος και τις ίδιες έτοιμες κινήσεις με τον ήρωα (αρχεία hero*.glb).
 // Το μοντέλο φορτώνει μία φορά και αντιγράφεται· αλλάζουν μόνο τα χρώματα των ρούχων (ίδια μέθοδος
-// με το js/02b-human.js) και τα εξαρτήματα που κρέμονται στα κόκαλα (πηλήκιο, μάσκα, φέσι...).
+// με το js/02b-human.js) και τα εξαρτήματα που κρέμονται στα κόκαλα (πηλήκιο, μάσκα...).
 //
 // Το παιχνίδι συνεχίζει να κινεί τις παλιές φιγούρες όπως πάντα (θέση, στροφή, walk()). Εδώ απλώς
 // κρύβονται τα παλιά σχήματα και πάνω στην ίδια ομάδα κρέμεται το νέο σώμα. Αν τα αρχεία δεν
@@ -25,7 +26,11 @@ const NPC = { list: [], ready: false, on: !/[?&]oldnpc\b/.test(location.search) 
     mask = null,
     maskN = 0;
   const ok = () => {
-    if (base && clips && mask && srcData && hairMesh) NPC.ready = true;
+    if (!base || !clips || !mask || !srcData || !hairMesh || NPC.ready) return;
+    if (!MON.done) return void setTimeout(ok, 60);
+    MON.rig(base, clips);
+    if (HUMAN.form === "nutcracker") HUMAN.setForm(HUMAN.form); // η αποθηκευμένη μορφή του παίκτη περίμενε το μοντέλο
+    NPC.ready = true;
   };
   const mi = new Image();
   mi.onload = () => {
@@ -155,7 +160,6 @@ const NPC = { list: [], ready: false, on: !/[?&]oldnpc\b/.test(location.search) 
         }));
 
   // Η εμφάνιση κάθε χαρακτήρα. Τα χρώματα είναι πιο σκοτεινά από τα παλιά και το δέρμα πιο χλωμό.
-  const NCU = [0x141d38, 0x18243f, 0x0f172e];
   let crowd = 0;
   function lookOf(q) {
     const o = q.o;
@@ -168,18 +172,6 @@ const NPC = { list: [], ready: false, on: !/[?&]oldnpc\b/.test(location.search) 
         noFace: true,
         vis: 2.2 / 1.81, // ψηλότερος από άνθρωπο
         wide: 0.88, // και πιο λιγνός
-      };
-    if (q.nc)
-      return {
-        kind: "evz",
-        wear: { coat: 0xb4ae9c, pants: null, boots: 0x5a0d12, vest: NCU[q.k % 3], trim: 0xb8902f, fabric: { coat: "wool" } },
-        coat: 0xb4ae9c,
-        pants: 0xb9b4a6,
-        boots: 0x5a0d12,
-        skin: 0x9c9a94,
-        hair: 0x0c0c0c,
-        vis: 3.9 / 1.81, // το ύψος που είχαν οι ξύλινες φιγούρες
-        wide: 1.12,
       };
     if (o.santa)
       return {
@@ -540,52 +532,12 @@ const NPC = { list: [], ready: false, on: !/[?&]oldnpc\b/.test(location.search) 
       });
       add(hd, Bx(0.018, 0.003, 0.003), GOLD, 0, 1.697, 0.107);
     }
-    if (k === "evz") {
-      const hd = A("Head"),
-        pv = A("pelvis"),
-        FELT = mat(0x640c12, 0.98, 0),
-        SILK = mat(0x0b0b0e, 0.6, 0);
-      // φέσι με στρογγυλεμένη κορυφή, λίγο γερτό, και μακριά μεταξωτή φούντα ως τον ώμο
-      const fez = add(hd, lathe([[0, 0.112], [0.05, 0.112], [0.07, 0.108], [0.079, 0.096], [0.086, 0.05], [0.096, 0], [0.09, -0.002]], 28), FELT, 0, 1.742, -0.004, 1.03 * wide, 1.12, 1.2 * wide);
-      fez.rotation.set(-0.12, 0, -0.05);
-      n.trim = [1.757, 0.12];
-      add(hd, S(0.009), SILK, 0.006, 1.868, -0.018);
-      add(hd, new THREE.TubeGeometry(new THREE.CatmullRomCurve3([[0.006, 1.868, -0.018], [0.07, 1.872, -0.032], [0.118, 1.83, -0.042], [0.13, 1.73, -0.046]].map((p) => new THREE.Vector3(...p))), 14, 0.0045, 6), SILK);
-      add(hd, CLOTH.drape([{ y: 1.77, x: 0.007, z: 0.007 }, { y: 1.745, x: 0.017, z: 0.017 }, { y: 1.66, x: 0.02, z: 0.02, f: 0.12 }, { y: 1.55, x: 0.026, z: 0.024, f: 0.2 }], { n: 22, rows: 2, k: [5, 8, 11] }), SILK, 0.13, -0.03, -0.046);
-      // μάτια που φέγγουν μέσα από τις κόγχες
-      if (!n.L.hero) [-1, 1].forEach((s) => add(hd, S(0.0105), glow(0.75, 1.5, 2.3), s * 0.0325, 1.6955, 0.083, 1.2, 0.62, 0.5));
-      // φουστανέλα με δίπλες που ακολουθεί τα πόδια, και ζώνη
-      hang(once("skirt", () => CLOTH.drape([{ y: 1.075, x: 0.172, z: 0.152, c: -0.014, f: 0.02 }, { y: 1.0, x: 0.21, z: 0.19, c: -0.016, f: 0.045 }, { y: 0.88, x: 0.27, z: 0.25, c: -0.018, f: 0.06 }, { y: 0.73, x: 0.325, z: 0.305, c: -0.018, f: 0.065 }], { pleat: 38, n: 152, rows: 2, w: 12 })), 0xc2bba8, onLegs(1.02, 0.72, 0.5));
-      hang(beltGeo(0.97), 0x140d0a, onWaist);
-      add(pv, Bx(0.056, 0.044, 0.012), GOLD, 0, 1.07, 0.157);
-      // μαύρες φούντες στα τσαρούχια
-      ["l", "r"].forEach((q) => {
-        const J = n.J["ball_" + q],
-          t = n.T.tall;
-        add(A("ball_" + q), S(0.034), SILK, J.x / t, (J.y + 0.048) / t, (J.z + 0.09) / t, 1.1, 0.85, 1);
-      });
-      // ξιφολόγχη στο δεξί χέρι
-      if (n.L.hero) return;
-      const hold = new THREE.Group();
-      hold.position.set(0, 0.09, 0.03);
-      n.bones.hand_r.add(hold);
-      n.hold = hold;
-      const WOOD = mat(0x3a2010, 0.55, 0),
-        IRON = mat(0x23262b, 0.38, 0.85);
-      add(hold, stockGeo(), WOOD);
-      add(hold, C(0.0095, 0.012, 0.62, 10), IRON, 0, 0.018, 0.44).rotation.x = Math.PI / 2;
-      add(hold, Bx(0.02, 0.032, 0.13), IRON, 0, 0.02, 0.1);
-      add(hold, C(0.005, 0.005, 0.05, 8), IRON, 0.026, 0.026, 0.07).rotation.z = 1.2;
-      add(hold, Bx(0.004, 0.022, 0.3), STEEL, 0, 0.0, 0.86);
-      add(hold, Bx(0.014, 0.034, 0.02), STEEL, 0, 0.008, 0.71);
-    }
   }
 
   NPC.dress = dress; // τις ίδιες στολές φορά και ο ήρωας, από το μενού εμφάνισης (HUMAN.setForm)
 
   // ---- Ένα κομμάτι αντί για εννιά ----
-  // Φέσι, φούντα, κουμπιά, πόρπες, τσαρούχια, μαλλιά: κάθε εξάρτημα ήταν δική του εντολή σχεδίασης, και δέκα τσολιάδες
-  // μαζί έκαναν 140. Εδώ γίνονται ένα σχήμα που ακολουθεί τον σκελετό· χρώμα, τραχύτητα και μέταλλο γράφονται σε κάθε
+  // Κουμπιά, πόρπες, γείσα, μαλλιά: κάθε εξάρτημα ήταν δική του εντολή σχεδίασης. Εδώ γίνονται ένα σχήμα που ακολουθεί τον σκελετό· χρώμα, τραχύτητα και μέταλλο γράφονται σε κάθε
   // κορυφή. Όσοι φορούν τα ίδια μοιράζονται και το ίδιο σχήμα.
   const PACK = {},
     pbr = (skinning) => {
@@ -652,22 +604,14 @@ const NPC = { list: [], ready: false, on: !/[?&]oldnpc\b/.test(location.search) 
       inv = new THREE.Matrix4(),
       M = new THREE.Matrix4();
     n.wrap.updateMatrixWorld(true);
-    // το όπλο αλλάζει χέρι στον χαιρετισμό: μένει χωριστό, αλλά ένα κομμάτι κι αυτό
-    if (n.hold) {
-      const L = n.hold.children.slice(),
-        G = PACK[key + "hold"] || (PACK[key + "hold"] = gather(L, null, (o) => (o.updateMatrix(), o.matrix)));
-      L.forEach((o) => n.hold.remove(o));
-      n.hold.add(new THREE.Mesh(G, PBR[0]));
-    }
     n.wrap.traverse((o) => {
-      if (!o.isMesh || !o.visible || n.eyes.includes(o) || o.material.map && !(o.isSkinnedMesh && n.L.kind === "evz" && /^MI_Hair/.test(o.material.name)) || o.children.length) return;
+      if (!o.isMesh || !o.visible || n.eyes.includes(o) || o.material.map || o.children.length) return;
       if (o.isSkinnedMesh) {
-        // μαύρα μαλλιά κάτω από το φέσι: η υφή τους δεν φαίνεται, αρκεί το χρώμα
         if (!sk.bones.every((b, i) => o.skeleton.bones[i] === b)) return;
       } else {
         let p = o.parent;
-        while (p && !p.isBone && p !== n.hold) p = p.parent;
-        if (!p || p === n.hold) return;
+        while (p && !p.isBone) p = p.parent;
+        if (!p) return;
         o.userData.on = p;
       }
       const m = o.material;
@@ -693,6 +637,18 @@ const NPC = { list: [], ready: false, on: !/[?&]oldnpc\b/.test(location.search) 
 
   const fuse = [];
   function build(q) {
+    if (q.nc && !q.shade) {
+      const n = MON.build(q);
+      if (!n) return; // μένει η σκοτεινή φιγούρα του js/11
+      q.nc.stand && q.g.remove(q.nc.stand);
+      n.px = q.g.position.x;
+      n.pz = q.g.position.z;
+      play(n, "Idle_Loop", 1, 0);
+      MON.step(n, Math.random() * 2);
+      NPC.list.push(n);
+      q.n = n;
+      return;
+    }
     const g = q.g,
       L = lookOf(q),
       wrap = new THREE.Group(),
@@ -705,7 +661,6 @@ const NPC = { list: [], ready: false, on: !/[?&]oldnpc\b/.test(location.search) 
     root.traverse((m) => {
       if (m.isBone) {
         n.bones[m.name] = m;
-        m.userData.q0 = m.quaternion.clone(); // όρθια στάση, για τις δικές μας πόζες (χαιρετισμός)
       }
       if (!m.isSkinnedMesh) return;
       m.castShadow = !!L.shadow;
@@ -771,8 +726,9 @@ const NPC = { list: [], ready: false, on: !/[?&]oldnpc\b/.test(location.search) 
   function play(n, name, rate, fade) {
     let a = n.acts[name];
     if (!a) {
-      if (!clips[name]) return;
-      a = n.acts[name] = n.mixer.clipAction(clips[name]);
+      const C = n.clips || clips;
+      if (!C[name]) return;
+      a = n.acts[name] = n.mixer.clipAction(C[name]);
     }
     a.timeScale = rate;
     if (a === n.cur) return;
@@ -780,55 +736,12 @@ const NPC = { list: [], ready: false, on: !/[?&]oldnpc\b/.test(location.search) 
     if (n.cur) n.cur.fadeOut(fade);
     n.cur = a;
   }
-  // Στρατιωτικός χαιρετισμός στην επιθεώρηση: το δεξί χέρι ανεβαίνει στο μέτωπο, το όπλο περνά στο αριστερό.
-  // Το χέρι λύνεται σαν τρίγωνο ώμος-αγκώνας-καρπός, οπότε ταιριάζει σε κάθε ύψος σώματος.
+  // Επιθεώρηση: οι φρουροί σκύβουν μπροστά στον Imposter (η πόζα στο js/02e-monsters.js).
   NPC.salute = function (g, on) {
     const n = NPC.list.find((q) => q.g === g);
-    if (!n) return false;
-    n.salute = on;
-    if (n.hold) n.bones[on ? "hand_l" : "hand_r"].add(n.hold);
-    return true;
+    if (n) n.salute = on;
+    return !!n;
   };
-  const v1 = new THREE.Vector3(),
-    v2 = new THREE.Vector3(),
-    qa = new THREE.Quaternion(),
-    qb = new THREE.Quaternion(),
-    qc = new THREE.Quaternion(),
-    at = (n, x, y, z) => n.wrap.localToWorld(new THREE.Vector3(x, y, z));
-  // στρίβει το κόκαλο b ώστε ο επόμενος κόμβος c να κοιτάζει προς το σημείο to (k: 0 καθόλου, 1 τελείως)
-  function aim(b, c, to, k) {
-    b.parent.getWorldQuaternion(qa);
-    b.getWorldPosition(v1);
-    v2.copy(c.position).normalize().applyQuaternion(b.userData.q0).applyQuaternion(qa);
-    qb.setFromUnitVectors(v2, v1.subVectors(to, v1).normalize());
-    qc.copy(qa).invert().multiply(qb).multiply(qa).multiply(b.userData.q0);
-    b.quaternion.slerp(qc, k);
-    b.updateMatrixWorld(true);
-  }
-  function saluteArm(n, k) {
-    const B = n.bones,
-      up = B.upperarm_r,
-      lo = B.lowerarm_r,
-      ha = B.hand_r,
-      fi = B.middle_01_r || ha.children.find((c) => c.isBone);
-    n.wrap.updateMatrixWorld(true);
-    const S = up.getWorldPosition(new THREE.Vector3()),
-      tip = at(n, -0.08, 1.735, 0.115),
-      W = at(n, -0.215, 1.655, 0.12),
-      a = lo.getWorldPosition(new THREE.Vector3()).distanceTo(S),
-      b = ha.getWorldPosition(new THREE.Vector3()).distanceTo(lo.getWorldPosition(new THREE.Vector3())),
-      u = W.clone().sub(S),
-      d = Math.min(u.length(), (a + b) * 0.999),
-      x = (a * a - b * b + d * d) / (2 * d),
-      h = Math.sqrt(Math.max(0, a * a - x * x));
-    u.normalize();
-    // ο αγκώνας βγαίνει προς τα έξω
-    const o = at(n, -1, 1.2, 0.25).sub(at(n, 0, 1.2, 0));
-    o.addScaledVector(u, -o.dot(u)).normalize();
-    aim(up, lo, S.clone().addScaledVector(u, x).addScaledVector(o, h), k);
-    aim(lo, ha, W, k);
-    if (fi) aim(ha, fi, tip, k);
-  }
   const seen = (g) => {
     for (let o = g; o; o = o.parent) {
       if (!o.visible) return false;
@@ -868,6 +781,26 @@ const NPC = { list: [], ready: false, on: !/[?&]oldnpc\b/.test(location.search) 
       }
     });
   };
+  // Τα τέρατα. Όποιο το κοιτάς παγώνει αμέσως, στη μέση του βήματος (η λογική απλώς δεν το μετακινεί)· στη φυλακή
+  // όσα στέκονται ανασαίνουν, εκτός αν παίζει το μουσικό κουτί.
+  function guard(n, v, dt) {
+    const s = n.sp / n.h;
+    if (v > 0.03) {
+      n.still = false;
+      n.sal = 0;
+      if (s > (n.gait.run || 2.3)) play(n, n.gait.jog || "Jog_Fwd_Loop", clamp(s / 3.4, 0.7, 1.5), 0.2);
+      else play(n, n.gait.walk || "Walk_Loop", clamp(s / (n.gait.pace || 1.4), 0.5, 1.7), 0.2);
+      MON.step(n, dt);
+    } else if (n.salute || n.sal > 0 || (PRI.on && !PRI.mbOn)) {
+      n.still = false;
+      n.sal = clamp(n.sal + (n.salute ? dt : -dt) * 2.2, 0, 1);
+      play(n, n.gait.idle || "Idle_Loop", 0.7, 0.3);
+      MON.step(n, dt);
+    } else if (!n.still) {
+      n.still = true;
+      MON.step(n, 0);
+    }
+  }
   NPC.tick = function (dt) {
     if (!NPC.ready) return;
     // Τα αντίγραφα φτιάχνονται όταν ο χαρακτήρας πλησιάσει, ένα σε κάθε καρέ, για να μην κολλάει.
@@ -903,22 +836,19 @@ const NPC = { list: [], ready: false, on: !/[?&]oldnpc\b/.test(location.search) 
         delete n.wrap.updateMatrixWorld;
       }
       n.sp += (v - n.sp) * Math.min(1, dt * 8);
+      if (n.mon) {
+        guard(n, v, dt);
+        continue;
+      }
       const s = n.sp / n.h,
         moving = n.q.nc ? n.sp > 0.12 : (g.userData.wAmt || 0) > 0.05;
       if (moving) {
         n.still = false;
-        n.sal = 0;
         if (s > 2.5) play(n, "Jog_Fwd_Loop", clamp(s / 3.4, 0.8, 1.5), 0.2);
         else play(n, "Walk_Loop", clamp(s / 1.4, 0.6, 1.7), 0.2);
         n.mixer.update(dt);
-      } else if (n.salute || n.sal > 0) {
-        n.still = false;
-        n.sal = clamp((n.sal || 0) + (n.salute ? dt : -dt) * 3.5, 0, 1);
-        play(n, "Idle_Loop", 1, 0.25);
-        n.mixer.update(dt);
-        saluteArm(n, n.sal * n.sal * (3 - 2 * n.sal));
       } else if (n.q.nc) {
-        // οι τσολιάδες παγώνουν στη θέση τους όταν δεν κινούνται, σαν αγάλματα
+        // η σκιά (js/02d-watcher.js) στέκεται ακίνητη όταν δεν κυνηγά
         if (!n.still) n.mixer.update(0);
         n.still = true;
       } else {

@@ -116,7 +116,7 @@ scene.add(prL);
     WORKS.light("pr", sp, 0xffa860, 1.3, 10.5, z === -211 ? 0.3 : 0);
     WORKS.cage(scene, 0, 4.38, z);
   });
-  PRI.g = [HALL.mk(0, 0, -216), HALL.mk(1, 0, -196)];
+  PRI.g = [HALL.mk(0, 0, -216), HALL.mk(4, 0, -196)];
   PRI.g.forEach((f, i) => {
     f.dir = 1;
     f.ax = i ? "x" : "z";
@@ -146,9 +146,8 @@ scene.add(prL);
     );
     sp.scale.set(0.8, 0.8, 1);
     k.add(sp);
-    k.position.set(0, 2.1, -0.62);
-    sh.userData.keep = rg.userData.keep = true; // μένει ορατό και πάνω στο ρεαλιστικό σώμα
-    PRI.g[0].g.add(k);
+    k.position.set(0, 1.52, -0.4);
+        PRI.g[0].g.add(k);
     PRI.g[0].key = k;
   }
 }
@@ -254,7 +253,7 @@ function guardGo(f, pts, dt, sp) {
   g.rotation.y = Math.atan2(dx, dz);
   return false;
 }
-// Επιθεώρηση: οι δύο φρουροί γυρίζουν ο ένας προς τον άλλο και χαιρετούν (η πόζα είναι στο js/02c-npc.js).
+// Επιθεώρηση: οι δύο φρουροί γυρίζουν ο ένας προς τον άλλο και σκύβουν (η πόζα είναι στο js/02e-monsters.js).
 function saluteOn(f, i) {
   f.g.rotation.y = i === 0 ? Math.PI / 2 : -Math.PI / 2;
   if (NPC.salute) NPC.salute(f.g, true);
