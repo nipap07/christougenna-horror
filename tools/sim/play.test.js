@@ -36,6 +36,9 @@ const quiet = "st='out';tm=1e9;santa.visible=false;WATCH.on=false;WATCH.next=1e9
   K.click("#plClose"); K.click("#bApp"); K.click("#aBack"); K.click("#bMap"); K.click("#pole"); ok("card shows the place name", K.D.document.querySelector("#dCard .dT").textContent === "North Pole");
   G = await house(); G.ev(quiet + "pwT=musT=1e9;lvl='down';PL.set(-13.4,0,-18);jy=0;vy=0;PW.off=true"); await G.run(0.3); ok("star counter follows the score", G.$("h2").textContent === "50", G.$("h2").textContent);
   G = boot({ patch }); await G.run(2); { const a = G.ev("rend.calls"); await G.run(2); ok("hidden main scene is throttled", (G.ev("rend.calls") - a) / 2 <= 3, (G.ev("rend.calls") - a) / 2 + "/s"); }
+  // πρώτη εκκίνηση: μία κάρτα με εικόνες πριν από το πρώτο PLAY, και ποτέ ξανά
+  K = boot({ patch, first: true }); await K.run(0.5); K.click("#bPlay"); ok("first PLAY: the notice card, no letters", K.$("warnCard").style.display === "flex" && !/[A-Za-z]{3}/.test(K.$("warnCard").textContent)); K.click("#warnOk"); ok("OK goes on to the game", K.$("warnCard").style.display === "none" && K.$("wmap").style.display === "flex");
+  K = boot({ patch, first: true, store: K.store }); await K.run(0.5); K.click("#bPlay"); ok("second visit: no card", K.$("warnCard").style.display !== "flex" && K.$("wmap").style.display === "flex");
   // το κλειδί μέσα στον σωλήνα: νότια σκάλα, σωλήνας, κλειδί, τέταρτο δωμάτιο, σημείωμα
   G = await house(); G.ev(quiet + "pwT=musT=1e9;TK.s=3;lvl='up';jy=0;vy=0;PL.set(LAD.S[0],IY,13.6);player.rotation.y=0;camYaw=0;tryClimb()"); ok("south ladder can be climbed", G.ev("climb&&cWall&&cw==='S'"));
   G.ev("keys.KeyW=true"); await G.run(9, (i) => G.ev(quiet + "AW.length=0;seen=0")); ok("it leads into the pipe", G.ev("cPipe&&pax===1"), G.ev("PL.y").toFixed(1)); await G.run(14, (i) => G.ev(quiet + "AW.length=0;seen=0;if(KEYS.has[3])keys.KeyW=false")); ok("pipe key found", G.ev("KEYS.has[3]") === 1);

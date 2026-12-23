@@ -59,3 +59,33 @@
     c.onclick = () => (c.style.display = "none");
   }
 }
+
+// ---- Πρώτη εκκίνηση ----
+// Πριν από το πρώτο παιχνίδι σε κάθε συσκευή: καλύτερα με ακουστικά, έχει φώτα που αναβοσβήνουν και ξαφνικά
+// τρομάγματα. Με εικόνες, μία φορά. Όποιος έχει φωτοευαισθησία πρέπει να το ξέρει πριν ξεκινήσει, όχι μετά.
+{
+  const b = $("bPlay"),
+    c = $("warnCard"),
+    KEY = "sg_warn";
+  let seen = "1";
+  try {
+    seen = localStorage.getItem(KEY);
+  } catch (e) {}
+  if (b && c && !seen) {
+    const play = b.onclick;
+    c.innerHTML =
+      "<div class=\"plBox\"><div class=\"wr\"><i>" + ICONS.svg("headphones") + "</i><i class=\"blink\">" + ICONS.svg("sunbeams") + "</i><i>" + ICONS.svg("screaming") + "</i></div>" +
+      "<button class=\"mb gold\" id=\"warnOk\">OK</button></div>";
+    b.onclick = function () {
+      c.style.display = "flex";
+      $("warnOk").onclick = () => {
+        try {
+          localStorage.setItem(KEY, "1");
+        } catch (e) {}
+        c.style.display = "none";
+        b.onclick = play;
+        play.call(b);
+      };
+    };
+  }
+}
