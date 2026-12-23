@@ -1,1395 +1,39 @@
-#bat,
-#san {
-  position: fixed;
-  right: calc(14px + var(--sar));
-  width: 130px;
-  height: 10px;
-  border: 1px solid rgba(217, 178, 90, 0.45);
-  background: rgba(10, 4, 6, 0.6);
-  z-index: 5;
-  pointer-events: none;
+/* Afterlight: η εμφάνιση όλων των οθονών.
+   Τρεις κανόνες που κρατούν το σύνολο ενιαίο:
+   1. Χρώματα, γράμματα και μεγέθη βγαίνουν ΜΟΝΟ από τις μεταβλητές πιο κάτω.
+   2. Χρυσό = στόχος ή κάτι θετικό. Κόκκινο = κίνδυνος ή το κύριο κουμπί. Όλα τα άλλα είναι κόκαλο και σκοτάδι.
+   3. Κάθε κουμπί έχει λέξη, και ό,τι πατιέται είναι τουλάχιστον 44 εικονοστοιχεία.
+   Το παιχνίδι παίζεται μόνο με το κινητό στο πλάι. Όταν το κινητό είναι όρθιο, όλη η σελίδα ζωγραφίζεται
+   γυρισμένη (κλάση "rot", js/01-core.js). Γι' αυτό γράφουμε πάντα calc(N * var(--vw)) αντί για Nvw και
+   var(--sal) αντί για env(safe-area-inset-left). */
+
+@font-face {
+  font-family: "Fell SC";
+  src: url("../assets/fonts/fell-sc.woff2") format("woff2");
+  font-display: swap;
 }
-#bat {
-  top: calc(58px + var(--sat));
+@font-face {
+  font-family: "Barlow C";
+  src: url("../assets/fonts/barlow-condensed-600.woff2") format("woff2");
+  font-weight: 400 800;
+  font-display: swap;
 }
-#san {
-  top: calc(90px + var(--sat));
-}
-#bat i,
-#san i {
-  display: block;
-  height: 100%;
-  width: 100%;
-}
-#bat i {
-  background: #d9b25a;
-}
-#san i {
-  background: #8a6ad8;
-}
-#bat::before,
-#san::before {
-  position: absolute;
-  right: 0;
-  top: -14px;
-  font:
-    600 10px Georgia,
-    serif;
-  letter-spacing: 0.12em;
-  color: #c9b99a;
-}
-#bat::before {
-  content: "LIGHT (F)";
-}
-#san::before {
-  content: "SANITY";
-}
-#bFl {
-  right: calc(190px + var(--sar));
-  bottom: calc(30px + var(--sab));
-  width: 60px;
-  height: 60px;
-  font-size: 0.62rem;
-}
-#task {
-  position: fixed;
-  left: 50%;
-  top: calc(12px + var(--sat));
-  transform: translateX(-50%);
-  max-width: calc(46 * var(--vw));
-  text-align: center;
-  padding: 7px 14px;
-  z-index: 6;
-  pointer-events: none;
-  background: rgba(10, 4, 6, 0.6);
-  border: 1px solid rgba(217, 178, 90, 0.35);
-  color: #e9dcc8;
-  font:
-    600 0.78rem/1.35 Georgia,
-    serif;
-  letter-spacing: 0.05em;
-}
-#intro {
-  display: none;
-  position: fixed;
-  inset: 0;
-  z-index: 500;
-  background: radial-gradient(ellipse at 50% 120%, #1a2a4a, #050a14 70%);
-  color: #e6d3b3;
-  font-family: "IM Fell English", Georgia, serif;
-  text-align: center;
-  user-select: none;
-}
-#intro canvas {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
-}
-#isc {
-  position: absolute;
-  inset: 0;
-}
-#isc .t {
-  position: absolute;
-  top: 7%;
-  left: 0;
-  right: 0;
-  font:
-    400 clamp(1.8rem, calc(6 * var(--vw)), 3.4rem)/1.1 Creepster,
-    "IM Fell English",
-    serif;
-  letter-spacing: 0.06em;
-  color: #bcd7ff;
-  text-shadow: 0 0 18px #3a6ad8;
-}
-#isc .s {
-  position: absolute;
-  top: 24%;
-  left: 8%;
-  right: 8%;
-  font-size: clamp(1rem, calc(2.6 * var(--vw)), 1.5rem);
-  opacity: 0.85;
-}
-#isc .h {
-  position: absolute;
-  bottom: 5%;
-  left: 0;
-  right: 0;
-  font-size: 0.95rem;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
-  opacity: 0.7;
-  animation: bl 1.6s infinite;
-}
-@keyframes bl {
-  50% {
-    opacity: 0.2;
-  }
-}
-#ikey {
-  position: absolute;
-  bottom: 20%;
-  left: 50%;
-  width: 70px;
-  height: 70px;
-  margin-left: -35px;
-  cursor: pointer;
-  filter: drop-shadow(0 0 14px #ffc830) drop-shadow(0 0 30px #ffc830);
-}
-#isc .pp {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  transform: translate(-50%, -50%) rotate(-1deg);
-  width: min(calc(80 * var(--vw)), 640px);
-  padding: 30px 36px;
-  background: radial-gradient(ellipse at 30% 20%, #f4d96b, #e0b93c 60%, #c9a02a);
-  color: #3a2208;
-  border: 2px solid #8a6a1a;
-  box-shadow:
-    0 0 40px rgba(255, 200, 60, 0.35),
-    inset 0 0 60px rgba(120, 80, 10, 0.45);
-  font-style: italic;
-  font-size: clamp(1.5rem, calc(4.2 * var(--vw)), 2.6rem);
-  cursor: pointer;
-}
-#hs {
-  position: absolute;
-  left: 50%;
-  bottom: 12%;
-  width: min(calc(70 * var(--vw)), 460px);
-  height: min(calc(46 * var(--vh)), 320px);
-  transform: translateX(-50%);
-}
-#rf {
-  position: absolute;
-  left: -6%;
-  right: -6%;
-  top: -38%;
-  height: 38%;
-  background: #1a0f0a;
-  clip-path: polygon(50% 0, 100% 100%, 0 100%);
-}
-#bd {
-  position: absolute;
-  inset: 0;
-  background: #2a1a12;
-  border: 3px solid #120a06;
-}
-#bd .wn {
-  position: absolute;
-  top: 20%;
-  width: 20%;
-  height: 24%;
-  background: #ffc060;
-  box-shadow: 0 0 30px #ffb030;
-}
-#dr {
-  position: absolute;
-  left: 50%;
-  bottom: 0;
-  width: 22%;
-  height: 56%;
-  margin-left: -11%;
-  background: linear-gradient(#fff3b0, #ffcf60);
-  perspective: 600px;
-  cursor: pointer;
-}
-#dl2 {
-  position: absolute;
-  inset: 0;
-  background: #4a2a18;
-  border: 2px solid #120a06;
-  transform-origin: left center;
-  transition: transform 1s;
-}
-#dr.open #dl2 {
-  transform: rotateY(-85deg);
-}
-#isc .el {
-  position: absolute;
-  left: 50%;
-  bottom: 30%;
-  transform: translateX(-50%);
-  width: min(calc(40 * var(--vw)), 220px);
-}
-#isc .dlg {
-  position: absolute;
-  left: 50%;
-  bottom: 5%;
-  transform: translateX(-50%);
-  width: min(calc(86 * var(--vw)), 720px);
-  padding: 18px 24px;
-  background: rgba(10, 4, 6, 0.8);
-  border: 1px solid rgba(217, 178, 90, 0.5);
-  text-align: left;
-  cursor: pointer;
-}
-#isc .dlg b {
-  color: #6fe08a;
-  letter-spacing: 0.2em;
-}
-#isc .dlg p {
-  margin: 6px 0 4px;
-  font-size: clamp(1.1rem, calc(2.8 * var(--vw)), 1.6rem);
-}
-#isc .dlg span {
-  font-size: 0.8rem;
-  opacity: 0.6;
-  letter-spacing: 0.15em;
-  text-transform: uppercase;
-}
-#idlg {
-  display: none;
-  position: fixed;
-  left: 50%;
-  bottom: 6%;
-  transform: translateX(-50%);
-  width: min(calc(86 * var(--vw)), 720px);
-  padding: 18px 24px;
-  z-index: 60;
-  background: rgba(10, 4, 6, 0.82);
-  border: 1px solid rgba(217, 178, 90, 0.5);
-  color: #e6d3b3;
-  font-family: "IM Fell English", Georgia, serif;
-  cursor: pointer;
-}
-#idlg b {
-  color: #6fe08a;
-  letter-spacing: 0.2em;
-}
-#idlg p {
-  margin: 6px 0 4px;
-  font-size: clamp(1.1rem, calc(2.8 * var(--vw)), 1.6rem);
-}
-#idlg span {
-  font-size: 0.8rem;
-  opacity: 0.6;
-  letter-spacing: 0.15em;
-  text-transform: uppercase;
-}
-#fade {
-  position: fixed;
-  inset: 0;
-  background: #000;
-  opacity: 0;
-  pointer-events: none;
-  z-index: 400;
-  transition: opacity 0.8s;
-}
-#note {
-  display: none;
-  position: fixed;
-  left: 50%;
-  top: 9%;
-  transform: translateX(-50%) rotate(-1deg);
-  width: min(calc(80 * var(--vw)), 760px);
-  max-height: calc(80 * var(--vh));
-  overflow: hidden;
-  padding: 30px 40px;
-  z-index: 40;
-  pointer-events: none;
-  background: radial-gradient(ellipse at 30% 20%, #f4d96b, #e0b93c 60%, #c9a02a);
-  color: #3a2208;
-  border: 2px solid #8a6a1a;
-  box-shadow:
-    0 0 40px rgba(255, 200, 60, 0.35),
-    inset 0 0 60px rgba(120, 80, 10, 0.45);
-  font-family: "IM Fell English", "Palatino Linotype", Georgia, serif;
-  font-style: italic;
-  text-align: center;
-  border-radius: 4px;
-}
-#note small {
-  display: block;
-  font-size: 1rem;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
-  opacity: 0.7;
-  margin-bottom: 10px;
-  font-style: normal;
-}
-#note p {
-  margin: 0;
-  font-size: clamp(1.5rem, calc(4.2 * var(--vw)), 2.6rem);
-  line-height: 1.35;
-}
+
 :root {
   color-scheme: dark;
-  --ink: #efe6da;
-  --dim: #a8998f;
-  --blood: #b3121f;
+  --ink: #efe4cf;
+  --dim: #a99b89;
   --gold: #d9b25a;
-  --pine: #1f4a35;
-}
-* {
-  box-sizing: border-box;
-}
-html,
-body {
-  height: 100%;
-  margin: 0;
-  background: #0a0508;
-  color: var(--ink);
-  font-family: Georgia, "Palatino Linotype", serif;
-  overflow: hidden;
-}
-canvas {
-  display: block;
-  touch-action: none;
-}
-@media (hover: hover) {
-  body > canvas:first-child {
-    filter: contrast(1.1) saturate(0.82);
-  }
-}
-#hud {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  padding: calc(12px + var(--sat)) 14px 0;
-  pointer-events: none;
-  display: flex;
-  justify-content: space-between;
-  gap: 10px;
-  text-shadow: 0 1px 4px #000;
-}
-#msg {
-  position: fixed;
-  left: 0;
-  right: 0;
-  bottom: calc(40px + var(--sab));
-  text-align: center;
-  color: #f0cfa0;
-  font-size: 1.1rem;
-  padding: 0 18px;
-  pointer-events: none;
-  text-shadow: 0 1px 6px #000;
-  min-height: 1.6em;
-}
-#hint {
-  position: fixed;
-  left: 0;
-  right: 0;
-  bottom: calc(10px + var(--sab));
-  text-align: center;
-  color: var(--dim);
-  font-size: 0.85rem;
-  padding: 0 12px;
-  pointer-events: none;
-}
-#vig {
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  background: radial-gradient(ellipse at center, transparent 55%, rgba(90, 0, 6, 0.9) 100%);
-  opacity: 0;
-}
-#ov {
-  position: fixed;
-  inset: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-  padding: 24px;
-  background: rgba(10, 5, 8, 0.92);
-}
-#ov h1 {
-  margin: 0 0 12px;
-  font-size: 2rem;
-  color: var(--blood);
-  text-shadow: 0 0 14px rgba(179, 18, 31, 0.6);
-}
-#ov p {
-  max-width: 36em;
-  margin: 0 0 20px;
-  line-height: 1.65;
-}
-button {
-  font: inherit;
-  font-size: 1.1rem;
-  color: var(--ink);
-  background: var(--pine);
-  border: 1px solid #2f6b4d;
-  border-radius: 6px;
-  padding: 12px 26px;
-  cursor: pointer;
-}
-button:focus-visible {
-  outline: 2px solid var(--gold);
-  outline-offset: 3px;
-}
-body {
-  font-family: "Trebuchet MS", Verdana, sans-serif;
-}
-#hud {
-  justify-content: flex-end;
-}
-.pill {
-  background: linear-gradient(135deg, #7b3fe4, #ff4fa3);
-  padding: 6px 16px;
-  border-radius: 4px;
-  transform: skew(-8deg);
-  font-style: italic;
-  font-weight: 800;
-  box-shadow: 0 3px 0 #2a0f5a;
-  text-shadow: none;
-}
-#hint {
-  top: calc(12px + var(--sat));
-  bottom: auto;
-  left: 14px;
-  right: auto;
-  max-width: 270px;
-  text-align: left;
-  font-size: 0.72rem;
-  color: #d8ccff;
-}
-#msg {
-  bottom: calc(110px + var(--sab));
-  font-style: italic;
-  font-weight: 700;
-  color: #fff;
-}
-#cross {
-  position: fixed;
-  left: 50%;
-  top: 50%;
-  width: 16px;
-  height: 16px;
-  margin: -8px 0 0 -8px;
-  border: 2px solid rgba(255, 255, 255, 0.92);
-  border-radius: 50%;
-  pointer-events: none;
-  box-shadow: 0 0 4px #000;
-}
-#hb {
-  position: fixed;
-  left: 50%;
-  bottom: calc(18px + var(--sab));
-  transform: translateX(-50%);
-  display: flex;
-  gap: 6px;
-  pointer-events: none;
-}
-.slot {
-  width: 52px;
-  height: 52px;
-  background: rgba(20, 10, 50, 0.65);
-  border: 3px solid #5b4a99;
-  border-radius: 4px;
-  padding: 2px 6px;
-  font-style: italic;
-  font-weight: 800;
-  font-size: 0.8rem;
-  transform: skew(-6deg);
-}
-.slot.on {
-  background: var(--c);
-  border-color: #fff;
-  box-shadow: 0 0 14px var(--c);
-}
-#hpw {
-  position: fixed;
-  left: 16px;
-  bottom: calc(18px + var(--sab));
-  width: min(260px, calc(34 * var(--vw)));
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  pointer-events: none;
-  font-style: italic;
-  font-weight: 800;
-  font-size: 1.2rem;
-  text-shadow: 0 2px 0 #000;
-}
-#hpb {
-  flex: 1;
-  height: 16px;
-  background: rgba(0, 0, 0, 0.55);
-  border: 2px solid #fff;
-  transform: skew(-14deg);
-  overflow: hidden;
-}
-#hp {
-  display: block;
-  height: 100%;
-  width: 100%;
-  background: #7bff3a;
-  transition: width 0.15s;
-}
-#ov {
-  background: rgba(32, 14, 80, 0.92);
-}
-#ov h1 {
-  color: #ffd23f;
-  font-style: italic;
-  font-weight: 900;
-  text-shadow: 0 4px 0 #7b3fe4;
-}
-button {
-  background: linear-gradient(#ffd23f, #ff9f1c);
-  color: #2a0f5a;
-  border: 0;
-  border-bottom: 4px solid #b36b00;
-  transform: skew(-8deg);
-  font-weight: 800;
-  font-style: italic;
-}
-#touch {
-  display: none;
-}
-body.touch #touch {
-  display: block;
-}
-body.touch #hint {
-  display: none;
-}
-body.touch #hpw {
-  top: calc(12px + var(--sat));
-  bottom: auto;
-  width: min(200px, calc(38 * var(--vw)));
-  font-size: 1rem;
-}
-body.touch .slot {
-  width: 40px;
-  height: 40px;
-  font-size: 0.7rem;
-}
-body.touch #hb {
-  bottom: calc(12px + var(--sab));
-}
-body.touch #msg {
-  bottom: calc(84px + var(--sab));
-  font-size: 1rem;
-}
-#touch,
-#touch * {
-  user-select: none;
-  -webkit-user-select: none;
-  -webkit-touch-callout: none;
-  touch-action: none;
-}
-#joy {
-  position: fixed;
-  left: calc(22px + var(--sal));
-  bottom: calc(22px + var(--sab));
-  width: 132px;
-  height: 132px;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.1);
-  border: 2px solid rgba(255, 255, 255, 0.35);
-}
-#knob {
-  position: absolute;
-  left: 41px;
-  top: 41px;
-  width: 50px;
-  height: 50px;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.4);
-}
-.tb {
-  position: fixed;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: rgba(40, 20, 90, 0.55);
-  border: 2px solid rgba(255, 255, 255, 0.45);
-  color: #fff;
-  font-weight: 800;
-  font-style: italic;
-  font-size: 0.72rem;
-  text-align: center;
-  line-height: 1.1;
-}
-.tb.on {
-  background: rgba(255, 210, 63, 0.75);
-  color: #2a0f5a;
-}
-#bAtk {
-  right: calc(22px + var(--sar));
-  bottom: calc(30px + var(--sab));
-  width: 82px;
-  height: 82px;
-  font-size: 0.85rem;
-}
-#bJmp {
-  right: calc(112px + var(--sar));
-  bottom: calc(30px + var(--sab));
-  width: 64px;
-  height: 64px;
-}
-#bCr {
-  right: calc(34px + var(--sar));
-  bottom: calc(124px + var(--sab));
-  width: 64px;
-  height: 64px;
-}
-#bCl {
-  right: calc(112px + var(--sar));
-  bottom: calc(104px + var(--sab));
-  width: 60px;
-  height: 60px;
-  font-size: 0.62rem;
-}
-#ov {
-  overflow-y: auto;
-  justify-content: flex-start;
-  padding: 16px;
-}
-#ov > h1 {
-  margin-top: auto;
-  font-size: 1.6rem;
-}
-#ov > p {
-  font-size: 0.95rem;
-  max-width: 34em;
-  margin-bottom: 14px;
-}
-#go {
-  margin-bottom: 10px;
-  position: sticky;
-  bottom: 64px;
-}
-#hm {
-  margin-bottom: auto;
-  position: sticky;
-  bottom: 12px;
-}
-body.touch #ov > p {
-  font-size: 0.85rem;
-}
-#peek {
-  display: none;
-  position: fixed;
-  left: 50%;
-  top: 30%;
-  width: min(calc(34 * var(--vh)), calc(34 * var(--vw)));
-  height: min(calc(34 * var(--vh)), calc(34 * var(--vw)));
-  transform: translate(-50%, -50%);
-  pointer-events: none;
-  border: 4px solid #0a0a0a;
-  box-sizing: border-box;
-  box-shadow: 0 0 0 2px #4a4d52;
-}
-#peek::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: 50%;
-  box-shadow:
-    inset 0 0 0 4px #8d9096,
-    inset 0 0 20px #000;
-}
-#scare {
-  display: none;
-  position: fixed;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
-  z-index: 60;
-}
-#mus {
-  position: fixed;
-  left: calc(14px + var(--sal));
-  top: calc(54px + var(--sat));
-  z-index: 70;
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  padding: 0;
-  font-size: 1.2rem;
-  background: rgba(40, 20, 90, 0.7);
-  border: 2px solid rgba(255, 255, 255, 0.5);
-  color: #fff;
-  transform: none;
-  font-style: normal;
-}
-#shade {
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  background: radial-gradient(ellipse at 50% 55%, transparent 38%, rgba(0, 0, 0, 0.62) 100%);
-}
-.pill {
-  background: linear-gradient(135deg, #2a0a0e, #6a0f18);
-  box-shadow: 0 3px 0 #000;
-}
-#ov {
-  background: rgba(8, 3, 6, 0.94);
-}
-#ov h1 {
-  color: #b01020;
-  text-shadow:
-    0 0 18px rgba(176, 16, 32, 0.7),
-    0 3px 0 #000;
-}
-button {
-  background: linear-gradient(#7a1018, #3a0810);
-  color: #f1e6d8;
-  border-bottom: 4px solid #14040a;
-}
-body {
-  font-family: Georgia, "Palatino Linotype", serif;
-  letter-spacing: 0.02em;
-}
-.pill {
-  transform: none;
-  font-style: normal;
-  font-weight: 600;
-  border-radius: 2px;
-  background: rgba(10, 4, 6, 0.6);
-  border: 1px solid rgba(217, 178, 90, 0.35);
-  box-shadow: none;
-  color: #e9dcc8;
-  text-transform: uppercase;
-  font-size: 0.8rem;
-  letter-spacing: 0.12em;
-}
-.slot {
-  transform: none;
-  font-style: normal;
-  font-weight: 600;
-  border: 1px solid rgba(217, 178, 90, 0.35);
-  border-radius: 2px;
-  background: rgba(10, 4, 6, 0.55);
-}
-.slot.on {
-  border-color: #d9b25a;
-  box-shadow: 0 0 10px var(--c);
-}
-#hpw {
-  font-style: normal;
-  font-weight: 600;
-  font-size: 0.9rem;
-  letter-spacing: 0.12em;
-}
-#hpb {
-  transform: none;
-  border: 1px solid rgba(217, 178, 90, 0.4);
-  border-radius: 1px;
-  height: 10px;
-}
-#msg {
-  font-style: normal;
-  font-weight: 400;
-  color: #e6d3b3;
-  letter-spacing: 0.04em;
-}
-#hint {
-  color: #a8998f;
-}
-#cross {
-  width: 6px;
-  height: 6px;
-  margin: -3px 0 0 -3px;
-  border: 0;
-  background: rgba(255, 255, 255, 0.75);
-  box-shadow: 0 0 3px #000;
-}
-#ov h1 {
-  font-family: Creepster, "IM Fell English", serif;
-  font-style: normal;
-  font-weight: 400;
-  letter-spacing: 0.06em;
-  text-transform: none;
-  font-size: 3.4rem;
-  color: #d01f2e;
-  text-shadow:
-    0 0 14px #158a3a,
-    2px 3px 0 #0a2a12;
-}
-body::after {
-  content: "";
-  position: fixed;
-  inset: -50%;
-  pointer-events: none;
-  opacity: 0.07;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.85' numOctaves='2'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
-  animation: gr 0.6s steps(5) infinite;
-}
-@keyframes gr {
-  0% {
-    transform: translate(0, 0);
-  }
-  25% {
-    transform: translate(-3%, 2%);
-  }
-  50% {
-    transform: translate(2%, -3%);
-  }
-  75% {
-    transform: translate(-2%, -2%);
-  }
-  100% {
-    transform: translate(3%, 3%);
-  }
-}
-#home {
-  position: fixed;
-  inset: 0;
-  z-index: 200;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: flex-start;
-  background: radial-gradient(ellipse at 50% 30%, #1b2a44 0, #0a0f1a 60%, #030508 100%);
-  color: #e8dcc0;
-  font-family: "IM Fell English", serif;
-}
-#hT {
-  margin: calc(6 * var(--vh)) 0 0;
-  font-family: Creepster, "IM Fell English", serif;
-  font-weight: 400;
-  letter-spacing: 0.06em;
-  font-size: clamp(2.4rem, calc(8 * var(--vw)), 5rem);
-  color: #d01f2e;
-  text-shadow:
-    0 0 18px #158a3a,
-    2px 3px 0 #000;
-}
-#hL {
-  /* κάτω αριστερά, για να μη σκεπάζει το πρόσωπο του φόντου */
-  position: absolute;
-  left: calc(18px + var(--sal));
-  bottom: 18px;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-.hb {
-  font: inherit;
-  font-size: 1.05rem;
-  padding: 12px 20px;
-  color: #f3e6c4;
-  background: rgba(20, 16, 12, 0.85);
-  border: 2px solid #d9b25a;
-  border-radius: 6px;
-  cursor: pointer;
-}
-.hb:hover {
-  background: #3a2a10;
-}
-#hD {
-  position: absolute;
-  left: 18px;
-  bottom: 16px;
-  font-size: 1rem;
-  color: #d9b25a;
-}
-#bPlay {
-  position: absolute;
-  right: 22px;
-  bottom: 18px;
-  font-family: Creepster, "IM Fell English", serif;
-  font-size: 2.2rem;
-  letter-spacing: 0.1em;
-  padding: 10px 38px;
-  color: #fff;
-  background: #a3121f;
-  border: 3px solid #d9b25a;
-  border-radius: 8px;
-  cursor: pointer;
-  box-shadow: 0 0 18px rgba(208, 31, 46, 0.5);
-}
-#bPlay:hover {
-  background: #c8192a;
-}
-.pn {
-  position: absolute;
-  inset: 0;
-  display: none;
-  align-items: center;
-  justify-content: center;
-  background: rgba(3, 5, 8, 0.9);
-}
-.pc {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 10px;
-  max-height: calc(96 * var(--vh));
-  overflow: auto;
-  padding: 10px;
-}
-.pc h2 {
-  margin: 0;
-  color: #d9b25a;
-  font-weight: 400;
-}
-#aRows {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-.ar {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.ar b {
-  width: 4.5em;
-  text-align: right;
-  font-weight: 400;
-}
-.sw {
-  width: 30px;
-  height: 30px;
-  border-radius: 50%;
-  border: 2px solid #444;
-  cursor: pointer;
-  padding: 0;
-}
-.sw.on {
-  border-color: #fff;
-  box-shadow: 0 0 8px #fff;
-}
-#pv {
-  position: relative;
-  width: 70px;
-  height: 120px;
-}
-#pv i {
-  position: absolute;
-  display: block;
-}
-#pvk {
-  left: 22px;
-  top: 6px;
-  width: 26px;
-  height: 26px;
-  border-radius: 50%;
-}
-#pvh {
-  left: 20px;
-  top: 0;
-  width: 30px;
-  height: 15px;
-  border-radius: 15px 15px 4px 4px;
-  z-index: 2;
-}
-#pvb {
-  left: 16px;
-  top: 32px;
-  width: 38px;
-  height: 46px;
-  border-radius: 8px;
-}
-#pvc {
-  left: 6px;
-  top: 34px;
-  width: 12px;
-  height: 36px;
-  border-radius: 6px;
-}
-#pvp {
-  left: 18px;
-  top: 78px;
-  width: 34px;
-  height: 40px;
-  border-radius: 4px;
-}
-#mSvg {
-  width: min(calc(62 * var(--vh)), calc(90 * var(--vw)));
-  height: min(calc(62 * var(--vh)), calc(90 * var(--vw)));
-}
-#mTip {
-  font-size: 0.95rem;
-  min-height: 1.3em;
-  color: #cdbf9d;
-}
-#home {
-  background: #0b0a2a;
-}
-/* Φόντο αρχικής οθόνης: σκηνή καταδίωξης με το παιδικό πρόσωπο του Νίκου (assets/ui/home-bg.jpg), με το
-   πρόσωπο αριστερά. Από πάνω ένα σκούρο πέπλο προς τα δεξιά, για να διαβάζονται τα κουμπιά. */
-#hBg {
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
-  background: #020203;
-}
-@keyframes spn {
-  to {
-    transform: rotate(360deg);
-  }
-}
-#hSn {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background-image:
-    radial-gradient(2px 2px at 20px 30px, #fff, transparent),
-    radial-gradient(3px 3px at 90px 120px, #fff, transparent),
-    radial-gradient(2px 2px at 150px 60px, #dfe9ff, transparent),
-    radial-gradient(3px 3px at 60px 170px, #fff, transparent);
-  background-size: 180px 200px;
-  animation: sn 7s linear infinite;
-  opacity: 0.8;
-}
-@keyframes sn {
-  to {
-    background-position: -40px 200px;
-  }
-}
-#hCv {
-  position: absolute;
-  left: 50%;
-  top: 9%;
-  width: min(calc(64 * var(--vw)), 560px);
-  height: 86%;
-  transform: translateX(-50%);
-  pointer-events: none;
-}
-#hT {
-  position: absolute;
-  top: calc(2.5 * var(--vh));
-  left: 0;
-  right: 0;
-  margin: 0;
-  text-align: center;
-  color: #ff3b4a;
-  text-shadow:
-    -3px -3px 0 #000,
-    3px -3px 0 #000,
-    -3px 3px 0 #000,
-    3px 3px 0 #000,
-    0 7px 0 #000;
-  z-index: 2;
-}
-/* Επιλογή ήρωα στην αρχική οθόνη: MAN ή LADY. Το ενεργό κουμπί είναι φωτεινό, το άλλο σβηστό. */
-#hBadge {
-  position: absolute;
-  left: calc(16px + var(--sal));
-  top: 14px;
-  display: flex;
-  gap: 8px;
-  z-index: 3;
-}
-#hBadge button {
-  padding: 8px 16px;
-  font:
-    900 1rem/1 system-ui,
-    sans-serif;
-  letter-spacing: 0.08em;
-  color: #fff;
-  background: linear-gradient(#3b5bdb, #22348f);
-  border: 3px solid #0a0f33;
-  border-radius: 10px;
-  box-shadow: 0 4px 0 #0a0f33;
-  text-shadow: 0 2px 0 #000;
-  cursor: pointer;
-  opacity: 0.55;
-}
-#hBadge button.on {
-  opacity: 1;
-  border-color: #ffd23a;
-}
-#home .hb {
-  font:
-    900 1.1rem/1 system-ui,
-    sans-serif;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: #fff;
-  padding: 13px 20px;
-  border: 3px solid #0a0f33;
-  border-radius: 12px;
-  background: linear-gradient(#5aa9ff, #2563d6);
-  box-shadow:
-    0 5px 0 #0a0f33,
-    0 8px 14px rgba(0, 0, 0, 0.4);
-  text-shadow:
-    -1px -1px 0 #000,
-    1px -1px 0 #000,
-    -1px 1px 0 #000,
-    1px 1px 0 #000,
-    0 2px 0 #000;
-  cursor: pointer;
-  z-index: 3;
-}
-#home .hb.pu {
-  background: linear-gradient(#b56bff, #6b2fd6);
-}
-#home .hb.gr {
-  background: linear-gradient(#5be26f, #1c9c3a);
-}
-#home .hb:active,
-#bPlay:active {
-  transform: translateY(4px);
-  box-shadow: 0 1px 0 #0a0f33;
-}
-#bMap {
-  position: absolute;
-  right: 16px;
-  top: 14px;
-}
-#hL {
-  z-index: 3;
-}
-#hD {
-  z-index: 3;
-  font:
-    800 1rem system-ui,
-    sans-serif;
-  color: #fff;
-  text-shadow:
-    0 2px 0 #000,
-    1px 1px 0 #000,
-    -1px -1px 0 #000;
-  left: 16px;
-  bottom: 18px;
-}
-#bPlay {
-  z-index: 3;
-  font:
-    900 2.3rem/1 system-ui,
-    sans-serif;
-  font-style: italic;
-  letter-spacing: 0.06em;
-  padding: 14px 46px;
-  color: #fff;
-  background: linear-gradient(#ffe45c, #ffa800);
-  border: 4px solid #0a0f33;
-  border-radius: 14px;
-  box-shadow:
-    0 7px 0 #0a0f33,
-    0 10px 20px rgba(0, 0, 0, 0.5);
-  text-shadow:
-    -2px -2px 0 #000,
-    2px -2px 0 #000,
-    -2px 2px 0 #000,
-    2px 2px 0 #000,
-    0 4px 0 #000;
-}
-#wmap {
-  padding: 0;
-  z-index: 5;
-  background: radial-gradient(ellipse at center, #1a3a66 0, #0b1830 65%, #04070d 100%);
-}
-#mSvg {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-}
-#mBack {
-  position: absolute;
-  left: 16px;
-  top: 14px;
-}
-#mTip {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 14px;
-  text-align: center;
-  font:
-    800 1.1rem system-ui,
-    sans-serif;
-  color: #fff;
-  text-shadow:
-    0 2px 0 #000,
-    1px 1px 0 #000,
-    -1px -1px 0 #000;
-  z-index: 3;
-}
-#apr {
-  z-index: 5;
-}
-#mScroll {
-  position: absolute;
-  inset: 0;
-  overflow: auto;
-  scrollbar-width: none;
-  cursor: grab;
-}
-#mScroll::-webkit-scrollbar {
-  display: none;
-}
-#mSvg {
-  position: relative;
-  inset: auto;
-  display: block;
-  width: 200vmax;
-  height: 200vmax;
-}
-#hCv {
-  pointer-events: auto;
-  cursor: grab;
-  touch-action: none;
-}
-#hCv:active {
-  cursor: grabbing;
-}
-#apr {
-  background: linear-gradient(
-    90deg,
-    rgba(3, 5, 20, 0.82),
-    rgba(3, 5, 20, 0.5) 50%,
-    transparent 78%
-  );
-  justify-content: flex-start;
-  align-items: stretch;
-  pointer-events: none;
-  z-index: 5;
-}
-#aTabs {
-  pointer-events: auto;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 16px;
-  padding: 0 14px;
-  width: 160px;
-}
-#aTabs .hb.on,
-.fm.on {
-  outline: 3px solid #fff;
-}
-#aPanel {
-  pointer-events: auto;
-  align-self: center;
-  padding: 10px 18px;
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  max-height: calc(94 * var(--vh));
-  overflow: auto;
-}
-#aPanel h2 {
-  margin: 0;
-  font:
-    900 1.5rem system-ui,
-    sans-serif;
-  color: #fff;
-  text-shadow: 0 3px 0 #000;
-}
-#aRows .ar {
-  margin-bottom: 12px;
-}
-#aRows .ar b {
-  font:
-    800 1rem system-ui,
-    sans-serif;
-  color: #fff;
-  text-shadow: 0 2px 0 #000;
-  width: 5em;
-}
-#aRows .sw {
-  width: 42px;
-  height: 42px;
-  border-width: 3px;
-  border-color: #0a0f33;
-}
-#aRows .sw.on {
-  border-color: #fff;
-}
-#aForms {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
-}
-#home.ap #hT,
-#home.ap #hTag,
-#home.ap #hL,
-#home.ap #bMap,
-#home.ap #bPlay,
-#home.ap #hBadge,
-#home.ap #hD {
-  display: none;
-}
-#home.ap #hCv {
-  left: auto;
-  right: 3%;
-  transform: none;
-  width: min(calc(48 * var(--vw)), 540px);
-}
-#kp {
-  position: fixed;
-  left: 50%;
-  top: 50%;
-  transform: translate(-50%, -50%);
-  z-index: 260;
-  display: none;
-  flex-direction: column;
-  align-items: center;
-  gap: 14px;
-  padding: 22px 30px;
-  background: rgba(10, 12, 22, 0.95);
-  border: 3px solid #d9b25a;
-  border-radius: 14px;
-  color: #f3e6c4;
-  font-family: system-ui, sans-serif;
-}
-#kpT {
-  font-weight: 800;
-  font-size: 1.3rem;
-}
-#kpD {
-  display: flex;
-  gap: 18px;
-}
-.kd {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-}
-.kd button,
-.kb button {
-  font: 800 1.1rem system-ui;
-  padding: 10px 18px;
-  color: #fff;
-  background: #2563d6;
-  border: 2px solid #0a0f33;
-  border-radius: 8px;
-  cursor: pointer;
-}
-.kn {
-  font: 800 2.4rem system-ui;
-  color: #ffe45c;
-  min-width: 1.2em;
-  text-align: center;
-}
-.kb {
-  display: flex;
-  gap: 12px;
-}
-
-/* Το λόγκο του παιχνιδιού στην αρχική οθόνη: κορνίζα δεξιά, ανάμεσα στο Map και στο Play. */
-#hLogo {
-  position: absolute;
-  right: calc(22px + var(--sar));
-  top: 23%;
-  height: 46%;
-  aspect-ratio: 1;
-  object-fit: cover;
-  border: 3px solid #d9b25a;
-  border-radius: 14px;
-  box-shadow:
-    0 0 0 3px #000,
-    0 10px 26px rgba(0, 0, 0, 0.6);
-  pointer-events: none;
-}
-#home.ap #hLogo {
-  display: none;
-}
-
-
-/* Μόνο πλάγια οθόνη. Τα μεγέθη της οθόνης και τα περιθώρια ασφαλείας περνούν από μεταβλητές, ώστε
-   όταν το κινητό είναι όρθιο η σελίδα να ζωγραφίζεται γυρισμένη κατά 90° με την ίδια ακριβώς
-   διάταξη. Την κλάση "rot" τη βάζει το js/01-core.js. Στον κώδικα CSS γράφουμε πάντα
-   calc(N * var(--vw)) αντί για Nvw, και var(--sal) αντί για env(safe-area-inset-left). */
-:root {
+  --gold-hi: #f3d996;
+  --blood: #a3121c;
+  --blood-hi: #e2303a;
+  --night: #0a0608;
+  --glass: rgba(10, 6, 8, 0.62);
+  --panel: linear-gradient(170deg, rgba(30, 13, 14, 0.97), rgba(9, 5, 7, 0.98));
+  --line: rgba(217, 178, 90, 0.38);
+  --line-soft: rgba(239, 228, 207, 0.14);
+  --title: "Fell SC", "IM Fell English SC", Georgia, serif;
+  --ui: "Barlow C", "Barlow Condensed", system-ui, -apple-system, "Segoe UI", sans-serif;
   --vw: 1vw;
   --vh: 1vh;
   --sal: env(safe-area-inset-left, 0px);
@@ -1405,63 +49,1193 @@ html.rot {
   --sat: env(safe-area-inset-right, 0px);
   --sab: env(safe-area-inset-left, 0px);
 }
+@supports (height: 1dvh) {
+  /* στο Safari το 100vh περιλαμβάνει και τη γραμμή διευθύνσεων */
+  :root {
+    --vh: 1dvh;
+  }
+  html.rot {
+    --vw: 1dvh;
+  }
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+html,
+body {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  overscroll-behavior: none;
+  background: var(--night);
+  color: var(--ink);
+  font: 600 16px/1.35 var(--ui);
+  letter-spacing: 0.02em;
+  -webkit-text-size-adjust: 100%;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
 html.rot body {
   position: absolute;
   top: 0;
   left: 100vw;
-  width: 100vh;
+  width: calc(100 * var(--vw));
   height: 100vw;
   transform-origin: 0 0;
   transform: rotate(90deg);
 }
-
-/* ---- Αρχική οθόνη: σκοτεινό θέμα τρόμου ----
-   Μπαίνει τελευταίο για να υπερισχύει των παλιών, πολύχρωμων κανόνων πιο πάνω. */
-#hBg {
-  background: #020203;
+canvas {
+  display: block;
+  touch-action: none;
 }
-/* η εικόνα της καταδίωξης, που σβήνει ομαλά προς τα δεξιά χωρίς ορατή ραφή */
+input {
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+/* ---- Εικονίδια (js/01b-icons.js) ---- */
+.ic {
+  width: 1.35em;
+  height: 1.35em;
+  flex: none;
+  vertical-align: -0.3em;
+}
+img.gi {
+  width: 1.6em;
+  height: 1.6em;
+  object-fit: contain;
+  vertical-align: middle;
+}
+
+/* ---- Κουμπιά ---- */
+button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55em;
+  min-height: 46px;
+  padding: 10px 24px;
+  font: 600 1.02rem/1 var(--ui);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink);
+  background: linear-gradient(180deg, rgba(56, 24, 24, 0.94), rgba(20, 9, 11, 0.96));
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 240, 210, 0.12),
+    0 6px 18px rgba(0, 0, 0, 0.45);
+  cursor: pointer;
+  touch-action: manipulation;
+  transition:
+    transform 0.08s,
+    filter 0.12s,
+    border-color 0.12s;
+}
+button .ic {
+  color: var(--gold);
+}
+button:active {
+  transform: scale(0.965);
+  filter: brightness(1.35);
+}
+button:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 3px;
+}
+#go,
+#bPlay,
+#home .dGo,
+.pri {
+  color: #fff3e2;
+  background: linear-gradient(180deg, #c2212b, #7a0d15 62%, #5c0810);
+  border-color: rgba(255, 170, 150, 0.5);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 220, 200, 0.35),
+    0 0 26px rgba(214, 34, 44, 0.38),
+    0 6px 18px rgba(0, 0, 0, 0.5);
+}
+#go .ic,
+#bPlay .ic,
+#home .dGo .ic,
+.pri .ic {
+  color: #ffe2b8;
+}
+/* στρογγυλό ✕ που κλείνει μια καρτέλα */
+.cls {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  min-height: 0;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--dim);
+}
+.cls .ic {
+  width: 17px;
+  height: 17px;
+  color: inherit;
+}
+
+/* ---- Μέσα στο παιχνίδι: ενδείξεις ---- */
+#shade,
+#vig,
+#scare,
+#lvFrost,
+#fade {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+}
+#shade {
+  background: radial-gradient(ellipse at 50% 55%, transparent 42%, rgba(0, 0, 0, 0.55) 100%);
+}
+#vig {
+  opacity: 0;
+  background: radial-gradient(ellipse at center, transparent 55%, rgba(90, 0, 6, 0.9) 100%);
+}
+/* με την επεξεργασία HDR (js/11b-post.js) οι σκοτεινές άκρες μπαίνουν ήδη στην εικόνα */
+html.post #shade,
+html.post #vig {
+  display: none;
+}
+#scare {
+  display: none;
+  z-index: 60;
+  width: 100%;
+  height: 100%;
+}
+#fade {
+  z-index: 400;
+  background: #000;
+  opacity: 0;
+  transition: opacity 0.8s;
+}
+#cross {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  width: 4px;
+  height: 4px;
+  margin: -2px 0 0 -2px;
+  border-radius: 50%;
+  background: rgba(255, 244, 224, 0.55);
+  box-shadow: 0 0 3px #000;
+  pointer-events: none;
+}
+/* ζωή και μπαταρία, πάνω αριστερά */
+#hpw,
+#batw {
+  position: fixed;
+  z-index: 5;
+  left: calc(18px + var(--sal));
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  pointer-events: none;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.9));
+}
+#hpw {
+  top: calc(15px + var(--sat));
+}
+#batw {
+  top: calc(38px + var(--sat));
+}
+#hpw .ic,
+#batw .ic {
+  width: 17px;
+  height: 17px;
+}
+#hpw .ic {
+  color: var(--blood-hi);
+}
+#batw .ic {
+  color: var(--gold);
+}
+#hpb,
+#bat {
+  position: relative;
+  width: 138px;
+  height: 7px;
+  overflow: hidden;
+  border-radius: 1px;
+  background: rgba(0, 0, 0, 0.6);
+  box-shadow: 0 0 0 1px rgba(239, 228, 207, 0.24);
+}
+#bat {
+  width: 96px;
+  height: 5px;
+}
+#hp,
+#bat i {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(90deg, #7d141c, #e2404a);
+  transition: width 0.25s;
+}
+#bat i {
+  background: linear-gradient(90deg, #7a5a1c, #e6c063);
+}
+#hpn {
+  font-size: 0.86rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+  opacity: 0.85;
+}
+#hpw.low .ic {
+  animation: beat 0.9s infinite;
+}
+#hpw.low #hpb {
+  box-shadow: 0 0 0 1px var(--blood-hi), 0 0 12px rgba(226, 48, 58, 0.7);
+}
+@keyframes beat {
+  0%,
+  40%,
+  100% {
+    transform: scale(1);
+  }
+  15% {
+    transform: scale(1.35);
+  }
+  28% {
+    transform: scale(1.12);
+  }
+}
+/* πόντοι, ήχος, έξοδος: πάνω δεξιά */
+#hud {
+  position: fixed;
+  z-index: 5;
+  top: calc(13px + var(--sat));
+  right: calc(168px + var(--sar));
+  pointer-events: none;
+}
+#h2 {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 1.12rem;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.05em;
+  text-shadow: 0 1px 3px #000;
+}
+#h2 .ic {
+  width: 16px;
+  height: 16px;
+  color: var(--gold);
+}
+#mus,
+#exBtn {
+  position: fixed;
+  z-index: 70;
+  top: calc(8px + var(--sat));
+  min-height: 44px;
+  height: 44px;
+  background: var(--glass);
+  border-color: var(--line-soft);
+  box-shadow: none;
+}
+#mus {
+  right: calc(110px + var(--sar));
+  width: 44px;
+  padding: 0;
+}
+#mus .ic {
+  width: 19px;
+  height: 19px;
+  color: var(--ink);
+}
+#mus.off {
+  opacity: 0.55;
+}
+#exBtn {
+  display: none;
+  right: calc(14px + var(--sar));
+  width: 88px;
+  padding: 0 10px;
+  font-size: 0.86rem;
+}
+#exBtn .ic {
+  width: 18px;
+  height: 18px;
+}
+html.rot #home ~ #exBtn {
+  position: fixed;
+}
+/* στόχος πάνω στη μέση: στον Πόλο (#gChip) και στις πίστες (#lvChip) */
+#gChip,
+#lvChip {
+  display: none;
+  position: fixed;
+  z-index: 6;
+  left: 50%;
+  top: calc(9px + var(--sat));
+  transform: translateX(-50%);
+  align-items: center;
+  gap: 9px;
+  min-height: 38px;
+  padding: 4px 18px;
+  font-size: 1.16rem;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  color: var(--ink);
+  background: linear-gradient(90deg, transparent, rgba(8, 5, 6, 0.78) 18%, rgba(8, 5, 6, 0.78) 82%, transparent);
+  border: 0;
+  border-top: 1px solid transparent;
+  border-bottom: 1px solid transparent;
+  border-image: linear-gradient(90deg, transparent, var(--gold) 50%, transparent) 1;
+  pointer-events: none;
+}
+#gChip .ic,
+#lvChip .ic {
+  width: 24px;
+  height: 24px;
+  color: var(--gold-hi);
+}
+#gChip .i-next,
+#lvChip .i-next {
+  width: 13px;
+  height: 13px;
+  color: var(--dim);
+}
+#gChip img.gi {
+  width: 30px;
+  height: 30px;
+}
+html.inLevel #lvChip {
+  display: flex;
+}
+html.inLevel #gChip,
+html.inLevel #hb,
+html.inLevel #bCl,
+html.inLevel #bAtk {
+  display: none !important;
+}
+#lvChip .g .ic {
+  color: var(--gold);
+  filter: drop-shadow(0 0 6px rgba(224, 184, 96, 0.8));
+}
+#lvChip .d {
+  display: flex;
+  gap: 5px;
+}
+#lvChip .d b {
+  width: 7px;
+  height: 7px;
+  transform: rotate(45deg);
+  background: rgba(239, 228, 207, 0.22);
+}
+#lvChip .d b.ok {
+  background: #7fc98b;
+}
+#lvChip .d b.now {
+  background: var(--gold-hi);
+  box-shadow: 0 0 7px var(--gold);
+}
+#lvChip .s {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 1rem;
+  color: var(--gold);
+}
+#lvChip .s .ic {
+  width: 14px;
+  height: 14px;
+}
+#lvChip.warm {
+  border-image-source: linear-gradient(90deg, transparent, #ff8a3a 50%, transparent);
+  text-shadow: 0 0 10px #ff8a3a;
+}
+#lvChip.loud {
+  border-image-source: linear-gradient(90deg, transparent, #ff4d4d 50%, transparent);
+}
+#lvFrost {
+  z-index: 4;
+  opacity: 0;
+  background:
+    radial-gradient(ellipse at center, rgba(150, 200, 255, 0) 46%, rgba(178, 218, 255, 0.5) 100%),
+    radial-gradient(ellipse at 0 0, rgba(225, 242, 255, 0.55), transparent 34%),
+    radial-gradient(ellipse at 100% 100%, rgba(225, 242, 255, 0.55), transparent 34%);
+}
+/* αντίστροφη μέτρηση της βόμβας */
+#p8c {
+  display: none;
+  position: fixed;
+  z-index: 6;
+  left: 50%;
+  top: calc(56px + var(--sat));
+  transform: translateX(-50%);
+  align-items: center;
+  gap: 8px;
+  font-size: 1.7rem;
+  letter-spacing: 0.1em;
+  font-variant-numeric: tabular-nums;
+  color: #ff5a4c;
+  text-shadow: 0 0 14px rgba(200, 0, 0, 0.9), 0 1px 3px #000;
+  pointer-events: none;
+}
+/* βέλος προς τον στόχο */
+#gArrow {
+  display: none;
+  position: fixed;
+  z-index: 6;
+  width: 46px;
+  height: 46px;
+  margin: -23px 0 0 -23px;
+  pointer-events: none;
+}
+#gArrow b {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(circle at 50% 38%, rgba(48, 22, 18, 0.94), rgba(10, 6, 8, 0.92));
+  border: 1.5px solid var(--gold);
+  border-radius: 50%;
+  box-shadow: 0 0 14px rgba(0, 0, 0, 0.7);
+}
+#gArrow b .ic {
+  width: 25px;
+  height: 25px;
+  color: var(--gold-hi);
+}
+#gArrow b img.gi {
+  width: 34px;
+  height: 34px;
+}
+#gArrow i {
+  position: absolute;
+  inset: -17px;
+}
+#gArrow i::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: 22px;
+  height: 13px;
+  margin-left: -11px;
+  background: var(--gold-hi);
+  clip-path: polygon(50% 0, 100% 100%, 50% 66%, 0 100%);
+  filter: drop-shadow(0 0 5px rgba(217, 178, 90, 0.9));
+  animation: nudge 1.1s ease-in-out infinite;
+}
+@keyframes nudge {
+  50% {
+    transform: translateY(-5px);
+  }
+}
+#gArrow s {
+  position: absolute;
+  right: -9px;
+  top: -7px;
+  text-decoration: none;
+}
+#gArrow s .ic {
+  width: 19px;
+  height: 19px;
+  color: var(--gold-hi);
+  filter: drop-shadow(0 0 3px #000);
+}
+/* μήνυμα: ένα εικονίδιο που εμφανίζεται για λίγο */
+#gToast {
+  position: fixed;
+  z-index: 7;
+  left: 50%;
+  top: 60%;
+  display: flex;
+  gap: 8px;
+  padding: 16px;
+  border-radius: 50%;
+  opacity: 0;
+  transform: translate(-50%, -50%) scale(0.6);
+  background: radial-gradient(circle, rgba(10, 6, 8, 0.82) 30%, transparent 72%);
+  pointer-events: none;
+}
+#gToast .ic {
+  width: 58px;
+  height: 58px;
+  color: var(--gold-hi);
+  filter: drop-shadow(0 0 12px rgba(217, 140, 60, 0.75));
+}
+#gToast.on {
+  animation: toast 1.5s ease-out;
+}
+@keyframes toast {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.5);
+  }
+  14% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1.12);
+  }
+  70% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -60%) scale(1);
+  }
+}
+/* οι πέντε θήκες των ενθυμίων */
+#hb {
+  position: fixed;
+  z-index: 5;
+  left: 50%;
+  bottom: calc(12px + var(--sab));
+  transform: translateX(-50%);
+  display: flex;
+  gap: 7px;
+  pointer-events: none;
+}
+.slot {
+  position: relative;
+  width: 40px;
+  height: 40px;
+  background: radial-gradient(circle at 50% 40%, rgba(40, 24, 20, 0.7), rgba(8, 5, 6, 0.74));
+  border: 1px solid rgba(239, 228, 207, 0.2);
+  border-radius: 3px;
+}
+.slot img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  padding: 3px;
+  opacity: 0.32;
+  filter: grayscale(1) brightness(0.55);
+}
+.slot b {
+  display: none;
+}
+.slot.on {
+  border-color: var(--gold);
+  box-shadow: 0 0 14px rgba(217, 178, 90, 0.42);
+}
+.slot.on img {
+  opacity: 1;
+  filter: none;
+}
+/* το «μάτι» μέσα στους σωλήνες */
+#peek {
+  display: none;
+  position: fixed;
+  left: 50%;
+  top: 30%;
+  width: min(calc(34 * var(--vh)), calc(34 * var(--vw)));
+  height: min(calc(34 * var(--vh)), calc(34 * var(--vw)));
+  transform: translate(-50%, -50%);
+  border: 4px solid #0a0a0a;
+  box-shadow: 0 0 0 2px #4a4d52;
+  pointer-events: none;
+}
+#peek::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  box-shadow:
+    inset 0 0 0 4px #8d9096,
+    inset 0 0 20px #000;
+}
+/* γραπτές οδηγίες: φαίνονται μόνο με ?text στη διεύθυνση */
+#task,
+#msg,
+#hint {
+  position: fixed;
+  z-index: 6;
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: calc(60 * var(--vw));
+  text-align: center;
+  text-shadow: 0 1px 4px #000;
+  pointer-events: none;
+}
+#task {
+  top: calc(12px + var(--sat));
+  padding: 7px 14px;
+  background: var(--glass);
+  border: 1px solid var(--line);
+}
+#msg {
+  bottom: calc(84px + var(--sab));
+  min-height: 1.4em;
+}
+#hint {
+  top: calc(64px + var(--sat));
+  font-size: 0.8rem;
+  color: var(--dim);
+}
+html.noText #task,
+html.noText #hint,
+html.noText #hD,
+body.touch #hint {
+  display: none !important;
+}
+
+/* ---- Χειριστήρια αφής ---- */
+#touch {
+  display: none;
+}
+body.touch #touch {
+  display: block;
+}
+#touch,
+#touch * {
+  touch-action: none;
+}
+/* Ο μοχλός εμφανίζεται εκεί που ακουμπά ο αντίχειρας, οπουδήποτε στο αριστερό μέρος της οθόνης */
+#joy {
+  position: fixed;
+  z-index: 4;
+  left: 0;
+  bottom: 0;
+  width: 42%;
+  height: 74%;
+}
+#jr {
+  position: absolute;
+  left: calc(26px + var(--sal));
+  bottom: calc(22px + var(--sab));
+  width: 128px;
+  height: 128px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(10, 6, 8, 0.2) 40%, rgba(10, 6, 8, 0.42) 100%);
+  border: 1.5px solid rgba(239, 228, 207, 0.26);
+  opacity: 0.62;
+  transition: opacity 0.2s;
+}
+#jr::before {
+  content: "";
+  position: absolute;
+  inset: 13px;
+  border-radius: 50%;
+  border: 1px dashed rgba(239, 228, 207, 0.15);
+}
+#joy.on #jr {
+  opacity: 1;
+  border-color: rgba(217, 178, 90, 0.7);
+}
+#joy.run #jr {
+  box-shadow: 0 0 20px rgba(217, 178, 90, 0.28);
+}
+#knob {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 54px;
+  height: 54px;
+  margin: -27px 0 0 -27px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 42% 34%, rgba(255, 246, 226, 0.62), rgba(190, 172, 140, 0.34) 62%, rgba(120, 104, 80, 0.34));
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.55);
+}
+.tb {
+  position: fixed;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  width: 62px;
+  height: 62px;
+  border-radius: 50%;
+  font-size: 0.66rem;
+  line-height: 1;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink);
+  background: radial-gradient(circle at 50% 34%, rgba(52, 32, 28, 0.66), rgba(10, 6, 8, 0.66));
+  border: 1.5px solid rgba(239, 228, 207, 0.32);
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.4);
+  text-shadow: 0 1px 2px #000;
+}
+.tb[data-ic]::before,
+.gx[data-ic]::before {
+  content: "";
+  width: 27px;
+  height: 27px;
+  background: currentColor;
+  -webkit-mask: var(--ic) center / contain no-repeat;
+  mask: var(--ic) center / contain no-repeat;
+}
+.gx[data-ic]::before {
+  width: 18px;
+  height: 18px;
+  background: var(--gold);
+}
+/* μεγαλύτερη περιοχή αφής από όσο φαίνεται */
+.tb::after {
+  content: "";
+  position: absolute;
+  inset: -7px;
+  border-radius: 50%;
+}
+.tb.on {
+  color: #1b0d08;
+  background: radial-gradient(circle at 50% 34%, var(--gold-hi), #b98a35);
+  border-color: var(--gold-hi);
+  text-shadow: none;
+}
+/* κάτι γίνεται εδώ και τώρα με αυτό το κουμπί */
+.tb.hot {
+  color: var(--gold-hi);
+  border-color: var(--gold);
+  animation: hot 1.1s ease-in-out infinite;
+}
+@keyframes hot {
+  50% {
+    box-shadow:
+      0 0 0 6px rgba(217, 178, 90, 0.16),
+      0 0 22px rgba(217, 178, 90, 0.6);
+  }
+}
+#bAtk {
+  right: calc(20px + var(--sar));
+  bottom: calc(20px + var(--sab));
+  width: 82px;
+  height: 82px;
+  font-size: 0.78rem;
+}
+#bAtk[data-ic]::before {
+  width: 36px;
+  height: 36px;
+}
+#bJmp {
+  right: calc(116px + var(--sar));
+  bottom: calc(16px + var(--sab));
+}
+#bCl {
+  right: calc(104px + var(--sar));
+  bottom: calc(92px + var(--sab));
+}
+#bCr {
+  right: calc(26px + var(--sar));
+  bottom: calc(118px + var(--sab));
+}
+#bFl {
+  right: calc(192px + var(--sar));
+  bottom: calc(20px + var(--sab));
+  width: 56px;
+  height: 56px;
+}
+html.inLevel #bJmp {
+  right: calc(24px + var(--sar));
+  bottom: calc(22px + var(--sab));
+  width: 76px;
+  height: 76px;
+}
+html.inLevel #bCr {
+  right: calc(112px + var(--sar));
+  bottom: calc(24px + var(--sab));
+}
+html.inLevel #bFl {
+  right: calc(34px + var(--sar));
+  bottom: calc(114px + var(--sab));
+}
+
+/* ---- Διάλογος και σημειώματα ---- */
+#idlg,
+#gdlg {
+  display: none;
+  position: fixed;
+  z-index: 60;
+  left: 50%;
+  bottom: 7%;
+  transform: translateX(-50%);
+  min-width: 190px;
+  max-width: min(calc(84 * var(--vw)), 620px);
+  padding: 13px 26px;
+  text-align: center;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.6);
+  cursor: pointer;
+}
+#idlg b,
+#gdlg b {
+  color: var(--gold);
+  letter-spacing: 0.16em;
+}
+#idlg p {
+  margin: 4px 0;
+  font-size: 1.15rem;
+}
+#idlg span {
+  font-size: 0.8rem;
+  color: var(--dim);
+}
+#idlg .ic {
+  width: 34px;
+  height: 34px;
+  color: var(--gold-hi);
+}
+#idlg span .ic {
+  width: 20px;
+  height: 20px;
+  color: var(--dim);
+  animation: nudge 1.1s ease-in-out infinite;
+}
+#note {
+  display: none;
+  position: fixed;
+  z-index: 40;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%) rotate(-1.2deg);
+  width: min(calc(66 * var(--vw)), 620px);
+  max-height: calc(86 * var(--vh));
+  overflow-y: auto;
+  scrollbar-width: none;
+  padding: calc(5 * var(--vh)) calc(4 * var(--vw));
+  text-align: center;
+  font-family: var(--title);
+  color: #35200c;
+  background:
+    radial-gradient(ellipse at 16% 88%, rgba(86, 44, 12, 0.5), transparent 26%),
+    radial-gradient(ellipse at 88% 10%, rgba(96, 52, 14, 0.42), transparent 24%),
+    radial-gradient(ellipse at 50% 46%, #ecd6a2, #d2b271 58%, #9c7638 100%);
+  border-radius: 3px;
+  box-shadow:
+    0 22px 60px rgba(0, 0, 0, 0.75),
+    inset 0 0 46px rgba(78, 42, 10, 0.55);
+  pointer-events: none;
+}
+#note small {
+  display: block;
+  opacity: 0.7;
+}
+#note p {
+  margin: 8px 0;
+  font-size: clamp(1rem, calc(2.5 * var(--vw)), 1.5rem);
+}
+#note .px {
+  position: absolute;
+  right: 14px;
+  top: 12px;
+  opacity: 0.6;
+}
+#note .px .ic {
+  width: 16px;
+  height: 16px;
+}
+#note .pd {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin-bottom: calc(2.5 * var(--vh));
+}
+#note .pd b {
+  width: 8px;
+  height: 8px;
+  transform: rotate(45deg);
+  background: rgba(58, 34, 8, 0.24);
+}
+#note .pd b.on {
+  background: #35200c;
+  transform: rotate(45deg) scale(1.45);
+}
+#note .pr {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.22em;
+  font-size: min(calc(12.5 * var(--vh)), calc(6 * var(--vw)));
+  line-height: 1.5;
+  white-space: nowrap;
+}
+#note .pr .ic {
+  width: 1em;
+  height: 1em;
+  vertical-align: middle;
+}
+#note .pr .i-next {
+  width: 0.55em;
+  height: 0.55em;
+  opacity: 0.65;
+}
+#note .pr.code {
+  gap: calc(2 * var(--vw));
+}
+#note .pr.code i {
+  font-style: normal;
+  width: 1.45em;
+  height: 1.45em;
+  line-height: 1.4em;
+  border: 3px solid rgba(58, 34, 8, 0.32);
+  border-radius: 6px;
+}
+#note .pr.code i.on {
+  border-color: #35200c;
+  background: rgba(255, 246, 220, 0.45);
+}
+
+/* ---- Οθόνες πάνω από το παιχνίδι: τέλος, παύση, χρηματοκιβώτιο, καλώδια ---- */
+#ov,
+.modal {
+  position: fixed;
+  inset: 0;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 16px;
+  text-align: center;
+  background: radial-gradient(ellipse at 50% 42%, rgba(30, 10, 12, 0.86), rgba(4, 2, 4, 0.96) 72%);
+}
+#ov {
+  z-index: 100;
+}
+#ov h1 {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  font: 400 2.6rem/1 var(--title);
+  color: var(--gold-hi);
+}
+#ov h1 .ic {
+  width: 78px;
+  height: 78px;
+  filter: drop-shadow(0 0 22px rgba(217, 140, 60, 0.55));
+}
+#ov h1 .i-check {
+  width: 34px;
+  height: 34px;
+  color: #7fc98b;
+}
+#ov.lost h1 {
+  color: var(--blood-hi);
+}
+#ov.lost h1 .ic {
+  filter: drop-shadow(0 0 22px rgba(226, 48, 58, 0.6));
+}
+#ov p {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px 22px;
+  max-width: 40em;
+  margin: 0 0 6px;
+  font-size: 1.25rem;
+  font-variant-numeric: tabular-nums;
+}
+#ov p > span,
+#ov p > b {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+#ov p .ic {
+  color: var(--gold);
+}
+#ov p .lvEnd {
+  flex-basis: 100%;
+  justify-content: center;
+  font: 400 1.5rem var(--title);
+}
+#ov p .lvNext {
+  padding: 5px 16px;
+  color: var(--gold-hi);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+}
+#ov .btns {
+  display: flex;
+  gap: 14px;
+}
+#ov button {
+  min-width: 172px;
+}
+#ov #go {
+  min-height: 52px;
+  font-size: 1.15rem;
+}
+#pause {
+  z-index: 800;
+  flex-direction: row;
+  gap: 18px;
+}
+#pause button {
+  flex-direction: column;
+  gap: 12px;
+  width: 168px;
+  height: 128px;
+}
+#pause .ic {
+  width: 38px;
+  height: 38px;
+}
+#p8w {
+  z-index: 790;
+}
+#p8w .t .ic {
+  width: 54px;
+  height: 54px;
+  color: var(--gold-hi);
+}
+#p8w .wires {
+  display: flex;
+  gap: 16px;
+}
+#p8w .wires button {
+  position: relative;
+  flex-direction: column;
+  gap: 10px;
+  width: 148px;
+  height: 128px;
+  border-color: rgba(255, 255, 255, 0.35);
+}
+#p8w .wires button i {
+  width: 108px;
+  height: 12px;
+  border-radius: 6px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.45), transparent 45%, rgba(0, 0, 0, 0.45)), var(--c);
+  box-shadow: 0 0 16px var(--c);
+}
+#p8w .wires .ic {
+  width: 34px;
+  height: 34px;
+  color: var(--ink);
+}
+#kp {
+  display: none;
+  position: fixed;
+  z-index: 260;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 18px 26px;
+  background: linear-gradient(160deg, #35383c, #17191c 70%);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 8px;
+  box-shadow:
+    0 24px 60px rgba(0, 0, 0, 0.8),
+    inset 0 0 0 5px rgba(0, 0, 0, 0.3);
+}
+#kpT .ic {
+  width: 36px;
+  height: 36px;
+  color: var(--gold);
+}
+#kpD,
+.kb {
+  display: flex;
+  gap: 14px;
+}
+.kd {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+.kd button {
+  width: 64px;
+  padding: 0;
+}
+.kd .ic {
+  width: 18px;
+  height: 18px;
+}
+.kn {
+  width: 64px;
+  font-size: 2.5rem;
+  line-height: 1.25;
+  text-align: center;
+  color: var(--gold-hi);
+  background: #0b0c0d;
+  border-radius: 4px;
+  box-shadow: inset 0 0 12px #000;
+}
+/* ένδειξη ποιότητας: μόνο με το κλειδί δοκιμών */
+#lvQ {
+  display: none;
+  position: fixed;
+  z-index: 30;
+  right: calc(14px + var(--sar));
+  top: calc(58px + var(--sat));
+  padding: 3px 9px;
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--gold-hi);
+  background: var(--glass);
+  border: 1px solid var(--line-soft);
+  border-radius: 4px;
+  pointer-events: none;
+}
+#lvQ .ic {
+  width: 14px;
+  height: 14px;
+}
+
+/* ---- Αρχική οθόνη ---- */
+#home {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  overflow: hidden;
+  background: #050304;
+}
+/* η σκηνή της καταδίωξης αριστερά, σβήνει ομαλά προς τα δεξιά */
+#hBg {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at 66% 78%, rgba(116, 14, 16, 0.42), transparent 56%);
+}
 #hBg::before {
   content: "";
   position: absolute;
   inset: 0;
   background: url("../assets/ui/home-bg.jpg") left center / auto 100% no-repeat;
-  -webkit-mask-image: linear-gradient(90deg, #000 0, #000 30%, transparent 58%);
-  mask-image: linear-gradient(90deg, #000 0, #000 30%, transparent 58%);
-  filter: contrast(1.15) saturate(0.85);
-  animation: hbBreath 7s ease-in-out infinite;
+  -webkit-mask-image: linear-gradient(90deg, #000 30%, transparent 60%);
+  mask-image: linear-gradient(90deg, #000 30%, transparent 60%);
+  animation: glim 9s linear infinite;
 }
-/* κόκκινη αχλή στο βάθος και βαριά σκοτεινή κορνίζα γύρω γύρω */
 #hBg::after {
   content: "";
   position: absolute;
   inset: 0;
   background:
-    radial-gradient(ellipse at 42% 50%, transparent 40%, rgba(0, 0, 0, 0.72) 100%),
-    radial-gradient(ellipse at 62% 80%, rgba(120, 8, 12, 0.28) 0, transparent 55%);
+    linear-gradient(0deg, rgba(5, 3, 4, 0.92), transparent 34%),
+    linear-gradient(180deg, rgba(5, 3, 4, 0.66), transparent 30%),
+    radial-gradient(ellipse at 44% 50%, transparent 46%, rgba(0, 0, 0, 0.66) 100%);
 }
-@keyframes hbBreath {
+@keyframes glim {
   0%,
+  46%,
+  58%,
   100% {
-    filter: contrast(1.15) saturate(0.85) brightness(0.95);
+    filter: brightness(0.92) contrast(1.08);
   }
   48% {
-    filter: contrast(1.15) saturate(0.85) brightness(0.95);
+    filter: brightness(1.32) contrast(1.16);
   }
   50% {
-    filter: contrast(1.3) saturate(1) brightness(1.35);
+    filter: brightness(0.78) contrast(1.08);
   }
-  52% {
-    filter: contrast(1.15) saturate(0.85) brightness(0.8);
-  }
-  55% {
-    filter: contrast(1.25) saturate(1) brightness(1.2);
-  }
-  58% {
-    filter: contrast(1.15) saturate(0.85) brightness(0.95);
+  53% {
+    filter: brightness(1.18) contrast(1.12);
   }
 }
-/* τα μάτια του κυνηγού πάλλονται· η θέση ακολουθεί την εικόνα, που έχει πάντα το ύψος της οθόνης */
+/* τα μάτια του κυνηγού· η θέση ακολουθεί την εικόνα, που έχει πάντα το ύψος της οθόνης */
 #home::before {
   content: "";
   position: absolute;
@@ -1473,12 +1247,12 @@ html.rot body {
   background: radial-gradient(ellipse, rgba(255, 30, 16, 0.75) 0, rgba(255, 20, 10, 0.25) 35%, transparent 70%);
   mix-blend-mode: screen;
   pointer-events: none;
-  animation: hEyes 3.2s ease-in-out infinite;
+  animation: eyes 3.4s ease-in-out infinite;
 }
-@keyframes hEyes {
+@keyframes eyes {
   0%,
   100% {
-    opacity: 0.25;
+    opacity: 0.2;
   }
   45% {
     opacity: 1;
@@ -1490,159 +1264,563 @@ html.rot body {
     opacity: 0.95;
   }
 }
-/* ομίχλη που σέρνεται στο κάτω μέρος */
+/* χιόνι και ομίχλη: κινούνται μόνο με transform, για να μην ξαναζωγραφίζεται η σελίδα */
+#hSn {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+#hSn::after {
+  content: "";
+  position: absolute;
+  inset: -200px 0 0 -40px;
+  background-image:
+    radial-gradient(1.5px 1.5px at 20px 30px, rgba(255, 255, 255, 0.8), transparent),
+    radial-gradient(2px 2px at 90px 120px, rgba(255, 255, 255, 0.55), transparent),
+    radial-gradient(1.5px 1.5px at 150px 60px, rgba(223, 233, 255, 0.7), transparent),
+    radial-gradient(2px 2px at 60px 170px, rgba(255, 255, 255, 0.4), transparent);
+  background-size: 180px 200px;
+  opacity: 0.5;
+  animation: snow 9s linear infinite;
+  will-change: transform;
+}
+@keyframes snow {
+  to {
+    transform: translate(40px, 200px);
+  }
+}
 #hSn::before {
   content: "";
   position: absolute;
-  left: -50%;
-  right: -50%;
-  bottom: -10%;
+  left: -30%;
+  right: -30%;
+  bottom: -14%;
   height: 60%;
   background:
-    radial-gradient(ellipse at 20% 80%, rgba(150, 160, 185, 0.16) 0, transparent 45%),
-    radial-gradient(ellipse at 55% 95%, rgba(150, 160, 185, 0.14) 0, transparent 50%),
-    radial-gradient(ellipse at 85% 75%, rgba(150, 160, 185, 0.12) 0, transparent 42%);
-  animation: hFog 38s ease-in-out infinite alternate;
+    radial-gradient(ellipse at 22% 82%, rgba(150, 160, 185, 0.17), transparent 44%),
+    radial-gradient(ellipse at 55% 96%, rgba(150, 160, 185, 0.15), transparent 50%),
+    radial-gradient(ellipse at 86% 76%, rgba(150, 160, 185, 0.12), transparent 42%);
+  animation: fog 34s ease-in-out infinite alternate;
+  will-change: transform;
 }
-@keyframes hFog {
+@keyframes fog {
   from {
-    transform: translateX(-12%);
+    transform: translateX(-9%);
   }
   to {
-    transform: translateX(12%);
+    transform: translateX(9%);
   }
 }
-#hSn {
-  opacity: 0.45;
-}
-/* ο ήρωας στέκεται κάτω από τον τίτλο και όχι πάνω του */
 #hCv {
-  top: 25%;
-  height: 74%;
+  position: absolute;
+  left: 57%;
+  top: 17%;
+  width: min(calc(46 * var(--vw)), 460px);
+  height: 83%;
+  transform: translateX(-50%);
+  cursor: grab;
+  touch-action: none;
 }
 #hT {
+  position: absolute;
+  left: 57%;
+  top: calc(1.5 * var(--vh) + var(--sat));
+  transform: translateX(-50%);
+  margin: 0;
+  font: 400 clamp(2.8rem, calc(17 * var(--vh)), 6rem) / 1 var(--title);
+  letter-spacing: 0.09em;
+  text-indent: 0.09em;
+  white-space: nowrap;
+  color: #dd2a35;
   text-shadow:
-    -3px -3px 0 #000,
-    3px -3px 0 #000,
-    -3px 3px 0 #000,
-    3px 3px 0 #000,
-    0 7px 0 #000,
-    0 0 26px rgba(255, 20, 20, 0.75);
-  color: #e0202c;
-  animation: hTitle 5.5s linear infinite;
+    0 0 34px rgba(255, 30, 36, 0.55),
+    0 2px 0 #24060a,
+    0 4px 14px #000;
+  pointer-events: none;
+  animation: title 6s linear infinite;
 }
-@keyframes hTitle {
+@keyframes title {
   0%,
+  61%,
+  63%,
+  65%,
+  67%,
   100% {
-    opacity: 1;
-  }
-  61% {
     opacity: 1;
   }
   62% {
     opacity: 0.35;
   }
-  63% {
-    opacity: 1;
-  }
   66% {
-    opacity: 0.55;
+    opacity: 0.6;
   }
-  67% {
-    opacity: 1;
-  }
-}
-/* κουμπιά: σκούρα, με κόκκινο περίγραμμα, αντί για τα πολύχρωμα */
-#home .hb,
-#home .hb.pu,
-#home .hb.gr,
-#hBadge button {
-  font-family: Creepster, "IM Fell English", Georgia, serif;
-  font-weight: 400;
-  letter-spacing: 0.1em;
-  color: #e9dcc4;
-  background: linear-gradient(#2b0a0d, #0b0304);
-  border: 2px solid #7d141b;
-  border-radius: 6px;
-  box-shadow:
-    0 4px 0 #000,
-    0 0 16px rgba(190, 20, 25, 0.35),
-    inset 0 0 12px rgba(0, 0, 0, 0.7);
-  text-shadow:
-    0 2px 0 #000,
-    0 0 8px rgba(255, 40, 40, 0.5);
-}
-#home .hb {
-  font-size: 1.25rem;
-}
-#hBadge button {
-  font-size: 1.1rem;
-  opacity: 0.5;
-}
-#hBadge button.on {
-  opacity: 1;
-  border-color: #e0202c;
-  box-shadow:
-    0 4px 0 #000,
-    0 0 18px rgba(255, 30, 30, 0.7);
-}
-#home .hb.on {
-  border-color: #e0202c;
-}
-#bPlay {
-  font-family: Creepster, "IM Fell English", Georgia, serif;
-  font-style: normal;
-  font-weight: 400;
-  font-size: 2.7rem;
-  letter-spacing: 0.14em;
-  color: #f6ead2;
-  background: linear-gradient(#b3121a, #4a0508);
-  border: 3px solid #1a0204;
-  border-radius: 8px;
-  box-shadow:
-    0 6px 0 #1a0204,
-    0 0 28px rgba(255, 30, 30, 0.6),
-    inset 0 0 18px rgba(0, 0, 0, 0.55);
-  text-shadow:
-    0 3px 0 #000,
-    0 0 12px rgba(0, 0, 0, 0.8);
-  animation: hBeat 1.5s ease-in-out infinite;
-}
-@keyframes hBeat {
-  0%,
-  100% {
-    transform: scale(1);
-  }
-  12% {
-    transform: scale(1.05);
-  }
-  24% {
-    transform: scale(1);
-  }
-  36% {
-    transform: scale(1.035);
-  }
-  50% {
-    transform: scale(1);
-  }
-}
-#home .hb:active,
-#bPlay:active {
-  box-shadow: 0 1px 0 #000;
-}
-#hLogo {
-  border-color: #5a0d12;
-  box-shadow:
-    0 0 0 3px #000,
-    0 0 26px rgba(200, 20, 25, 0.45),
-    0 10px 26px rgba(0, 0, 0, 0.7);
-  filter: saturate(0.8) contrast(1.08) brightness(0.9);
 }
 #hTag {
-  color: #b9a37a !important;
+  display: none;
+}
+#hLogo {
+  position: absolute;
+  right: calc(26px + var(--sar));
+  top: calc(74px + var(--sat));
+  height: calc(100 * var(--vh) - 196px);
+  max-height: 210px;
+  min-height: 96px;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: 5px;
+  box-shadow:
+    0 0 0 1px rgba(217, 178, 90, 0.55),
+    0 0 0 5px rgba(8, 4, 5, 0.9),
+    0 0 0 6px rgba(217, 178, 90, 0.22),
+    0 14px 34px rgba(0, 0, 0, 0.7);
+}
+#bMap {
+  position: absolute;
+  z-index: 3;
+  right: calc(26px + var(--sar));
+  top: calc(14px + var(--sat));
+}
+#bPlay {
+  position: absolute;
+  z-index: 3;
+  right: calc(26px + var(--sar));
+  bottom: calc(20px + var(--sab));
+  min-width: 208px;
+  min-height: 66px;
+  font: 400 2.1rem/1 var(--title);
+  letter-spacing: 0.16em;
+  text-indent: 0.16em;
+  text-transform: none;
+  border-radius: 5px;
+}
+html.ready #bPlay {
+  animation: pulse 2.2s ease-in-out infinite;
+}
+@keyframes pulse {
+  50% {
+    box-shadow:
+      inset 0 1px 0 rgba(255, 220, 200, 0.35),
+      0 0 44px rgba(230, 40, 50, 0.7),
+      0 6px 18px rgba(0, 0, 0, 0.5);
+  }
+}
+/* φόρτωση: το κουμπί PLAY γεμίζει όσο κατεβαίνουν τα αρχεία (js/40-speed.js) */
+html:not(.ready) #bPlay {
+  pointer-events: none;
+  color: rgba(255, 238, 220, 0.6);
+  background: linear-gradient(90deg, #a3121c 0, #7c0d16 var(--p, 0%), #1b0a0c var(--p, 0%), #120608 100%);
+  box-shadow: none;
+}
+html:not(.ready) #mMap,
+html:not(.ready) #dCard .dBtns {
+  pointer-events: none;
+  opacity: 0.5;
+}
+#hL {
+  position: absolute;
+  z-index: 3;
+  left: calc(22px + var(--sal));
+  bottom: calc(20px + var(--sab));
+  display: flex;
+  gap: 12px;
+}
+/* MAN / LADY: διακόπτης δύο θέσεων δίπλα στον ήρωα (το βάθρο με το μάτι μένει καθαρό) */
+#hBadge {
+  position: absolute;
+  z-index: 3;
+  left: calc(57% + 48px);
+  top: 36%;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 3px;
+  background: rgba(8, 5, 6, 0.78);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+#hBadge button {
+  min-height: 44px;
+  width: 72px;
+  padding: 0;
+  font-size: 0.94rem;
+  color: var(--dim);
+  background: none;
+  border: 0;
+  border-radius: 4px;
+  box-shadow: none;
+}
+#hBadge button.on {
+  color: #1b0d08;
+  background: linear-gradient(180deg, var(--gold-hi), #b98a35);
+}
+#hCr {
+  position: absolute;
+  z-index: 3;
+  left: calc(22px + var(--sal));
+  top: calc(8px + var(--sat));
+  padding: 14px 14px 14px 0;
+  font-size: 0.78rem;
+  letter-spacing: 0.1em;
+  color: rgba(239, 228, 207, 0.5);
+  text-decoration: none;
+}
+#lvTest {
+  display: none;
+  position: absolute;
+  z-index: 4;
+  left: calc(96px + var(--sal));
+  top: calc(16px + var(--sat));
+  pointer-events: none;
+}
+#lvTest .ic {
+  color: var(--gold-hi);
 }
 
-/* ---- Λίστα παικτών και επιλογή «συνέχεια ή από την αρχή» ---- */
+/* ---- Εμφάνιση του ήρωα ---- */
+#apr {
+  display: none;
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  align-items: stretch;
+  background: linear-gradient(90deg, rgba(5, 3, 4, 0.92) 30%, rgba(5, 3, 4, 0.7) 54%, transparent 74%);
+  pointer-events: none;
+}
+#aTabs {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 14px;
+  padding: 0 12px 0 calc(22px + var(--sal));
+  pointer-events: auto;
+}
+#aTabs button {
+  min-width: 128px;
+}
+#aTabs button.on {
+  border-color: var(--gold);
+  color: var(--gold-hi);
+}
+#aPanel {
+  align-self: center;
+  width: calc(46 * var(--vw));
+  max-height: calc(94 * var(--vh));
+  padding: 8px 10px;
+  overflow: hidden auto;
+  scrollbar-width: none;
+  pointer-events: auto;
+}
+#aTit {
+  display: none;
+}
+.ar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.ar > b {
+  flex: none;
+  width: 34px;
+  text-align: center;
+  color: var(--gold);
+}
+.ar > b .ic {
+  width: 28px;
+  height: 28px;
+}
+.strip {
+  display: flex;
+  gap: 10px;
+  flex: 1;
+  padding: 8px 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 16px, #000 calc(100% - 38px), transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 16px, #000 calc(100% - 38px), transparent);
+}
+.strip::-webkit-scrollbar,
+#aPanel::-webkit-scrollbar,
+#note::-webkit-scrollbar,
+.plList::-webkit-scrollbar {
+  display: none;
+}
+.sw {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  min-height: 44px;
+  padding: 0;
+  border-radius: 50%;
+  border: 2px solid rgba(0, 0, 0, 0.6);
+  box-shadow:
+    inset 0 -6px 12px rgba(0, 0, 0, 0.35),
+    inset 0 5px 8px rgba(255, 255, 255, 0.18);
+}
+.sw.on {
+  border-color: #fff;
+  box-shadow:
+    0 0 0 2px var(--gold),
+    0 0 14px rgba(217, 178, 90, 0.7);
+}
+#aForms {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+#aForms .on {
+  border-color: var(--gold);
+  color: var(--gold-hi);
+}
+#home.ap #hT,
+#home.ap #hL,
+#home.ap #hCr,
+#home.ap #bMap,
+#home.ap #bPlay,
+#home.ap #hBadge,
+#home.ap #hLogo,
+#home.ap #plPanel {
+  display: none !important;
+}
+#home.ap #hCv {
+  left: 78%;
+  top: 6%;
+  height: 92%;
+}
+
+/* ---- Χάρτης της Αρκτικής (js/14-home-menu.js, εικόνα από το tools/ui/build-map.js) ---- */
+#wmap {
+  display: none;
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  overflow: hidden;
+  background: #03060b;
+}
+/* καλύπτει πάντα όλη την οθόνη κρατώντας τις αναλογίες της εικόνας (1960×900) */
+#mMap {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: max(calc(100 * var(--vw)), calc(217.8 * var(--vh)));
+  aspect-ratio: 1960 / 900;
+  transform: translate(-50%, -50%);
+  background: url("../assets/ui/arctic-map.webp") center / 100% 100% no-repeat;
+}
+#mMap > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+.pin {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  width: 104px;
+  min-height: 0;
+  margin: -25px 0 0 -52px;
+  padding: 0;
+  font: 400 1rem/1.1 var(--title);
+  letter-spacing: 0.06em;
+  text-transform: none;
+  color: var(--ink);
+  background: none;
+  border: 0;
+  box-shadow: none;
+  text-shadow: 0 1px 4px #000, 0 0 10px #000;
+}
+.pin i {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 50px;
+  height: 50px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 36%, #4a1d18, #150a0b 74%);
+  box-shadow:
+    0 0 0 1.5px rgba(239, 228, 207, 0.35),
+    0 4px 14px rgba(0, 0, 0, 0.7);
+}
+/* δακτύλιος προόδου */
+.pin i::before {
+  content: "";
+  position: absolute;
+  inset: -5px;
+  border-radius: 50%;
+  background: conic-gradient(var(--gold-hi) calc(var(--pg, 0) * 1%), rgba(239, 228, 207, 0.1) 0);
+  -webkit-mask: radial-gradient(circle, transparent 27px, #000 27.8px);
+  mask: radial-gradient(circle, transparent 27px, #000 27.8px);
+}
+.pin .ic {
+  width: 27px;
+  height: 27px;
+  color: var(--gold-hi);
+}
+.pin small {
+  font: 600 0.78rem/1 var(--ui);
+  letter-spacing: 0.06em;
+  color: var(--gold);
+}
+.pin.open i {
+  box-shadow:
+    0 0 0 1.5px var(--gold),
+    0 0 26px rgba(217, 178, 90, 0.5);
+}
+.pin.next i {
+  animation: pin 1.8s ease-in-out infinite;
+}
+@keyframes pin {
+  50% {
+    box-shadow:
+      0 0 0 1.5px var(--gold-hi),
+      0 0 0 11px rgba(217, 178, 90, 0.16),
+      0 0 40px rgba(217, 178, 90, 0.75);
+  }
+}
+.pin.done i {
+  background: radial-gradient(circle at 50% 36%, #2c4a33, #0c1510 74%);
+}
+.pin.done i::before {
+  background: #7fc98b;
+}
+.pin.locked,
+.pin.soon {
+  color: rgba(239, 228, 207, 0.62);
+}
+.pin.locked i,
+.pin.soon i {
+  width: 38px;
+  height: 38px;
+  margin: 6px;
+  background: rgba(8, 10, 14, 0.82);
+}
+.pin.locked i::before,
+.pin.soon i::before {
+  display: none;
+}
+.pin.locked .ic,
+.pin.soon .ic {
+  width: 18px;
+  height: 18px;
+  color: rgba(239, 228, 207, 0.6);
+}
+#mBack {
+  position: absolute;
+  z-index: 6;
+  left: calc(18px + var(--sal));
+  top: calc(14px + var(--sat));
+}
+#mTip {
+  display: none;
+}
+#dCard {
+  display: none;
+  position: absolute;
+  z-index: 7;
+  width: 292px;
+  max-height: calc(96 * var(--vh));
+  overflow-y: auto;
+  scrollbar-width: none;
+  padding: 15px 18px 17px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  box-shadow: 0 20px 54px rgba(0, 0, 0, 0.75);
+  animation: card 0.2s ease-out;
+}
+@keyframes card {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.97);
+  }
+}
+#dCard .dT {
+  padding-right: 34px;
+  font: 400 1.5rem/1.1 var(--title);
+  letter-spacing: 0.05em;
+  color: var(--gold-hi);
+}
+#dCard .dS {
+  margin: 2px 0 8px;
+  font-size: 0.84rem;
+  color: var(--dim);
+}
+#dCard .dGoal {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 8px 0;
+  color: var(--gold);
+}
+#dCard .dGoal .ic {
+  width: 32px;
+  height: 32px;
+}
+#dCard .dGoal .i-next {
+  width: 14px;
+  height: 14px;
+  color: var(--dim);
+}
+#dCard .dBar {
+  height: 5px;
+  margin-bottom: 5px;
+  overflow: hidden;
+  background: rgba(239, 228, 207, 0.12);
+}
+#dCard .dBar i {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #7d141c, var(--gold));
+}
+#dCard .dRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 30px;
+  font-size: 1.04rem;
+  font-variant-numeric: tabular-nums;
+  border-bottom: 1px solid var(--line-soft);
+}
+#dCard .dRow span,
+#dCard .dRow b {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+}
+#dCard .dRow span {
+  color: var(--dim);
+}
+#dCard .dRow .ic {
+  width: 17px;
+  height: 17px;
+  color: var(--gold);
+}
+#dCard .dBtns {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  margin-top: 13px;
+}
+#dCard .dBtns button {
+  width: 100%;
+  padding: 10px;
+}
+#dCard .dAlt {
+  font-size: 0.86rem;
+  letter-spacing: 0.08em;
+}
+
+/* ---- Παίκτες ---- */
 #plPanel {
   display: none;
   position: absolute;
@@ -1650,589 +1828,149 @@ html.rot body {
   z-index: 20;
   align-items: center;
   justify-content: center;
-  background: rgba(0, 0, 0, 0.78);
+  background: rgba(4, 2, 3, 0.84);
 }
 .plBox {
-  width: min(92%, 760px);
-  max-height: 88%;
+  position: relative;
   display: flex;
   flex-direction: column;
-  padding: 14px 18px 16px;
-  background: linear-gradient(#1c0709, #080203);
-  border: 2px solid #7d141b;
+  width: min(calc(90 * var(--vw)), 720px);
+  max-height: calc(94 * var(--vh));
+  padding: 14px 20px 16px;
+  background: var(--panel);
+  border: 1px solid var(--line);
   border-radius: 8px;
-  box-shadow: 0 0 40px rgba(200, 20, 25, 0.35);
-  color: #e9dcc4;
-  font-family: system-ui, sans-serif;
-}
-.plBox.sm {
-  width: min(88%, 460px);
-  text-align: center;
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.8);
 }
 .plBox h2 {
-  margin: 0 0 10px;
-  font: 400 1.7rem Creepster, "IM Fell English", Georgia, serif;
-  letter-spacing: 0.1em;
-  color: #e0202c;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 2px 0 8px;
+  color: var(--gold-hi);
+}
+.plBox h2 .ic {
+  width: 28px;
+  height: 28px;
 }
 .plList {
   overflow-y: auto;
-  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
 }
 .plRow {
   display: grid;
-  grid-template-columns: 1.5fr 0.6fr 0.6fr 0.6fr 2fr auto;
+  grid-template-columns: 1.4fr 34px 0.7fr 0.7fr 0.5fr 1.5fr auto;
   gap: 10px;
   align-items: center;
-  padding: 8px 10px;
-  border-bottom: 1px solid rgba(125, 20, 27, 0.5);
+  min-height: 58px;
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--line-soft);
 }
 .plRow.on {
-  background: rgba(190, 20, 25, 0.16);
+  background: linear-gradient(90deg, rgba(217, 178, 90, 0.16), transparent);
+  box-shadow: inset 2px 0 0 var(--gold);
 }
-.plN b,
-.plS b {
+.plN b {
   display: block;
-  font-size: 1.05rem;
-}
-.plN span,
-.plS span {
-  font-size: 0.72rem;
-  opacity: 0.65;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
+  font-size: 1.16rem;
 }
 .plS {
-  text-align: center;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-variant-numeric: tabular-nums;
+}
+.plS .ic {
+  width: 17px;
+  height: 17px;
+  color: var(--gold);
+  opacity: 0.8;
+}
+.plS b {
+  font-size: 1.12rem;
 }
 .plH {
   display: flex;
   flex-wrap: wrap;
   gap: 4px;
+  max-height: 46px;
+  overflow: hidden;
 }
 .plH i {
+  padding: 3px 7px;
   font-style: normal;
   font-size: 0.8rem;
-  padding: 2px 6px;
-  border-radius: 4px;
-  background: rgba(255, 255, 255, 0.07);
+  background: rgba(239, 228, 207, 0.07);
+  border-radius: 3px;
 }
 .plH i.w {
-  background: rgba(60, 160, 80, 0.3);
+  background: rgba(110, 190, 124, 0.24);
 }
 .plH small {
-  opacity: 0.6;
+  color: var(--dim);
 }
-.plB em {
-  font-size: 0.8rem;
-  color: #e0202c;
+.plB {
+  display: flex;
+  gap: 8px;
 }
-.plBox button {
-  font: 700 0.95rem system-ui, sans-serif;
-  color: #e9dcc4;
-  padding: 9px 14px;
-  margin-left: 6px;
-  background: linear-gradient(#2b0a0d, #0b0304);
-  border: 2px solid #7d141b;
-  border-radius: 6px;
-  cursor: pointer;
+.plB button,
+.plNew button {
+  min-height: 44px;
+  padding: 0 16px;
+  font-size: 0.92rem;
 }
-.plBox button.x {
-  padding: 9px 10px;
-  opacity: 0.7;
+.plB .x {
+  padding: 0 13px;
+}
+.plB em .ic {
+  width: 24px;
+  height: 24px;
+  color: var(--gold);
 }
 .plNew {
   display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 8px;
+  gap: 10px;
   margin-top: 12px;
 }
 .plNew input {
+  background-repeat: no-repeat;
+  background-position: 14px center;
+  background-size: 18px;
   flex: 1;
-  min-width: 140px;
-  font: 1rem system-ui, sans-serif;
-  padding: 9px 12px;
+  min-width: 120px;
+  height: 46px;
+  padding: 0 14px 0 42px;
+  font: 600 1rem var(--ui); /* 16px ή μεγαλύτερο: κάτω από αυτό το iPhone μεγεθύνει τη σελίδα */
   color: #fff;
-  background: #120506;
-  border: 2px solid #7d141b;
-  border-radius: 6px;
-}
-.plBox p {
-  margin: 4px 0 6px;
-}
-#home.ap #plPanel {
-  display: none !important;
+  background-color: #0c0708;
+  border: 1px solid var(--line);
+  border-radius: 4px;
 }
 
-/* Ο χάρτης καθοδηγεί με εικόνα (ανοιχτό λουκέτο και χέρι που δείχνει), όχι με γραπτή οδηγία. */
-#mTip {
-  display: none;
-}
-
-/* ---- Καθοδήγηση με εικόνα (js/13b-guide.js) ---- */
-html.noText #task,
-html.noText #hD {
-  display: none !important;
-}
-html.noText #bat::before {
-  content: "🔦";
-}
-/* Κουμπιά: εικονίδιο ΚΑΙ λέξη από κάτω (οι λέξεις μένουν πάντα στα κουμπιά) */
-html.noText .tb[data-ic],
-html.noText .gx[data-ic] {
-  flex-direction: column;
-  gap: 1px;
-  font-size: 0.58rem !important;
-  letter-spacing: 0 !important;
-}
-html.noText .tb[data-ic]::before,
-html.noText .gx[data-ic]::before {
-  content: attr(data-ic);
-  font-size: 1.3rem !important;
-  font-style: normal;
-  line-height: 1;
-}
-#gChip {
-  display: none;
-  position: fixed;
-  left: 50%;
-  top: calc(10px + var(--sat));
-  transform: translateX(-50%);
-  padding: 6px 16px;
-  font: 700 1.25rem system-ui, sans-serif;
-  color: #ffe9b0;
-  background: rgba(10, 4, 4, 0.72);
-  border: 2px solid #7d141b;
-  border-radius: 999px;
-  pointer-events: none;
-  z-index: 6;
-  white-space: nowrap;
-}
-#gArrow {
-  display: none;
-  position: fixed;
-  width: 54px;
-  height: 54px;
-  margin: -27px 0 0 -27px;
-  pointer-events: none;
-  z-index: 6;
-}
-#gArrow b {
-  position: absolute;
-  inset: 6px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font: 1.4rem system-ui, sans-serif;
-  background: rgba(10, 4, 4, 0.8);
-  border: 2px solid #ffd24a;
-  border-radius: 50%;
-}
-#gArrow i {
-  position: absolute;
-  inset: -10px;
-}
-#gArrow i::before {
-  content: "";
-  position: absolute;
-  left: 50%;
-  top: 0;
-  margin-left: -9px;
-  border: 9px solid transparent;
-  border-bottom: 14px solid #ffd24a;
-  border-top: 0;
-}
-#gArrow s {
-  position: absolute;
-  right: -10px;
-  top: -10px;
-  font: 700 1.1rem system-ui, sans-serif;
-  color: #ffd24a;
-  text-decoration: none;
-  text-shadow: 0 0 4px #000;
-}
-#gToast {
-  position: fixed;
-  left: 50%;
-  top: 62%;
-  transform: translate(-50%, -50%) scale(0.6);
-  font-size: 4rem;
-  opacity: 0;
-  pointer-events: none;
-  z-index: 7;
-  filter: drop-shadow(0 0 12px rgba(0, 0, 0, 0.9));
-}
-#gToast.on {
-  animation: gToast 1.5s ease-out;
-}
-@keyframes gToast {
-  0% {
-    opacity: 0;
-    transform: translate(-50%, -50%) scale(0.5);
+/* μικρά κινητά (πλάτος κάτω από 760): μικρότερο λογότυπο και πιο στενά κουμπιά */
+@media (orientation: landscape) and (max-width: 760px), (orientation: portrait) and (max-height: 760px) {
+  #hLogo {
+    max-height: 124px;
   }
-  15% {
-    opacity: 1;
-    transform: translate(-50%, -50%) scale(1.15);
+  #hT {
+    font-size: clamp(2.2rem, calc(13 * var(--vh)), 4rem);
   }
-  70% {
-    opacity: 1;
-    transform: translate(-50%, -50%) scale(1);
+  #hL {
+    gap: 8px;
   }
-  100% {
-    opacity: 0;
-    transform: translate(-50%, -50%) scale(1);
+  #hL button {
+    padding: 10px 14px;
+    font-size: 0.9rem;
+  }
+  #bPlay {
+    min-width: 170px;
   }
 }
 
-/* Καρτέλα προορισμού στον χάρτη (js/14b-players.js) */
-#dCard {
-  display: none;
-  position: absolute;
-  z-index: 6;
-  width: min(300px, calc(46 * var(--vw)));
-  padding: 14px 16px 14px;
-  box-sizing: border-box;
-  color: #f3e6c4;
-  font-family: Georgia, serif;
-  background: linear-gradient(160deg, rgba(22, 8, 10, 0.97), rgba(6, 3, 5, 0.97));
-  border: 1px solid rgba(217, 178, 90, 0.75);
-  border-radius: 12px;
-  box-shadow: 0 10px 34px rgba(0, 0, 0, 0.75), 0 0 0 1px rgba(0, 0, 0, 0.6), inset 0 0 24px rgba(160, 20, 20, 0.14);
-  animation: dIn 0.18s ease-out;
-}
-@keyframes dIn {
-  from {
-    opacity: 0;
-    transform: translateY(6px) scale(0.97);
+@media (prefers-reduced-motion: reduce) {
+  #hT,
+  #hBg::before,
+  #home::before {
+    animation: none;
   }
-}
-#dCard .dX {
-  position: absolute;
-  top: 6px;
-  right: 8px;
-  width: 30px;
-  height: 30px;
-  border: 0;
-  background: none;
-  color: rgba(243, 230, 196, 0.65);
-  font-size: 1rem;
-  cursor: pointer;
-}
-#dCard .dT {
-  font-size: 1.15rem;
-  letter-spacing: 0.1em;
-  color: #e0b860;
-}
-#dCard .dS {
-  font-size: 0.72rem;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  opacity: 0.6;
-  margin: 2px 0 9px;
-}
-#dCard .dBar {
-  height: 6px;
-  border-radius: 3px;
-  background: rgba(255, 255, 255, 0.1);
-  overflow: hidden;
-  margin-bottom: 7px;
-}
-#dCard .dBar i {
-  display: block;
-  height: 100%;
-  background: linear-gradient(90deg, #8a1a1a, #d9b25a);
-}
-#dCard .dRow {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  font-size: 0.82rem;
-  padding: 4px 0;
-  border-bottom: 1px solid rgba(217, 178, 90, 0.14);
-}
-#dCard .dRow span {
-  opacity: 0.72;
-}
-#dCard .dRow b {
-  font-weight: 700;
-  white-space: nowrap;
-}
-#dCard .dBtns {
-  display: flex;
-  flex-direction: column;
-  gap: 7px;
-  margin-top: 11px;
-}
-#dCard .dBtns button {
-  font: 700 0.85rem Georgia, serif;
-  letter-spacing: 0.06em;
-  padding: 10px 10px;
-  border-radius: 8px;
-  cursor: pointer;
-  color: #f3e6c4;
-  border: 1px solid rgba(217, 178, 90, 0.55);
-  background: rgba(10, 4, 6, 0.7);
-}
-#dCard .dBtns .dGo {
-  color: #160608;
-  border-color: #e0b860;
-  background: linear-gradient(180deg, #e6c070, #b98a35);
-}
-#dCard .dGoal {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin: 2px 0 9px;
-  padding: 7px 9px;
-  border-radius: 8px;
-  background: rgba(224, 184, 96, 0.1);
-  border: 1px solid rgba(224, 184, 96, 0.35);
-}
-#dCard .dGoal i {
-  font-style: normal;
-  font-size: 1.5rem;
-  line-height: 1;
-}
-#dCard .dGoal span {
-  font-size: 0.86rem;
-  font-weight: 700;
-  color: #f3e6c4;
-}
-
-/* Ενδείξεις πίστας (js/31-level-run.js): τρέχων στόχος ➜ στόχος της πίστας, και πάγος στις άκρες */
-#lvChip {
-  display: none;
-  position: fixed;
-  left: 50%;
-  top: calc(8px + var(--sat, 0px));
-  transform: translateX(-50%);
-  z-index: 30;
-  align-items: center;
-  gap: 8px;
-  padding: 5px 14px;
-  border-radius: 22px;
-  background: rgba(8, 6, 8, 0.72);
-  border: 1px solid rgba(224, 184, 96, 0.6);
-  pointer-events: none;
-}
-html.inLevel #lvChip {
-  display: flex;
-}
-html.inLevel #gChip {
-  display: none !important;
-}
-#lvChip .c {
-  font-size: 1.5rem;
-}
-#lvChip .a {
-  color: #e0b860;
-  font-size: 0.9rem;
-}
-#lvChip .g {
-  font-size: 1.5rem;
-  filter: drop-shadow(0 0 6px rgba(224, 184, 96, 0.9));
-}
-#lvChip .d {
-  display: flex;
-  gap: 4px;
-  margin-left: 4px;
-}
-#lvChip .d b {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.2);
-}
-#lvChip .d b.ok {
-  background: #7be08a;
-}
-#lvChip .d b.now {
-  background: #e0b860;
-}
-#lvChip.warm {
-  border-color: #ff8a3a;
-  box-shadow: 0 0 14px rgba(255, 138, 58, 0.6);
-}
-#lvFrost {
-  position: fixed;
-  inset: 0;
-  z-index: 6;
-  pointer-events: none;
-  opacity: 0;
-  background: radial-gradient(ellipse at center, rgba(150, 200, 255, 0) 45%, rgba(170, 215, 255, 0.55) 100%);
-}
-/* στις πίστες δεν υπάρχει ακόμη σκαρφάλωμα ούτε «βοήθεια»: τα κουμπιά τους κρύβονται */
-html.inLevel #bCl,
-html.inLevel #bAtk {
-  display: none !important;
-}
-#lvChip.loud {
-  border-color: #ff4d4d;
-  box-shadow: 0 0 16px rgba(255, 60, 60, 0.75);
-}
-.lvEnd {
-  font-size: 1.2rem;
-  letter-spacing: 0.08em;
-}
-.lvNext {
-  display: inline-block;
-  margin-top: 8px;
-  padding: 4px 12px;
-  border-radius: 14px;
-  border: 1px solid #e0b860;
-  color: #e0b860;
-}
-
-/* Λωρίδα χρωμάτων που κυλά (js/14-home-menu.js) */
-#aRows .strip {
-  display: flex;
-  gap: 10px;
-  align-items: center;
-  width: calc(36 * var(--vw));
-  max-width: 460px;
-  padding: 8px 26px 8px 6px;
-  box-sizing: border-box;
-  overflow-x: auto;
-  overflow-y: hidden;
-  scrollbar-width: none;
-  touch-action: none;
-  pointer-events: auto;
-  cursor: grab;
-  /* οι άκρες σβήνουν, για να φαίνεται ότι υπάρχουν κι άλλα χρώματα */
-  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 14px, #000 calc(100% - 40px), transparent 100%);
-  mask-image: linear-gradient(90deg, transparent 0, #000 14px, #000 calc(100% - 40px), transparent 100%);
-}
-#aRows .strip::-webkit-scrollbar {
-  display: none;
-}
-#aRows .strip .sw {
-  flex: 0 0 auto;
-}
-/* ένδειξη ότι το κλειδί δοκιμών είναι ανοιχτό (js/30-levels.js) */
-#lvTest {
-  position: absolute;
-  right: calc(10px + var(--sar, 0px));
-  bottom: calc(8px + var(--sab, 0px));
-  font-size: 1.3rem;
-  z-index: 4;
-  pointer-events: none;
-  opacity: 0.85;
-}
-
-/* Σημειώματα: χωράνε πάντα στην οθόνη· με εικόνες αντί για γράμματα (js/13b-guide.js) */
-#note {
-  top: 50%;
-  transform: translate(-50%, -50%) rotate(-1deg);
-  width: min(calc(76 * var(--vw)), 720px);
-  max-height: calc(84 * var(--vh));
-  overflow-y: auto;
-  padding: calc(4 * var(--vh)) calc(4 * var(--vw));
-  scrollbar-width: none;
-}
-#note p {
-  font-size: clamp(0.95rem, calc(2.5 * var(--vw)), 1.6rem);
-  line-height: 1.3;
-}
-#note .px {
-  position: absolute;
-  right: 12px;
-  top: 8px;
-  font-style: normal;
-  font-size: 1.3rem;
-  opacity: 0.6;
-}
-#note .pd {
-  display: flex;
-  justify-content: center;
-  gap: 7px;
-  margin-bottom: calc(2 * var(--vh));
-}
-#note .pd b {
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-  background: rgba(58, 34, 8, 0.25);
-}
-#note .pd b.on {
-  background: #3a2208;
-  transform: scale(1.35);
-}
-#note .pic {
-  font-style: normal;
-}
-#note .pr {
-  font-size: min(calc(13 * var(--vh)), calc(6.4 * var(--vw)));
-  line-height: 1.45;
-  white-space: nowrap;
-  letter-spacing: 0.04em;
-}
-#note .pr.code {
-  display: flex;
-  justify-content: center;
-  gap: calc(2 * var(--vw));
-}
-#note .pr.code i {
-  font-style: normal;
-  font-weight: 900;
-  width: 1.5em;
-  height: 1.5em;
-  line-height: 1.5em;
-  border-radius: 10px;
-  border: 3px solid rgba(58, 34, 8, 0.35);
-  color: #3a2208;
-}
-#note .pr.code i.on {
-  border-color: #3a2208;
-  background: rgba(255, 255, 255, 0.35);
-}
-/* η πραγματική εικόνα του ενθυμίου μέσα στην ένδειξη στόχου και στο βέλος */
-img.gi {
-  height: 1.5em;
-  width: 1.5em;
-  vertical-align: middle;
-  object-fit: contain;
-}
-#gArrow img.gi {
-  height: 100%;
-  width: 100%;
-}
-#lvChip .n {
-  font: 700 1rem Georgia, serif;
-  color: #f3e6c4;
-}
-#lvChip .s {
-  font-size: 0.9rem;
-  color: #e0b860;
-  margin-left: 4px;
-}
-
-/* Ένδειξη ποιότητας μέσα στις πίστες (μόνο με το κλειδί δοκιμών) */
-#lvQ {
-  display: none;
-  position: fixed;
-  right: calc(14px + var(--sar, 0px));
-  top: calc(74px + var(--sat, 0px));
-  padding: 3px 9px;
-  font: 700 0.95rem system-ui, sans-serif;
-  color: #ffe9b0;
-  background: rgba(10, 4, 4, 0.72);
-  border: 1px solid #7d141b;
-  border-radius: 8px;
-  z-index: 30;
-  pointer-events: none;
-}
-
-/* ---- Φόρτωση: το κουμπί PLAY γεμίζει όσο κατεβαίνουν τα αρχεία (js/40-speed.js) ---- */
-html:not(.ready) #bPlay {
-  pointer-events: none;
-  color: rgba(255, 238, 220, 0.55);
-  background: linear-gradient(90deg, #b3121f 0, #8d0d18 var(--p, 0%), #1c0407 var(--p, 0%), #14030a 100%);
-  box-shadow: none;
-  animation: none;
-}
-html:not(.ready) #mSvg,
-html:not(.ready) #dCard .dBtns {
-  pointer-events: none;
-  opacity: 0.5;
 }

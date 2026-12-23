@@ -1,92 +1,4 @@
-function snowStart() {
-  const c = $("sn"),
-    x = c.getContext("2d");
-  c.width = VW();
-  c.height = VH();
-  const P = Array.from({ length: 160 }, () => ({
-    x: Math.random() * c.width,
-    y: Math.random() * c.height,
-    r: 1 + Math.random() * 2.5,
-    v: 30 + Math.random() * 60,
-    d: Math.random() * 6,
-  }));
-  let l = performance.now();
-  const f = (n) => {
-    const dt = (n - l) / 1000;
-    l = n;
-    x.clearRect(0, 0, c.width, c.height);
-    x.fillStyle = "rgba(255,255,255,.8)";
-    P.forEach((p) => {
-      p.y += p.v * dt;
-      p.x += Math.sin(p.d + n / 900) * 20 * dt + 25 * dt;
-      if (p.y > c.height) {
-        p.y = -5;
-        p.x = Math.random() * c.width;
-      }
-      if (p.x > c.width) p.x = 0;
-      x.beginPath();
-      x.arc(p.x, p.y, p.r, 0, 6.3);
-      x.fill();
-    });
-    INTRO.raf = requestAnimationFrame(f);
-  };
-  INTRO.raf = requestAnimationFrame(f);
-}
-function sceneA() {
-  $("isc").onclick = null;
-  $("isc").innerHTML =
-    '<div class="t">THE NORTH POLE</div><div class="s">A blizzard. No stars. You wake up face-down in the snow.</div><div id="ikey"><svg viewBox="0 0 64 64"><circle cx="20" cy="20" r="11" fill="none" stroke="#ffc830" stroke-width="6"/><path d="M28 28L56 56M46 46L54 38M52 52L60 44" stroke="#ffc830" stroke-width="6" fill="none"/></svg></div><div class="h">Tap the key</div>';
-  $("ikey").onclick = () => {
-    snd(880, 0.3, "sine", 0.2, 200);
-    sceneB();
-  };
-}
-function sceneB() {
-  $("isc").innerHTML =
-    '<div class="t">A NOTE UNDER THE KEY</div><div class="pp">Go to the General\'s house.</div><div class="h">Tap to continue</div>';
-  $("isc").onclick = () => {
-    snd(300, 0.1, "square", 0.1, 0);
-    sceneC();
-  };
-}
-function sceneC() {
-  $("isc").onclick = null;
-  $("isc").innerHTML =
-    '<div class="t">SANTA\'S HOUSE</div><div id="hs"><div id="rf"></div><div id="bd"><i class="wn" style="left:12%"></i><i class="wn" style="right:12%"></i><div id="dr"><div id="dl2"></div></div></div></div><div class="h">Tap the door</div>';
-  $("dr").onclick = () => {
-    $("dr").classList.add("open");
-    snd(90, 0.9, "sawtooth", 0.25, -40);
-    setTimeout(sceneD, 1200);
-  };
-}
-function sceneD() {
-  const L = [
-    "You came! Thank goodness you came...",
-    "Please, come with me. We need help.",
-    "Something is very wrong with the General. Hurry!",
-  ];
-  let i = 0;
-  $("isc").innerHTML =
-    '<svg class="el" viewBox="0 0 200 260"><path d="M100 10L138 84H62Z" fill="#1fa84a"/><circle cx="100" cy="8" r="9" fill="#ffd34a"/><ellipse cx="100" cy="118" rx="42" ry="40" fill="#f0c9a0"/><path d="M58 112L28 90L62 130Z" fill="#f0c9a0"/><path d="M142 112L172 90L138 130Z" fill="#f0c9a0"/><circle cx="85" cy="110" r="6" fill="#222"/><circle cx="115" cy="110" r="6" fill="#222"/><circle cx="100" cy="127" r="8" fill="#e0503a"/><path d="M82 144Q100 158 118 144" stroke="#7a2a1a" stroke-width="4" fill="none"/><rect x="58" y="156" width="84" height="90" rx="14" fill="#1fa84a"/><rect x="58" y="154" width="84" height="16" fill="#c8182a"/></svg><div class="dlg"><b>WORKER</b><p id="dlp"></p><span>Tap to continue</span></div>';
-  const show = () => {
-    $("dlp").textContent = L[i];
-  };
-  show();
-  $("isc").onclick = () => {
-    snd(420, 0.08, "sine", 0.1, 0);
-    i++;
-    if (i < L.length) {
-      show();
-      return;
-    }
-    $("isc").onclick = null;
-    cancelAnimationFrame(INTRO.raf);
-    $("intro").style.display = "none";
-    INTRO.done = true;
-    origGo();
-    setTimeout(() => say("TASK 1 — Find the key in the corner by the fireplace.", 6000), 700);
-  };
-}
+// Η αρχή της ιστορίας: ο παίκτης έξω στο χιόνι, το κλειδί, το σημείωμα και η πόρτα του σπιτιού.
 const INT = {
     on: false,
     done: false,
@@ -505,8 +417,10 @@ function endIntro() {
   }, 300);
 }
 function introStep(dt) {
-  const fw = (keys.KeyW ? 1 : 0) - (keys.KeyS ? 1 : 0),
-    sd = (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0);
+  const mvi = moveIn(dt),
+    fw = mvi.fw,
+    sd = mvi.sd,
+    go = 4.2 * mvi.k * dt;
   let mv = false;
   if (keys.ArrowUp) pitch = Math.min(1, pitch + 1.4 * dt);
   if (keys.ArrowDown) pitch = Math.max(-1.1, pitch - 1.4 * dt);
@@ -516,10 +430,10 @@ function introStep(dt) {
       dz0 = Math.cos(Y) * fw + Math.sin(Y) * sd,
       dd = Math.hypot(dx0, dz0) || 1;
     player.rotation.y += ad(player.rotation.y, Math.atan2(dx0, dz0)) * Math.min(1, dt * 10);
-    PL.x = clamp(PL.x + (dx0 / dd) * 4.2 * dt, -45, 45);
+    PL.x = clamp(PL.x + (dx0 / dd) * go, -45, 45);
     // μέσα μπαίνει μόνο από την πόρτα, και μόνο όταν αυτή έχει ανοίξει
     PL.z = clamp(
-      PL.z + (dz0 / dd) * 4.2 * dt,
+      PL.z + (dz0 / dd) * go,
       55,
       (INT.p >= 3 && HOUSE.a > 0.45 && Math.abs(PL.x) < 0.85) || PL.z > 124.3 ? 127.6 : 124.2,
     );

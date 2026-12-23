@@ -102,11 +102,13 @@ const KIT = (() => {
       x.lineWidth = 11;
       x.strokeStyle = col || "#e0b860";
       x.stroke();
-      x.font = "128px serif";
-      x.textAlign = "center";
-      x.textBaseline = "middle";
-      x.fillStyle = "#fff";
-      x.fillText(ch, 128, 138);
+      if (!ICONS.draw(x, ch, 128, 128, 132, col ? "#d9f2dc" : "#f3d996")) {
+        x.font = "128px serif";
+        x.textAlign = "center";
+        x.textBaseline = "middle";
+        x.fillStyle = "#fff";
+        x.fillText(ch, 128, 138);
+      }
       const t = new THREE.CanvasTexture(c);
       t.encoding = THREE.sRGBEncoding;
       BD[key] = t;

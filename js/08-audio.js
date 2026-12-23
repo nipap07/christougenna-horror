@@ -378,8 +378,8 @@ function musicUpdate(dt) {
 }
 $("mus").onclick = () => {
   mMute = !mMute;
-  $("mus").textContent = mMute ? "✕" : "♪";
-  $("mus").style.opacity = mMute ? 0.6 : 1;
+  $("mus").innerHTML = ICONS.html(mMute ? "🔇" : "🔊");
+  $("mus").classList.toggle("off", mMute);
   if (mMute) {
     stopSpeech();
     try {

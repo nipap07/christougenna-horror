@@ -514,7 +514,7 @@ const LVL = (() => {
     const n = cur ? cur.pts.filter((q) => q.got).length : 0,
       cnt = cur && cur.pts.length > 1 ? "<span class=\"n\">" + n + "/" + cur.pts.length + "</span>" : "",
       st = (L.stars || []).length ? "<span class=\"s\">⭐" + L.stars.filter((q) => q.got).length + "</span>" : "";
-    chip.innerHTML = "<span class=\"c\">" + (cur ? cur.o.icon : "⚑") + "</span>" + cnt + "<span class=\"a\">➜</span><span class=\"g\">" + d.goal.icon + "</span><span class=\"d\">" + dots + "</span>" + st;
+    chip.innerHTML = ICONS.html("<span class=\"c\">" + (cur ? cur.o.icon : "🏁") + "</span>" + cnt + "<span class=\"a\">➜</span><span class=\"g\">" + d.goal.icon + "</span><span class=\"d\">" + dots + "</span>" + st);
   };
 
   // ---- Ξεκίνημα και σταμάτημα ----
@@ -612,8 +612,9 @@ const LVL = (() => {
     crouchAmt += (((keys.KeyC || keys.ShiftLeft) ? 1 : 0) - crouchAmt) * Math.min(1, dt * 10);
     if (keys.ArrowUp) pitch = Math.min(1, pitch + 1.4 * dt);
     if (keys.ArrowDown) pitch = Math.max(-1.1, pitch - 1.4 * dt);
-    const fw = (keys.KeyW ? 1 : 0) - (keys.KeyS ? 1 : 0),
-      sd = (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0);
+    const mvi = moveIn(dt),
+      fw = mvi.fw,
+      sd = mvi.sd;
     let px = PL.x,
       pz = PL.z - OZ,
       mv = false;
@@ -621,7 +622,7 @@ const LVL = (() => {
       const dx0 = Math.sin(camYaw) * fw - Math.cos(camYaw) * sd,
         dz0 = Math.cos(camYaw) * fw + Math.sin(camYaw) * sd,
         dd = Math.hypot(dx0, dz0) || 1,
-        sp = (fw < 0 && !sd ? 3.2 : 4.2) * (1 - crouchAmt * 0.5) * (1 - hurt * 0.3),
+        sp = runSpeed(mvi) * (1 - crouchAmt * 0.5) * (1 - hurt * 0.3),
         nx = px + (dx0 / dd) * sp * dt,
         nz = pz + (dz0 / dd) * sp * dt;
       if (walk(nx, nz, BODY)) (px = nx), (pz = nz);
@@ -642,7 +643,7 @@ const LVL = (() => {
     if (d.mechanic.type === "noise") {
       const hear = d.mechanic.hear,
         inCover = L.cover.some((c) => Math.hypot(px - c.c.x, pz - c.c.z) < c.c.r),
-        want = inCover ? 0 : landed ? hear * 1.4 : mv ? (crouchAmt > 0.5 ? hear * 0.2 : hear) : 0;
+        want = inCover ? 0 : landed ? hear * 1.4 : mv ? hear * (crouchAmt > 0.5 ? 0.2 : 0.25 + 0.75 * mvi.k * mvi.k) : 0; // όσο πιο αργά πατάς, τόσο λιγότερο ακούγεσαι
       L.noise = Math.max(want, L.noise - hear * 1.5 * dt); // ο θόρυβος σβήνει σε λιγότερο από δευτερόλεπτο
       L.cover.forEach((c, k) => KIT.steamTick(c.m, tt + k * 0.7, 0.42));
       chip.classList.toggle("loud", L.noise > hear * 0.5);
@@ -833,12 +834,14 @@ const LVL = (() => {
     const nx = LV.list[lv.order + 1],
       got = L.stars.filter((q) => q.got).length;
     if (win && typeof PLAYERS !== "undefined" && PLAYERS.stars) PLAYERS.stars(lv.id, got);
-    $("ot").textContent = win ? lv.goal[0] + " ✓" : hurt >= 0.999 && L.d.mechanic.type === "cold" ? "❄️" : "💀";
-    $("op").innerHTML =
-      "<span class=\"lvEnd\">" + lv.goal[0] + " " + lv.name + "</span><br><b>★ " + score + "</b> &nbsp;·&nbsp; 🏆 " + LV.rec(lv.id).best +
-      (L.stars.length ? " &nbsp;·&nbsp; " + "⭐".repeat(got) + "☆".repeat(L.stars.length - got) : "") +
-      (win && nx ? "<br><span class=\"lvNext\">🔓 " + nx.goal[0] + " " + nx.name + "</span>" : "");
-    $("go").textContent = win ? "Continue" : "Retry"; // τα κουμπιά κρατούν τις λέξεις τους
+    $("ov").classList.toggle("lost", !win);
+    $("ot").innerHTML = ICONS.html(win ? lv.goal[0] + " ✓" : hurt >= 0.999 && L.d.mechanic.type === "cold" ? "❄️" : "💀");
+    $("op").innerHTML = ICONS.html(
+      "<span>★ " + score + "</span><span>🏆 " + LV.rec(lv.id).best + "</span>" +
+        (L.stars.length ? "<span>" + "⭐".repeat(got) + "☆".repeat(L.stars.length - got) + "</span>" : "") +
+        (win && nx ? "<span class=\"lvEnd\"><span class=\"lvNext\">🔓 " + nx.goal[0] + "</span></span>" : ""),
+    );
+    $("go").innerHTML = ICONS.html(win ? "▶" : "↺") + (win ? "Continue" : "Retry"); // τα κουμπιά κρατούν τις λέξεις τους
     $("go").onclick = ((old) => () => {
       $("go").onclick = old;
       $("ov").style.display = "none";

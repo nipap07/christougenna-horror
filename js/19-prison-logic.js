@@ -1027,8 +1027,9 @@ function prClear(x, z) {
   return true;
 }
 function priStep(dt) {
-  const fw = (keys.KeyW ? 1 : 0) - (keys.KeyS ? 1 : 0),
-    sd = (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0);
+  const mvi = moveIn(dt),
+    fw = mvi.fw,
+    sd = mvi.sd;
   let mv = false;
   // Το σκύψιμο δουλεύει και εδώ, όπως στο σπίτι: ο ήρωας χαμηλώνει και πάει πιο αργά.
   crouchAmt += ((keys.KeyC || keys.ShiftLeft ? 1 : 0) - crouchAmt) * Math.min(1, dt * 10);
@@ -1041,7 +1042,7 @@ function priStep(dt) {
       dd = Math.hypot(dx0, dz0) || 1;
     player.rotation.y += ad(player.rotation.y, Math.atan2(dx0, dz0)) * Math.min(1, dt * 10);
     {
-      const sp = 2.8 * (1 - crouchAmt * 0.5),
+      const sp = 2.8 * mvi.k * (1 - crouchAmt * 0.5),
         nx = PL.x + (dx0 / dd) * sp * dt,
         nz = PL.z + (dz0 / dd) * sp * dt,
         okp = (x, z) => prOK(x, z, 0.3) && !prBlk(x, z);

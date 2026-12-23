@@ -61,6 +61,7 @@ module.exports = function boot(opt) {
       this.send = () => { clock.timers.push({ id: clock.id++, at: clock.now + 5, f: () => { try { const b = fs.readFileSync(path.join(REPO, url)); self.response = new ctx.Uint8Array(b).buffer; } catch (e) { self.status = 404; } l.load && l.load.call(self, {}); } }); };
     } : function () { return { open() {}, send() {}, setRequestHeader() {}, addEventListener() {}, overrideMimeType() {} }; },
     fetch: (u) => { stats.fetches.push(u); if (opt.fetchFail) return Promise.reject(new Error("offline")); return Promise.resolve({ json: () => Promise.resolve(JSON.parse(read(path.join(REPO, u)))) }); },
+    Path2D: function () {},
     URL: { createObjectURL: () => "blob:x", revokeObjectURL() {} }, TextDecoder, Blob: function () {}, self: null,
   };
   g.window = g; g.self = g; g.globalThis = g;

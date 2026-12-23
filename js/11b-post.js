@@ -14,6 +14,7 @@ const POST = (() => {
   const P = { on: HDR_OK, danger: 0, beam: 0, pr: 1 };
   if (!P.on) return P;
   rend.toneMapping = THREE.NoToneMapping; // ο τονισμός γίνεται εδώ, στο τέλος
+  document.documentElement.classList.add("post"); // σβήνει τις παλιές στρώσεις CSS (σκοτεινές άκρες, κόκκινο πλαίσιο)
   // Στον πίνακα HDR τα ημιδιάφανα (λάμψεις, σκόνη, ομίχλη) αθροίζονται σε γραμμικό φως και βγαίνουν πολύ πιο
   // έντονα απ' ό,τι στην οθόνη. Η διαφάνεια διορθώνεται ώστε να φαίνονται όπως τα είχε ρυθμίσει το παιχνίδι.
   THREE.ShaderChunk.premultiplied_alpha_fragment =

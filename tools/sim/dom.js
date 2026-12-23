@@ -37,6 +37,13 @@ module.exports = function makeDom(clock, stats) {
     constructor(type) { this.nodeType = type; this.childNodes = []; this.parentNode = null; this._l = {}; }
     get parentElement() { return this.parentNode && this.parentNode.nodeType === 1 ? this.parentNode : null; }
     contains(o) { for (let n = o; n; n = n.parentNode) if (n === this) return true; return false; }
+    replaceWith(...ns) {
+      const p = this.parentNode; if (!p) return;
+      const i = p.childNodes.indexOf(this);
+      ns.forEach((n) => { if (n.parentNode) n.parentNode.childNodes = n.parentNode.childNodes.filter((x) => x !== n); n.parentNode = p; });
+      p.childNodes.splice(i, 1, ...ns); this.parentNode = null;
+      note({ type: "childList", target: p, addedNodes: ns, removedNodes: [this] });
+    }
     addEventListener(t, f, o) { (this._l[t] = this._l[t] || []).push(f); }
     removeEventListener(t, f) { this._l[t] = (this._l[t] || []).filter((x) => x !== f); }
     dispatchEvent(e) {
@@ -168,7 +175,8 @@ module.exports = function makeDom(clock, stats) {
       const add = parse(String(h), this);
       note({ type: "childList", target: this, addedNodes: add, removedNodes: old });
     }
-    insertAdjacentHTML(p, h) { const add = parse(String(h), this); note({ type: "childList", target: this, addedNodes: add, removedNodes: [] }); }
+    get lastChild() { return this.childNodes[this.childNodes.length - 1] || null; }
+    insertAdjacentHTML(p, h) { const n0 = this.childNodes.length, add = parse(String(h), this); if (p === "afterbegin") this.childNodes = this.childNodes.slice(n0).concat(this.childNodes.slice(0, n0)); note({ type: "childList", target: this, addedNodes: add, removedNodes: [] }); }
     matches(s) { return sel_(s).some((q) => matchSeq(this, q)); }
     closest(s) { for (let e = this; e; e = e.parentElement) if (e.matches(s)) return e; return null; }
     querySelectorAll(s) { const q = sel_(s), out = []; const go = (n) => n.childNodes.forEach((c) => { if (c.nodeType !== 1) return; if (q.some((z) => matchSeq(c, z))) out.push(c); go(c); }); go(this); return out; }

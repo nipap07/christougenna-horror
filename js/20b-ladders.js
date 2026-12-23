@@ -233,7 +233,7 @@ const LAD = {
         dz0 = Math.cos(camYaw) * fw + Math.sin(camYaw) * sd,
         dd = Math.hypot(dx0, dz0);
       if (dd > 0.01) {
-        const sp = (fw < 0 && !sd ? 3.2 : 4.2) * (1 - crouchAmt * 0.5) * (1 - hurt * 0.3),
+        const sp = runSpeed(MOVE) * (1 - crouchAmt * 0.5) * (1 - hurt * 0.3),
           nx = PL.x + (dx0 / dd) * sp * dt,
           nz = PL.z + (dz0 / dd) * sp * dt;
         if (onDeck(nx, nz)) PL.set(nx, PL.y, nz);

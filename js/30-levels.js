@@ -24,7 +24,6 @@ const LV = (() => {
   };
   L.rec = rec;
   // open: παίζεται τώρα · locked: θέλει πρώτα την προηγούμενη · soon: ξεκλείδωτη αλλά δεν έχει χτιστεί
-  // · far: εκτός καταλόγου (οι μακρινοί προορισμοί του χάρτη)
   // Κλειδί δοκιμών: πέντε γρήγορα πατήματα στο λογότυπο της αρχικής ανοίγουν όλες τις πίστες, για να
   // δοκιμάζονται χωρίς να τελειώνει κάθε φορά ο Πόλος. Άλλα πέντε το κλείνουν. Μένει στη συσκευή.
   L.test = false;
@@ -43,25 +42,35 @@ const LV = (() => {
     const wm = document.getElementById("wmap"),
       card = document.getElementById("dCard");
     if (!wm || !card) return;
-    const paint = () =>
-      wm.querySelectorAll(".lk").forEach((g) => {
+    // Κάθε πινέζα δείχνει το εικονίδιο του στόχου της. Κατάσταση: open, locked, soon, done και next
+    // (η επόμενη που περιμένει τον παίκτη: αυτή αναβοσβήνει).
+    const paint = () => {
+      let next = null;
+      // η διαδρομή φωτίζεται ως εκεί που έχει φτάσει ο παίκτης
+      wm.querySelectorAll(".rt").forEach((p, i) => p.setAttribute("opacity", rec(LIST[i].id).done ? 0.95 : 0.3));
+      wm.querySelectorAll(".pin").forEach((g) => {
         const l = L.byName(g.dataset.n),
-          st = l ? L.state(l.id) : "far",
-          c = g.querySelector("circle"),
-          t = g.querySelector("text");
-        if (!c) return;
-        // η επόμενη πίστα ξεχωρίζει: χρυσό περίγραμμα και το εικονίδιο του στόχου της
-        c.setAttribute("stroke", st === "soon" ? "#e0b860" : st === "locked" ? "#7a6a45" : "#555");
-        c.setAttribute("stroke-width", st === "soon" ? 2.5 : 1);
-        if (t && l) t.textContent = st === "soon" || st === "open" ? l.goal[0] : "🔒";
-        if (st === "open") (c.setAttribute("stroke", "#e0b860"), c.setAttribute("stroke-width", 2.5), c.setAttribute("fill", "#3a2c12"));
+          st = L.state(l.id),
+          r = rec(l.id),
+          i = g.querySelector("i");
+        g.classList.remove("open", "locked", "soon", "done", "next");
+        g.classList.add(st);
+        if (st === "open" && r.done) g.classList.add("done");
+        else if (st === "open" && !next) (next = g), g.classList.add("next");
+        i.innerHTML = ICONS.html(st === "locked" ? "🔒" : l.goal[0]);
+        g.setAttribute("aria-label", l.name + ", " + { open: r.done ? "completed" : "open", locked: "locked", soon: "coming soon" }[st]);
+        if (g.id === "pole") return; // το ποσοστό του Πόλου το γράφει το SG_POLE (js/14-home-menu.js)
+        let sm = g.querySelector("small");
+        if (!sm) g.appendChild((sm = document.createElement("small")));
+        sm.innerHTML = st === "open" && r.games ? ICONS.html("⭐".repeat(r.stars || 0) + "☆".repeat(3 - (r.stars || 0))) : "";
       });
+    };
     paint();
     L.paint = paint;
     const logo = document.getElementById("hLogo"),
       flag = document.createElement("div");
     flag.id = "lvTest";
-    flag.textContent = "🧪";
+    flag.innerHTML = ICONS.html("🧪");
     flag.style.display = L.test ? "block" : "none";
     document.getElementById("home").appendChild(flag);
     L.setTest = (on) => {
@@ -82,24 +91,21 @@ const LV = (() => {
       });
     }
     wm.querySelectorAll(".lk").forEach((g) => {
-      let dn = null;
-      g.addEventListener("pointerdown", (e) => (dn = [cX(e), cY(e)]));
-      g.onclick = (e) => {
-        if (dn && e && Math.abs(cX(e) - dn[0]) + Math.abs(cY(e) - dn[1]) > 8) return;
+      g.onclick = () => {
         const l = L.byName(g.dataset.n),
-          st = l ? L.state(l.id) : "far",
-          need = l && l.requires ? L.get(l.requires) : null;
+          st = L.state(l.id),
+          r0 = rec(l.id),
+          need = l.requires ? L.get(l.requires) : null;
+        // καρτέλα: ο μηχανισμός της πίστας ➜ ο στόχος της. Κλειδωμένη: ποια πρέπει να τελειώσει πρώτα.
         card.innerHTML =
-          "<button class=\"dX\" aria-label=\"Close\">✕</button><div class=\"dT\">" + g.dataset.n + "</div>" +
-          (l
-            ? "<div class=\"dGoal\"><i>" + l.goal[0] + "</i><span>" + l.goal[1] + "</span></div>" +
-              (st === "open"
-                ? "<div class=\"dRow\"><span>🏆 Record</span><b>★ " + L.rec(l.id).best + "</b></div>" +
-                  "<div class=\"dRow\"><span>Last game</span><b>" + (L.rec(l.id).games ? "★ " + L.rec(l.id).last : "—") + "</b></div>" +
-                  "<div class=\"dRow\"><span>⭐</span><b>" + "⭐".repeat(L.rec(l.id).stars || 0) + "☆".repeat(3 - (L.rec(l.id).stars || 0)) + "</b></div>" +
-                  "<div class=\"dBtns\"><button class=\"dGo\" id=\"dLv\">▶ " + l.mech + " Start</button></div>"
-                : "<div class=\"dRow\"><span>" + l.mech + "</span><b>" + (st === "locked" ? "🔒 " + need.goal[0] + " " + need.name : "🚧") + "</b></div>")
-            : "<div class=\"dRow\"><span>🔒</span><b>🚧</b></div>");
+          "<button class=\"cls\" aria-label=\"Close\">" + ICONS.html("✕") + "</button><div class=\"dT\">" + l.name + "</div>" +
+          "<div class=\"dGoal\" title=\"" + l.goal[1] + "\">" + ICONS.html(l.mech + " ➜ " + l.goal[0]) + "</div>" +
+          (st === "open"
+            ? "<div class=\"dRow\"><span>" + ICONS.html("🏆") + "</span><b>" + r0.best + "</b></div>" +
+              "<div class=\"dRow\"><span>" + ICONS.html("🕘") + "</span><b>" + (r0.games ? r0.last : "—") + "</b></div>" +
+              "<div class=\"dRow\"><span></span><b>" + ICONS.html("⭐".repeat(r0.stars || 0) + "☆".repeat(3 - (r0.stars || 0))) + "</b></div>" +
+              "<div class=\"dBtns\"><button class=\"dGo\" id=\"dLv\">" + ICONS.html("▶") + "Start</button></div>"
+            : "<div class=\"dRow\"><span>" + ICONS.html(st === "locked" ? "🔒" : "🚧") + "</span><b>" + (st === "locked" ? ICONS.html(need.goal[0]) + need.name : "") + "</b></div>");
         card.style.display = "block";
         const r = bRect(g),
           W = VW(),
@@ -110,7 +116,7 @@ const LV = (() => {
         if (x + cw_ > W - 10) x = r.left - cw_ - 14;
         card.style.left = Math.max(10, Math.min(W - cw_ - 10, x)) + "px";
         card.style.top = Math.max(10, Math.min(H - ch_ - 10, (r.top + r.bottom) / 2 - ch_ / 2)) + "px";
-        card.querySelector(".dX").onclick = () => (card.style.display = "none");
+        card.querySelector(".cls").onclick = () => (card.style.display = "none");
         const b = card.querySelector("#dLv");
         if (b) b.onclick = () => LVL.play(l.id);
       };

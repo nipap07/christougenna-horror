@@ -135,7 +135,7 @@ const HUMAN = {
             if (!o.isSkinnedMesh) return;
             o.castShadow = true;
             o.frustumCulled = false;
-            o.material.color.setScalar(0.32);
+            o.material.color.setRGB(0.105, 0.075, 0.055); // σκούρο καστανό
             I.body.parent.add(o);
             o.bind(I.body.skeleton, I.body.bindMatrix);
           }),

@@ -1,7 +1,6 @@
 let CARRY = null;
 const TK = { s: 0 },
   EXT = { x: -11.6, z: -34.3 },
-  INTRO = { done: false, raf: 0 },
   taskEl = $("task");
 mkExitDoor(EXT.x, 0, ZN + 0.06, 0);
 function taskTick() {

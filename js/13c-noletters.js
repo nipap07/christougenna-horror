@@ -64,7 +64,7 @@
     [/^(Tap|Click) /, "👆"],
   ];
   // πού ΔΕΝ πειράζουμε το κείμενο
-  const SKIP = "button, #hT, .plN b, #dCard .dT, #dCard .dS, svg, #note, #touch, .gx, script, style, input, textarea, #gChip, #gToast, #gArrow, #lvChip";
+  const SKIP = "button, a, .tb, #hT, .plN b, #dCard .dT, #dCard .dS, svg, #note, #touch, .gx, script, style, input, textarea, #gChip, #gToast, #gArrow, #lvChip";
   // κουτιά διαλόγου: κάθε ατάκα γίνεται συννεφάκι ομιλίας
   const TALK = "#dlp, #idlg p";
   // κείμενα που απλώς εξαφανίζονται: οδηγίες πληκτρολογίου, η παλιά περιγραφή της οθόνης έναρξης, ονόματα ομιλητών
@@ -90,7 +90,13 @@
             .replace(/\s{2,}/g, " ")
             .trim();
     }
-    if (out !== t) node.nodeValue = out;
+    if (out === t) return;
+    // ό,τι έγινε emoji εμφανίζεται με τα εικονίδια του παιχνιδιού
+    const h = ICONS.html(out);
+    if (h === out) return void (node.nodeValue = out);
+    const box = document.createElement("span");
+    box.innerHTML = h;
+    node.replaceWith(...box.childNodes);
   };
   const walk = (root) => {
     if (root.nodeType === 3) return conv(root);
@@ -99,8 +105,6 @@
     const list = [];
     while (w.nextNode()) list.push(w.currentNode);
     list.forEach(conv);
-    // και τα «βοηθητικά» κείμενα των πεδίων
-    root.querySelectorAll && root.querySelectorAll("input[placeholder]").forEach((i) => (i.placeholder = "✏️"));
   };
   addEventListener("DOMContentLoaded", () => {
     walk(document.body);
@@ -119,8 +123,10 @@
     finish = function (win) {
       const r = f0.apply(this, arguments);
       if (typeof LV !== "undefined" && LV.cur !== "pole") return r;
-      $("ot").textContent = win ? "🏁 ✓" : deathBy === "bomb" ? "💥" : deathBy === "fall" ? "🤕 ⬇️" : "🎖️ ✋";
-      $("op").innerHTML = "<b>★ " + score + "</b> &nbsp;·&nbsp; 🏆 " + LV.rec("pole").best + " &nbsp;·&nbsp; 🌙 " + dif;
+      const all = win && P8.end; // κόπηκαν και τα τρία καλώδια: η πίστα κατακτήθηκε
+      $("ov").classList.toggle("lost", !win);
+      $("ot").innerHTML = ICONS.html(all ? "🏆 ✓" : win ? "🏁 ✓" : deathBy === "bomb" ? "💥" : deathBy === "fall" ? "💔" : "🎖️");
+      $("op").innerHTML = ICONS.html("<span>★ " + score + "</span><span>🏆 " + LV.rec("pole").best + "</span><span>🌙 " + dif + "</span>");
       return r;
     };
   });

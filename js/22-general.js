@@ -28,12 +28,10 @@ function gDlg(n, t) {
   if (!d) {
     d = document.createElement("div");
     d.id = "gdlg";
-    d.style.cssText =
-      "position:fixed;left:50%;bottom:calc(150px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:60;width:min(560px,calc(84 * var(--vw)));padding:10px 16px 12px;background:rgba(10,4,6,.86);border:1px solid #d9b25a;border-radius:8px;color:#f3e6c4;font:1rem Georgia,serif;pointer-events:none;display:none;box-shadow:0 0 18px #000";
     document.body.appendChild(d);
   }
   d.innerHTML =
-    '<b style="color:#d9b25a;letter-spacing:.1em;font-size:.8rem">' + n + "</b><br>" + t;
+    "<b>" + n + "</b><p>" + t + "</p>";
   d.style.display = "block";
   clearTimeout(gDlg.t);
   gDlg.t = setTimeout(() => {

@@ -586,7 +586,7 @@ const QUAL = (() => {
     }
     const on = state === "play" && typeof LV !== "undefined" && LV.test;
     el.style.display = on ? "block" : "none";
-    if (on) el.textContent = "🧪 " + Q.pr() + "× · " + Math.round(1000 / Q.ms);
+    if (on) el.innerHTML = ICONS.html("🧪 ") + Q.pr() + "× · " + Math.round(1000 / Q.ms);
   };
   Q.tick = () => {
     const now = performance.now(),

@@ -162,25 +162,32 @@ const GUIDE = { on: !/[?&]text\b/.test(location.search), t: 0, seen: {} };
   const giftCv = {};
   function giftShot(i) {
     if (giftCv[i]) return giftCv[i];
-    const N = 128,
+    const N = 256, // διπλάσιο από την τελική εικόνα, για λείες άκρες
       rt = new THREE.WebGLRenderTarget(N, N),
       sc = new THREE.Scene(),
-      o = gifts[i].clone(true),
+      o = gifts[i].children[1].clone(true), // μόνο το αντικείμενο, χωρίς το χαρτόκουτο
+      big = document.createElement("canvas"),
       cv = document.createElement("canvas");
-    cv.width = cv.height = N;
+    big.width = big.height = N;
+    cv.width = cv.height = 128;
     try {
       o.position.set(0, 0, 0);
-      o.rotation.set(0, 0.6, 0);
+      o.rotation.set(0, 0.45, 0);
       o.visible = true;
-      sc.add(o, new THREE.AmbientLight(0xffffff, 1.5));
-      const dl = new THREE.DirectionalLight(0xffffff, 1.6);
+      // το SPEED (js/40-speed.js) παγώνει τις θέσεις των ακίνητων και κρύβει όσα έχει ενώσει: εδώ ξαναγίνονται ορατά
+      o.matrixAutoUpdate = true;
+      o.traverse((c) => c.layers.set(0));
+      sc.add(o, new THREE.AmbientLight(0xffffff, 0.45));
+      const dl = new THREE.DirectionalLight(0xfff0dc, 1.15);
       dl.position.set(2, 4, 3);
-      sc.add(dl);
+      const rl = new THREE.DirectionalLight(0xff8a50, 0.7);
+      rl.position.set(-3, 2, -2);
+      sc.add(dl, rl);
       const bb = new THREE.Box3().setFromObject(o),
         c = bb.getCenter(new THREE.Vector3()),
         r = bb.getSize(new THREE.Vector3()).length() / 2 || 0.5,
         cm = new THREE.PerspectiveCamera(30, 1, 0.05, 50);
-      cm.position.set(c.x + r * 1.7, c.y + r * 1.5, c.z + r * 2.9);
+      cm.position.set(c.x + r * 0.5, c.y + r * 1.1, c.z + r * 3.1);
       cm.lookAt(c);
       const prev = rend.getRenderTarget(),
         ca = rend.getClearAlpha(),
@@ -192,7 +199,7 @@ const GUIDE = { on: !/[?&]text\b/.test(location.search), t: 0, seen: {} };
       rend.readRenderTargetPixels(rt, 0, 0, N, N, px);
       rend.setClearAlpha(ca);
       rend.setRenderTarget(prev);
-      const x = cv.getContext("2d"),
+      const x = big.getContext("2d"),
         im = x.createImageData(N, N);
       // το WebGL γράφει τις γραμμές από κάτω προς τα πάνω και σε «γραμμικό» χρώμα: τις γυρίζουμε και τις φωτίζουμε
       for (let y = 0; y < N; y++)
@@ -201,20 +208,18 @@ const GUIDE = { on: !/[?&]text\b/.test(location.search), t: 0, seen: {} };
           im.data[y * N * 4 + k] = k % 4 === 3 ? v : Math.round(255 * Math.pow(v / 255, 1 / 2.2));
         }
       x.putImageData(im, 0, 0);
+      cv.getContext("2d").drawImage(big, 0, 0, 128, 128);
     } catch (e) {
-      const x = cv.getContext("2d");
-      x.font = "90px serif";
-      x.textAlign = "center";
-      x.textBaseline = "middle";
-      x.fillText("🧸", 64, 70);
+      ICONS.draw(cv.getContext("2d"), "⭐", 64, 64, 90);
     }
     rt.dispose();
     cv.url = cv.toDataURL();
     return (giftCv[i] = cv);
   }
   const isGift = (ic) => typeof ic === "string" && ic.indexOf("gift:") === 0,
-    // το εικονίδιο σε μορφή για την ένδειξη στόχου και το βέλος (εικόνα για ενθύμια, αλλιώς το ίδιο το emoji)
-    pic = (ic) => (isGift(ic) ? "<img class=\"gi\" src=\"" + giftShot(+ic.slice(5)).url + "\">" : ic);
+    // το εικονίδιο σε μορφή για την ένδειξη στόχου και το βέλος (εικόνα για ενθύμια, αλλιώς σχέδιο από το js/01b-icons.js)
+    pic = (ic) => (isGift(ic) ? "<img class=\"gi\" alt=\"\" src=\"" + giftShot(+ic.slice(5)).url + "\">" : ICONS.html(ic));
+  GUIDE.gift = giftShot;
 
   // ---- τα αντικείμενα στη σκηνή ----
   const icoTex = {},
@@ -223,19 +228,26 @@ const GUIDE = { on: !/[?&]text\b/.test(location.search), t: 0, seen: {} };
       const c = document.createElement("canvas");
       c.width = c.height = 128;
       const g = c.getContext("2d");
-      g.fillStyle = "rgba(10,4,4,.78)";
+      const bg = g.createRadialGradient(64, 52, 6, 64, 64, 60);
+      bg.addColorStop(0, "rgba(58,24,20,.94)");
+      bg.addColorStop(1, "rgba(12,6,8,.92)");
+      g.fillStyle = bg;
       g.beginPath();
-      g.arc(64, 64, 60, 0, 6.3);
+      g.arc(64, 64, 57, 0, 6.3);
       g.fill();
-      g.lineWidth = 6;
-      g.strokeStyle = "#ffd24a";
+      g.lineWidth = 5;
+      g.strokeStyle = "#e0b860";
       g.stroke();
-      g.font = "72px system-ui, 'Apple Color Emoji', sans-serif";
-      g.textAlign = "center";
-      g.textBaseline = "middle";
       if (isGift(ch)) g.drawImage(giftShot(+ch.slice(5)), 14, 14, 100, 100);
-      else g.fillText(ch, 64, 70);
-      return (icoTex[ch] = new THREE.CanvasTexture(c));
+      else if (!ICONS.draw(g, ch, 64, 64, 68, "#f3d996")) {
+        g.font = "72px system-ui, 'Apple Color Emoji', sans-serif";
+        g.textAlign = "center";
+        g.textBaseline = "middle";
+        g.fillText(ch, 64, 70);
+      }
+      const tx = new THREE.CanvasTexture(c);
+      tx.encoding = THREE.sRGBEncoding;
+      return (icoTex[ch] = tx);
     };
   const grp = new THREE.Group(),
     beam = new THREE.Mesh(
@@ -285,7 +297,8 @@ const GUIDE = { on: !/[?&]text\b/.test(location.search), t: 0, seen: {} };
   arrow.innerHTML = "<i></i><b></b><s></s>";
   const v = new THREE.Vector3();
   let lastChip = null,
-    lastIc = null;
+    lastIc = null,
+    lastUd = null;
 
   GUIDE.tick = function (dt) {
     if (GUIDE.buttons) {
@@ -298,8 +311,8 @@ const GUIDE = { on: !/[?&]text\b/.test(location.search), t: 0, seen: {} };
       c = playing ? chip() : "";
     if (c !== lastChip) {
       lastChip = c;
-      chipEl.innerHTML = c;
-      chipEl.style.display = c ? "block" : "none";
+      chipEl.innerHTML = ICONS.html(c);
+      chipEl.style.display = c ? "flex" : "none";
     }
     const t = playing ? target() : null;
     if (!t) {
@@ -355,7 +368,7 @@ const GUIDE = { on: !/[?&]text\b/.test(location.search), t: 0, seen: {} };
     arrow.children[0].style.transform = "rotate(" + Math.atan2(x, y) + "rad)";
     arrow.children[0].style.visibility = off ? "visible" : "hidden";
     const ud = other ? (t.lvl === "up" ? "⬆" : "⬇") : "";
-    if (arrow.children[2].textContent !== ud) arrow.children[2].textContent = ud;
+    if (ud !== lastUd) arrow.children[2].innerHTML = ICONS.html((lastUd = ud));
   };
 
   // ---- μηνύματα: οι οδηγίες γίνονται εικονίδιο, οι ατάκες με ομιλητή μένουν κείμενο ----
@@ -443,7 +456,7 @@ const GUIDE = { on: !/[?&]text\b/.test(location.search), t: 0, seen: {} };
         let dots = "";
         if (m) for (let i = 1; i <= +m[2]; i++) dots += "<b class=\"" + (i === +m[1] ? "on" : "") + "\"></b>";
         const click = el.onclick;
-        el.innerHTML = "<span class=\"px\">✕</span><div class=\"pd\">" + dots + "</div><div class=\"pic\">" + pictures(p.innerHTML) + "</div>";
+        el.innerHTML = ICONS.html("<span class=\"px\">✕</span><div class=\"pd\">" + dots + "</div><div class=\"pic\">" + pictures(p.innerHTML) + "</div>");
         el.onclick = click;
       };
       new MutationObserver(draw).observe(el, { childList: true });
@@ -455,7 +468,7 @@ const GUIDE = { on: !/[?&]text\b/.test(location.search), t: 0, seen: {} };
     if (/^[A-Z][A-Za-z ]{1,14}: /.test(t) && !/^(Space|Climbing|Pipe|Hint|Tip|Note|Task|Warning|Alarm|Lost letter)/i.test(t)) t = "💬";
     const m = t === "💬" ? [0, "💬"] : MAP.find((q) => q[0].test(t));
     if (m) {
-      toast.textContent = m[1];
+      toast.innerHTML = ICONS.html(m[1]);
       toast.className = "";
       void toast.offsetWidth;
       toast.className = "on";
@@ -487,9 +500,10 @@ const GUIDE = { on: !/[?&]text\b/.test(location.search), t: 0, seen: {} };
   const paint = (el) => {
     const tx = el.textContent.trim(),
       ic = BTN[tx];
-    if (ic) el.setAttribute("data-ic", ic);
-    else if (!tx || !/[A-Za-z]/.test(tx)) el.removeAttribute("data-ic");
-    else el.removeAttribute("data-ic");
+    if (ic) {
+      el.setAttribute("data-ic", ic);
+      el.style.setProperty("--ic", ICONS.url(ic)); // το CSS το βάφει στο χρώμα του κουμπιού
+    } else el.removeAttribute("data-ic");
   };
   // τρέχει στο πρώτο καρέ, όταν έχουν φορτώσει όλα τα αρχεία και υπάρχουν όλα τα κουμπιά
   GUIDE.buttons = function () {

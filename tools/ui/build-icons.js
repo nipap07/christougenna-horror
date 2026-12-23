@@ -1,0 +1,210 @@
+// Φτιάχνει το js/01b-icons.js: ένα ενιαίο σετ εικονιδίων για όλο το παιχνίδι.
+// Πηγή: game-icons.net (άδεια CC BY 3.0, βλ. assets/CREDITS.md και credits.html), μέσα από το πακέτο
+// @iconify-json/game-icons. Το εργαλείο κρατά μόνο όσα χρειάζεται το παιχνίδι και στρογγυλεύει τα σχήματα.
+//
+//   npm i --prefix <φάκελος> @iconify-json/game-icons svgo
+//   node tools/ui/build-icons.js <φάκελος>/node_modules
+const path = require("path"),
+  fs = require("fs");
+const NM = path.resolve(process.argv[2] || "node_modules"),
+  set = require(path.join(NM, "@iconify-json/game-icons/icons.json")).icons,
+  { optimize } = require(path.join(NM, "svgo/dist/svgo-node.cjs"));
+
+// εικονίδιο ➜ ποια emoji αντικαθιστά
+const USE = {
+  "skeleton-key": "🔑",
+  "wooden-door": "🚪",
+  "scroll-unfurled": "📜",
+  person: "🧍",
+  "checkered-flag": "🏁",
+  ladder: "🪜",
+  run: "🏃",
+  scissors: "✂",
+  electric: "⚡",
+  "musical-notes": "🎵 ♪",
+  footsteps: "👣",
+  envelope: "✉",
+  mailbox: "📬 📪 📭",
+  campfire: "🔥",
+  "combination-lock": "🔢",
+  lever: "🕹",
+  crowbar: "🔨",
+  screw: "🔩",
+  strongbox: "🔐",
+  "padlock-open": "🔓",
+  padlock: "🔒",
+  cowled: "🫣",
+  talk: "💬",
+  silenced: "🤐",
+  siren: "🚨",
+  hand: "✋",
+  megaphone: "📢",
+  guards: "💂",
+  hearts: "❤",
+  "mountain-climbing": "🧗",
+  "round-star": "⭐ ★",
+  "semi-closed-eye": "👁",
+  "evil-eyes": "👀",
+  "jump-across": "⤴",
+  kneeling: "🧎",
+  flashlight: "🔦",
+  "broken-heart": "💔 🤕",
+  "light-bulb": "💡",
+  "shaking-hands": "🤝",
+  "exit-door": "⏏",
+  "bowie-knife": "🗡",
+  "wood-pile": "🪵",
+  gears: "⚙",
+  "rope-coil": "🪢",
+  "war-pick": "⛏",
+  "ice-cube": "🧊",
+  "crystal-cluster": "💎",
+  "treasure-map": "🗺",
+  "monkey-wrench": "🔧",
+  valve: "🚰",
+  "power-button": "🎚",
+  plug: "🔌",
+  "radio-tower": "📡",
+  elevator: "🛗",
+  "steam-locomotive": "🚂",
+  "boss-key": "🗝",
+  "death-skull": "💀",
+  "laurels-trophy": "🏆",
+  "coffee-mug": "☕ 🥤",
+  "snowflake-2": "❄",
+  stopwatch: "⏱",
+  house: "🏠",
+  "spooky-house": "🏚",
+  hood: "🎖",
+  "backward-time": "🕘",
+  moon: "🌙",
+  "three-friends": "👥",
+  clothes: "👕",
+  palette: "🎨",
+  "drama-masks": "🎭",
+  "play-button": "▶",
+  "anticlockwise-rotation": "↺",
+  "pause-button": "⏸",
+  "bubbling-flask": "🧪",
+  click: "👆",
+  save: "💾",
+  miner: "👷",
+  "vintage-robot": "🤖",
+  "crossed-chains": "⛓",
+  "daemon-skull": "😈",
+  crown: "👑",
+  factory: "🏭",
+  "hospital-cross": "🏥",
+  trumpet: "🎺",
+  drum: "🥁",
+  "checked-shield": "🛡",
+  "magnifying-glass": "🔍",
+  "jigsaw-piece": "🧩",
+  calendar: "📅",
+  ghost: "👻",
+  "cardboard-box": "📦",
+  prayer: "🙏",
+  "wind-slap": "💨",
+  brain: "🧠",
+  "settings-knobs": "🎛",
+  "night-sleep": "💤 😴",
+  ages: "🧒 👦",
+  "thought-bubble": "💭",
+  "angry-eyes": "😡",
+  pencil: "✏",
+  "return-arrow": "↩",
+  "life-buoy": "🆘",
+  "unlit-bomb": "💣",
+  "bright-explosion": "💥",
+  "wolf-trap": "🪤",
+  "photo-camera": "📷",
+  "sound-on": "🔊",
+  "sound-off": "🔇",
+  help: "❓",
+  gamepad: "🎮",
+  barricade: "🚧",
+  "sharp-smile": "🙂",
+  shirt: "🧥",
+  trousers: "👖",
+};
+// δικά μας σχήματα, όπου το σετ δεν έχει κάτι κατάλληλο (512×512)
+const OWN = {
+  sled: ["🛷", "M40 150c0-44 36-80 80-80h20v44h-20c-20 0-36 16-36 36 0 14 8 26 20 32h300c34 0 62 28 62 62v6h-44v-6c0-10-8-18-18-18H112v46h48v-26h40v26h96v-26h40v26h50v40H396l16 56h60c18 0 32-14 32-32h-8 40c0 42-34 76-76 76H72c-22 0-40-18-40-40v-4h40v0h48l16-56H40zm136 162-16 56h84v-56zm108 0v56h84l-16-56z"],
+  volcano: ["🌋", "M160 286l34 28 30-20 32 36 32-36 30 20 34-28 122 178H38zM196 232h120l18 28-22 20-28-19-28 32-28-32-28 19-22-20zM236 210c-26-42-62-46-86-84 36 12 62 20 82 48 2-46-14-78 4-132 14 38 32 64 32 106 14-32 38-48 74-54-28 34-44 66-60 116z"],
+  hush: ["🤫", "M256 36a200 200 0 1 0 0 400 200 200 0 0 0 0-400zM182 172a26 26 0 1 1 0 52 26 26 0 0 1 0-52zM330 172a26 26 0 1 1 0 52 26 26 0 0 1 0-52zM152 296h48v22h-48zM312 296h48v22h-48zM210 262a46 46 0 0 1 92 0v168h-92zM256 234a28 28 0 0 0-28 28v242h150c20 0 34-14 34-34v-20H284V262a28 28 0 0 0-28-28z"],
+  up: ["⬆", "M256 60 440 260H320v190H192V260H72z"],
+  down: ["⬇", "M256 452 72 252h120V62h128v190h120z"],
+  left: ["⬅", "M60 256 260 72v120h190v128H260v120z"],
+  next: ["➜ →", "M452 256 262 90v96H60v140h202v96z"],
+  check: ["✓ ✔", "M196 412 54 270l58-58 84 84 204-204 58 58z"],
+  x: ["✕ ✖ ❌", "M120 64 256 200 392 64l56 56-136 136 136 136-56 56-136-136-136 136-56-56 136-136L64 120z"],
+  plus: ["➕", "M212 70h88v142h142v88H300v142h-88V300H70v-88h142z"],
+  no: ["🚫", "M256 40a216 216 0 1 0 0 432 216 216 0 0 0 0-432zm0 60c32 0 62 10 87 26L126 343a156 156 0 0 1 130-243zm0 312c-32 0-62-10-87-26l217-217a156 156 0 0 1-130 243z"],
+  stop: ["⏹", "M90 90h332v332H90z"],
+  dot: ["🔴 🟡 ●", "M256 76a180 180 0 1 0 0 360 180 180 0 0 0 0-360z"],
+  star0: ["☆", "M256 36l64 146 158 14-120 104 36 154-138-82-138 82 36-154L34 196l158-14zm0 98-36 84-91 8 69 60-21 89 79-47 79 47-21-89 69-60-91-8z"],
+};
+
+const P = {},
+  E = {};
+const add = (n, d, em) => {
+  P[n] = d;
+  em.split(" ").forEach((e) => (E[e] = n));
+};
+for (const n in USE) {
+  if (!set[n]) throw new Error("λείπει το εικονίδιο " + n);
+  const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">' + set[n].body + "</svg>",
+    out = optimize(svg, { multipass: true, floatPrecision: 0, plugins: ["preset-default", { name: "mergePaths", params: { force: true } }] }).data,
+    d = [...out.matchAll(/ d="([^"]+)"/g)].map((m) => m[1]).join("");
+  if (/<(circle|rect|ellipse|g )|transform=/.test(out)) throw new Error("σύνθετο σχήμα: " + n);
+  add(n, d, USE[n]);
+}
+for (const n in OWN) add(n, OWN[n][1], OWN[n][0]);
+
+const js = `// ΑΥΤΟΜΑΤΟ ΑΡΧΕΙΟ, μην το αλλάζεις με το χέρι: βγαίνει από το tools/ui/build-icons.js.
+// Ένα ενιαίο σετ εικονιδίων για όλο το παιχνίδι. Σχέδια: game-icons.net (CC BY 3.0, οι δημιουργοί στο
+// credits.html) και λίγα δικά μας. Ο υπόλοιπος κώδικας συνεχίζει να γράφει emoji· εδώ μεταφράζονται.
+//   ICONS.html(κείμενο)  το ίδιο κείμενο με τα emoji του ως σχέδια   ICONS.url(emoji)  εικόνα για CSS
+//   ICONS.draw(...)      σχεδιάζει σε καμβά                         ICONS.has(emoji)
+const ICONS = (() => {
+  const P = ${JSON.stringify(P)},
+    E = ${JSON.stringify(E)},
+    TINT = { "🔴": "#d8302a", "🟡": "#f0b428" },
+    clean = (s) => String(s).replace(/[\\uFE0E\\uFE0F]|\\u200D[\\u2640\\u2642]/g, ""),
+    RX = new RegExp(Object.keys(E).sort((a, b) => b.length - a.length).map((e) => e.replace(/[*+?.]/g, "\\\\$&")).join("|"), "gu"),
+    I = { P };
+  const name = (ch) => E[clean(ch).trim()];
+  I.has = (ch) => !!name(ch);
+  I.svg = (n, cls, col) => "<svg class=\\"ic" + (cls ? " " + cls : "") + "\\" viewBox=\\"0 0 512 512\\" aria-hidden=\\"true\\"" + (col ? " style=\\"color:" + col + "\\"" : "") + "><path fill=\\"currentColor\\" d=\\"" + P[n] + "\\"/></svg>";
+  I.html = (s) => clean(s).replace(RX, (e) => I.svg(E[e], "i-" + E[e], TINT[e]));
+  I.url = (ch, col) => {
+    const n = P[ch] ? ch : name(ch);
+    return n ? "url(\\"data:image/svg+xml," + encodeURIComponent("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'><path fill='" + (col || "#000") + "' d='" + P[n] + "'/></svg>") + "\\")" : "";
+  };
+  // σχεδιάζει ένα ή περισσότερα εικονίδια σε καμβά, κεντραρισμένα στο (x, y)· επιστρέφει false αν δεν τα ξέρει
+  I.draw = (g, s, x, y, size, col) => {
+    const L = clean(s).match(RX);
+    if (!L || clean(s).replace(RX, "").trim()) return false;
+    const w = size * (L.length > 1 ? 0.62 : 1);
+    L.forEach((e, i) => {
+      g.save();
+      g.translate(x + (i - (L.length - 1) / 2) * w - w / 2, y - w / 2);
+      g.scale(w / 512, w / 512);
+      g.fillStyle = TINT[e] || col || "#f1dfb4";
+      g.fill(new Path2D(P[E[e]]));
+      g.restore();
+    });
+    return true;
+  };
+  // βάζει το εικονίδιο μπροστά από τη λέξη σε ό,τι έχει data-i="όνομα" μέσα στη σελίδα
+  I.dress = (root) =>
+    (root || document).querySelectorAll("[data-i]").forEach((e) => {
+      if (!e.querySelector("svg.ic")) e.insertAdjacentHTML("afterbegin", I.svg(e.getAttribute("data-i")));
+    });
+  I.dress();
+  return I;
+})();
+`;
+const out = path.join(__dirname, "../../js/01b-icons.js");
+fs.writeFileSync(out, js);
+console.log(Object.keys(P).length + " εικονίδια, " + Object.keys(E).length + " emoji, " + (js.length / 1024).toFixed(0) + " KB");
