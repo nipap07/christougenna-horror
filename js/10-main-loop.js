@@ -296,26 +296,18 @@ function loop() {
         return;
       }
       if (e.carried) {
-        const dx = PL.x - g.position.x,
-          dz = PL.z - g.position.z,
+        // ακολουθούν τον παίκτη· όταν εκείνος φτάσει κοντά στην έξοδο, τον αφήνουν και τρέχουν στην πόρτα
+        const out = lvl === "down" && Math.hypot(PL.x - EXT.x, PL.z - EXT.z) < 4.5,
+          dx = (out ? EXT.x : PL.x) - g.position.x,
+          dz = (out ? EXT.z : PL.z) - g.position.z,
           d = Math.hypot(dx, dz),
-          fol = d > 1.7;
+          fol = d > (out ? 0.6 : 1.7);
         if (fol) {
-          g.position.x += (dx / d) * 3.8 * dt;
-          g.position.z += (dz / d) * 3.8 * dt;
-          if (lvl === "up") {
-            g.position.x = clamp(g.position.x, -14.3, 14.3);
-            g.position.z = clamp(g.position.z, ZN + 0.7, 7.85);
-          }
-          {
-            const tx_ = g.position.x - TX,
-              tz_ = g.position.z - TZ,
-              tr_ = Math.hypot(tx_, tz_) || 0.01;
-            if (tr_ < 3.4) {
-              g.position.x = TX + (tx_ / tr_) * 3.4;
-              g.position.z = TZ + (tz_ / tr_) * 3.4;
-            }
-          }
+          // Γύρω από τη στοίβα και τα ψηλά έπιπλα, με ένα πήδημα πάνω από τα χαμηλά (evzMove, js/22). Παλιά έρχονταν σε
+          // ευθεία, και όποιος ήταν πίσω από τη στοίβα κολλούσε εκεί.
+          evzMove(e, dx, dz, d, 3.8, dt);
+          g.position.x = clamp(g.position.x, -14.3, 14.3);
+          g.position.z = clamp(g.position.z, ZN + 0.7, 7.85);
           g.rotation.y += ad(g.rotation.y, Math.atan2(dx, dz)) * Math.min(1, dt * 8);
           e.ph += dt * 10;
         }
@@ -331,11 +323,7 @@ function loop() {
           }
         });
         walk(g, e.ph, fol ? 0.9 : 0);
-        if (
-          lvl === "down" &&
-          Math.hypot(g.position.x - EXT.x, g.position.z - EXT.z) < 2.4 &&
-          Math.hypot(PL.x - EXT.x, PL.z - EXT.z) < 4.5
-        ) {
+        if (out && Math.hypot(g.position.x - EXT.x, g.position.z - EXT.z) < 2.4) {
           e.carried = false;
           e.dead = true;
           e.rescued = true;
@@ -351,19 +339,23 @@ function loop() {
       if (e.wait > 0) e.wait -= dt;
       else {
         if (!e.tgt) {
-          const a = Math.random() * 6.28,
-            r = 4.5 + Math.random() * 4;
-          e.tgt = [clamp(TX + Math.cos(a) * r, -13, 13), clamp(TZ + Math.sin(a) * r, ZN + 2, 7.3)];
+          // σημείο γύρω από τη στοίβα, όχι πάνω σε έπιπλο
+          for (let k = 0; k < 12; k++) {
+            const a = Math.random() * 6.28,
+              r = 4.6 + Math.random() * 4;
+            e.tgt = [clamp(TX + Math.cos(a) * r, -13, 13), clamp(TZ + Math.sin(a) * r, ZN + 2, 7.3)];
+            if (!evzObs(e.tgt[0], e.tgt[1])) break;
+          }
+          e.tgtT = 14;
         }
         const dx = e.tgt[0] - g.position.x,
           dz = e.tgt[1] - g.position.z,
           d = Math.hypot(dx, dz);
-        if (d < 0.3) {
+        if (d < 0.3 || (e.tgtT -= dt) < 0) {
           e.tgt = null;
           e.wait = 1 + Math.random() * 2.5;
         } else {
-          g.position.x += (dx / d) * 1.1 * dt;
-          g.position.z += (dz / d) * 1.1 * dt;
+          evzMove(e, dx, dz, d, 1.1, dt);
           g.rotation.y += ad(g.rotation.y, Math.atan2(dx, dz)) * Math.min(1, dt * 5);
           e.ph += dt * 8;
         }

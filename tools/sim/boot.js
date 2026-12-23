@@ -86,6 +86,7 @@ module.exports = function boot(opt) {
       this.setClearColor = () => {}; this.getClearAlpha = () => 1; this.setClearAlpha = () => {}; this.clear = () => {};
       this.getRenderTarget = () => null; this.setRenderTarget = () => {}; this.readRenderTargetPixels = () => {};
       this.setScissorTest = () => {}; this.setViewport = () => {}; this.setScissor = () => {};
+      this.compile = () => {}; this.initTexture = () => {};
       this.render = (s, c) => { self.calls++; };
     };`, ctx);
   if (!opt.noLoaders)

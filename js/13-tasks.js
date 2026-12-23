@@ -209,7 +209,6 @@ function daveStep(e, dt) {
   e.carried = false;
   e.rescued = false;
   g.rotation.x = 0;
-  g.position.y = 0;
   let m = false;
   if (!e.home) {
     e.home = true;
@@ -220,8 +219,12 @@ function daveStep(e, dt) {
       dz = tz - g.position.z,
       d = Math.hypot(dx, dz);
     if (d > 0.45) {
-      g.position.x += (dx / d) * sp * dt;
-      g.position.z += (dz / d) * sp * dt;
+      if (g.position.z > ZN + 0.8) evzMove(e, dx, dz, d, sp, dt); // γύρω από στοίβα και έπιπλα
+      else {
+        g.position.x += (dx / d) * sp * dt;
+        g.position.z += (dz / d) * sp * dt;
+        g.position.y = 0;
+      }
       g.rotation.y += ad(g.rotation.y, Math.atan2(dx, dz)) * Math.min(1, dt * 8);
       m = true;
     }
