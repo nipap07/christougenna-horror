@@ -318,7 +318,7 @@ def inst_show():
             q.lo.hide_render = True
 
 
-def finish(r, name, N=2048, size=1024, spp=6, extras=None, views=True, qc=86, qn=88, orm=512, extra=None):
+def finish(r, name, N=2048, size=1024, spp=6, extras=None, views=True, qc=86, qn=88, orm=512, extra=None, grade=None):
     """ξετύλιγμα, ψήσιμο, αρχείο, και εικόνα ελέγχου του τελικού μοντέλου σε στάσεις του παιχνιδιού"""
     import pickle
 
@@ -326,6 +326,8 @@ def finish(r, name, N=2048, size=1024, spp=6, extras=None, views=True, qc=86, qn
     B = bake(N, spp)
     G = collect(r)
     pickle.dump((B, G, r.S, r.poses, r.prop), open(HERE + "/out/%s.pkl" % name, "wb"))
+    if grade:
+        grade(B, G)
     pics = pictures(B, size)
     ex = dict(name=name, prop=r.prop, **(extras or {}))
     ex["fingers"] = {n: finger_quat(r, n, R) for n, R in r.poses.items() if n.split("_")[0] in FINGERS + ["thumb"]}

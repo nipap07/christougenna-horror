@@ -97,7 +97,10 @@ const MON = {
     return null;
   };
 
-  const qa = new THREE.Quaternion(),
+  // Το μόνο που δεν παγώνει όταν το κοιτάς: συνεχίζει να έρχεται, πιο αργά.
+  MON.bold = (f) => MON.kind(f.k) === "plasma";
+  const EYE = {},
+    qa = new THREE.Quaternion(),
     qb = new THREE.Quaternion(),
     AX = { x: new THREE.Vector3(1, 0, 0), y: new THREE.Vector3(0, 1, 0), z: new THREE.Vector3(0, 0, 1) };
   // στροφή δοσμένη στους άξονες του μοντέλου ➜ στους άξονες του κοκάλου
@@ -128,6 +131,18 @@ const MON = {
     for (const n in X.stance || {}) fix.push({ b: B[n], q: local(B[n], X.stance[n]), was: new THREE.Quaternion() });
     // υπόκλιση στην επιθεώρηση: σκύβει ο κορμός και το κεφάλι
     const bow = [["spine_01", 12], ["spine_02", 12], ["neck_01", 14], ["Head", 12]].map(([n, d]) => ({ b: B[n], q: local(B[n], [["x", d]]) }));
+    // μάτια που φαίνονται πρώτα, πριν από το σώμα: δύο μικρές λάμψεις μέσα στις κόγχες
+    if (X.gait && X.gait.eyes) {
+      const h = B.Head.getWorldPosition(new THREE.Vector3());
+      [-1, 1].forEach((s) => {
+        const e = new THREE.Sprite(EYE[X.gait.eyes] || (EYE[X.gait.eyes] = new THREE.SpriteMaterial({ map: GLOW, color: X.gait.eyes, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })));
+        e.scale.set(0.1, 0.07, 1);
+        if (HDR_OK) e.material.color.setRGB(4.2, 2.7, 0.9);
+        e.position.set(h.x + s * 0.043, h.y + 0.1, h.z + 0.135);
+        B.Head.worldToLocal(e.position);
+        B.Head.add(e);
+      });
+    }
     const sk = new THREE.Skeleton(names.map((n) => B[n]));
     for (const n in X.fingers) B[n].quaternion.fromArray(X.fingers[n]);
     const m = new THREE.SkinnedMesh(M.geo, M.mat);

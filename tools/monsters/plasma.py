@@ -2,8 +2,8 @@
 from outfit import *
 
 NAME = "plasma"
-EXTRA = {"spine_01": [("x", 15)], "spine_02": [("x", 15)], "spine_03": [("x", 12)], "neck_01": [("x", -34)], "Head": [("x", -46)]}
-INFO = dict(vis=1.42, wide=1.0, gait=dict(idle="Crouch_Idle_Loop", walk="Crouch_Fwd_Loop", jog="Crouch_Fwd_Loop", pace=0.95, run=9, max=2.9, crawl=True))  # crawl: στα τέσσερα (js/02e-monsters.js)
+EXTRA = {"spine_01": [("x", 15)], "spine_02": [("x", 15)], "spine_03": [("x", 12)], "neck_01": [("x", -40)], "Head": [("x", -62)]}
+INFO = dict(vis=1.42, wide=1.0, gait=dict(idle="Crouch_Idle_Loop", walk="Crouch_Fwd_Loop", jog="Crouch_Fwd_Loop", pace=0.95, run=9, max=2.9, crawl=True, eyes=0xffe2a0))  # crawl: στα τέσσερα (js/02e-monsters.js)
 
 
 def build():
@@ -135,6 +135,29 @@ def build():
         Part("wrap%d" % s, mesh("wrap", *join(add)), bandm, w="body", hard=70, k=0.8)
     drop(v)
     return r
+
+
+def grade(B, G):
+    """μετά το ψήσιμο: στάχτη στο δέρμα, και πίσσα που ανεβαίνει από τα νύχια και τα πόδια και τρέχει από τα μάτια και το στόμα"""
+    P = G["posed"]
+    x, y, z = np.abs(P[:, 0]), P[:, 1], P[:, 2]
+    n = fbm(P * (1, 0.35, 1), 14, 4, 3) * 0.32 + fbm(P, 45, 2, 5) * 0.12
+    arm = smooth(0.36, 0.56, x + n * 0.35)
+    leg = smooth(0.62, 0.2, y + n * 0.5) * (x < 0.3)
+    top = y.max()
+    head = smooth(top - 0.42, top - 0.3, y) * (x < 0.14)
+    face = head * smooth(0.03, 0.09, z) * smooth(top - 0.1, top - 0.17, y + n * 0.06) * (0.8 + n)
+    back = 0.55 * smooth(-0.02, -0.12, z) * smooth(-0.1, 0.25, n)
+    tar = paint(G, np.clip(np.maximum.reduce([arm, leg, face, back]) + 0.25 * n, 0, 1), B["col"].shape[0])[..., None]
+    c, o = B["col"], B["orm"]
+    eye = o[..., 0:1] > 0.06
+    g = c[..., :3].mean(2, keepdims=True)
+    ash = (g * 0.6 + c[..., :3] * 0.4) * np.array([0.24, 0.255, 0.29], np.float32)
+    col = ash * (1 - tar) + (0.006 + 0.05 * ash) * tar
+    c[..., :3] = np.where(eye, np.array([0.95, 0.86, 0.6], np.float32), col)
+    rough = o[..., 1:2] * (1 - tar) + np.maximum(0.27, o[..., 1:2] * 0.5) * tar  # η πίσσα γυαλίζει υγρή
+    o[..., 1:2] = np.where(o[..., 1:2] > 0.12, rough, o[..., 1:2])
+    o[..., 0:1] = np.where(eye, 0.75, 0)
 
 
 if __name__ == "__main__":
