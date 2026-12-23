@@ -156,7 +156,8 @@ const LVL = (() => {
             }
             if (ln.v) leaf.rotation.y = Math.PI / 2;
             leaf.position.set(ln.v ? ln.c : m, 1.2, ln.v ? m : ln.c);
-            leaf.userData.dyn = true;
+            SPEED.fuse(leaf); // σανίδες, λάμες και καρφιά: ένα σχήμα ανά υλικό αντί για σαράντα
+            leaf.traverse((o) => (o.userData.dyn = true));
             g.add(leaf);
             lock.material.depthTest = true; // φαίνεται μόνο όταν βλέπεις την πόρτα, όχι μέσα από τοίχους
             lock.position.set(ln.v ? ln.c : m, 1.55, ln.v ? m : ln.c);
