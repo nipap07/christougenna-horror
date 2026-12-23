@@ -575,7 +575,7 @@ function tickX(dt) {
     }
   }
   WS.t += ((WS.open ? 1.6 : 0) - WS.t) * Math.min(1, dt * 4);
-  wdoor.rotation.y = WS.t;
+  swing(wdoor, WS.t);
   if (!WS.open && lvl === "down" && Math.hypot(PL.x - 9, PL.z - ZN) < 1.9) {
     if (KEYS.has[2] && TK.s >= 14) {
       WS.open = true;

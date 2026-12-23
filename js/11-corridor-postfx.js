@@ -214,16 +214,7 @@ const HALL = { on: false, o: 0, figs: [], ls: [], tc: 0, said: false, end: false
     HALL.figs.push(mkNC(k, -24 - Math.floor(k / 2) * 11, k % 2 ? -4.9 : -11.1));
 }
 const hdoor = new THREE.Group();
-hdoor.position.set(-14.9, 0, -8.95);
-{
-  leaf(hdoor, 1.8, 3.2, 0.1, 0, 1.6, 0.9, "z");
-  const kb = new THREE.Mesh(
-    new THREE.SphereGeometry(0.06, 8, 6),
-    new THREE.MeshBasicMaterial({ color: 0xd4af37 }),
-  );
-  kb.position.set(0.1, 1.4, 1.55);
-  hdoor.add(kb);
-}
+hdoor.position.set(-14.9, 0, -8.95); // το φύλλο της στο js/12f-doors.js
 scene.add(hdoor);
 const lamp = new THREE.Mesh(
   new THREE.SphereGeometry(0.3, 16, 12),

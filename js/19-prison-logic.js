@@ -414,7 +414,7 @@ function prNotes() {
   [-14, 14].forEach((x) => {
     skin(box(0.3, HP, 6.8, wall, x, HP / 2, -189.4), "pWall");
     skin(box(0.3, HP, 12.5, wall, x, HP / 2, -176.75), "pWall");
-    box(0.3, HP - 2.6, 3, wall, x, 2.6 + (HP - 2.6) / 2, -184.5);
+    skin(box(0.3, HP - 2.6, 3, wall, x, 2.6 + (HP - 2.6) / 2, -184.5), "pWall");
   });
   [-1, 1].forEach((s) => {
     const cx = s * 18.1;

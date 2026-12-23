@@ -562,7 +562,7 @@ box(27.5, 0.1, 0.2, 0x2b190f, 1.25, IY + 0.97, 8.03);
     scene.add(b);
   }
 }
-for (let i = -2; i <= 2; i++) box(0.5, 0.5, 50, 0x20120c, i * 7, H - 0.3, -10);
+for (let i = -2; i <= 2; i++) boxUV(box(0.5, 0.5, 50, 0, i * 7, H - 0.3, -10), 2.4).material = woodD; // δοκάρια της οροφής
 const ring = new THREE.Mesh(new THREE.TorusGeometry(1.3, 0.06, 6, 24), E(0x2b190f));
 ring.rotation.x = Math.PI / 2;
 ring.position.set(7, H - 2.3, -8);
@@ -782,15 +782,6 @@ const wn = (z, gs) => {
 };
 wn(CZ0 + 0.03, [19, 28]);
 wn(CZ1 - 0.03, [24, 33]);
-[].forEach((x) => {
-  box(1, 2.2, 0.08, 0x2a1a10, x, IY + 1.1, CZ0 + 0.06);
-  const k = new THREE.Mesh(
-    new THREE.SphereGeometry(0.05, 8, 6),
-    new THREE.MeshStandardMaterial({ color: 0xd4af37, metalness: 0.8, roughness: 0.3 }),
-  );
-  k.position.set(x + 0.35, IY + 1.1, CZ0 + 0.12);
-  scene.add(k);
-});
 [23, 34].forEach((x) => {
   leaf(scene, 1, 2.2, 0.08, x, IY + 1.1, CZ1 - 0.06);
   const k = new THREE.Mesh(
@@ -804,11 +795,6 @@ const ART24 = frame(24, IY + 1.7, CZ0 + 0.06, 0, 0x2a1018); // κρύβει το
 frame(33, IY + 1.7, CZ0 + 0.06, 0, 0x10202a);
 frame(20, IY + 1.7, CZ1 - 0.06, Math.PI, 0x201a10);
 frame(29, IY + 1.7, CZ1 - 0.06, Math.PI, 0x1a1020);
-box(0.08, 2.3, 1.2, 0x2a1a10, CX1 - 0.06, IY + 1.15, DZ);
-[0.5, -0.5, 0].forEach((a, i) => {
-  const pl = box(0.06, 0.22, 1.7, 0x5a3a22, CX1 - 0.1, IY + 1.15 + (i === 2 ? 0.5 : 0), DZ);
-  pl.rotation.x = a;
-});
 const cr1 = new THREE.PointLight(0xffa860, 0.6, 16);
 cr1.position.set(27, IY + 2.4, DZ);
 scene.add(cr1);
@@ -819,14 +805,14 @@ const MZ0 = -6.5,
   MLen = 8 - MZ0,
   MCz = (8 + MZ0) / 2;
 sbox("hFloor", MW, 0.3, MLen, 0x5a3a26, -15 + MW / 2, IY - 0.15, MCz);
-box(0.2, 0.5, MLen, 0x3a2216, MX1, IY - 0.55, MCz);
+boxUV(box(0.2, 0.5, MLen, 0, MX1, IY - 0.55, MCz), 1.6).material = woodD;
 box(1.2, 0.02, MLen - 1, 0x6a1a22, -13.75, IY + 0.01, MCz);
 box(0.08, 0.06, MLen, 0x2b190f, MX1, IY + 0.9, MCz);
 box(MW, 0.06, 0.08, 0x2b190f, -15 + MW / 2, IY + 0.9, MZ0);
 for (let z = MZ0 + 0.25; z < 8; z += 0.5) box(0.05, 0.9, 0.05, 0x2b190f, MX1, IY + 0.45, z);
 for (let x = -14.75; x < MX1; x += 0.5) box(0.05, 0.9, 0.05, 0x2b190f, x, IY + 0.45, MZ0);
 [7.7, 3, -1.5, -6.2].forEach((z) => {
-  box(0.28, IY - 0.3, 0.28, 0x3a2216, MX1 + 0.14, (IY - 0.3) / 2, z);
+  boxUV(box(0.28, IY - 0.3, 0.28, 0, MX1 + 0.14, (IY - 0.3) / 2, z), 1.4).material = woodD;
   ob(MX1 + 0.14, z, 0.28, 0.28);
 });
 shelf(-14.6, IY, 3, Math.PI / 2, true);
