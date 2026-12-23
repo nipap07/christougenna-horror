@@ -116,6 +116,14 @@ const MON = {
     root.traverse((o) => o.isBone && (B[o.name] = o));
     for (const n in X.prop) B[n].position.multiplyScalar(X.prop[n]);
     root.updateMatrixWorld(true);
+    // όρθια στάση των χεριών, για όσους λύνουν τα χέρια τους μόνοι τους (crawl)
+    ["upperarm", "lowerarm", "hand"].forEach((k) =>
+      ["_l", "_r"].forEach((s) => {
+        const b = B[k + s];
+        b.userData.r0 = b.quaternion.clone();
+        b.userData.w0 = b.getWorldQuaternion(new THREE.Quaternion());
+      }),
+    );
     const fix = [];
     for (const n in X.stance || {}) fix.push({ b: B[n], q: local(B[n], X.stance[n]), was: new THREE.Quaternion() });
     // υπόκλιση στην επιθεώρηση: σκύβει ο κορμός και το κεφάλι
@@ -159,8 +167,86 @@ const MON = {
     n.mixer = new THREE.AnimationMixer(P.root);
     n.h = X.vis * g.scale.y;
     n.gait = X.gait || {};
+    if (n.gait.crawl) Object.assign(n, { crawl: true, cm: 0, ct: Math.random() * 9, tw: 0, arm: 0.12, to: new THREE.Vector3(), at: new THREE.Vector3() });
     return n;
   };
+  // ---- Στα τέσσερα (το Πλάσμα) ----
+  // Τα πόδια τα κινεί η έτοιμη κίνηση. Τα χέρια λύνονται εδώ: κάθε παλάμη πατά σε ένα σημείο του πατώματος, μένει
+  // καρφωμένη όσο το σώμα περνά από πάνω της, και μετά τινάζεται μπροστά. Οι δύο εναλλάξ, αντίθετα από τα πόδια.
+  const v1 = new THREE.Vector3(),
+    v2 = new THREE.Vector3(),
+    qc = new THREE.Quaternion(),
+    qd = new THREE.Quaternion(),
+    E = new THREE.Euler(),
+    ease = (k) => k * k * (3 - 2 * k);
+  // γυρίζει το κόκαλο b, ξεκινώντας από την όρθια στάση, ώστε το επόμενο (c) να δείχνει προς το σημείο to
+  const aim = (b, c, to) => {
+    b.quaternion.copy(b.userData.r0);
+    b.parent.getWorldQuaternion(qc);
+    v1.copy(c.position).normalize().applyQuaternion(qd.copy(qc).multiply(b.quaternion));
+    v2.copy(to).sub(b.getWorldPosition(new THREE.Vector3())).normalize();
+    qa.setFromUnitVectors(v1, v2);
+    b.quaternion.premultiply(qd.copy(qc).invert().multiply(qa).multiply(qc));
+    b.updateMatrixWorld(true);
+  };
+  function crawl(n, dt) {
+    const B = n.bones,
+      W = n.wrap,
+      go = n.cur && /Fwd/.test(n.cur.getClip().name) ? 1 : 0,
+      ph = n.cur ? n.cur.time / n.cur.getClip().duration : 0;
+    n.cm += (go - n.cm) * Math.min(1, dt * 7);
+    n.ct += dt;
+    // τινάγματα του κεφαλιού: απότομα, σε άτακτα διαστήματα
+    if (n.ct > n.tw) {
+      n.tw = n.ct + (Math.random() < 0.45 ? 0.07 + Math.random() * 0.1 : 0.5 + Math.random() * 1.7);
+      n.to.set((Math.random() - 0.5) * 0.35, (Math.random() - 0.5) * 0.8, (Math.random() - 0.5) * 1.1);
+    }
+    n.at.x += (n.to.x - n.at.x) * Math.min(1, dt * 22);
+    n.at.y += (n.to.y - n.at.y) * Math.min(1, dt * 22);
+    n.at.z += (n.to.z - n.at.z) * Math.min(1, dt * 22);
+    const sway = Math.sin(ph * 6.283) * n.cm,
+      br = Math.sin(n.ct * 2.1) * (1 - n.cm);
+    B.Head.quaternion.multiply(qa.setFromEuler(E.set(n.at.x, n.at.y, n.at.z)));
+    B.spine_02.quaternion.multiply(qa.setFromEuler(E.set(br * 0.035, sway * 0.16, sway * 0.12)));
+    W.updateMatrixWorld(true);
+    ["l", "r"].forEach((q, i) => {
+      const s = i ? -1 : 1,
+        up = B["upperarm_" + q],
+        lo = B["lowerarm_" + q],
+        ha = B["hand_" + q],
+        u = (ph + (i ? 0.5 : 0) + n.arm) % 1,
+        ST = 0.6, // τόσο μέρος του βήματος πατά
+        k = u < ST ? 0 : ease((u - ST) / (1 - ST)),
+        sh = W.worldToLocal(up.getWorldPosition(new THREE.Vector3())),
+        lift = Math.sin(k * Math.PI),
+        // μπροστά-πίσω, ύψος και άνοιγμα του καρπού: στο βήμα, και στη στάση
+        z = sh.z + (u < ST ? 0.42 - (0.72 * u) / ST : -0.3 + 0.72 * k),
+        T = new THREE.Vector3(s * (0.34 + 0.13 * lift), 0.27 + 0.32 * lift, z).lerp(
+          new THREE.Vector3(s * 0.36, 0.27, sh.z + (i ? 0.2 : 0.06)),
+          1 - n.cm,
+        );
+      W.localToWorld(T);
+      const S = up.getWorldPosition(new THREE.Vector3()),
+        a = lo.getWorldPosition(new THREE.Vector3()).distanceTo(S),
+        b = ha.getWorldPosition(new THREE.Vector3()).distanceTo(lo.getWorldPosition(new THREE.Vector3())),
+        d3 = T.clone().sub(S),
+        d = Math.min(d3.length(), (a + b) * 0.985),
+        x = (a * a - b * b + d * d) / (2 * d),
+        h = Math.sqrt(Math.max(0, a * a - x * x));
+      d3.normalize();
+      // οι αγκώνες ανοίγουν έξω και ψηλά, σαν πόδια αράχνης
+      const o = new THREE.Vector3(s, 0.75, -0.35).applyQuaternion(W.getWorldQuaternion(qd));
+      o.addScaledVector(d3, -o.dot(d3)).normalize();
+      aim(up, lo, S.clone().addScaledVector(d3, x).addScaledVector(o, h));
+      aim(lo, ha, S.clone().addScaledVector(d3, d));
+      // παλάμη: δάχτυλα μπροστά και λίγο έξω, τα νύχια στο πάτωμα· στον αέρα κρέμεται
+      const hang = lift * n.cm;
+      qb.setFromEuler(E.set(0.12 + hang * 0.95, 0, 0)).multiply(qa.setFromAxisAngle(AX.y, -s * (1.57 - 0.35))).multiply(ha.userData.w0);
+      qb.premultiply(W.getWorldQuaternion(qd));
+      ha.quaternion.copy(lo.getWorldQuaternion(qc).invert().multiply(qb));
+    });
+  }
+
   // Η στάση του είδους πάνω στην έτοιμη κίνηση. Ο μίκτης δεν ξαναγράφει ένα κόκαλο που μένει ακίνητο, γι' αυτό
   // κρατιέται η καθαρή του στροφή και μπαίνει πίσω πριν από κάθε βήμα.
   MON.step = (n, dt) => {
@@ -181,5 +267,6 @@ const MON = {
       });
       n.bowed = true;
     }
+    if (n.crawl) crawl(n, dt);
   };
 })();
