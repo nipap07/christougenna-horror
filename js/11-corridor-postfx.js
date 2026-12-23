@@ -33,10 +33,10 @@ skinMat("rWall", "room_wall", 3, [0.62, 0.66, 0.66], 0x3a2a22);
 // Φυλακή: κρύα πέτρα και μπετόν.  Εργοστάσιο: τούβλο και σκούρο μπετόν.
 skinMat("pWall", "prison_wall", 2.6, 1.2, 0x3a3530);
 skinMat("pFloor", "prison_floor", 4, 1, 0x241c16);
-skinMat("pCeil", "prison_floor", 4, 0.6, 0x14100c);
+skinMat("pCeil", "prison_floor", 4, 0.22, 0x14100c); // σκούρο: τα καπέλα των λαμπών κόβουν το φως προς τα πάνω
 skinMat("fWall", "factory_wall", 2.2, [0.8, 0.71, 0.64], 0x2a2c30);
 skinMat("fFloor", "factory_floor", 3, 1.3, 0x1a1a1c);
-skinMat("fCeil", "factory_floor", 3, 0.8, 0x101012);
+skinMat("fCeil", "factory_floor", 3, 0.3, 0x101012);
 SKINQ.forEach((q) => skin(q[0], q[1]));
 const HALL = { on: false, o: 0, figs: [], ls: [], tc: 0, said: false, end: false };
 {
@@ -216,11 +216,12 @@ const HALL = { on: false, o: 0, figs: [], ls: [], tc: 0, said: false, end: false
 const hdoor = new THREE.Group();
 hdoor.position.set(-14.9, 0, -8.95); // το φύλλο της στο js/12f-doors.js
 scene.add(hdoor);
+// κόκκινη λάμπα συναγερμού πάνω από την πόρτα· η βάση και το πλέγμα της στο js/12f-doors.js
 const lamp = new THREE.Mesh(
-  new THREE.SphereGeometry(0.3, 16, 12),
+  new THREE.SphereGeometry(0.105, 16, 12),
   new THREE.MeshBasicMaterial({ color: 0xff2a18 }),
 );
-lamp.position.set(-14.7, 3.7, -8);
+lamp.position.set(-14.86, 3.84, -8.05);
 lamp.visible = false;
 scene.add(lamp);
 const lampL = new THREE.PointLight(0xff1a10, 0, 18);

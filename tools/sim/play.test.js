@@ -77,5 +77,23 @@ const quiet = "st='out';tm=1e9;santa.visible=false;WATCH.on=false;WATCH.next=1e9
     await G.run(9, () => { const x = Math.abs(G.ev("santa.position.x")), a = G.ev(ang); open = Math.max(open, a); if (x > 14 && G.ev("st") === "chase") early++; if (x > 14.6 && x < 15.2 && a < 0.9) thru++; G.ev("hurt=0"); });
     ok("door " + k + " opens for the General, he sees only once inside", open > 1.3 && !early && !thru && G.ev(ang) < 0.1, open.toFixed(2) + " / " + early + " / " + thru);
   }
+  // κάθε πόρτα και από τις δύο μεριές: η κάμερα περνά ομαλά, κάτω από το πρέκι, και δεν χάνει τον ήρωα
+  for (const jail of [false, true]) {
+    G = await house({ matrices: true }); G.ev(quiet + "pwT=musT=1e9;WS.open=true;TK.s=9;ROOMS.forEach((r)=>r.open=true)" + (jail ? ";startPrison();PRI.free=true;TLK.on=false" : "")); await G.run(0.3);
+    let n = 0, mx = 0, over = 0, hid = 0; const bad = [];
+    for (const [ax, c, lo, hi, top, fl] of JSON.parse(G.ev("JSON.stringify(LINTELS)"))) for (const s of [1, -1]) {
+      const X = ax === "x", m = (lo + hi) / 2; if ((X ? lo : c) < -160 !== jail) continue;
+      const at = c - s * 2.4, yaw = X ? (s * Math.PI) / 2 : s > 0 ? 0 : Math.PI, qt = quiet + `pwT=musT=1e9;AW.length=0;hurt=seen=0;${jail ? "PRI.vt=PRI.gt=1e9;PRI.gp=9;PRI.g.forEach((f)=>f.g.position.x=40);" : ""}`;
+      G.ev(`${qt}keys.KeyW=false;lvl='${fl ? "up" : "down"}';jy=vy=0;PL.set(${X ? at : m},${fl},${X ? m : at});camYaw=player.rotation.y=${yaw};manualT=0`); await G.run(0.7, () => G.ev(qt)); G.ev("keys.KeyW=true");
+      let p = null, far = 0, w = 0; const h0 = hid; n++;
+      await G.run(jail ? 2 : 1.6, () => {
+        const q = JSON.parse(G.ev(`${qt}JSON.stringify([cam.position.toArray(), PL.toArray(), player.visible])`)), k = X ? 0 : 2, d = p ? Math.hypot(q[0][0] - p[0], q[0][1] - p[1], q[0][2] - p[2]) : 0;
+        w = Math.max(w, d * 60); p = q[0]; far = Math.max(far, (q[1][k] - c) * s); if (!q[2] && (q[1][k] - c) * s > 0) hid++;
+        if ((q[1][k] - c) * s > 0.6 && (q[0][k] - c) * s < 0 && q[0][1] > fl + top - (fl ? fl : 0) - 0.15) over++;
+      });
+      mx = Math.max(mx, w); if (w > 14 || far < 2 || hid > h0) bad.push([ax, c, m, s, w.toFixed(0), far.toFixed(1), hid - h0].join(" "));
+    }
+    ok((jail ? "prison" : "house") + " doors: the camera follows smoothly, under the lintel", !bad.length && !over && !hid, n + " περάσματα, έως " + mx.toFixed(1) + " μ/δ, πάνω από πρέκι " + over + ", κρυμμένος " + hid + (bad.length ? " | " + bad.join(" | ") : ""));
+  }
   console.log(fail ? fail + " FAILED" : "ALL PASS");
 })();

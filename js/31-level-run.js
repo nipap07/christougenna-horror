@@ -119,6 +119,7 @@ const LVL = (() => {
       edge(false, r.z1, r.x0, r.x1, !!r.outside);
     });
     L.doorM = [];
+    L.lint = []; // πόρτες με πρέκι, για την κάμερα (js/09b-camera-walls.js)
     Object.values(lines).forEach((ln) => {
       const gaps = d.doors.filter((o) => o.v === ln.v && Math.abs((ln.v ? o.x : o.z) - ln.c) < 0.01).map((o) => [(ln.v ? o.z : o.x) - (o.w || 1.4) / 2, (ln.v ? o.z : o.x) + (o.w || 1.4) / 2, o]);
       const cuts = new Set();
@@ -137,6 +138,7 @@ const LVL = (() => {
           put = (h, y, mat, th) => (ln.v ? box(g, th, h, len, mat, ln.c, y, m) : box(g, len, h, th, mat, m, y, ln.c));
         if (gap) {
           if (tall) {
+            L.lint.push(ln.v ? ["x", ln.c, a + OZ, b + OZ, 2.36, 0] : ["z", ln.c + OZ, a, b, 2.36, 0]);
             put(WH - 2.4, 2.4 + (WH - 2.4) / 2, wall, 0.24); // υπέρθυρο πάνω από το άνοιγμα
             // ξύλινη κάσα: δύο ορθοστάτες και πρέκι
             [a + 0.06, b - 0.06].forEach((e) => (ln.v ? box(g, 0.32, 2.4, 0.12, wood, ln.c, 1.2, e) : box(g, 0.12, 2.4, 0.32, wood, e, 1.2, ln.c)));

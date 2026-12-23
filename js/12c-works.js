@@ -259,12 +259,33 @@ const WORKS = (() => {
     m.rotation.y = r || 0;
     g.add(m);
   };
-  // κρεμαστή λάμπα με εμαγιέ καπέλο (χωρίς δικό της φως: φωτίζει ό,τι υπάρχει ήδη στον χώρο)
+  // κρεμαστή λάμπα με εμαγιέ καπέλο. Το φως της το βάζει το W.light
   W.lamp = (g, x, y, z, top) => {
     cy(g, 0.008, 0.008, top - y, BLACK, x, (top + y) / 2, z).castShadow = false;
     put(g, lathe([[0.26, 0], [0.24, 0.05], [0.12, 0.13], [0.045, 0.17], [0.045, 0.22], [0, 0.22]], 22), MT.green, x, y, z).castShadow = false;
     MT.green.side = THREE.DoubleSide;
     put(g, ball(0.06, 12, 9), MT.bulb, x, y + 0.02, z).castShadow = false;
+  };
+  // Το φως μιας λάμπας: κρέμεται από τη λάμψη της, ώστε να σβήνει μαζί με τη ζώνη της. fl: πόσο συχνά
+  // τρεμοπαίζει (0 ποτέ). Την ένταση τη γράφει κάθε καρέ το W.shine.
+  W.lamps = { pr: [], fac: [] };
+  W.light = (where, sp, col, k, dist, fl) => {
+    const l = new THREE.PointLight(col, 0, dist, 1.6);
+    l.position.y = where === "fac" ? -0.32 : -0.2; // λίγο κάτω από το καπέλο, για να μην ασπρίζει το ταβάνι
+    Object.assign(l.userData, { k, fl: fl || 0, o: sp.material.opacity });
+    sp.add(l);
+    W.lamps[where].push(l);
+  };
+  W.shine = (where, gain) => {
+    const t = performance.now() / 1000;
+    W.lamps[where].forEach((l, i) => {
+      const q = l.userData,
+        a = t + i * 7.3;
+      let f = 1 + 0.025 * Math.sin(a * 9);
+      if (q.fl && Math.sin(a * 0.9) + Math.sin(a * 2.3 + 1) > 2 - q.fl) f = Math.sin(a * 53) > 0 ? 0.22 : 0.9;
+      l.intensity = q.k * f * gain;
+      l.parent.material.opacity = q.o * Math.min(1, f * (0.25 + 0.75 * gain));
+    });
   };
 
   // ==== Ιμάντας ====

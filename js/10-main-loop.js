@@ -717,8 +717,8 @@ function loop() {
         const pu = 0.5 + 0.5 * Math.sin(performance.now() / 280);
         lamp.visible = spr.visible = HALL.on;
         lampL.intensity = HALL.on ? 0.8 + 2.2 * pu : 0;
-        lamp.scale.setScalar(0.9 + 0.25 * pu);
-        spr.scale.setScalar(2.8 + 1.6 * pu);
+        lamp.material.color.setRGB(1, 0.1, 0.05).multiplyScalar(0.7 + 2.3 * pu);
+        spr.scale.setScalar(1.5 + 1.1 * pu);
       }
       const hn = lvl === "down" && PL.x < -9 && PL.x > -76 && Math.abs(PL.z + 8) < 3.8;
       // οι μεγάλες πόρτες ανοίγουν για τον Στρατηγό· η δυτική και για τον παίκτη, όταν ξυπνήσει η αίθουσα
@@ -970,14 +970,14 @@ function loop() {
     t = clamp(t, 0.18, 1);
     if (t < 1) want.set(hx + (qx - hx) * t, hy + (qy - hy) * t, hz + (qz - hz) * t);
   }
-  if (!PRI.on && lvl === "down" && PL.z < ZN + 0.3) {
+  if (!PRI.on && lvl === "down" && PL.z < ZN) {
     want.x = clamp(PL.x - fx * 2.6 + rx * 0.8, -19.2, 19.2);
     want.z = clamp(PL.z - fz * 2.6 + rz * 0.8, -69.4, -35.4);
     want.y = Math.min(want.y, 4.4);
   }
   if (inC) want.y = Math.min(want.y, IY + 2.9);
-  if (inC && Math.abs(PL.z - DZ) > 1.6) {
-    const rm = ROOMS.find((r) => Math.abs(PL.x - r.x) < 3.2);
+  if (inC && Math.abs(PL.z - DZ) > CW / 2 + 0.15) {
+    const rm = ROOMS.find((r) => r.s * (PL.z - DZ) > 0 && Math.abs(PL.x - r.x) < 3.2);
     if (rm) {
       want.x = clamp(PL.x - fx * 2.4 + rx * 0.8, rm.x - 2.4, rm.x + 2.4);
       want.z =
@@ -987,9 +987,14 @@ function loop() {
       want.y = Math.min(want.y, IY + 2.7);
     }
   }
-  if (!cPipe && typeof camClear === "function") camClear(want, dt);
+  if (!cPipe) {
+    if (!INT.on && !PRI.on) camFollow(want, fx, fz, rx, rz);
+    if (!INT.on || LVL.on) camDoor(want, fx, fz, rx, rz);
+    camClear(want, dt);
+  }
   camPos.lerp(want, Math.min(1, dt * 9));
   cam.position.copy(camPos);
+  camNear();
   if (pbump > 0) {
     cam.position.x += (Math.random() - 0.5) * pbump * 0.25;
     cam.position.y += (Math.random() - 0.5) * pbump * 0.25;
