@@ -145,6 +145,7 @@ function startHome() {
   player.rotation.y = Math.PI;
   camYaw = Math.PI;
   pitch = 0.1;
+  cut(900);
   camPos.set(0, 2.2, -9);
   P8.bomb.visible = true;
   P8.first = false;
@@ -369,6 +370,7 @@ function p8ToPrison() {
   player.rotation.y = -Math.PI / 2;
   camYaw = -Math.PI / 2;
   pitch = 0;
+  cut();
   camPos.set(0.6, 2.2, -217.5);
   P8.door.visible = true;
   prL.distance = 22;
@@ -399,6 +401,7 @@ function p8ToHouse() {
   player.rotation.y = 0;
   camYaw = 0;
   pitch = 0.05;
+  cut();
   camPos.set(EXT.x, 2.2, EXT.z + 2);
   scene.fog.density = 0.075;
   scene.fog.color.setHex(DARK_IN);
@@ -413,7 +416,7 @@ function p8ToHouse() {
 function p8Unleash() {
   P8.unl = true;
   say("Sparks! Something heavy is coming...", 3500);
-  setTimeout(() => {
+  later(() => {
     if (TK.s !== 22 || P8.end) return;
     santa.position.set(0, 0, -26);
     santa.rotation.y = 0;

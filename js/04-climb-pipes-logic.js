@@ -86,9 +86,9 @@ function wallStep(dt, fw, sd) {
     if (cy >= o[4] + 0.05) ny = Math.max(ny, o[4] + 0.05);
     else if (cy <= o[3] - 0.9) ny = Math.min(ny, o[3] - 0.9);
   }
-  if (cy >= WTOP - 0.6 && cw === "S" && Math.abs(nl - TX) < 1.3 && msgT <= 0 && TK.s !== 22)
+  if (cy >= WTOP - 0.6 && cw === "S" && Math.abs(nl - TX) < 2.3 && msgT <= 0 && TK.s !== 22)
     say("Pipe! Press W to enter.", 1500);
-  if (fw > 0 && cy >= WTOP - 0.1 && cw === "S" && Math.abs(nl - TX) < 1.3) {
+  if (fw > 0 && cy >= WTOP - 0.1 && cw === "S" && Math.abs(nl - TX) < 2.3) {
     startPipe(1, 14.2, -1, 1);
     return;
   }

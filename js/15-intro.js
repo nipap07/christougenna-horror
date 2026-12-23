@@ -640,7 +640,7 @@ function goOutside() {
   };
   const f = $("fade");
   f.style.opacity = 1;
-  setTimeout(() => {
+  later(() => {
     INT.on = true;
     INT.back = true;
     INT.p = 10;

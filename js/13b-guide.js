@@ -389,6 +389,7 @@ const GUIDE = { on: !/[?&]text\b/.test(location.search), t: 0, seen: {} };
     [/already following/i, "🧍"],
     [/to climb the|climb down the wall/i, "🧗"],
     [/new task|complete/i, "⭐"],
+    [/up in the pipe/i, "🔒 🔑 ⬆️ 🧗"],
     [/locked|need.*key|no key/i, "🔒"],
     [/key/i, "🔑"],
     [/\brun\b|quick|hurry/i, "🏃"],

@@ -320,7 +320,7 @@ const NT = {
     [33, 19.1, IY + 0.81, "up"],
     [-72, -8, 0.04, "down"],
     [10.6, -68.5, 1.03, "down"],
-    [26.2, 19.1, IY + 0.81, "up"],
+    [26.25, 19.25, IY + 0.77, "up"],
   ],
   tx: [
     "From: Peter (workshop worker)<br>Subject: HELP<br><br>The General is acting strange. He walks the halls all night and does not answer when we speak. We need help. Whoever finds this message, please come and save us.",
@@ -332,38 +332,71 @@ const NT = {
     "From: Tobias (workshop worker)<br>P.S.<br><br>The key the evzones guard opens one more door, a hidden one. Only one worker knows where it is: Alex. Find him.",
   ],
 };
-NT.tex = (() => {
+// Σημείωμα: φύλλο παλιού χαρτιού με σηκωμένες γωνίες, και ένα αχνό φως πάνω του για να τραβά το μάτι.
+NT.sheet = (() => {
   const c = document.createElement("canvas");
-  c.width = 128;
-  c.height = 160;
-  const x = c.getContext("2d");
-  x.fillStyle = "#e8c45a";
-  x.fillRect(0, 0, 128, 160);
-  x.strokeStyle = "rgba(60,30,5,.7)";
-  x.lineWidth = 1.5;
-  for (let y = 22; y < 150; y += 11) {
+  c.width = 192;
+  c.height = 256;
+  const x = c.getContext("2d"),
+    R = Math.random;
+  x.fillStyle = "#d8c594";
+  x.fillRect(0, 0, 192, 256);
+  for (let i = 0; i < 420; i++) {
+    x.fillStyle = "rgba(" + (R() < 0.5 ? "110,78,36," : "245,232,196,") + R() * 0.12 + ")";
+    x.fillRect(R() * 192, R() * 256, 2 + R() * 24, 1 + R() * 3);
+  }
+  const g = x.createRadialGradient(96, 128, 70, 96, 128, 165);
+  g.addColorStop(0, "rgba(80,48,14,0)");
+  g.addColorStop(1, "rgba(80,48,14,.55)");
+  x.fillStyle = g;
+  x.fillRect(0, 0, 192, 256);
+  // γραμμές από βιαστικό γράψιμο
+  x.strokeStyle = "rgba(38,24,12,.8)";
+  x.lineCap = "round";
+  for (let y = 38; y < 214; y += 15) {
+    x.lineWidth = 1 + R();
     x.beginPath();
-    x.moveTo(14, y);
-    for (let u = 14; u < 114; u += 8) x.lineTo(u + 4, y + (Math.random() - 0.5) * 4);
+    let u = 22;
+    const end = y > 195 ? 90 : 165;
+    x.moveTo(u, y);
+    while (u < end) {
+      if (R() < 0.16) x.moveTo((u += 7), y);
+      else x.quadraticCurveTo(u + 2, y - 3 - R() * 6, (u += 4 + R() * 3), y + (R() - 0.5) * 3);
+    }
     x.stroke();
   }
-  x.strokeStyle = "rgba(90,50,10,.5)";
-  x.lineWidth = 5;
-  x.strokeRect(2, 2, 124, 156);
+  x.strokeStyle = "rgba(70,44,18,.35)";
+  x.lineWidth = 1.5;
+  [85, 171].forEach((y) => (x.beginPath(), x.moveTo(0, y), x.lineTo(192, y + 1), x.stroke()));
   const t = new THREE.CanvasTexture(c);
   t.encoding = THREE.sRGBEncoding;
-  return t;
+  t.anisotropy = 4;
+  const geo = new THREE.PlaneGeometry(0.4, 0.53, 10, 12),
+    p = geo.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const u = p.getX(i) / 0.2,
+      v = p.getY(i) / 0.265;
+    p.setZ(i, 0.012 + 0.05 * Math.pow(Math.max(0, u * 0.7 + v * 0.7 - 0.55), 2) * 2 + 0.03 * Math.pow(Math.max(0, -u * 0.7 - v * 0.6 - 0.5), 2) * 2 + 0.004 * Math.sin(v * 9));
+  }
+  geo.computeVertexNormals();
+  return {
+    geo,
+    mat: new THREE.MeshStandardMaterial({ map: t, emissiveMap: t, emissive: 0xffffff, emissiveIntensity: 0.16, roughness: 0.95, side: THREE.DoubleSide }),
+    glow: new THREE.SpriteMaterial({ map: GLOW, color: 0xffe2a0, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.3 }),
+  };
 })();
-NT.pos.forEach((q) => {
-  const m = new THREE.Mesh(
-    new THREE.PlaneGeometry(0.7, 0.9),
-    new THREE.MeshBasicMaterial({ map: NT.tex, side: THREE.DoubleSide }),
-  );
-  m.rotation.x = -Math.PI / 2;
-  m.position.set(q[0], q[2], q[1]);
+NT.put = (x, y, z, a) => {
+  const m = new THREE.Mesh(NT.sheet.geo, NT.sheet.mat);
+  m.rotation.set(-Math.PI / 2, 0, a);
+  m.position.set(x, y, z);
   scene.add(m);
-  NT.ms.push(m);
-});
+  const s = new THREE.Sprite(NT.sheet.glow);
+  s.position.set(x, y + 0.12, z);
+  s.scale.set(0.95, 0.95, 1);
+  scene.add(s);
+  return m;
+};
+NT.pos.forEach((q, i) => NT.ms.push(NT.put(q[0], q[2], q[1], [0.25, -0.3, 0.2, -0.15, 0.9, -0.4, 0.35][i])));
 
 // Πόρτα εξόδου: τη χτίζουν οι αποστολές (13) και η φάση 8 (21), γι' αυτό ζει εδώ.
 function mkExitDoor(px, py, pz, ry) {

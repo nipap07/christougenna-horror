@@ -431,9 +431,9 @@ function houseTick(t) {
 // πάνω της ο παίκτης βγαίνει στην αυλή (frontDoorStep στο js/15-intro.js).
 function hallDoor() {
   const g = new THREE.Group(),
-    wood = new THREE.MeshStandardMaterial({ color: 0x1a0f0a, roughness: 0.7 }),
-    dark = new THREE.MeshStandardMaterial({ color: 0x0c0705, roughness: 0.6 }),
-    stone = new THREE.MeshStandardMaterial({ color: 0x3a3632, roughness: 0.9 }),
+    wood = woodM,
+    dark = new THREE.MeshStandardMaterial({ map: woodM.map, color: 0x6a5a4e, roughness: 0.5 }),
+    stone = new THREE.MeshStandardMaterial({ color: 0x1c1a18, roughness: 0.9 }),
     iron = new THREE.MeshStandardMaterial({ color: 0x1a1a1c, roughness: 0.45, metalness: 0.8 }),
     add = (geo, m, x, y, z, rz) => {
       const o = new THREE.Mesh(geo, m);
@@ -443,6 +443,7 @@ function hallDoor() {
       return o;
     },
     B = (w, h, d) => new THREE.BoxGeometry(w, h, d);
+  useTex(stone, "room_wall", 0.5, 1.2, [0.34, 0.34, 0.33]); // ίδιος λερωμένος σοβάς με την πρόσοψη
   [-1, 1].forEach((s) => {
     add(B(0.9, 3.1, 0.1), wood, s * 0.45, 1.55, 0);
     [2.25, 1.2, 0.45].forEach((y, i) => add(B(0.62, i ? 0.6 : 1.2, 0.04), dark, s * 0.45, y, 0.06));
