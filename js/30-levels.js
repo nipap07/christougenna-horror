@@ -108,16 +108,21 @@ const LV = (() => {
         const l = L.byName(g.dataset.n),
           st = L.state(l.id),
           r0 = rec(l.id),
-          need = l.requires ? L.get(l.requires) : null;
+          need = l.requires ? L.get(l.requires) : null,
+          sv = st === "open" ? LVL.saved(l.id) : null, // την άφησε στη μέση: ποσοστό, πόντοι, «συνέχεια» ή «από την αρχή»
+          pc = sv ? sv.pc : r0.done ? 100 : 0;
         // καρτέλα: ο μηχανισμός της πίστας ➜ ο στόχος της. Κλειδωμένη: ποια πρέπει να τελειώσει πρώτα.
         card.innerHTML =
           "<button class=\"cls\" aria-label=\"Close\">" + ICONS.html("✕") + "</button><div class=\"dT\">" + l.name + "</div>" +
           "<div class=\"dGoal\" title=\"" + l.goal[1] + "\">" + ICONS.html(l.mech + " ➜ " + l.goal[0]) + "</div>" +
           (st === "open"
-            ? "<div class=\"dRow\"><span>" + ICONS.html("🏆") + "</span><b>" + r0.best + "</b></div>" +
+            ? "<div class=\"dBar\"><i style=\"width:" + pc + "%\"></i></div>" +
+              "<div class=\"dRow\"><span>" + pc + "%</span>" + (sv ? "<b>" + ICONS.html("💾") + sv.score + "</b>" : "") + "</div>" +
+              "<div class=\"dRow\"><span>" + ICONS.html("🏆") + "</span><b>" + r0.best + "</b></div>" +
               "<div class=\"dRow\"><span>" + ICONS.html("🕘") + "</span><b>" + (r0.games ? r0.last : "—") + "</b></div>" +
               "<div class=\"dRow\"><span></span><b>" + ICONS.html("⭐".repeat(r0.stars || 0) + "☆".repeat(3 - (r0.stars || 0))) + "</b></div>" +
-              "<div class=\"dBtns\"><button class=\"dGo\" id=\"dLv\">" + ICONS.html("▶") + "Start</button></div>"
+              "<div class=\"dBtns\">" + (sv ? "<button class=\"dGo\" id=\"dLvC\">" + ICONS.html("▶") + "Continue</button>" : "") +
+              "<button class=\"" + (sv ? "dAlt" : "dGo") + "\" id=\"dLv\">" + ICONS.html(sv ? "↺" : "▶") + (sv ? "Start from the beginning" : "Start") + "</button></div>"
             : "<div class=\"dRow\"><span>" + ICONS.html(st === "locked" ? "🔒" : "🚧") + "</span><b>" + (st === "locked" ? ICONS.html(need.goal[0]) + need.name : "") + "</b></div>");
         card.style.display = "block";
         const r = bRect(g),
@@ -127,11 +132,16 @@ const LV = (() => {
           ch_ = card.offsetHeight;
         let x = r.right + 14;
         if (x + cw_ > W - 10) x = r.left - cw_ - 14;
+        const y = Math.max(10, Math.min(H - ch_ - 10, (r.top + r.bottom) / 2 - ch_ / 2)),
+          bk = bRect(document.getElementById("mBack"));
+        if (y < bk.bottom + 8) x = Math.max(x, bk.right + 8); // δεν ακουμπά το BACK
         card.style.left = Math.max(10, Math.min(W - cw_ - 10, x)) + "px";
-        card.style.top = Math.max(10, Math.min(H - ch_ - 10, (r.top + r.bottom) / 2 - ch_ / 2)) + "px";
+        card.style.top = y + "px";
         card.querySelector(".cls").onclick = () => (card.style.display = "none");
         const b = card.querySelector("#dLv");
-        if (b) b.onclick = () => LVL.play(l.id);
+        if (b) b.onclick = () => window.SG_GATE(() => LVL.play(l.id));
+        const c = card.querySelector("#dLvC");
+        if (c) c.onclick = () => window.SG_GATE(() => LVL.play(l.id, true));
       };
     });
     // «Continue» μετά από νίκη: μόλις ξαναφορτώσει η αρχική, ανοίγει ο χάρτης με την καρτέλα της επόμενης πίστας

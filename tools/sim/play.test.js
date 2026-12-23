@@ -39,6 +39,7 @@ const quiet = "st='out';tm=1e9;santa.visible=false;WATCH.on=false;WATCH.next=1e9
   // πρώτη εκκίνηση: μία κάρτα με εικόνες πριν από το πρώτο PLAY, και ποτέ ξανά
   K = boot({ patch, first: true }); await K.run(0.5); K.click("#bPlay"); ok("first PLAY: the notice card, no letters", K.$("warnCard").style.display === "flex" && !/[A-Za-z]{3}/.test(K.$("warnCard").textContent)); K.click("#warnOk"); ok("OK goes on to the game", K.$("warnCard").style.display === "none" && K.$("wmap").style.display === "flex");
   K = boot({ patch, first: true, store: K.store }); await K.run(0.5); K.click("#bPlay"); ok("second visit: no card", K.$("warnCard").style.display !== "flex" && K.$("wmap").style.display === "flex");
+  K = boot({ patch, first: true }); await K.run(0.5); K.click("#bMap"); K.click("#pole"); K.click("#dNew"); ok("first start from the map: the same card first", K.$("warnCard").style.display === "flex" && K.ev("state") !== "play"); K.click("#warnOk"); await K.run(0.3); ok("OK starts the game", K.ev("state") === "play" && K.store.get("sg_warn") === "1");
   // το κλειδί μέσα στον σωλήνα: νότια σκάλα, σωλήνας, κλειδί, τέταρτο δωμάτιο, σημείωμα
   G = await house(); G.ev(quiet + "pwT=musT=1e9;TK.s=3;lvl='up';jy=0;vy=0;PL.set(LAD.S[0],IY,13.6);player.rotation.y=0;camYaw=0;tryClimb()"); ok("south ladder can be climbed", G.ev("climb&&cWall&&cw==='S'"));
   G.ev("keys.KeyW=true"); await G.run(9, (i) => G.ev(quiet + "AW.length=0;seen=0")); ok("it leads into the pipe", G.ev("cPipe&&pax===1"), G.ev("PL.y").toFixed(1)); await G.run(14, (i) => G.ev(quiet + "AW.length=0;seen=0;if(KEYS.has[3])keys.KeyW=false")); ok("pipe key found", G.ev("KEYS.has[3]") === 1);
@@ -76,6 +77,23 @@ const quiet = "st='out';tm=1e9;santa.visible=false;WATCH.on=false;WATCH.next=1e9
     let open = 0, early = 0, thru = 0; const ang = k ? "Math.abs(EDOOR.rotation.y)" : "Math.abs(hdoor.rotation.y)";
     await G.run(9, () => { const x = Math.abs(G.ev("santa.position.x")), a = G.ev(ang); open = Math.max(open, a); if (x > 14 && G.ev("st") === "chase") early++; if (x > 14.6 && x < 15.2 && a < 0.9) thru++; G.ev("hurt=0"); });
     ok("door " + k + " opens for the General, he sees only once inside", open > 1.3 && !early && !thru && G.ev(ang) < 0.1, open.toFixed(2) + " / " + early + " / " + thru);
+  }
+  // Λαπωνία: Home, κλείσιμο της εφαρμογής, ήττα, «από την αρχή», νίκη. Η συνέχεια βρίσκει τα πάντα όπως ήταν
+  {
+    const now = "JSON.stringify([LVL.on&&LVL.id,LVL.i,score,PL.x.toFixed(1),PL.z.toFixed(1),[...LVL.keys].join(),LVL.stars.filter((q)=>q.got).length])";
+    const card = (G) => { G.click("#bMap"); tap(G, G.D.document.querySelectorAll(".lk").find((g) => g.dataset.n === "Lapland")); return G.D.document.querySelector("#dCard").textContent; };
+    const next = async (G, k) => { while (k--) for (let i = 0, n = G.ev("LVL.objs[LVL.i].pts.length"); i < n; i++) { G.ev(`{ const q = LVL.objs[LVL.i].pts[${i}]; PL.set(q.x, 0, q.z + 400); hurt = 0.2; LVL.foes.forEach((f) => (f.cool = 9)); }`); await G.run(0.15); } };
+    const home = async (G) => { G.click("#exBtn"); tap(G, btn(G, "Home")); await G.run(0.5); };
+    G = boot({ patch, store: new Map([["sg_test", "1"], ["sg_prog", "37"], ["sg_pts", "1234"]]) }); await G.run(0.5); ok("Lapland card: 0 %, only Start", / 0%/.test(card(G)) && !G.$("dLvC")); G.click("#dLv"); await G.run(1.5);
+    await next(G, 5); G.ev("{ const q = LVL.stars[0].q; PL.set(q.x, 0, q.z + 400); }"); await G.run(0.3); const was = G.ev(now); await home(G); G.click("#bPlay"); await G.run(0.3);
+    ok("level + Home: PLAY goes on from the same spot", G.ev(now) === was && G.ev("state") === "play" && !G.stats.reloads, was); await home(G); const txt = card(G);
+    ok("its card: percentage, Continue, Start", !!G.$("dLvC") && !!G.$("dLv") && /4\d%/.test(txt), txt.slice(0, 14)); K = boot({ patch, store: new Map(G.store) }); await K.run(0.5); K.click("#bPlay"); await K.run(1);
+    ok("level + app closed: PLAY goes on from the same spot", K.ev(now) === was, K.ev(now)); K.ev("hurt=0.9995"); await K.run(2.6); K.click("#go"); await K.run(1);
+    ok("level lost: same chapter, zero points, star kept", K.ev("LVL.on && LVL.i === LVL.objs.findIndex((q) => q.ch === 1) && score === 0 && LVL.stars[0].got && LVL.keys.has('workshop-key')"), K.ev(now)); await home(K); card(K); K.click("#dLv"); await K.run(1);
+    ok("Start from the beginning clears it", K.ev("LVL.on && LVL.i === 0 && score === 0 && !LVL.keys.size && !LVL.stars[0].got")); await next(K, 2); await home(K); K.click("#bMap"); K.click("#pole"); K.click("#dNew"); await K.run(1);
+    ok("Pole after a waiting level: clean start", K.ev("!LVL.on && LV.cur === 'pole' && INT.on && INT.p === 0 && PL.z < 130 && !document.documentElement.classList.contains('inLevel')")); await home(K); card(K); K.click("#dLvC"); await K.run(1);
+    ok("and the level still waits where it was", K.ev("LVL.on && LVL.i === 2"), K.ev(now)); await next(K, 9); K.ev("PL.set(LVL.d.exit.x,0,LVL.d.exit.z+400)"); await K.run(1);
+    ok("level won: nothing left to continue", K.store.get("sg_lv") === "{}" && K.$("ov").style.display === "flex" && !K.stats.errors.length, K.stats.errors[0] || ""); ok("the Pole's own numbers stay", G.store.get("sg_prog") === "37" && G.store.get("sg_pts") === "1234");
   }
   // κάθε πόρτα και από τις δύο μεριές: η κάμερα περνά ομαλά, κάτω από το πρέκι, και δεν χάνει τον ήρωα
   for (const jail of [false, true]) {

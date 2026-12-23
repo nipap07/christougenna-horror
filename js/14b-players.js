@@ -10,7 +10,7 @@
 // τον ενεργό παίκτη.
 const PLAYERS = (function () {
   const KEY = "sg_players",
-    KEYS = ["sg_app", "sg_prog", "sg_pts", "sg_girl", "nk_best", "sg_ck"],
+    KEYS = ["sg_app", "sg_prog", "sg_pts", "sg_girl", "nk_best", "sg_ck", "sg_lv", "sg_at"],
     CHAP = ["🏠", "⛓", "🌙"], // σπίτι, φυλακή, τελευταία νύχτα
     get = (k) => {
       try {
@@ -250,27 +250,27 @@ const PLAYERS = (function () {
       } catch (e) {}
       return null;
     };
-    // όσο τρέχει ή περιμένει παιχνίδι, το ποσοστό μετριέται ζωντανά· αλλιώς ισχύει το αποθηκευμένο
-    const prog = () => ((state === "play" || held) && typeof window.SG_PROG === "function" ? window.SG_PROG() : +ls("sg_prog") || 0);
+    const onPole = () => typeof LV === "undefined" || LV.cur === "pole";
+    // όσο τρέχει ή περιμένει ο Πόλος, το ποσοστό του μετριέται ζωντανά· αλλιώς ισχύει το αποθηκευμένο
+    const prog = () => (onPole() && (state === "play" || held) && typeof window.SG_PROG === "function" ? window.SG_PROG() : +ls("sg_prog") || 0);
     const keep = () => {
+      if (!onPole()) return LVL.save(); // οι άλλες πίστες γράφονται στο js/31-level-run.js
+      ls("sg_at", "pole"); // πού έπαιζε τελευταία: από εκεί συνεχίζει το PLAY
       ls("sg_prog", prog());
       ls("sg_pts", score);
       if (INT.done && TK.s > 0 && TK.s < 21) ls("sg_ck", houseSave());
       if (window.SG_POLE) window.SG_POLE(prog(), score);
     };
     window.SG_HOLD_GAME = () => {
-      if (!onPole()) return false; // οι άλλες πίστες δεν «παγώνουν»: το Home τις τελειώνει
       held = true;
       heldAt = P8.pausedAt();
       keep();
       if (window.__showHome) window.__showHome();
       return true;
     };
-    // οι πόντοι και το ποσοστό γράφονται κάθε λίγα δευτερόλεπτα, ώστε να μη χάνονται αν κλείσει η εφαρμογή
-    const onPole = () => typeof LV === "undefined" || LV.cur === "pole";
-    setInterval(() => {
-      if (state === "play" && onPole()) keep();
-    }, 4000);
+    // γράφεται κάθε λίγα δευτερόλεπτα, και τη στιγμή που ο παίκτης φεύγει σε άλλη εφαρμογή, ώστε να μη χάνεται αν κλείσει
+    setInterval(() => state === "play" && keep(), 4000);
+    document.addEventListener("visibilitychange", () => document.hidden && state === "play" && keep());
     // αν χάσει, η πίστα ξεκινά πάλι από το μηδέν
     if (typeof finish === "function") {
       const f1 = finish;
@@ -303,22 +303,29 @@ const PLAYERS = (function () {
       ls("sg_pts", 0);
     };
     const closeCard = () => (card.style.display = "none");
+    // το παιχνίδι περίμενε παγωμένο: συνέχεια στο ίδιο ακριβώς σημείο
+    const wake = () => {
+      closeCard();
+      if (pole0) pole0.call(pole);
+      held = false;
+      document.getElementById("home").style.display = "none";
+      const d = performance.now() - heldAt;
+      tStart += d;
+      if (typeof P8 !== "undefined" && P8.dl) P8.dl += d;
+      state = "play";
+      initAudio();
+    };
+    window.SG_WAKE = wake;
+    window.SG_HELD = () => (held ? LV.cur : ""); // ποια πίστα περιμένει
     const go = (cont) => {
       const p = cur(),
-        was = held;
+        was = held && onPole();
+      if (was && cont) return wake();
       closeCard();
       if (pole0) pole0.call(pole); // ορίζει τον προορισμό και κλείνει τον χάρτη
-      if (was && cont) {
-        // το παιχνίδι περίμενε παγωμένο: συνέχεια στο ίδιο ακριβώς σημείο
-        held = false;
-        document.getElementById("home").style.display = "none";
-        const d = performance.now() - heldAt;
-        tStart += d;
-        if (typeof P8 !== "undefined" && P8.dl) P8.dl += d;
-        state = "play";
-        initAudio();
-        return;
-      }
+      // αν περίμενε άλλη πίστα, είναι ήδη γραμμένη και συνεχίζει όποτε τη διαλέξει
+      if (!was) held = false;
+      if (LVL.on) LVL.stop();
       if (was) {
         // καινούργιο παιχνίδι πάνω από παγωμένο: καθαρό ξεκίνημα με φρέσκια σελίδα
         fresh();
@@ -336,15 +343,16 @@ const PLAYERS = (function () {
         rec = (p0.lv && p0.lv.pole) || p0,
         p = Object.assign({}, p0, { best: rec.best, last: rec.last, games: rec.games }),
         goal = typeof LV !== "undefined" ? LV.get("pole").goal : null,
-        can = held || p.chap > 0 || !!ls("sg_ck"),
+        wait = held && onPole(),
+        can = wait || p.chap > 0 || !!ls("sg_ck"),
         pr = prog(),
-        pts = held ? score : +ls("sg_pts") || 0;
+        pts = wait ? score : +ls("sg_pts") || 0;
       card.innerHTML =
         "<button class=\"cls\" aria-label=\"Close\">" + ICONS.html("✕") + "</button>" +
         "<div class=\"dT\">North Pole</div><div class=\"dS\">" + esc(p.name) + "</div>" +
         (goal ? "<div class=\"dGoal\" title=\"" + goal[1] + "\">" + ICONS.html("🏠 ➜ " + goal[0]) + "</div>" : "") +
         "<div class=\"dBar\"><i style=\"width:" + pr + "%\"></i></div>" +
-        "<div class=\"dRow\"><span>" + pr + "%</span>" + (can ? "<b>" + ICONS.html("💾 " + (held ? "⏸" : CHAP[p.chap] || CHAP[0])) + " " + pts + "</b>" : "") + "</div>" +
+        "<div class=\"dRow\"><span>" + pr + "%</span>" + (can ? "<b>" + ICONS.html("💾 " + (wait ? "⏸" : CHAP[p.chap] || CHAP[0])) + " " + pts + "</b>" : "") + "</div>" +
         "<div class=\"dRow\"><span>" + ICONS.html("🏆") + "</span><b>" + p.best + "</b></div>" +
         "<div class=\"dRow\"><span>" + ICONS.html("🕘") + "</span><b>" + (p.games ? p.last : "—") + "</b></div>" +
         "<div class=\"dBtns\">" +
@@ -364,9 +372,9 @@ const PLAYERS = (function () {
       card.style.left = x + "px";
       card.style.top = y + "px";
       card.querySelector(".cls").onclick = closeCard;
-      card.querySelector("#dNew").onclick = () => go(false);
+      card.querySelector("#dNew").onclick = () => window.SG_GATE(() => go(false));
       const c = card.querySelector("#dCont");
-      if (c) c.onclick = () => go(true);
+      if (c) c.onclick = () => window.SG_GATE(() => go(true));
     };
     if (pole) {
       pole.onclick = openCard;
@@ -376,6 +384,7 @@ const PLAYERS = (function () {
     // Ξεκίνημα άλλης πίστας από τον χάρτη (js/31-level-run.js): ορίζει προορισμό και ξεκινά το παιχνίδι
     window.SG_START = (id) => {
       held = false;
+      if (LVL.on) LVL.stop();
       if (id) LV.cur = id;
       closeCard();
       if (pole0) pole0.call(pole);
@@ -385,8 +394,11 @@ const PLAYERS = (function () {
     // Το «από την αρχή» υπάρχει στην καρτέλα του προορισμού, στον χάρτη. Σε καινούργιο παίκτη, ή όταν ο Πόλος
     // έχει τελειώσει, ανοίγει ο χάρτης με την καρτέλα της επόμενης πίστας έτοιμη.
     bp.onclick = function () {
-      const p = cur();
-      if (held || (DEST_OK() && (p.chap || ls("sg_ck")))) return go(true);
+      const p = cur(),
+        at = ls("sg_at");
+      if (held) return wake();
+      if (at && at !== "pole" && LV.state(at) === "open" && LVL.saved(at)) return LVL.play(at, true);
+      if (DEST_OK() && (p.chap || ls("sg_ck"))) return go(true);
       if (!DEST_OK() || LV.rec("pole").done) {
         document.getElementById("bMap").onclick();
         return LV.openNext();
