@@ -414,8 +414,8 @@ const WORKS = (() => {
     sh.absarc(0.55, 0.93, 0.55, Math.PI, 0, true);
     sh.lineTo(1.1, 0.33);
     sh.closePath();
-    put(d, new THREE.ExtrudeGeometry(sh, { depth: 0.035, bevelEnabled: true, bevelSize: 0.01, bevelThickness: 0.008, bevelSegments: 1, curveSegments: 18 }), MT.iron);
-    [0.5, 1.05].forEach((y) => (bx(d, 1.0, 0.07, 0.02, MT.rust, 0.5, y, 0.05), [0.12, 0.36, 0.6, 0.84].forEach((x) => put(d, ball(0.017, 8, 6), STEEL, x, y, 0.062))));
+    put(d, new THREE.ExtrudeGeometry(sh, { depth: 0.035, bevelEnabled: true, bevelSize: 0.01, bevelThickness: 0.008, bevelSegments: 1, curveSegments: 18 }), CANDLE.black); // μαντέμι μαυρισμένο από τη φωτιά
+    [0.5, 1.05].forEach((y) => (bx(d, 1.0, 0.07, 0.02, MT.rust, 0.5, y, 0.05), bx(d, 1.0, 0.07, 0.02, MT.rust, 0.5, y, -0.018), [0.12, 0.36, 0.6, 0.84].forEach((x) => put(d, ball(0.017, 8, 6), STEEL, x, y, 0.062))));
     put(d, new THREE.TorusGeometry(0.06, 0.012, 6, 16), STEEL, 0.98, 0.78, 0.07);
     // στοίβα ξύλα και σιδερικά δίπλα
     [[1.62, 0.1, 0.5], [1.84, 0.1, 0.45], [1.73, 0.28, 0.48], [1.52, 0.29, 0.52], [1.95, 0.27, 0.5], [1.7, 0.46, 0.46]].forEach((q, i) => cy(g, 0.095, 0.1, 0.72, i % 2 ? woodD : woodM, q[0], q[1], q[2], Math.PI / 2, 0, 0.05 * i));
