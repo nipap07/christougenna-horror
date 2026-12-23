@@ -479,7 +479,8 @@ function loop() {
         lastSf = sf;
         snd(65, 0.28, "triangle", Math.max(0, 1 - d / 26) * 0.8, -30);
       }
-      GN.sees = !!(vis && PL.x > -14.5 && PL.z > ZN + 0.3);
+      // μόνο αφού περάσει την πόρτα: παλιά έβλεπε μέσα από τον τοίχο και έμενε να φωνάζει έξω από την αίθουσα
+      GN.sees = !!(vis && PL.x > -14.5 && PL.z > ZN + 0.3 && Math.abs(santa.position.x) < 14);
       // με ανώτατο όριο: αλλιώς σε μακρύ κυνηγητό οι χτύποι της καρδιάς πολλαπλασιάζονταν και ο φακός έσβηνε
       seen = GN.sees
         ? Math.min(1, seen + dt * (0.7 + (24 - Math.min(d, 24)) / 20))
@@ -634,7 +635,7 @@ function loop() {
       });
       ROOMS.forEach((r) => {
         r.t += ((r.open ? (r.s < 0 ? 1.6 : -1.6) : 0) - r.t) * Math.min(1, dt * 4);
-        r.g.rotation.y = r.t;
+        swing(r.g, r.t);
         if (
           !r.open &&
           lvl === "up" &&
@@ -720,8 +721,10 @@ function loop() {
         spr.scale.setScalar(2.8 + 1.6 * pu);
       }
       const hn = lvl === "down" && PL.x < -9 && PL.x > -76 && Math.abs(PL.z + 8) < 3.8;
-      HALL.o += ((HALL.on && hn ? -1.65 : 0) - HALL.o) * Math.min(1, dt * 3);
-      hdoor.rotation.y = HALL.o;
+      // οι μεγάλες πόρτες ανοίγουν για τον Στρατηγό· η δυτική και για τον παίκτη, όταν ξυπνήσει η αίθουσα
+      HALL.o += (((HALL.on && hn) || generalAt(D[0]) ? -1.65 : 0) - HALL.o) * Math.min(1, dt * 3);
+      swing(hdoor, HALL.o);
+      swing(EDOOR, EDOOR.rotation.y + ((generalAt(D[1]) ? -1.65 : 0) - EDOOR.rotation.y) * Math.min(1, dt * 3));
       if (HALL.on && hn && !HALL.said && PL.x < -10.5) {
         HALL.said = true;
         say("The door opened by itself...", 2600);

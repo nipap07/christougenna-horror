@@ -70,5 +70,12 @@ const quiet = "st='out';tm=1e9;santa.visible=false;WATCH.on=false;WATCH.next=1e9
     }
     ok("the Shade gets there, around the furniture", got === n && hit < 6, got + "/" + n + " μέσα σε έπιπλο " + hit);
   }
+  // οι δύο μεγάλες πόρτες ανοίγουν για τον Στρατηγό, κλείνουν πίσω του, και δεν βλέπει τον παίκτη πριν μπει
+  for (const k of [0, 1]) {
+    G = await house(); G.ev(`${quiet}pwT=musT=1e9;lvl='down';PL.set(${k ? 8 : -8},0,-6);door=D[${k}];const s0=${k ? 1 : -1};santa.position.set(s0*17,0,door[1]);santa.rotation.y=s0<0?Math.PI/2:-Math.PI/2;santa.visible=true;st='enter'`);
+    let open = 0, early = 0, thru = 0; const ang = k ? "Math.abs(EDOOR.rotation.y)" : "Math.abs(hdoor.rotation.y)";
+    await G.run(9, () => { const x = Math.abs(G.ev("santa.position.x")), a = G.ev(ang); open = Math.max(open, a); if (x > 14 && G.ev("st") === "chase") early++; if (x > 14.6 && x < 15.2 && a < 0.9) thru++; G.ev("hurt=0"); });
+    ok("door " + k + " opens for the General, he sees only once inside", open > 1.3 && !early && !thru && G.ev(ang) < 0.1, open.toFixed(2) + " / " + early + " / " + thru);
+  }
   console.log(fail ? fail + " FAILED" : "ALL PASS");
 })();

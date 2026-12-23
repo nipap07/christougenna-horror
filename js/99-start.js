@@ -14,7 +14,7 @@ const ZONES = (() => {
     o.updateMatrixWorld(true);
     o.traverse((q) => {
       if (q.isLight || (!q.geometry && q.children.length)) return; // η αρχή μιας ομάδας δεν είναι κομμάτι της
-      if (q.isSprite || q.isPoints || !q.geometry) return void b.expandByPoint(v.setFromMatrixPosition(q.matrixWorld));
+      if (q.isSprite || !q.geometry) return void b.expandByPoint(v.setFromMatrixPosition(q.matrixWorld));
       if (!q.geometry.boundingBox) q.geometry.computeBoundingBox();
       const g = q.geometry.boundingBox;
       if (q.isInstancedMesh)

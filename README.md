@@ -89,6 +89,7 @@ node tools/level-check.test.js    # τα σχέδια των πιστών
 | **Χώροι** | |
 | `js/15a-house.js`, `js/15-intro.js` | Το σπίτι απ' έξω, η αυλή και η εισαγωγή |
 | `js/03-hall-tree.js`, `js/05-hall-furniture.js` | Κεντρική αίθουσα, στοίβα με τα κουτιά, ενθύμια, έπιπλα, πάνω όροφος |
+| `js/12f-doors.js` | Οι μεγάλες πόρτες του ισογείου |
 | `js/04-climb-pipes-logic.js`, `js/06-pipes-atmosphere.js`, `js/20b-ladders.js` | Σκαρφάλωμα, αεραγωγοί, σκάλες και εξέδρα |
 | `js/11-corridor-postfx.js`, `js/12e-gallery.js` | Αίθουσα των τσολιάδων, σημειώματα |
 | `js/12-rooms-items.js`, `js/12b-props.js` | Τα τέσσερα δωμάτια, κλειδιά, ρεύμα, μουσικό κουτί |
