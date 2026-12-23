@@ -38,9 +38,6 @@ function callEvz() {
     GN.cd = 0;
   }, 25000);
   gDlg("GENERAL", "Evzones! An intruder in the house! To me, all of you!");
-  try {
-    speak("GENERAL", "Evzones! An intruder in the house! To me!");
-  } catch (e) {}
   if (AW.filter((f) => f.gd).length < 10)
     for (let i = 0; i < 10; i++) {
       // γύρω από τον Στρατηγό, αλλά ποτέ πάνω στον παίκτη (τουλάχιστον 5 μ. μακριά του)

@@ -76,6 +76,7 @@ const USE = {
   house: "🏠",
   "spooky-house": "🏚",
   hood: "🎖",
+  "police-officer-head": "👴",
   "backward-time": "🕘",
   moon: "🌙",
   "three-friends": "👥",

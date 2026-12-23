@@ -383,7 +383,6 @@ const GUIDE = { on: !/[?&]text\b/.test(location.search), t: 0, seen: {} };
     [/too loud|guard is coming/i, "🤫"],
     [/iron rod|something strong|break a bar|break these bars|old and rusty/i, "🔨"],
     [/grabbed you|caught you|shoved/i, "✋"],
-    [/^General: Evzones/i, "📢 💂"],
     [/wrong (code|wire)/i, "❌"],
     [/first-aid/i, "❤️"],
     [/already following/i, "🧍"],
@@ -467,16 +466,17 @@ const GUIDE = { on: !/[?&]text\b/.test(location.search), t: 0, seen: {} };
 
   GUIDE.say = function (t) {
     // Κανένα γράμμα στην οθόνη: κάθε μήνυμα γίνεται εικονίδιο (αν υπάρχει αντιστοίχιση) ή δεν
-    // εμφανίζεται καθόλου. Οι ατάκες χαρακτήρων («Dave: ...») δείχνουν μόνο ένα συννεφάκι ομιλίας.
-    if (/^[A-Z][A-Za-z ]{1,14}: /.test(t) && !/^(Space|Climbing|Pipe|Hint|Tip|Note|Task|Warning|Alarm|Lost letter)/i.test(t)) t = "💬";
-    const m = t === "💬" ? [0, "💬"] : MAP.find((q) => q[0].test(t));
+    // εμφανίζεται καθόλου. Οι ατάκες χαρακτήρων («Dave: ...») παίρνουν τις εικόνες τους από το js/16-dialogue.js.
+    const who = /^[A-Z][A-Za-z ]{1,14}: (.*)/.exec(t),
+      said = who && !/^(Space|Climbing|Pipe|Hint|Tip|Note|Task|Warning|Alarm|Lost letter)/i.test(t);
+    const m = said ? [0, SAYS(who[1])] : MAP.find((q) => q[0].test(t));
     if (m) {
       toast.innerHTML = ICONS.html(m[1]);
       toast.className = "";
       void toast.offsetWidth;
-      toast.className = "on";
+      toast.className = "on" + (said ? " said" : "");
       clearTimeout(toastT);
-      toastT = setTimeout(() => (toast.className = ""), 1500);
+      toastT = setTimeout(() => (toast.className = ""), said ? 2800 : 1500); // μια φράση θέλει λίγο περισσότερο
     }
     return true;
   };

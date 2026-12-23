@@ -321,7 +321,6 @@ function alarmStart() {
   sirenOn();
   prEye(null);
   say("ALARM! The Imposter knows you are gone!", 5000);
-  speak("IMPOSTER", "Prisoner not found. Search initiated.");
   noise(0.4, 0.5);
 }
 function alarmEnd(msg) {

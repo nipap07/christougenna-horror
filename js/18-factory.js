@@ -187,7 +187,6 @@ function facAlarm() {
   sirenOn();
   prEye(null);
   say("ALARM! The factory is down. The Imposter is coming!", 5000);
-  speak("IMPOSTER", "Power loss detected. Intruder in the factory.");
 }
 function pullLever() {
   PRI.lever = true;

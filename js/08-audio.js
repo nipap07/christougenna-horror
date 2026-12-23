@@ -381,7 +381,6 @@ $("mus").onclick = () => {
   $("mus").innerHTML = ICONS.html(mMute ? "🔇" : "🔊");
   $("mus").classList.toggle("off", mMute);
   if (mMute) {
-    stopSpeech();
     try {
       if (AC) AC.suspend();
     } catch (e) {}

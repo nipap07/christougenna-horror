@@ -31,7 +31,6 @@ function startHome() {
   try {
     sirenOff();
   } catch (e) {}
-  stopSpeech();
   leaveFactory();
   prL.intensity = 0;
   PRI.kp = false;
@@ -217,7 +216,6 @@ function bombBlast() {
       dropKeys();
       pa = performance.now();
       o.style.display = "flex";
-      stopSpeech();
       try {
         if (AC) AC.suspend();
       } catch (e) {}
