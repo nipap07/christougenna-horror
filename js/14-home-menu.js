@@ -283,7 +283,6 @@
   window.SG_PROG = sgProg;
   $("hm").onclick = () => {
     $("ov").style.display = "none";
-    stopSpeech();
     // Home μέσα από το παιχνίδι (παύση, όχι ήττα): το παιχνίδι μένει όπως είναι, βλ. js/14b-players.js
     if (state === "paused" && window.SG_HOLD_GAME && window.SG_HOLD_GAME()) return;
     try {

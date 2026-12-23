@@ -78,6 +78,23 @@ const quiet = "st='out';tm=1e9;santa.visible=false;WATCH.on=false;WATCH.next=1e9
     await G.run(9, () => { const x = Math.abs(G.ev("santa.position.x")), a = G.ev(ang); open = Math.max(open, a); if (x > 14 && G.ev("st") === "chase") early++; if (x > 14.6 && x < 15.2 && a < 0.9) thru++; G.ev("hurt=0"); });
     ok("door " + k + " opens for the General, he sees only once inside", open > 1.3 && !early && !thru && G.ev(ang) < 0.1, open.toFixed(2) + " / " + early + " / " + thru);
   }
+  // διάλογοι: κάθε ατάκα στον κώδικα έχει τις εικόνες της, και καμία εικόνα δεν περισσεύει
+  {
+    const fs = require("fs"), path = require("path"), dir = path.join(__dirname, "../../js"), lines = [];
+    fs.readdirSync(dir).filter((f) => f !== "01b-icons.js" && f !== "16-dialogue.js").forEach((f) => {
+      const s = fs.readFileSync(path.join(dir, f), "utf8");
+      for (const m of s.matchAll(/\[\s*"(?:ALEX|DAVE|PETER|MARTA|TOBIAS|GENERAL|IMPOSTER)",\s*"((?:[^"\\]|\\.)+)"/g)) lines.push(m[1]);
+      for (const m of s.matchAll(/say\("Dave: ([^"]+)"/g)) lines.push(m[1]);
+      for (const m of s.matchAll(/gDlg\("GENERAL", "([^"]+)"/g)) lines.push(m[1]);
+    });
+    G = await house(); lines.push(...JSON.parse(G.ev("JSON.stringify(DL)"))); G.ctx.__L = lines;
+    const none = JSON.parse(G.ev(`JSON.stringify(__L.filter((t) => SAYS(t) === "💬"))`)), idle = JSON.parse(G.ev(`JSON.stringify(SAID.filter((q) => !__L.some((t) => q[0].test(t))).map((q) => String(q[0])))`)),
+      odd = JSON.parse(G.ev(`JSON.stringify(SAID.map((q) => ICONS.html(q[1]).replace(/<svg.*?<\\/svg>/g, "")).filter((t) => /[^\\d\\s·%]/.test(t)))`));
+    ok("every spoken line has its pictures", lines.length > 60 && !none.length && !idle.length && !odd.length, lines.length + " ατάκες" + none.concat(idle, odd).map((x) => " | " + x).join(""));
+    ok("no synthetic voice left", G.ev("typeof speak + typeof stopSpeech + typeof speechSynthesis") === "undefinedundefinedundefined");
+    G.ev("talk([['GENERAL','Yes, it is me.'],['PETER','We will help.']])"); await G.run(0.1); const d = G.$("idlg"); ok("dialogue: who speaks and what, in pictures, no letters", /i-police-officer-head/.test(d.innerHTML) && /i-crossed-chains/.test(d.innerHTML) && !/[A-Za-z]{2}/.test(d.textContent)); G.click("#idlg"); await G.run(0.1);
+    ok("a tap brings the next line", /i-miner/.test(d.innerHTML) && /i-shaking-hands/.test(d.innerHTML)); G.click("#idlg"); await G.run(0.1); ok("and then closes it", d.style.display === "none" && !G.ev("TLK.on"));
+  }
   // Λαπωνία: Home, κλείσιμο της εφαρμογής, ήττα, «από την αρχή», νίκη. Η συνέχεια βρίσκει τα πάντα όπως ήταν
   {
     const now = "JSON.stringify([LVL.on&&LVL.id,LVL.i,score,PL.x.toFixed(1),PL.z.toFixed(1),[...LVL.keys].join(),LVL.stars.filter((q)=>q.got).length])";

@@ -243,9 +243,7 @@ function advanceDlg() {
   snd(420, 0.08, "sine", 0.1, 0);
   if (INT.dl < DL.length) {
     $("idlg").querySelector("p").textContent = DL[INT.dl];
-    speak("WORKER", DL[INT.dl]);
   } else {
-    stopSpeech();
     INT.dlgOn = false;
     $("idlg").style.display = "none";
     INT.p = 3;
@@ -561,7 +559,6 @@ function introStep(dt) {
       const b = $("idlg");
       b.querySelector("p").textContent = DL[0];
       b.style.display = "block";
-      speak("WORKER", DL[0]);
     }
   } else if (INT.p === 2) e.rotation.y = Math.atan2(dxe, dze);
   else if (INT.p === 3) {

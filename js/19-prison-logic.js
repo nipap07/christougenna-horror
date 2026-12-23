@@ -340,12 +340,10 @@ function prSanta(dt) {
       PRI.gsL = PRI.gb + TLK.i;
       TLK.on = false;
       $("idlg").style.display = "none";
-      stopSpeech();
       PRI.gtk = false;
       PRI.gt = 3;
       say("Shh! A guard is coming...", 2500);
       shh();
-      later(() => speak("GENERAL", "A guard is coming."), 550);
     }
     return;
   }

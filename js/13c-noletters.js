@@ -65,10 +65,8 @@
   ];
   // πού ΔΕΝ πειράζουμε το κείμενο
   const SKIP = "button, a, .tb, #hT, .plN b, #dCard .dT, #dCard .dS, svg, #note, #touch, .gx, script, style, input, textarea, #gChip, #gToast, #gArrow, #lvChip";
-  // κουτιά διαλόγου: κάθε ατάκα γίνεται συννεφάκι ομιλίας
-  const TALK = "#dlp, #idlg p";
-  // κείμενα που απλώς εξαφανίζονται: οδηγίες πληκτρολογίου, η παλιά περιγραφή της οθόνης έναρξης, ονόματα ομιλητών
-  const DROP = "#hint, #op, #idlg b, #aTit";
+  // κείμενα που απλώς εξαφανίζονται: οδηγίες πληκτρολογίου, η παλιά περιγραφή της οθόνης έναρξης
+  const DROP = "#hint, #op, #aTit";
   const LET = /[A-Za-z\u0370-\u03ff\u1f00-\u1fff]/;
   const conv = (node) => {
     const t = node.nodeValue;
@@ -79,7 +77,8 @@
     let out;
     if (/^Afterlight$/.test(s)) return; // ο τίτλος του παιχνιδιού μένει
     if (el.closest(DROP) && !el.closest(".lvEnd, .lvNext")) out = "";
-    else if (el.closest(TALK)) out = "💬";
+    else if (el.closest("#idlg b")) out = WHO(s); // διάλογος: ποιος μιλά και τι λέει, με εικόνες (js/16-dialogue.js)
+    else if (el.closest("#idlg p")) out = SAYS(s);
     else {
       const d = DICT.find((q) => q[0].test(s));
       out = d
@@ -92,8 +91,9 @@
     }
     if (out === t) return;
     // ό,τι έγινε emoji εμφανίζεται με τα εικονίδια του παιχνιδιού
-    const h = ICONS.html(out);
+    let h = ICONS.html(out);
     if (h === out) return void (node.nodeValue = out);
+    if (el.closest("#idlg p")) h = "<i>" + h.replace(/ · /g, "</i><i>") + "</i>"; // κάθε σκέψη στη δική της σειρά
     const box = document.createElement("span");
     box.innerHTML = h;
     node.replaceWith(...box.childNodes);
@@ -107,6 +107,7 @@
     list.forEach(conv);
   };
   addEventListener("DOMContentLoaded", () => {
+    document.getElementById("idlg").classList.add("pics");
     walk(document.body);
     new MutationObserver((ms) => {
       for (const m of ms) {
