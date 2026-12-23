@@ -10,7 +10,7 @@
 | `textures/wall_*.jpg` | Wooden Panels | Dimitrios Savva | https://polyhaven.com/a/wooden_panels | CC0 |
 | `textures/ceiling_*.jpg` | Dark Paneled Wood | Dimitrios Savva | https://polyhaven.com/a/dark_paneled_wood | CC0 |
 | `textures/floor_*.jpg` | Old Wood Floor | Guillaume Monsergent | https://polyhaven.com/a/old_wood_floor | CC0 |
-| `textures/fir_*.png` | Fir Sapling Medium | Rob Tuytel, Rico Cilliers | https://polyhaven.com/a/fir_sapling_medium | CC0 |
+| `textures/fir_*.webp` | Fir Sapling Medium | Rob Tuytel, Rico Cilliers | https://polyhaven.com/a/fir_sapling_medium | CC0 |
 | `textures/snow_*.jpg` | Snow 02 | Rob Tuytel | https://polyhaven.com/a/snow_02 | CC0 |
 | `models/chandelier.glb` | Chandelier 03 | Kirill Sannikov | https://polyhaven.com/a/Chandelier_03 | CC0 |
 | `models/grandfather_clock.glb` | Vintage Grandfather Clock 01 | Yann Kervran, James Ray Cock | https://polyhaven.com/a/vintage_grandfather_clock_01 | CC0 |
@@ -23,12 +23,17 @@
 | `textures/factory_wall_*.jpg` | Factory Brick | Rob Tuytel | https://polyhaven.com/a/factory_brick | CC0 |
 | `textures/factory_floor_*.jpg` | Hangar Concrete Floor | Dimitrios Savva | https://polyhaven.com/a/hangar_concrete_floor | CC0 |
 | `textures/pipe_*.jpg` | Rusty Metal Sheet | Amal Kumar | https://polyhaven.com/a/rusty_metal_sheet | CC0 |
-| `../pilot/human.glb`, `../pilot/human_f.glb`, `../pilot/hair.glb`, `../pilot/hair_f.glb` | Universal Base Characters (Standard): Superhero Male / Female | Quaternius | https://quaternius.com/packs/universalbasecharacters.html | CC0 |
-| `../pilot/anims.glb` | Universal Animation Library (Standard) | Quaternius | https://quaternius.com/packs/universalanimationlibrary.html | CC0 |
 | `models/hero.glb`, `models/hero_f.glb`, `models/hero_hair.glb`, `models/hero_f_hair.glb`, `models/hero_mask.png`, `models/hero_f_mask.png` | Universal Base Characters (Standard): Superhero Male / Female, Hair_SimpleParted, Hair_Long | Quaternius | https://quaternius.com/packs/universalbasecharacters.html | CC0 |
 | `models/hero_anims.glb` | Universal Animation Library (Standard), 18 κινήσεις | Quaternius | https://quaternius.com/packs/universalanimationlibrary.html | CC0 |
+| `../js/01b-icons.js` | Εικονίδια, απλοποιημένα και με δικά μας χρώματα· λίγα είναι εξ ολοκλήρου δικά μας | Lorc, Delapouite και συνεργάτες | https://game-icons.net | CC BY 3.0 (θέλει αναφορά: `credits.html`) |
+| `ui/arctic-map.webp` | Ακτογραμμές του χάρτη | Natural Earth | https://www.naturalearthdata.com | Κοινό κτήμα |
+| `fonts/fell-sc.woff2` | IM Fell English SC | Igino Marini | https://fonts.google.com/specimen/IM+Fell+English+SC | SIL OFL 1.1 (`fonts/LICENSE-fell-sc.txt`) |
+| `fonts/barlow-condensed-600.woff2` | Barlow Condensed SemiBold | Jeremy Tribby | https://fonts.google.com/specimen/Barlow+Condensed | SIL OFL 1.1 (`fonts/LICENSE-barlow-condensed.txt`) |
+| `../vendor/three/` | three.js r128, GLTFLoader, SkeletonUtils | three.js authors | https://threejs.org | MIT (`vendor/three/LICENSE`) |
 
 Η άδεια του Poly Haven: https://polyhaven.com/license
+
+Ό,τι δεν γράφεται εδώ είναι δικό μας, φτιαγμένο με κώδικα: όλα τα ρούχα και οι στολές, τα παιχνίδια, οι μηχανές, τα έπιπλα της φυλακής, οι πίνακες ζωγραφικής της αίθουσας των τσολιάδων, οι ήχοι και η μουσική.
 
 ## Επεξεργασία
 
@@ -38,9 +43,9 @@
 
 Οι υφές κατέβηκαν σε 1k JPEG. Το χρώμα (`_diff`) και το ανάγλυφο (`_nor`) έμειναν στα 1024 px και η τραχύτητα (`_rough`) μίκρυνε στα 512 px.
 
-Τα έλατα (`fir_*.png`) δεν είναι το ίδιο το μοντέλο, που έχει πάνω από 2 εκατομμύρια τρίγωνα. Είναι τρεις εικόνες με διαφάνεια που βγήκαν από πλάγια απόδοση του μοντέλου, και το χιόνι στα κλαδιά προστέθηκε με επεξεργασία εικόνας.
+Τα έλατα (`fir_*.webp`) δεν είναι το ίδιο το μοντέλο, που έχει πάνω από 2 εκατομμύρια τρίγωνα. Είναι τρεις εικόνες με διαφάνεια που βγήκαν από πλάγια απόδοση του μοντέλου, και το χιόνι στα κλαδιά προστέθηκε με επεξεργασία εικόνας.
 
-Τα σώματα μίκρυναν με `gltf-transform` (εικόνες 1024, JPEG). Τα ρούχα (πουλόβερ, παντελόνι, παπούτσια) είναι δική μας προσθήκη: βάφτηκαν πάνω στις εικόνες του δέρματος με το `tools`-σενάριο `dress.py`, κάτι που η άδεια CC0 επιτρέπει. Το `pilot/anims.glb` έχει 16 από τις κινήσεις της βιβλιοθήκης, από την έκδοση για Unreal Engine που έχει τα ίδια ονόματα κοκάλων με τα σώματα.
+Τα σώματα μίκρυναν με `gltf-transform` (εικόνες 1024, JPEG). Η βασική εικόνα του ρούχου βάφτηκε πάνω στις εικόνες του δέρματος με το `tools/dress.py`, και τα πραγματικά ρούχα κόβονται από το ίδιο το σώμα την ώρα που φορτώνει το παιχνίδι (`js/02a-cloth.js`)· η άδεια CC0 επιτρέπει και τα δύο. Το `models/hero_anims.glb` έχει μέρος της βιβλιοθήκης κινήσεων, από την έκδοση για Unreal Engine που έχει τα ίδια ονόματα κοκάλων με τα σώματα.
 
 ## Λόγκο
 
@@ -48,7 +53,7 @@
 
 Προέλευση: ο Νίκος δήλωσε στις 19/12/2026 ότι η αρχική εικόνα και το πρότυπο της φιγούρας με την κουκούλα προέρχονται από το ίντερνετ, ότι το πρόσωπο είναι το δικό του, και ότι αναλαμβάνει ο ίδιος την ευθύνη για τη χρήση του λόγκου. Άδεια χρήσης της αρχικής εικόνας δεν έχει καταγραφεί.
 
-Οι άλλοι χαρακτήρες (Στρατηγός, εργάτες, κρατούμενοι, τσολιάδες) χρησιμοποιούν το ίδιο σώμα και τις ίδιες κινήσεις Quaternius (CC0) με τον ήρωα· δεν προστέθηκε νέο ξένο αρχείο. Τα εξαρτήματά τους φτιάχνονται από τον κώδικα. Η αντιγραφή του σκελετού γίνεται με το `SkeletonUtils.js` της three.js (άδεια MIT), που φορτώνει από το CDN όπως και η υπόλοιπη βιβλιοθήκη.
+Οι άλλοι χαρακτήρες (Στρατηγός, εργάτες, κρατούμενοι, τσολιάδες) χρησιμοποιούν το ίδιο σώμα και τις ίδιες κινήσεις Quaternius (CC0) με τον ήρωα· δεν προστέθηκε νέο ξένο αρχείο. Τα εξαρτήματά τους φτιάχνονται από τον κώδικα. Η αντιγραφή του σκελετού γίνεται με το `SkeletonUtils.js` της three.js (άδεια MIT).
 
 `assets/ui/home-bg.jpg` — φόντο της αρχικής οθόνης. Σκηνή καταδίωξης με το παιδικό πρόσωπο του Νίκου, από δική του φωτογραφία και με δική του εντολή (19/12/2026), φτιαγμένη με το εργαλείο εικόνων του ElevenLabs (μοντέλο gpt-image-2.5-sunburst). Η αρχική φωτογραφία δεν βρίσκεται στο αποθετήριο.
 

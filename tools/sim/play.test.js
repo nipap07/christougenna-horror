@@ -60,5 +60,15 @@ const quiet = "st='out';tm=1e9;santa.visible=false;WATCH.on=false;WATCH.next=1e9
     ok("factory: the Imposter goes around the belts", hit === 0 && n > 300, hit + " / " + n);
     G.ev("PRI.al=false;PRI.vph=0;PRI.gp=9;PL.set(0,0,-172)"); await G.run(0.3); ok("walking out: prison drawn again", G.ev("!PRI.fac && ZONES.pr.visible"));
   }
+  // η Σκιά φτάνει τον παίκτη από κάθε γωνιά, χωρίς να κολλά στη στοίβα και χωρίς να περνά μέσα από έπιπλα
+  {
+    G = await house(); let got = 0, n = 0, hit = 0;
+    for (const [s, q] of [[[11, -9], [-3.5, -25]], [[-11, -9], [3.5, -26]], [[11, -29], [-9, -14]], [[-11, -29], [13, -20]], [[-7, 3], [8, -1]]]) {
+      G.ev(quiet + `pwT=musT=1e9;state='play';lvl='down';PL.set(${q[0]},0,${q[1]});jy=0;vy=0;hurt=0;WATCH.on=false;WATCH.show();WATCH.g.position.set(${s[0]},0,${s[1]})`); n++;
+      await G.run(21, () => { G.ev("st='out';tm=1e9;AL=null;santa.visible=false"); if (!G.ev("WATCH.on")) return; hit += G.ev(`(() => { PL.set(${q[0]},0,${q[1]}); let k = 0; const p = WATCH.g.position; OB.forEach((o) => { if (!o[4] && o[5] > 0.35 && p.y < o[5] - 0.12 && Math.abs(p.x - o[0]) < o[2] - 0.2 && Math.abs(p.z - o[1]) < o[3] - 0.2) k++; }); return k; })()`); });
+      if (G.ev("hurt") > 0.2) got++;
+    }
+    ok("the Shade gets there, around the furniture", got === n && hit < 6, got + "/" + n + " μέσα σε έπιπλο " + hit);
+  }
   console.log(fail ? fail + " FAILED" : "ALL PASS");
 })();
