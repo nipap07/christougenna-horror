@@ -135,11 +135,13 @@ const NPC = { list: [], ready: false, on: !/[?&]oldnpc\b/.test(location.search) 
     m.map = t;
     return (TEX[key] = m);
   }
-  function hairOf(c) {
-    if (HAIR[c]) return HAIR[c];
-    const m = hairMesh.material.clone();
-    m.color.setHex(c).multiplyScalar(0.7);
-    return (HAIR[c] = m);
+  // μαλλιά ή φρύδια (src: το αρχικό τους υλικό) στο χρώμα του χαρακτήρα
+  function hairOf(c, src) {
+    const k = c + (src ? "b" : "");
+    if (HAIR[k]) return HAIR[k];
+    const m = (src || hairMesh.material).clone();
+    m.color.setHex(c).multiplyScalar(src ? 0.35 : 0.7);
+    return (HAIR[k] = m);
   }
   const mat = (c, r, me, em) =>
     MATS[c + "_" + r + "_" + me + "_" + em] ||
@@ -159,6 +161,7 @@ const NPC = { list: [], ready: false, on: !/[?&]oldnpc\b/.test(location.search) 
     if (q.shade)
       return {
         kind: "shade",
+        wear: { coat: 0x101016, pants: 0x08080b, boots: 0x060607, noHead: true, fabric: { coat: "wool" } },
         coat: 0x0a0a0f,
         pants: 0x050507,
         boots: 0x030304,
@@ -171,7 +174,8 @@ const NPC = { list: [], ready: false, on: !/[?&]oldnpc\b/.test(location.search) 
     if (q.nc)
       return {
         kind: "evz",
-        coat: NCU[q.k % 3],
+        wear: { coat: 0xb4ae9c, pants: null, boots: 0x5a0d12, vest: NCU[q.k % 3], trim: 0xb8902f, fabric: { coat: "wool" } },
+        coat: 0xb4ae9c,
         pants: 0xb9b4a6,
         boots: 0x5a0d12,
         skin: 0x9c9a94,
@@ -182,6 +186,7 @@ const NPC = { list: [], ready: false, on: !/[?&]oldnpc\b/.test(location.search) 
     if (o.santa)
       return {
         kind: "gen",
+        wear: { coat: 0x2c070d, pants: 0x0c0a0d, boots: 0x0a0707, noHead: true, fabric: { coat: "wool" } },
         coat: 0x26060b,
         pants: 0x08090c,
         boots: 0x050506,
@@ -194,6 +199,7 @@ const NPC = { list: [], ready: false, on: !/[?&]oldnpc\b/.test(location.search) 
     if (o.gen)
       return {
         kind: "old",
+        wear: { coat: 0x3c4a30, pants: 0x2a3122, boots: 0x15110e, fabric: { coat: "wool" } },
         coat: dark(o.coat, 0.8),
         pants: dark(o.pants, 0.8),
         boots: 0x121212,
@@ -203,6 +209,7 @@ const NPC = { list: [], ready: false, on: !/[?&]oldnpc\b/.test(location.search) 
       };
     return {
       kind: "worker",
+      wear: { coat: dark(grey(o.coat, 0.4), 0.72), pants: dark(grey(o.pants, 0.45), 0.6), boots: 0x2a1c12, fabric: { coat: q.o.coat % 2 ? "knit" : "wool" } },
       coat: dark(grey(o.coat, 0.45), 0.42),
       pants: dark(grey(o.pants, 0.5), 0.36),
       boots: dark(o.boots, 0.7),
@@ -214,12 +221,126 @@ const NPC = { list: [], ready: false, on: !/[?&]oldnpc\b/.test(location.search) 
     };
   }
 
+  // ---- Σχήματα για τις στολές ----
+  // Κουκούλα: μυτερή κορυφή που γέρνει πίσω, άνοιγμα σαν γοτθική αψίδα (op: μισό πλάτος σε ακτίνια).
+  const VOID = new THREE.MeshBasicMaterial({ color: 0x000000, fog: true }),
+    SHAPE = {},
+    once = (k, f) => {
+      if (!SHAPE[k]) {
+        SHAPE[k] = f();
+        SHAPE[k].userData.keep = true; // κοινό σχήμα ή υλικό: δεν σβήνεται όταν αλλάζει στολή ο ήρωας
+      }
+      return SHAPE[k];
+    },
+    hoodGeo = (op, dy) =>
+      once("hood" + op, () =>
+        CLOTH.drape(
+          [
+            { y: 1.938 + (dy || 0), x: 0.018, z: 0.026, c: -0.098 },
+            { y: 1.906 + (dy || 0) * 0.6, x: 0.074, z: 0.086, c: -0.062, f: 0.02 },
+            { y: 1.848, x: 0.112, z: 0.148, c: -0.014, f: 0.03 },
+            { y: 1.785, x: 0.131, z: 0.18, c: 0.004, open: op * 0.42, f: 0.035 },
+            { y: 1.71, x: 0.139, z: 0.176, c: 0.002, open: op, f: 0.04 },
+            { y: 1.63, x: 0.137, z: 0.164, c: -0.002, open: op * 0.98, f: 0.045 },
+            { y: 1.555, x: 0.14, z: 0.156, c: -0.006, open: op * 0.7, f: 0.05 },
+            { y: 1.485, x: 0.172, z: 0.162, c: -0.012, open: op * 0.22, f: 0.06 },
+          ],
+          { rows: 4, n: 64, k: [5, 9, 16], seed: 4, w: 7 },
+        ),
+      ),
+    mantleGeo = (rag) =>
+      once("mantle" + rag, () =>
+        CLOTH.drape(
+          [
+            { y: 1.59, x: 0.118, z: 0.122, c: -0.022 },
+            { y: 1.53, x: 0.192, z: 0.154, c: -0.022, f: 0.02 },
+            { y: 1.48, x: 0.262, z: 0.18, c: -0.026, f: 0.03 },
+            { y: 1.41, x: 0.312, z: 0.2, c: -0.026, f: 0.045 },
+            { y: 1.31, x: 0.338, z: 0.215, c: -0.024, f: 0.07 },
+            { y: 1.2, x: 0.348, z: 0.226, c: -0.022, f: 0.1 },
+          ],
+          { rows: 4, n: 88, k: [6, 11, 19], seed: 9, rag, w: 12 },
+        ),
+      ),
+    robeGeo = (hem, rag, open) =>
+      once("robe" + hem, () =>
+        CLOTH.drape(
+          [
+            { y: 1.36, x: 0.206, z: 0.162, c: -0.018 },
+            { y: 1.2, x: 0.194, z: 0.164, c: -0.008, f: 0.02 },
+            { y: 1.07, x: 0.183, z: 0.16, c: -0.012, f: 0.03 },
+            { y: 0.93, x: 0.222, z: 0.202, c: -0.022, f: 0.05 },
+            { y: 0.72, x: 0.278, z: 0.268, c: -0.024, open: open ? 0.06 : 0, f: 0.075 },
+            { y: lerp2(0.72, hem, 0.55), x: 0.335, z: 0.33, c: -0.028, open: open ? 0.2 : 0, f: 0.095 },
+            { y: hem, x: 0.392, z: 0.392, c: -0.034, open: open ? 0.34 : 0, f: 0.11 },
+          ],
+          { rows: 4, n: 96, k: [6, 13, 21], seed: 14, rag, w: 14 },
+        ),
+      ),
+    lerp2 = (a, b, k) => a + (b - a) * k,
+    // φαρδύ μανίκι που ανοίγει στον καρπό· κρέμεται από τον πήχη
+    cuffGeo = (r) =>
+      once("cuff" + r, () =>
+        CLOTH.drape(
+          [
+            { y: -0.03, x: 0.062, z: 0.062, f: 0.02 },
+            { y: -0.12, x: 0.068, z: 0.07, f: 0.05 },
+            { y: -0.2, x: r * 0.86, z: r * 0.92, c: 0.006, f: 0.09 },
+            { y: -0.265, x: r, z: r * 1.12, c: 0.014, f: 0.12 },
+          ],
+          { rows: 3, n: 36, k: [4, 7, 12], seed: 3, rag: 0.05, w: 4 },
+        ),
+      ),
+    cuff = (n, q, m, r) => {
+      const b = n.bones["lowerarm_" + q];
+      if (!b) return;
+      const o = new THREE.Mesh(cuffGeo(r), m);
+      o.scale.y = -1; // στο κόκαλο του πήχη ο καρπός είναι προς το +y
+      b.add(o);
+      return o;
+    },
+    glow = (r, g, b) => once("glow" + r + g + b, () => { const m = new THREE.MeshBasicMaterial({ fog: false }); m.color.setRGB(r, g, b); return m; }),
+    // άλως γύρω από τα μάτια, για να ξεχωρίζουν από μακριά μέσα στην ομίχλη
+    halo = (p, c, size, op, y) => {
+      const s = new THREE.Sprite(once("halo" + c, () => new THREE.SpriteMaterial({ map: GLOW, color: c, transparent: true, opacity: op, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })));
+      s.position.set(0, y, 0.15);
+      s.scale.set(size, size * 0.62, 1);
+      p.add(s);
+    },
+    bladeGeo = () =>
+      once("blade", () => {
+        const s = new THREE.Shape();
+        s.moveTo(0.09, -0.018);
+        s.quadraticCurveTo(0.34, -0.05, 0.62, 0.075);
+        s.quadraticCurveTo(0.36, 0.006, 0.09, 0.02);
+        s.closePath();
+        const g = new THREE.ExtrudeGeometry(s, { depth: 0.004, bevelEnabled: true, bevelSize: 0.005, bevelThickness: 0.003, bevelSegments: 1, curveSegments: 14 });
+        g.rotateY(-Math.PI / 2);
+        return g;
+      }),
+    stockGeo = () =>
+      once("stock", () => {
+        const s = new THREE.Shape();
+        s.moveTo(-0.32, -0.075);
+        s.lineTo(-0.32, 0.012);
+        s.quadraticCurveTo(-0.14, 0.022, -0.04, 0.014);
+        s.lineTo(0.52, 0.012);
+        s.lineTo(0.52, -0.012);
+        s.lineTo(0.14, -0.022);
+        s.quadraticCurveTo(-0.02, -0.024, -0.08, -0.036);
+        s.closePath();
+        const g = new THREE.ExtrudeGeometry(s, { depth: 0.02, bevelEnabled: true, bevelSize: 0.006, bevelThickness: 0.006, bevelSegments: 2, curveSegments: 8 });
+        g.translate(0, 0, -0.01);
+        g.rotateY(-Math.PI / 2);
+        return g;
+      });
+
   // Εξαρτήματα πάνω στα κόκαλα. Οι συντεταγμένες είναι του μοντέλου σε όρθια στάση: ύψος σε μέτρα
   // από το πάτωμα (κορυφή κεφαλιού 1,81, μάτια 1,695), +z μπροστά, +x το αριστερό χέρι του.
   function dress(n, A) {
     const add = (p, geo, m, x, y, z, sx, sy, sz) => {
       const o = new THREE.Mesh(geo, m);
-      o.position.set(x, y, z);
+      o.position.set(x || 0, y || 0, z || 0);
       if (sx != null) o.scale.set(sx, sy, sz);
       p.add(o);
       return o;
@@ -231,6 +352,24 @@ const NPC = { list: [], ready: false, on: !/[?&]oldnpc\b/.test(location.search) 
       BLK = mat(0x0b0b0c, 0.5, 0.1),
       STEEL = mat(0x8a929c, 0.32, 0.9),
       k = n.L.kind;
+    if (k === "clean") {
+      // ο καθαριστής: τραγιάσκα και λερωμένη ποδιά
+      const hd = A("Head"),
+        CAP = mat(0x2c4f78, 0.9, 0),
+        AP = mat(0xb9b29c, 0.95, 0);
+      AP.side = THREE.DoubleSide;
+      add(hd, S(0.118), CAP, 0, 1.772, -0.012, 1, 0.56, 1.08);
+      add(hd, C(0.112, 0.112, 0.022), CAP, 0, 1.752, -0.01, 1, 1, 1.05);
+      add(hd, C(0.1, 0.1, 0.012, 18), mat(0x1c3350, 0.8, 0), 0, 1.75, 0.075, 0.92, 1, 0.72);
+      add(hd, S(0.012), CAP, 0, 1.84, -0.012);
+      const sp = A("spine_03"),
+        pv = A("pelvis");
+      add(sp, new THREE.CylinderGeometry(0.168, 0.166, 0.3, 14, 1, true, -0.78, 1.56), AP, 0, 1.2, -0.012, 1, 1, 0.9);
+      [-1, 1].forEach((s) => (add(sp, Bx(0.022, 0.2, 0.008), AP, s * 0.098, 1.42, 0.085).rotation.x = -0.35));
+      add(pv, new THREE.CylinderGeometry(0.178, 0.235, 0.46, 16, 1, true, -1.05, 2.1), AP, 0, 0.83, 0.004, 1, 1, 0.98);
+      add(pv, C(0.176, 0.176, 0.03, 22), AP, 0, 1.055, -0.008);
+      add(pv, Bx(0.1, 0.09, 0.006), mat(0x9a937e, 0.95, 0), 0.07, 0.86, 0.212).rotation.x = -0.1;
+    }
     if (k === "old") {
       const sh = A("spine_03");
       [-1, 1].forEach((s) => {
@@ -248,83 +387,59 @@ const NPC = { list: [], ready: false, on: !/[?&]oldnpc\b/.test(location.search) 
       add(hd, S(0.016), GOLD, 0, 1.815, 0.09, 1, 1.2, 0.5);
     }
     if (k === "gen") {
-      // Ο Στρατηγός: σκοτεινή φιγούρα με βαθυκόκκινη κουκούλα, μαύρο κενό στη θέση του προσώπου
-      // και δύο κόκκινα μάτια που καίνε. Δικό μας σχέδιο από απλά σχήματα, όχι αντίγραφο εικόνας.
+      // Ο Στρατηγός: σκοτεινή φιγούρα με βαθυκόκκινη κουκούλα και σκισμένη κάπα. Δικό μας σχέδιο.
       const hd = A("Head"),
-        HOOD = mat(0x26060b, 0.95, 0),
-        VOID = new THREE.MeshBasicMaterial({ color: 0x000000 });
-      HOOD.side = THREE.DoubleSide;
-      // το μαύρο κενό μέσα στην κουκούλα
-      add(hd, S(0.128), VOID, 0, 1.69, 0.0, 0.9, 1.22, 1.0);
-      // η κουκούλα: κέλυφος ανοιχτό μπροστά, που προεξέχει πάνω από το μέτωπο και μυτερό πίσω
-      const O = 1.5;
-      add(hd, new THREE.SphereGeometry(0.15, 28, 18, Math.PI / 2 + O / 2, Math.PI * 2 - O), HOOD, 0, 1.715, -0.01, 1.08, 1.25, 1.42);
-      add(hd, new THREE.SphereGeometry(0.152, 28, 8, 0, Math.PI * 2, 0, 0.95), HOOD, 0, 1.724, 0.03, 1.08, 1.25, 1.42);
-      // τα δύο μάτια του παιχνιδιού γίνονται κόκκινες λοξές σχισμές
-      const RED = mat(0xff1808, 0, 0, 1);
+        sp = A("spine_03"),
+        pv = A("pelvis"),
+        RED = CLOTH.mat("wool", 0x3e0a12),
+        ROBE = CLOTH.mat("wool", 0x27090e);
+      add(hd, S(0.125), VOID, 0, 1.69, -0.002, 0.93, 1.25, 0.95); // μαύρο κενό στη θέση του προσώπου
+      add(hd, hoodGeo(0.62), RED);
+      // τα δύο μάτια του παιχνιδιού γίνονται κόκκινες λοξές σχισμές που καίνε
+      const EYE = glow(3.4, 0.16, 0.06);
       n.eyes.forEach((e) => {
         const l = e.userData.eye === "y";
         hd.add(e);
-        e.material = RED;
+        e.material = EYE;
         e.position.set(l ? -0.036 : 0.036, 1.7, 0.127);
         e.scale.set(0.62, 0.2, 0.3);
         e.rotation.set(0, 0, l ? -0.38 : 0.38);
         e.visible = true;
       });
-      // η κουκούλα απλώνεται στους ώμους σαν κάπα
-      const sp = A("spine_03");
-      add(sp, C(0.1, 0.32, 0.3, 24), HOOD, 0, 1.46, -0.01, 1, 1, 0.8);
-      // δύο λουριά χιαστί στο στήθος
-      [-1, 1].forEach((d) => {
-        add(sp, Bx(0.035, 0.46, 0.012), BLK, 0, 1.27, 0.128).rotation.z = d * 0.5;
-      });
-      add(sp, Bx(0.05, 0.04, 0.016), STEEL, 0, 1.27, 0.134);
-      // μακριά σκισμένη ρόμπα ως κάτω από το γόνατο, που ακολουθεί τη λεκάνη
-      const pv = A("pelvis"),
-        robe = mat(0x1a0609, 0.95, 0);
-      robe.side = THREE.DoubleSide;
-      add(pv, C(0.18, 0.38, 0.62, 22, 1), robe, 0, 0.76, 0, 1, 1, 1.05);
-      for (let i = 0; i < 9; i++) {
-        const a = (i / 9) * Math.PI * 2,
-          t = add(pv, new THREE.ConeGeometry(0.09, 0.22 + (i % 3) * 0.07, 4), robe, Math.sin(a) * 0.33, 0.36, Math.cos(a) * 0.35);
-        t.rotation.x = Math.PI;
-      }
-      add(pv, C(0.185, 0.185, 0.05), BLK, 0, 1.07, -0.01, 1, 1, 0.92);
-      // σκοτεινή λεπίδα στο δεξί χέρι
+      halo(hd, 0xff2a10, 0.3, 0.5, 1.7);
+      // κάπα στους ώμους, με σκισμένη άκρη και σιδερένια πόρπη
+      add(sp, mantleGeo(0.1), RED);
+      [-1, 1].forEach((d) => add(sp, C(0.021, 0.021, 0.012, 14), STEEL, d * 0.055, 1.452, 0.178).rotation.set(1.35, 0, 0));
+      add(sp, Bx(0.1, 0.008, 0.006), STEEL, 0, 1.452, 0.184);
+      // ρόμπα ως τη γάμπα, ανοιχτή μπροστά για να περπατά, και δερμάτινη ζώνη
+      add(pv, robeGeo(0.3, 0.2, 5), ROBE);
+      add(pv, CLOTH.drape([{ y: 1.105, x: 0.187, z: 0.163, c: -0.012 }, { y: 1.07, x: 0.195, z: 0.171, c: -0.012 }, { y: 1.035, x: 0.194, z: 0.172, c: -0.012 }], { rows: 1, n: 40 }), CLOTH.mat("leather", 0x1a0f0a));
+      add(pv, Bx(0.062, 0.05, 0.014), STEEL, 0, 1.07, 0.163);
+      ["l", "r"].forEach((q) => cuff(n, q, RED, 0.095));
+      // σκοτεινή κυρτή λεπίδα στο δεξί χέρι (ο ήρωας με αυτή τη μορφή κρατά τα δικά του)
+      if (n.L.hero) return;
       const hold = new THREE.Group();
       hold.position.set(0, 0.09, 0.03);
       n.bones.hand_r.add(hold);
-      add(hold, Bx(0.012, 0.035, 0.46), mat(0x5a6068, 0.3, 0.9), 0, 0, 0.26);
+      add(hold, bladeGeo(), mat(0x7a828c, 0.28, 0.95));
+      add(hold, C(0.014, 0.012, 0.15, 10), CLOTH.mat("leather", 0x120b08), 0, 0, 0.01).rotation.x = Math.PI / 2;
+      add(hold, Bx(0.012, 0.085, 0.016), STEEL, 0, 0.004, 0.088);
     }
     if (k === "shade") {
       // Ο Παρατηρητής: ψηλή, λιγνή, κατάμαυρη φιγούρα με βαθιά κουκούλα και δύο λευκά μάτια.
       // Ίδιο ύφος με τον Στρατηγό, αλλά χωρίς όπλο: μακριά νύχια και ρόμπα ως το πάτωμα.
       const hd = A("Head"),
-        CL = mat(0x0a0a0f, 0.97, 0),
-        VOID = new THREE.MeshBasicMaterial({ color: 0x000000 }),
-        EYE = mat(0xe8f4ff, 0, 0, 1);
-      CL.side = THREE.DoubleSide;
-      add(hd, S(0.128), VOID, 0, 1.69, 0.0, 0.9, 1.25, 1.0);
-      const O = 1.25;
-      add(hd, new THREE.SphereGeometry(0.15, 28, 18, Math.PI / 2 + O / 2, Math.PI * 2 - O), CL, 0, 1.71, -0.01, 1.06, 1.3, 1.5);
-      add(hd, new THREE.SphereGeometry(0.152, 28, 8, 0, Math.PI * 2, 0, 1.05), CL, 0, 1.72, 0.045, 1.06, 1.3, 1.5);
-      [-1, 1].forEach((d) => add(hd, S(0.011), EYE, d * 0.034, 1.695, 0.128, 1.25, 0.8, 0.4));
-      // κάπα στους ώμους με κρεμαστές λωρίδες
-      const sp = A("spine_03");
-      add(sp, C(0.1, 0.3, 0.34, 24), CL, 0, 1.45, -0.01, 1, 1, 0.8);
-      for (let i = 0; i < 10; i++) {
-        const a = (i / 10) * Math.PI * 2,
-          t = add(sp, new THREE.ConeGeometry(0.07, 0.2 + (i % 3) * 0.09, 4), CL, Math.sin(a) * 0.27, 1.22, Math.cos(a) * 0.21 - 0.01);
-        t.rotation.x = Math.PI;
-      }
-      // ρόμπα ως το πάτωμα, σκισμένη στο κάτω μέρος
-      const pv = A("pelvis");
-      add(pv, C(0.17, 0.36, 0.95, 24), CL, 0, 0.62, 0, 1, 1, 1.05);
-      for (let i = 0; i < 11; i++) {
-        const a = (i / 11) * Math.PI * 2,
-          t = add(pv, new THREE.ConeGeometry(0.085, 0.16 + (i % 4) * 0.05, 4), CL, Math.sin(a) * 0.32, 0.09, Math.cos(a) * 0.34);
-        t.rotation.x = Math.PI;
-      }
+        sp = A("spine_03"),
+        pv = A("pelvis"),
+        CL = CLOTH.mat("wool", 0x17171e),
+        EYE = glow(2.1, 2.5, 2.9);
+      add(hd, S(0.125), VOID, 0, 1.69, -0.004, 0.93, 1.27, 0.93);
+      add(hd, hoodGeo(0.46, -0.018), CL);
+      [-1, 1].forEach((d) => add(hd, S(0.011), EYE, d * 0.034, 1.695, 0.122, 1.25, 0.7, 0.4));
+      halo(hd, 0x9fc4ff, 0.22, 0.3, 1.695);
+      add(sp, mantleGeo(0.24), CL);
+      add(pv, robeGeo(0.06, 0.16, 0), CL);
+      ["l", "r"].forEach((q) => cuff(n, q, CL, 0.12));
       // μακριά νύχια στα δύο χέρια
       const NAIL = mat(0x1a1a20, 0.5, 0.3);
       ["hand_l", "hand_r"].forEach((h) => {
@@ -336,7 +451,16 @@ const NPC = { list: [], ready: false, on: !/[?&]oldnpc\b/.test(location.search) 
         }
       });
     }
-    if (k === "old") {
+    if (k === "grandpa") {
+      // γυαλιά με λεπτό σκελετό
+      const hd = A("Head");
+      [-1, 1].forEach((s) => {
+        add(hd, new THREE.TorusGeometry(0.027, 0.0035, 6, 20), GOLD, s * 0.035, 1.692, 0.1);
+        add(hd, Bx(0.004, 0.004, 0.1), GOLD, s * 0.066, 1.695, 0.052).rotation.y = -s * 0.12;
+      });
+      add(hd, Bx(0.018, 0.004, 0.004), GOLD, 0, 1.697, 0.104);
+    }
+    if (k === "old" || k === "grandpa") {
       const hd = A("Head"),
         W = mat(0xe8e8e8, 0.9, 0);
       add(hd, S(0.06), W, 0, 1.615, 0.055, 1.05, 1.25, 0.75);
@@ -344,29 +468,44 @@ const NPC = { list: [], ready: false, on: !/[?&]oldnpc\b/.test(location.search) 
     }
     if (k === "evz") {
       const hd = A("Head"),
-        RED = mat(0x7a0f16, 0.8, 0);
-      // φέσι με φούντα
-      add(hd, C(0.085, 0.1, 0.11), RED, 0, 1.845, -0.015);
-      add(hd, C(0.004, 0.004, 0.2, 6), BLK, 0.07, 1.8, -0.06).rotation.z = 0.25;
-      add(hd, S(0.022), BLK, 0.095, 1.7, -0.06, 1, 1.6, 1);
-      // μάτια που φέγγουν
-      [-1, 1].forEach((s) => add(hd, S(0.011), mat(0x8fd0ff, 0, 0, 1), s * 0.033, 1.697, 0.09));
-      // φουστανέλα και ζώνη
-      const pv = A("pelvis");
-      add(pv, C(0.17, 0.33, 0.3, 22), mat(0xc9c4b4, 0.9, 0), 0, 0.9, -0.02);
-      add(pv, C(0.172, 0.172, 0.05, 22), BLK, 0, 1.06, -0.01);
-      add(pv, Bx(0.05, 0.04, 0.01), GOLD, 0, 1.06, 0.165);
-      const sh = A("spine_03");
-      for (let i = 0; i < 3; i++) add(sh, Bx(0.2, 0.012, 0.008), GOLD, 0, 1.2 + i * 0.08, 0.118);
+        pv = A("pelvis"),
+        FELT = mat(0x7a0f16, 0.95, 0),
+        SILK = mat(0x0b0b0e, 0.6, 0);
+      // φέσι με στρογγυλεμένη κορυφή, λίγο γερτό, και μακριά μεταξωτή φούντα ως τον ώμο
+      const fez = add(hd, new THREE.LatheGeometry([[0, 0.112], [0.05, 0.112], [0.07, 0.108], [0.079, 0.096], [0.086, 0.05], [0.096, 0], [0.09, -0.002]].map((p) => new THREE.Vector2(...p)), 28), FELT, 0, 1.768, 0.004, 1.1, 1.2, 1.22);
+      fez.rotation.set(-0.1, 0, -0.05);
+      add(hd, S(0.009), SILK, 0.006, 1.876, -0.014);
+      add(hd, new THREE.TubeGeometry(new THREE.CatmullRomCurve3([[0.006, 1.876, -0.014], [0.07, 1.884, -0.03], [0.128, 1.84, -0.042], [0.142, 1.74, -0.048]].map((p) => new THREE.Vector3(...p))), 14, 0.0045, 6), SILK);
+      add(hd, CLOTH.drape([{ y: 1.77, x: 0.007, z: 0.007 }, { y: 1.745, x: 0.017, z: 0.017 }, { y: 1.66, x: 0.02, z: 0.02, f: 0.12 }, { y: 1.55, x: 0.026, z: 0.024, f: 0.2 }], { n: 22, rows: 2, k: [5, 8, 11] }), SILK, 0.142, -0.02, -0.048);
+      // μάτια που φέγγουν μέσα από τις κόγχες
+      if (!n.L.hero) [-1, 1].forEach((s) => add(hd, S(0.0105), glow(0.75, 1.5, 2.3), s * 0.0325, 1.6955, 0.083, 1.2, 0.62, 0.5));
+      // φουστανέλα με δίπλες και ζώνη
+      add(pv, CLOTH.drape([{ y: 1.075, x: 0.172, z: 0.152, c: -0.014, f: 0.02 }, { y: 1.0, x: 0.21, z: 0.19, c: -0.016, f: 0.045 }, { y: 0.88, x: 0.27, z: 0.25, c: -0.018, f: 0.06 }, { y: 0.73, x: 0.325, z: 0.305, c: -0.018, f: 0.065 }], { pleat: 38, n: 152, rows: 2, w: 12 }), CLOTH.mat("wool", 0xc2bba8));
+      add(pv, CLOTH.drape([{ y: 1.1, x: 0.182, z: 0.162, c: -0.012 }, { y: 1.07, x: 0.186, z: 0.167, c: -0.012 }, { y: 1.04, x: 0.187, z: 0.168, c: -0.012 }], { rows: 1, n: 36 }), CLOTH.mat("leather", 0x140d0a));
+      add(pv, Bx(0.056, 0.044, 0.012), GOLD, 0, 1.07, 0.158);
+      // μαύρες φούντες στα τσαρούχια
+      ["l", "r"].forEach((q) => {
+        const J = n.J["ball_" + q];
+        add(A("ball_" + q), S(0.036), SILK, J.x * 1.02, J.y + 0.03, J.z + 0.034, 1.05, 0.8, 1);
+      });
       // ξιφολόγχη στο δεξί χέρι
+      if (n.L.hero) return;
       const hold = new THREE.Group();
       hold.position.set(0, 0.09, 0.03);
       n.bones.hand_r.add(hold);
       n.hold = hold;
-      add(hold, C(0.012, 0.012, 0.9, 8), mat(0x3a2414, 0.7, 0), 0, 0, 0.2).rotation.x = Math.PI / 2;
-      add(hold, Bx(0.008, 0.02, 0.26), STEEL, 0, 0, 0.78);
+      const WOOD = mat(0x3a2010, 0.55, 0),
+        IRON = mat(0x23262b, 0.38, 0.85);
+      add(hold, stockGeo(), WOOD);
+      add(hold, C(0.0095, 0.012, 0.62, 10), IRON, 0, 0.018, 0.44).rotation.x = Math.PI / 2;
+      add(hold, Bx(0.02, 0.032, 0.13), IRON, 0, 0.02, 0.1);
+      add(hold, C(0.005, 0.005, 0.05, 8), IRON, 0.026, 0.026, 0.07).rotation.z = 1.2;
+      add(hold, Bx(0.004, 0.022, 0.3), STEEL, 0, 0.0, 0.86);
+      add(hold, Bx(0.014, 0.034, 0.02), STEEL, 0, 0.008, 0.71);
     }
   }
+
+  NPC.dress = dress; // τις ίδιες στολές φορά και ο ήρωας, από το μενού εμφάνισης (HUMAN.setForm)
 
   const fuse = [];
   function build(q) {
@@ -376,6 +515,7 @@ const NPC = { list: [], ready: false, on: !/[?&]oldnpc\b/.test(location.search) 
       root = THREE.SkeletonUtils.clone(base),
       n = { g, q, L, wrap, bones: {}, eyes: [], acts: {}, cur: null, sp: 0 };
     let body = null;
+    if (L.wear && L.wear.coat != null && L.kind !== "evz") L.coat = L.wear.coat; // το λίγο ζωγραφιστό ρούχο που φαίνεται στον λαιμό και στον καρπό
     root.traverse((m) => {
       if (m.isBone) {
         n.bones[m.name] = m;
@@ -387,7 +527,12 @@ const NPC = { list: [], ready: false, on: !/[?&]oldnpc\b/.test(location.search) 
         body = m;
         m.material = texOf(L);
       } else if (L.noFace) m.visible = false;
+      else if (/^MI_Hair/.test(m.material.name) && L.hair != null) m.material = hairOf(L.hair, m.material);
     });
+    // πραγματικά ρούχα, κομμένα από το ίδιο σώμα (js/02a-cloth.js)
+    const T = CLOTH.tailor(body, "hero");
+    n.J = T.J;
+    if (L.wear) n.wear = CLOTH.put(body, T, L.wear);
     if (L.hair != null && hairMesh) {
       const h = new THREE.SkinnedMesh(hairMesh.geometry, hairOf(L.hair));
       body.parent.add(h);
@@ -510,6 +655,7 @@ const NPC = { list: [], ready: false, on: !/[?&]oldnpc\b/.test(location.search) 
   };
 
   // Όλα τα σώματα μαζί, πίσω από την οθόνη φόρτωσης, για να μη φτιάχνονται την ώρα που παίζεις.
+  NPC.buildOne = build; // για το φωτογραφείο χαρακτήρων των δοκιμών
   NPC.buildAll = function () {
     if (!NPC.ready) return;
     NPCQ.forEach((q) => {

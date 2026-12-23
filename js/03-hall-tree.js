@@ -103,36 +103,6 @@ function rcAt(y) {
   return r + 0.55;
 }
 const BE = TZ + rcAt(IY) + 0.4;
-function needleTex() {
-  const c = document.createElement("canvas");
-  c.width = c.height = 256;
-  const x = c.getContext("2d");
-  x.fillStyle = "#123a24";
-  x.fillRect(0, 0, 256, 256);
-  for (let i = 0; i < 1800; i++) {
-    x.strokeStyle =
-      "hsl(" + ((120 + Math.random() * 25) | 0) + ",45%," + ((14 + Math.random() * 20) | 0) + "%)";
-    x.lineWidth = 1 + Math.random();
-    const px = Math.random() * 256,
-      py = Math.random() * 256,
-      a = Math.random() * 6.28;
-    x.beginPath();
-    x.moveTo(px, py);
-    x.lineTo(px + Math.cos(a) * 9, py + Math.sin(a) * 9);
-    x.stroke();
-  }
-  const t = new THREE.CanvasTexture(c);
-  t.wrapS = t.wrapT = THREE.RepeatWrapping;
-  t.repeat.set(10, 3);
-  return t;
-}
-const NM = new THREE.MeshStandardMaterial({
-  map: needleTex(),
-  roughness: 0.95,
-  side: THREE.DoubleSide,
-  emissive: 0x0f4a24,
-  emissiveIntensity: 0.35,
-});
 sbox("hFloor", 30, 0.3, 7, 0x5a3a26, 0, IY - 0.15, 11.5);
 sbox("hWall", 30, IY - 0.3, 0.3, 0x3a2216, 0, (IY - 0.3) / 2, 8);
 box(27.5, 0.06, 0.08, 0x2b190f, 1.25, IY + 0.9, 8);
@@ -230,112 +200,11 @@ for (let i = 0; i < 6; i++) if (i !== 4) nightWindow(-14.9, 2.4, -33 + i * 7, Ma
 [-30, -22, -14, -6, 2].forEach((z) =>
   [-1, 1].forEach((sx) => nightWindow(sx * 14.9, IY + 5.5, z, (-sx * Math.PI) / 2, 1.4, 2.4)),
 );
-// δέντρο
+// Η στοίβα με τα χαρτόκουτα στη μέση της αίθουσας. Στον κώδικα λέγεται ακόμη «tree», γιατί στην πρώτη έκδοση
+// ήταν χριστουγεννιάτικο δέντρο· το σχήμα του (TIERS, rcAt) ορίζει ακόμη πού πατάς όταν τη σκαρφαλώνεις.
 const tree = new THREE.Group();
 tree.position.set(TX, 0, TZ);
 scene.add(tree);
-const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.48, 12.2, 12), E(0x4a3220));
-trunk.position.y = 6.1;
-tree.add(trunk);
-TIERS.forEach((t, i) => {
-  [1, 0.8].forEach((k, j) => {
-    const g = new THREE.ConeGeometry(t.R * k, t.h, 32, 1, false),
-      pp = g.attributes.position;
-    for (let v = 0; v < pp.count; v++) {
-      if (pp.getY(v) < -t.h / 2 + 0.01) {
-        const x0 = pp.getX(v),
-          z0 = pp.getZ(v),
-          a = Math.atan2(z0, x0),
-          f = 1 + 0.1 * Math.sin(a * 7 + i * 2 + j) + 0.06 * Math.sin(a * 13 + i);
-        pp.setX(v, x0 * f);
-        pp.setZ(v, z0 * f);
-        pp.setY(v, pp.getY(v) - 0.6 * (f - 1));
-      }
-    }
-    g.computeVertexNormals();
-    const m = new THREE.Mesh(g, NM);
-    m.position.y = t.b + t.h / 2 - (j ? 0.25 : 0);
-    m.rotation.y = j * 0.6 + i;
-    tree.add(m);
-  });
-});
-const OM = [0xc8102e, 0xd4af37, 0x1d4ed8, 0xc0c0c8, 0x0f8a4a].map(
-    (c) => new THREE.MeshStandardMaterial({ color: c, metalness: 0.75, roughness: 0.22 }),
-  ),
-  BG = new THREE.SphereGeometry(0.1, 10, 8);
-for (let i = 0; i < TIERS.length - 2; i++) {
-  const t = TIERS[i],
-    n = i < 6 ? 9 : 5;
-  for (let k = 0; k < n; k++) {
-    const y = t.b + t.h * (0.08 + Math.random() * 0.45),
-      r = t.R * (1 - (y - t.b) / t.h) * 0.98 + 0.06,
-      a = Math.random() * 6.28,
-      b = new THREE.Mesh(BG, OM[(i + k) % 5]);
-    b.scale.setScalar((0.17 - i * 0.009) / 0.1);
-    b.position.set(Math.cos(a) * r, y, Math.sin(a) * r);
-    tree.add(b);
-  }
-}
-const LM2 = [0xff4040, 0xffd060, 0x60a0ff, 0x60ff90].map(
-    (c) => new THREE.MeshBasicMaterial({ color: c }),
-  ),
-  LG = new THREE.SphereGeometry(0.05, 6, 5);
-for (let i = 0; i < 260; i++) {
-  const u = i / 260,
-    y = 0.9 + u * 10.2,
-    r = rcAt(y) - 0.45,
-    a = u * 60,
-    l = new THREE.Mesh(LG, LM2[i % 4]);
-  l.position.set(Math.cos(a) * r, y, Math.sin(a) * r);
-  tree.add(l);
-}
-[
-  [0xd4af37, 0],
-  [0xd8d8e0, 2],
-].forEach(([c, o]) => {
-  const pts = [];
-  for (let i = 0; i <= 200; i++) {
-    const u = i / 200,
-      y = 1 + u * 10,
-      r = rcAt(y) - 0.35,
-      a = u * 24 + o;
-    pts.push(new THREE.Vector3(Math.cos(a) * r, y, Math.sin(a) * r));
-  }
-  tree.add(
-    new THREE.Mesh(
-      new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 600, 0.035, 5),
-      new THREE.MeshStandardMaterial({ color: c, metalness: 0.8, roughness: 0.3 }),
-    ),
-  );
-});
-const sh = new THREE.Shape();
-for (let i = 0; i < 10; i++) {
-  const rr = i % 2 ? 0.17 : 0.4,
-    a = (i * Math.PI) / 5 + Math.PI / 2;
-  (i ? sh.lineTo : sh.moveTo).call(sh, Math.cos(a) * rr, Math.sin(a) * rr);
-}
-sh.closePath();
-const sg2 = new THREE.ExtrudeGeometry(sh, {
-  depth: 0.1,
-  bevelEnabled: true,
-  bevelSize: 0.02,
-  bevelThickness: 0.02,
-});
-sg2.translate(0, 0, -0.05);
-const sm = new THREE.MeshStandardMaterial({
-  color: 0xffd24a,
-  emissive: 0xffb020,
-  emissiveIntensity: 1.3,
-  metalness: 0.5,
-  roughness: 0.3,
-});
-const star = new THREE.Group(),
-  s1 = new THREE.Mesh(sg2, sm),
-  s2 = new THREE.Mesh(sg2, sm);
-s2.rotation.y = Math.PI / 2;
-star.add(s1, s2);
-star.position.y = 12.1;
-tree.add(star);
 const sl = new THREE.PointLight(0xffc060, 0.6, 9);
 sl.position.y = 12;
 tree.add(sl);
@@ -350,21 +219,15 @@ tree.add(sl);
 const tl = new THREE.PointLight(0xffd8a0, 0.8, 16);
 tl.position.y = 12.6;
 tree.add(tl);
-const gifts = [0xff3b5c, 0x2f8bff, 0xffd23f, 0x2fd16a, 0xc05cff].map((c, i) => {
+// Οι θέσεις των πέντε ενθυμίων, κυκλικά γύρω από τη στοίβα. Τα ίδια τα αντικείμενα χτίζονται πιο κάτω (KEEPSAKE).
+const gifts = [0, 1, 2, 3, 4].map((i) => {
   const a = i * 1.256 + 0.4,
     g = new THREE.Group();
-  g.add(new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.55, 0.7), M(c)));
-  const r = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.57, 0.12), M(0xf4e8c0));
-  g.add(r);
   g.position.set(TX + Math.cos(a) * 3.35, 0.28, TZ + Math.sin(a) * 3.35);
   scene.add(g);
   return g;
 });
-
 {
-  tree.children.slice().forEach((c) => {
-    if (!c.isLight) tree.remove(c);
-  });
   const cv2 = document.createElement("canvas");
   cv2.width = 128;
   cv2.height = 128;
@@ -690,7 +553,6 @@ const gifts = [0xff3b5c, 0x2f8bff, 0xffd23f, 0x2fd16a, 0xc05cff].map((c, i) => {
     },
   ];
   gifts.forEach((g, i) => {
-    while (g.children.length) g.remove(g.children[0]);
     g.add(new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.5, 0.7), CB[i % 5]));
     const m = new THREE.Group();
     KEEPSAKE[i](m);
@@ -698,5 +560,4 @@ const gifts = [0xff3b5c, 0x2f8bff, 0xffd23f, 0x2fd16a, 0xc05cff].map((c, i) => {
     m.scale.setScalar(1.12);
     g.add(m);
   });
-  tree.userData.keep = new Set(tree.children);
 }

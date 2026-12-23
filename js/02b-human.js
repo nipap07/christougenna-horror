@@ -74,9 +74,77 @@ const HUMAN = {
     I.out.getContext("2d").putImageData(d, 0, 0);
     I.tex.needsUpdate = true;
   }
+  // Αλλάζει χρώματα. Τα ρούχα βάφονται αμέσως (υλικό)· η εικόνα του σώματος ξαναζωγραφίζεται μόνο για το δέρμα.
   HUMAN.setLook = function (look) {
+    const skin = HUMAN.look.skin;
     Object.assign(HUMAN.look, look);
-    HUMAN.list.forEach(paint);
+    HUMAN.list.forEach((I) => {
+      dye(I);
+      if (HUMAN.look.skin !== skin) paint(I);
+    });
+  };
+
+  // ---- Μορφές (Appearance ➜ Form) ----
+  // Κάθε μορφή έχει τα δικά της ρούχα (js/02a-cloth.js) και εξαρτήματα πάνω στα κόκαλα: τις ίδιες στολές που
+  // φορούν οι άλλοι χαρακτήρες (NPC.dress). Το χρώμα «coat» του μενού βάφει το κομμάτι που γράφει εδώ το dye.
+  const FORM = {
+      survivor: { boots: 0x2a1a10 },
+      elf: { kind: "clean", boots: 0x15120f, fabric: { coat: "wool" } },
+      santa: { kind: "gen", boots: 0x0a0707, noHead: true, fabric: { coat: "wool" } },
+      nutcracker: { kind: "evz", coat: 0xb4ae9c, pants: null, boots: 0x5a0d12, trim: 0xb8902f, dye: "vest", fabric: { coat: "wool" } },
+      reindeer: { kind: "grandpa", boots: 0x241a14 },
+    },
+    HAIR = [0.105, 0.075, 0.055]; // σκούρο καστανό
+  function wear(I) {
+    if (!I.at) return;
+    I.on.splice(0).forEach((a) => {
+      a.traverse((o) => o.geometry && !o.geometry.userData.keep && o.geometry.dispose());
+      a.parent.remove(a);
+    });
+    for (const k in I.cloth) {
+      I.body.parent.remove(I.cloth[k]);
+      I.cloth[k].material.dispose();
+    }
+    const F = FORM[HUMAN.form] || FORM.survivor,
+      look = Object.assign({ coat: HUMAN.look.coat, pants: HUMAN.look.pants }, F);
+    if (F.dye) look[F.dye] = HUMAN.look.coat;
+    I.cloth = CLOTH.put(I.body, I.T, look, true);
+    dye(I);
+    [I.hair, I.brow].forEach((h) => {
+      if (!h) return;
+      h.visible = !F.noHead; // μέσα στην κουκούλα δεν φαίνεται πρόσωπο
+      if (F.kind === "grandpa") h.material.color.setScalar(0.62);
+      else h.material.color.setRGB(...HAIR);
+    });
+    I.eyes.visible = !F.noHead;
+    if (!F.kind || typeof NPC === "undefined" || !NPC.dress) return;
+    const eyes = ["y", "r"].map((c) => {
+      const e = new THREE.Mesh(new THREE.SphereGeometry(0.03, 10, 8));
+      e.userData.eye = c;
+      return e;
+    });
+    NPC.dress({ L: { kind: F.kind, hero: true }, bones: I.bones, eyes, J: I.T.J }, (name) => {
+      const a = I.at[name].clone(false);
+      I.bones[name].add(a);
+      I.on.push(a);
+      return a;
+    });
+    I.on.forEach((a) => {
+      if (a.children.length > 1) SPEED.fuse(a);
+      a.traverse((o) => o.isMesh && ((o.castShadow = true), (o.frustumCulled = false)));
+    });
+  }
+  function dye(I) {
+    if (!I.cloth) return;
+    const F = FORM[HUMAN.form] || FORM.survivor,
+      tint = (k, c) => I.cloth[k] && I.cloth[k].material.color.copy(CLOTH.color(c)).multiplyScalar(1.5);
+    tint(F.dye || "coat", HUMAN.look.coat);
+    if (F.pants !== null) tint("pants", HUMAN.look.pants);
+  }
+  HUMAN.form = "survivor";
+  HUMAN.setForm = function (k) {
+    HUMAN.form = k;
+    HUMAN.list.forEach(wear);
   };
 
   // Φτιάχνει ένα αντίγραφο του ήρωα: σώμα, μαλλιά, κινήσεις. Καλεί done(I) όταν είναι έτοιμο.
@@ -104,8 +172,10 @@ const HUMAN = {
           o.castShadow = true;
           o.frustumCulled = false;
           if (!o.isSkinnedMesh) return;
-          I.body = o;
+          if (/^MI_Hair/.test(o.material.name)) I.brow = o;
+          if (/^MI_Eyes/.test(o.material.name)) I.eyes = o;
           if (/Superhero/.test(o.material.name) && o.material.map && o.material.map.image) {
+            I.body = o;
             const im = o.material.map.image,
               n = im.width,
               mk = () => {
@@ -135,11 +205,25 @@ const HUMAN = {
             if (!o.isSkinnedMesh) return;
             o.castShadow = true;
             o.frustumCulled = false;
-            o.material.color.setRGB(0.105, 0.075, 0.055); // σκούρο καστανό
             I.body.parent.add(o);
             o.bind(I.body.skeleton, I.body.bindMatrix);
+            I.hair = o;
+            wear(I);
           }),
         );
+        // Σημεία στήριξης για τις στολές: κόμβοι κάτω από τα κόκαλα, με άξονες ίδιους με του μοντέλου σε όρθια
+        // στάση. Μετριούνται εδώ, πριν ξεκινήσει οποιαδήποτε κίνηση.
+        g.scene.updateMatrixWorld(true);
+        const at = {},
+          bones = {};
+        g.scene.traverse((o) => o.isBone && (bones[o.name] = o));
+        ["Head", "spine_03", "pelvis", "ball_l", "ball_r"].forEach((n) => {
+          const a = (at[n] = new THREE.Group());
+          new THREE.Matrix4().copy(bones[n].matrixWorld).invert().multiply(g.scene.matrixWorld).decompose(a.position, a.quaternion, a.scale);
+        });
+        I.bones = bones;
+        I.on = [];
+        I.T = CLOTH.tailor(I.body, fem ? "hero_f" : "hero");
         GL.load(
           "assets/models/hero_anims.glb",
           (a) => {
@@ -154,6 +238,8 @@ const HUMAN = {
               I.clips[c.name] = I.mixer.clipAction(c);
             });
             HUMAN.list.push(I);
+            I.at = at;
+            wear(I);
             paint(I);
             done(I);
           },

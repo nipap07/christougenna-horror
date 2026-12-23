@@ -14,13 +14,6 @@
   scene.add(pl);
 }
 
-{
-  const k = tree.userData.keep;
-  tree.children.slice().forEach((c) => {
-    if (!c.isLight && k && !k.has(c)) tree.remove(c);
-  });
-}
-
 const GN = { sees: false, lost: 0, target: null, cd: 0 };
 function gDlg(n, t) {
   if (typeof GUIDE !== "undefined" && GUIDE.on) return void GUIDE.say("General: " + t);

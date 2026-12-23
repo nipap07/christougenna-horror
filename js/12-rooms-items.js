@@ -332,41 +332,18 @@ const FL = [];
     });
     scene.add(g);
   }
-  const bm = new THREE.InstancedMesh(
-      new THREE.SphereGeometry(0.13, 12, 10),
-      new THREE.MeshStandardMaterial({ metalness: 0.7, roughness: 0.2 }),
-      110,
-    ),
-    d = new THREE.Object3D(),
-    cc = new THREE.Color(),
-    cols = [0xb0101c, 0xd4a437, 0x8a0c18];
-  for (let i = 0; i < 110; i++) {
-    const t = TIERS[Math.floor(Math.random() * TIERS.length)],
-      y = t.b + t.h * (0.08 + Math.random() * 0.6),
-      r = t.R * (1 - (y - t.b) / t.h) + 0.06,
-      a = Math.random() * 6.283;
-    d.position.set(Math.cos(a) * r, y, Math.sin(a) * r);
-    d.updateMatrix();
-    bm.setMatrixAt(i, d.matrix);
-    bm.setColorAt(i, cc.setHex(cols[i % 3]));
-  }
-  bm.frustumCulled = false;
-  tree.add(bm);
 }
 let bat = 1,
   tOn = true,
-  san = 1,
   musT = 70,
   mbSt = 0,
   mbT = 0,
   mbN = 0,
   mbI = 0,
   pwT = 110,
-  hlT = 15,
   rdT = 0,
   awT = 0,
-  deathBy = "",
-  lastLv = -1;
+  deathBy = "";
 const PW = { off: false },
   AW = [],
   CU = [0, 0, 0, 0, 0],
