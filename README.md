@@ -39,6 +39,7 @@ npx serve
 ```
 npm i --no-save three@0.128
 node tools/sim/play.test.js       # παίζει το παιχνίδι χωρίς οθόνη: πίστες, αποθήκευση, παγίδες
+node tools/sim/story.test.js      # όλη η ιστορία και οι πίστες, ακολουθώντας μόνο τον οδηγό
 node tools/sim/stick.test.js      # μοχλός και κουμπιά αφής
 node tools/level-check.test.js    # τα σχέδια των πιστών
 ```
