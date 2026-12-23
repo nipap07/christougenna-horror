@@ -121,7 +121,7 @@
       const b = document.createElement("button");
       b.className = "fm";
       b.dataset.f = k;
-      b.innerHTML = ICONS.html(FORMS[k].i) + FORMS[k].n;
+      b.innerHTML = ICONS.html(FORMS[k].i) + (HUMAN.girl && k === "reindeer" ? "Grandma" : FORMS[k].n);
       b.onclick = () => setForm(k);
       fg.appendChild(b);
     }

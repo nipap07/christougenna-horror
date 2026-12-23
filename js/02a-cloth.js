@@ -80,8 +80,14 @@ const CLOTH = (() => {
           b = Math.sin(Math.PI * ((y * 40) % 1)) * (0.7 + 0.3 * h3(3, j, 0));
         return (i + j) % 2 ? a : b;
       },
+      // γένια: λεπτές τρίχες που κατεβαίνουν κυματιστά
+      hair(x, y) {
+        const s = (f, k, q) => Math.sin(TAU * (x * f + 0.35 * Math.sin(TAU * (y * k + q)) + q));
+        return sat(0.55 + 0.22 * s(17, 1, 0.1) + 0.2 * s(29, 2, 0.55) + 0.16 * s(43, 1, 0.8));
+      },
     },
-    DEPTH = { knit: 2.6, twill: 1.1, leather: 1.5, wool: 1.9 },
+    DEPTH = { knit: 1.7, twill: 1.0, leather: 1.5, wool: 1.5, hair: 1.7 }, // πόσο ανάγλυφο
+    TONE = { knit: 0.2, twill: 0.3, leather: 0.34, wool: 0.24, hair: 0.34 }, // πόσο σκουραίνουν οι κλωστές
     TEX = {};
   function fabric(kind) {
     if (TEX[kind]) return TEX[kind];
@@ -105,7 +111,7 @@ const CLOTH = (() => {
           dx = (at(x - 1, y) - at(x + 1, y)) * DEPTH[kind],
           dy = (at(x, y + 1) - at(x, y - 1)) * DEPTH[kind],
           l = Math.hypot(dx, dy, 1),
-          g = 255 * sat(0.6 + 0.34 * at(x, y) + (h3(x, y, 5) - 0.5) * 0.08);
+          g = 255 * sat(0.94 - TONE[kind] * (1 - at(x, y)) + (h3(x, y, 5) - 0.5) * 0.08);
         d1.data[k] = d1.data[k + 1] = d1.data[k + 2] = g;
         d2.data[k] = 127.5 + (127.5 * dx) / l;
         d2.data[k + 1] = 127.5 + (127.5 * dy) / l;
@@ -124,13 +130,19 @@ const CLOTH = (() => {
     return (TEX[kind] = { map: T[0], nor: T[1] });
   }
   const MATS = {},
-    ROUGH = { knit: 0.95, twill: 0.9, leather: 0.6, wool: 0.97 };
+    ROUGH = { knit: 0.95, twill: 0.9, leather: 0.62, wool: 0.97, hair: 0.75 };
   C.color = (c) => new THREE.Color(c).convertSRGBToLinear();
+  // Το ύφασμα δεν γυαλίζει: το κανονικό υλικό κάνει μια έντονη λευκή λάμψη εκεί που το φως έρχεται ξυστά.
+  const matte = (s) => {
+    s.fragmentShader = s.fragmentShader.replace("#include <lights_fragment_end>", "#include <lights_fragment_end>\nreflectedLight.directSpecular *= 0.2;\nreflectedLight.indirectSpecular *= 0.4;");
+  };
   C.mat = (kind, color, own, skin) => {
     const k = kind + color + (skin ? "s" : "");
     if (!own && MATS[k]) return MATS[k];
     const t = fabric(kind),
       m = new THREE.MeshStandardMaterial({ map: t.map, normalMap: t.nor, color: C.color(color).multiplyScalar(1.5), roughness: ROUGH[kind], metalness: 0, side: skin ? THREE.FrontSide : THREE.DoubleSide, skinning: !!skin });
+    if (kind === "leather") m.envMapIntensity = 0.45;
+    else m.onBeforeCompile = matte;
     m.userData.cloth = kind;
     return own ? m : (MATS[k] = m);
   };
@@ -180,7 +192,7 @@ const CLOTH = (() => {
     const ix = geo.index ? Array.from(geo.index.array) : V.map((v, i) => i),
       tall = J.Head.y / 1.6, // 1 για τον άντρα, λίγο μικρότερο για τη γυναίκα
       Y = {
-        hem: J.pelvis.y - 0.02 * tall, // ως πού κατεβαίνει το πουλόβερ
+        hem: J.pelvis.y - 0.032 * tall, // ως πού κατεβαίνει το πουλόβερ
         waist: J.pelvis.y + 0.1 * tall,
         cuff: 0.075,
         boot: 0.19,
@@ -206,7 +218,7 @@ const CLOTH = (() => {
       isLeg = (v) => v.g === "legU" || v.g === "legL" || v.g === "foot";
     const mix = (a, b, k) => {
       const o = k < 0.5 ? a : b,
-        r = { p: a.p.map((v, i) => lerp(v, b.p[i], k)), n: a.n.map((v, i) => lerp(v, b.n[i], k)), w: o.w, g: o.g, side: o.side, arm: lerp(a.arm, b.arm, k), leg: lerp(a.leg, b.leg, k) };
+        r = { p: a.p.map((v, i) => lerp(v, b.p[i], k)), n: a.n.map((v, i) => lerp(v, b.n[i], k)), w: o.w, g: o.g, side: o.side, arm: lerp(a.arm, b.arm, k), leg: lerp(a.leg, b.leg, k), of: [a, b, k] };
       return r;
     };
     // κρατά το κομμάτι κάθε τριγώνου όπου f(κορυφή) ≤ 0
@@ -240,8 +252,25 @@ const CLOTH = (() => {
     const all = [];
     for (let i = 0; i < ix.length; i += 3) all.push([V[ix[i]], V[ix[i + 1]], V[ix[i + 2]]]);
 
+    // Πού βρίσκεται ένα σημείο πάνω σε ήδη ραμμένο ρούχο (M: κορυφή ➜ θέση και κατεύθυνση).
+    const on = (M) => {
+      const f = (v) => {
+        let r = M.get(v);
+        if (!r) {
+          const [a, b] = v.of ? [f(v.of[0]), f(v.of[1])] : [v, v],
+            k = v.of ? v.of[2] : 0;
+          M.set(v, (r = { p: a.p.map((x, i) => lerp(x, b.p[i], k)), n: a.n.map((x, i) => lerp(x, b.n[i], k)) }));
+        }
+        return r;
+      };
+      return f;
+    };
+
     // ---- Ένα ρούχο: λείανση, φούσκωμα, πτυχές, στρίφωμα ----
+    // over: το ρούχο που βρίσκεται από κάτω (αλλιώς το σώμα). gap: πόσο έξω από αυτό μένει τουλάχιστον το ύφασμα
+    // (−1: ελεύθερο, εκεί που το σώμα δεν φαίνεται και το ύφασμα μπορεί να είναι και πιο στενό από αυτό).
     function sew(tris, o) {
+      const under = o.over || ((v) => v);
       // ένωση κορυφών στο ίδιο σημείο
       const at = new Map(),
         P = [],
@@ -249,8 +278,9 @@ const CLOTH = (() => {
           const k = v.p.map((q) => Math.round(q * 20000)).join();
           if (!at.has(k)) {
             at.set(k, P.length);
-            P.push({ v, p: v.p.slice(), nb: new Set(), rim: new Set() });
+            P.push({ v, u: under(v), p: under(v).p.slice(), nb: new Set(), rim: new Set(), own: [] });
           }
+          P[at.get(k)].own.push(v);
           return at.get(k);
         },
         T = tris.map((t) => t.map(id)).filter((t) => t[0] !== t[1] && t[1] !== t[2] && t[0] !== t[2]),
@@ -267,9 +297,10 @@ const CLOTH = (() => {
       });
       const rims = [...E.values()].filter((e) => e.length === 1).map((e) => e[0]);
       rims.forEach(([a, b]) => (P[a].rim.add(b), P[b].rim.add(a)));
-      const relax = (times, k) => {
+      const relax = (times, k, only) => {
         for (let r = 0; r < times; r++) {
           const Q = P.map((q) => {
+            if (only && !only(q)) return q.p;
             const L = [...(q.rim.size ? q.rim : q.nb)],
               c = [0, 0, 0];
             L.forEach((i) => P[i].p.forEach((v, j) => (c[j] += v / L.length)));
@@ -295,14 +326,14 @@ const CLOTH = (() => {
       // το ύφασμα μένει πάντα τουλάχιστον gap έξω από το δέρμα
       const clear = (m) =>
         P.forEach((q) => {
-          const v = q.v,
-            gap = (typeof o.gap === "function" ? o.gap(v) : o.gap) * m,
+          const v = q.u,
+            gap = (typeof o.gap === "function" ? o.gap(q.v) : o.gap) * m,
             l = Math.hypot(...v.n) || 1,
             d = q.p.reduce((s, x, i) => s + ((x - v.p[i]) * v.n[i]) / l, 0);
           if (d < gap) q.p = q.p.map((x, i) => x + (v.n[i] / l) * (gap - d));
         });
       relax(o.relax, 0.5);
-      if (o.shape) o.shape(P);
+      if (o.shape) o.shape(P, relax);
       normals();
       P.forEach((q) => (q.p = q.p.map((v, i) => v + q.n[i] * o.off)));
       if (o.gap) {
@@ -314,26 +345,41 @@ const CLOTH = (() => {
       if (o.fold) P.forEach((q) => ((q.f = o.fold(q)), (q.p = q.p.map((v, i) => v + q.n[i] * q.f))));
       if (o.gap) clear(0.85);
       // οι άκρες (λαιμός, μανσέτες, στρίφωμα) γίνονται ομαλές γραμμές
-      for (let r = 0; r < 8; r++) {
+      for (let r = 0; r < (o.rim || 16); r++) {
         const Q = P.map((q) => (q.rim.size ? q.p.map((v, j) => lerp(v, [...q.rim].reduce((s, i) => s + P[i].p[j] / q.rim.size, 0), 0.5)) : null));
         P.forEach((q, i) => Q[i] && (q.p = Q[i]));
       }
       if (o.end) o.end(P);
       normals();
-      // σιρίτι: στενή λωρίδα πάνω στο ύφασμα, κατά μήκος κάθε άκρης
+      // σιρίτι: στενή λωρίδα πάνω στο ύφασμα, κατά μήκος κάθε άκρης, με σταθερό πλάτος
       const edge = [];
       if (o.trim) {
+        // προς τα μέσα: κάθετα στην άκρη, πάνω στην επιφάνεια
+        const dir = new Map();
+        P.forEach((q, i) => {
+          if (!q.rim.size) return;
+          const [a, b] = [...q.rim],
+            t = P[b == null ? i : b].p.map((v, k) => v - P[a].p[k]),
+            d = [q.n[1] * t[2] - q.n[2] * t[1], q.n[2] * t[0] - q.n[0] * t[2], q.n[0] * t[1] - q.n[1] * t[0]],
+            L = [...q.nb].filter((j) => !P[j].rim.size),
+            c = L.length ? [0, 1, 2].map((k) => L.reduce((s, j) => s + P[j].p[k] / L.length, 0) - q.p[k]) : d,
+            g = d[0] * c[0] + d[1] * c[1] + d[2] * c[2] < 0 ? -1 : 1,
+            l = Math.hypot(...d) || 1;
+          dir.set(i, d.map((v) => (v / l) * g));
+        });
+        for (let r = 0; r < 4; r++)
+          for (const [i, d] of dir) {
+            const e = d.map((v, k) => v + [...P[i].rim].reduce((s, j) => s + dir.get(j)[k] * 0.5, 0)),
+              l = Math.hypot(...e) || 1;
+            dir.set(i, e.map((v) => v / l));
+          }
         const up = new Map(),
           two = (i) => {
             if (!up.has(i)) {
               const q = P[i],
-                c = [0, 0, 0],
-                L = [...q.nb].filter((j) => !P[j].rim.size);
-              L.forEach((j) => P[j].p.forEach((v, k) => (c[k] += v / L.length)));
-              const d = L.length ? c.map((v, k) => v - q.p[k]) : [0, 0, 0],
-                l = Math.hypot(...d) || 1,
-                lift = (p) => p.map((v, k) => v + q.n[k] * 0.0035);
-              up.set(i, [{ v: q.v, p: lift(q.p), n: q.n }, { v: q.v, p: lift(q.p.map((v, k) => v + (d[k] / l) * o.trim)), n: q.n }]);
+                d = dir.get(i),
+                lift = (p, h) => p.map((v, k) => v + q.n[k] * h);
+              up.set(i, [{ v: q.v, p: lift(q.p, 0.003), n: q.n }, { v: q.v, p: lift(q.p.map((v, k) => v + d[k] * o.trim), 0.0055), n: q.n }]);
             }
             return up.get(i);
           };
@@ -349,7 +395,7 @@ const CLOTH = (() => {
           if (!lip.has(i)) {
             const q = P[i];
             lip.set(i, P.length);
-            P.push({ v: q.v, p: q.p.map((v, j) => lerp(v, q.v.p[j], 0.62) - q.n[j] * 0.004), n: q.n.map((v) => -v), lip: true });
+            P.push({ v: q.v, p: q.p.map((v, j) => lerp(v, q.u.p[j], o.over ? 1 : 0.62) - q.n[j] * 0.004), n: q.n.map((v) => -v), lip: true });
           }
           return lip.get(i);
         };
@@ -358,12 +404,15 @@ const CLOTH = (() => {
           d = inner(b);
         T.push([b, a, c], [b, c, d]);
       });
-      const g = bake(T.map((t) => t.map((i) => P[i])));
+      const g = bake(T.map((t) => t.map((i) => P[i])), o.weigh);
       if (o.trim) g.trim = bake(edge);
+      const M = new Map();
+      P.forEach((q) => q.own && q.own.forEach((v) => M.set(v, { p: q.p, n: q.n })));
+      g.on = on(M); // για ό,τι ραφτεί πάνω του
       return g;
     }
     // Τελική γεωμετρία· η υφή τυλίγεται γύρω από κορμό, μανίκι ή μπατζάκι.
-    function bake(tris) {
+    function bake(tris, weigh) {
       const pos = [],
         nor = [],
         uv = [],
@@ -392,7 +441,7 @@ const CLOTH = (() => {
             pos.push(...q.p);
             nor.push(...q.n);
             uv.push(u, U[j][1]);
-            q.v.w.forEach((w) => (si.push(w[0]), sw.push(w[1])));
+            (weigh ? weigh(q.v) : q.v.w).forEach((w) => (si.push(w[0]), sw.push(w[1])));
           }
           idx.push(seen.get(k));
         });
@@ -408,7 +457,7 @@ const CLOTH = (() => {
     }
 
     // Χέρια και πόδια γίνονται σωλήνες: η ακτίνα πλησιάζει τον μέσο όρο της σε κάθε ύψος, άρα χάνονται οι μύες.
-    const tube = (P, which, minR, k) => {
+    const tube = (P, which, minR, k, slim) => {
       const B = new Map(),
         of = which === "arm" ? armOf : legOf;
       P.forEach((q) => {
@@ -425,13 +474,85 @@ const CLOTH = (() => {
         if (!q.lm) return;
         const { L, d, r, b } = q.lm,
           c = B.get(b),
-          R = Math.max(minR(L.t / L.L), lerp(r, c[0] / c[1], 0.72)),
+          R = Math.max(minR(L.t / L.L), lerp(r, c[0] / c[1], 0.72) * (slim ? slim(L.t / L.L) : 1)),
           w = smooth(0.35, 0.92, q.v[which]) * k;
         q.p = q.p.map((v, i) => lerp(v, L.at.getComponent(i) + (d[i] / r) * R, w));
         q.lm = null;
       });
     };
-    const T = {};
+    // Το ύφασμα τεντώνεται από εξοχή σε εξοχή και δεν μπαίνει στις κοιλότητες (ράχη, μέση, γλουτοί): σε κάθε ύψος
+    // παίρνουμε το περίγραμμα του κορμού και γεμίζουμε τα βαθουλώματα, πρώτα γύρω γύρω και μετά από πάνω προς τα
+    // κάτω. o: k(y) πόσο, add(y) πόσο πιο έξω, hang: [από, ως, πόσο] το ύψος όπου το ρούχο κρέμεται ίσιο.
+    const span = (P, keep, o) => {
+      const NA = 40,
+        DY = 0.022,
+        ZC = -0.015,
+        rows = [],
+        L = P.filter(keep).map((q) => ({ q, a: (Math.atan2(q.p[0], q.p[2] - ZC) / TAU + 1) % 1, r: Math.hypot(q.p[0], q.p[2] - ZC), j: q.p[1] / DY }));
+      L.forEach((c) => {
+        const j = Math.round(c.j),
+          i = Math.round(c.a * NA) % NA,
+          R = (rows[j] = rows[j] || new Float32Array(NA));
+        R[i] = Math.max(R[i], c.r);
+      });
+      let H = [];
+      rows.forEach((R, j) => {
+        // άδεια κελιά: ανάμεσα στα γειτονικά
+        const F = R.map((v, i) => {
+          if (v) return v;
+          let a = 1,
+            b = 1;
+          while (a < NA && !R[(i - a + NA) % NA]) a++;
+          while (b < NA && !R[(i + b) % NA]) b++;
+          return lerp(R[(i - a + NA) % NA], R[(i + b) % NA], a / (a + b));
+        });
+        H[j] = F.map((v, i) => {
+          let m = v;
+          for (let a = 1; a < 9; a++)
+            for (let b = 1; b < 9; b++) {
+              const p = F[(i - a + NA) % NA],
+                q = F[(i + b) % NA],
+                A = (a / NA) * TAU,
+                B = (b / NA) * TAU;
+              if (A + B < 2.6) m = Math.max(m, (p * q * Math.sin(A + B)) / (p * Math.sin(A) + q * Math.sin(B)));
+            }
+          return m;
+        });
+      });
+      const J0 = H.findIndex((r) => r),
+        J1 = H.length - 1;
+      if (o.hang) {
+        const lo = Math.max(J0, Math.round(o.hang[0] / DY)),
+          hi = Math.min(J1, Math.round(o.hang[1] / DY)),
+          F = H.map((r) => r && r.slice());
+        for (let j = lo + 1; j < hi; j++)
+          for (let i = 0; i < NA; i++) {
+            let m = F[j][i];
+            for (let a = lo; a < j; a++) for (let b = j + 1; b <= hi; b++) m = Math.max(m, lerp(F[a][i], F[b][i], (j - a) / (b - a)));
+            H[j][i] = lerp(F[j][i], m, o.hang[2]);
+          }
+      }
+      for (let r = 0; r < 2; r++)
+        H = H.map((R, j) => {
+          const U = H[Math.min(J1, j + 1)] || R,
+            D = H[Math.max(J0, j - 1)] || R;
+          return R.map((v, i) => (4 * v + 2 * R[(i + 1) % NA] + 2 * R[(i - 1 + NA) % NA] + U[i] + D[i]) / 10);
+        });
+      const row = (j, x) => {
+        const R = H[Math.max(J0, Math.min(J1, j))],
+          i = Math.floor(x);
+        return lerp(R[i % NA], R[(i + 1) % NA], x - i);
+      };
+      L.forEach(({ q, a, r, j }) => {
+        const j0 = Math.floor(j),
+          y = q.p[1],
+          R = lerp(r, lerp(row(j0, a * NA), row(j0 + 1, a * NA), j - j0) + (o.add ? o.add(y) : 0), o.k(y));
+        q.p[0] = Math.sin(a * TAU) * R;
+        q.p[2] = ZC + Math.cos(a * TAU) * R;
+      });
+    };
+    const T = {},
+      girl = tall < 0.99;
     // Πουλόβερ: λαιμός ως τη βάση του λαιμού, μανίκια ως τον καρπό, κορμός ως τους γοφούς.
     const neck = J.neck_01,
       noHand = (t) => !t.some((v) => v.g === "head") && t.every((v) => v.g !== "hand" || armOf(v).k < 1.02);
@@ -440,19 +561,46 @@ const CLOTH = (() => {
     coat = clip(coat, (v) => (isArm(v) ? -1 : v.p[1] + 0.42 * v.p[2] - (neck.y + 0.42 * neck.z + 0.05 * tall)));
     coat = clip(coat, (v) => (v.g === "armL" || v.g === "hand" ? armOf(v).k - 0.985 : -1));
     T.coat = sew(coat, {
-      relax: 22,
-      off: 0.011 * tall,
-      gap: (v) => (v.arm > 0.4 ? 0.009 : lerp(0.024, 0.01, smooth(Y.waist - 0.02, Y.waist + 0.07, v.p[1]))) * tall, // κάτω από τη μέση σκεπάζει και το παντελόνι
-      shape: (P) => {
-        tube(P, "arm", (t) => lerp(0.058, 0.041, smooth(0.35, 1, t)) * tall, 0.9);
-        // το ύφασμα πέφτει από το στήθος και δεν κολλά στη μέση
-        P.forEach((q) => {
-          if (q.v.arm > 0.4) return;
-          const y = q.p[1],
-            k = smooth(J.spine_03.y + 0.02, J.pelvis.y + 0.1, y) * (1 - q.v.arm / 0.4);
-          q.p[0] *= 1 + 0.1 * k;
-          q.p[2] = lerp(q.p[2], q.p[2] * 1.12 + 0.004, k);
+      relax: girl ? 60 : 24,
+      off: 0.009 * tall,
+      // Κοντά στον λαιμό και στον καρπό φαίνεται δέρμα, κάτω από τη μέση υπάρχει παντελόνι: εκεί μένει απ' έξω.
+      // Αλλού το σώμα δεν φαίνεται, και το ρούχο είναι πιο στενό από το μυώδες σώμα: κανονικός άνθρωπος.
+      gap: (v) => {
+        if (v.arm > 0.4) return lerp(-0.04, 0.007, smooth(0.74, 0.9, armOf(v).t / armOf(v).L));
+        return lerp(-0.25, 0.008, smooth(-0.075, 0.005, v.p[1] + 0.42 * v.p[2] - neck.y - 0.42 * neck.z));
+      },
+      shape: (P, relax) => {
+        tube(P, "arm", (t) => lerp(0.05, 0.041, smooth(0.35, 1, t)) * tall, 0.9, (t) => (girl ? 0.95 : lerp(0.8, 0.94, smooth(0.45, 0.95, t))));
+        const body = (q) => q.v.arm < 0.4;
+        const top = 1.44 * tall;
+        span(P, (q) => body(q) && q.p[1] < top + 0.07, {
+          k: (y) => 0.94 * smooth(top, top - 0.08, y),
+          add: (y) => (girl ? 0.02 : 0.015) * smooth(Y.waist + 0.06, Y.waist - 0.03, y),
+          hang: [Y.hem - 0.02, (girl ? 1.34 : 1.3) * tall, girl ? 0.75 : 0.9],
         });
+        P.forEach((q) => {
+          if (!body(q)) return;
+          const y = q.p[1],
+            c = smooth(1.05 * tall, 1.28 * tall, y) * smooth(1.5 * tall, 1.4 * tall, y);
+          // στενότερο στήθος
+          q.p[0] *= 1 - (girl ? 0 : 0.055) * c;
+          q.p[2] *= 1 - (girl ? 0.05 : 0.07) * c;
+        });
+        // χοντρό πουλόβερ: πέφτει ομαλά πάνω από το στήθος
+        relax(girl ? 60 : 24, 0.6, (q) => body(q) && !q.rim.size && q.p[2] > 0.02 && q.p[1] > 1.16 * tall && q.p[1] < 1.47 * tall);
+      },
+      // κάτω από τη μέση το πουλόβερ κρέμεται: ακολουθεί τα πόδια μόνο εν μέρει, ώστε το στρίφωμα να μένει ίσιο
+      weigh: (v) => {
+        if (v.leg < 0.05) return v.w;
+        const L = v.w.map((w) => (/^(thigh|calf)/.test(bones[w[0]].name) ? [w[0], w[1] * 0.3] : w)),
+          i = L.findIndex((w) => bones[w[0]].name === "pelvis"),
+          rest = 1 - L.reduce((s, w) => s + w[1], 0);
+        if (i >= 0) L[i] = [L[i][0], L[i][1] + rest];
+        else {
+          const m = L.reduce((a, w, j) => (w[1] < L[a][1] ? j : a), 0);
+          L[m] = [bones.findIndex((b) => b.name === "pelvis"), L[m][1] + rest];
+        }
+        return L;
       },
       fold: (q) => {
         const [x, y, z] = q.p;
@@ -473,44 +621,155 @@ const CLOTH = (() => {
     });
     // Παντελόνι: από τη μέση ως πάνω από το παπούτσι.
     let pants = all.filter((t) => !t.some(isArm));
-    pants = clip(pants, (v) => v.p[1] - Y.waist);
+    const belt = Y.hem + 0.05; // το πάνω μέρος του κρύβεται μέσα στο πουλόβερ: δεν ράβεται καθόλου
+    pants = clip(pants, (v) => v.p[1] - belt);
     pants = clip(pants, (v) => Y.cuff - v.p[1]);
     T.pants = sew(pants, {
       relax: 14,
       off: 0.006 * tall,
-      gap: 0.005 * tall,
-      shape: (P) => tube(P, "leg", (t) => lerp(0.082, 0.071, smooth(0.45, 1, t)) * tall, 0.9),
+      gap: (v) => (v.p[1] > Y.hem - 0.05 ? -1 : 0.004),
+      shape: (P) => {
+        tube(P, "leg", (t) => lerp(0.08, 0.071, smooth(0.45, 1, t)) * tall, 0.9, (t) => lerp(0.93, 1, smooth(0.3, 0.6, t)));
+        const top = J.thigh_l.y;
+        span(P, (q) => q.p[1] > top - 0.09, { k: (y) => 0.85 * smooth(top - 0.09, top - 0.05, y), add: (y) => -0.022 * smooth(Y.hem - 0.012, Y.hem + 0.03, y) });
+      },
       fold: (q) => {
         const [x, y, z] = q.p,
           L = legOf({ p: q.p, side: q.v.side }),
           t = L.t / L.L,
           a = 0.002 + 0.0045 * Math.exp(-Math.pow((t - 0.5) / 0.08, 2)) + 0.007 * smooth(0.82, 0.99, t) + 0.004 * smooth(0.16, 0.02, t);
-        return a * Math.sin(t * 60 + 2.6 * noise3(x * 8, y * 8, z * 8)) + 0.0035 * noise3(x * 12, y * 7, z * 12);
+        return ((girl ? 0.65 : 0.85) * a) * Math.sin(t * 60 + 2.6 * noise3(x * 8, y * 8, z * 8)) + 0.0035 * noise3(x * 12, y * 7, z * 12);
       },
     });
-    // Μπότες: τα δάχτυλα χάνονται με πολλή λείανση, η σόλα γίνεται επίπεδη.
+    // Μπότες: τα δάχτυλα χάνονται με πολλή λείανση και μετά το μπροστινό μέρος παίρνει το περίγραμμα ενός
+    // κανονικού παπουτσιού (πλάτος, ύψος και κέντρο σε κάθε σημείο του μήκους). Η σόλα είναι επίπεδη.
     let boots = all.filter((t) => t.every((v) => v.g === "foot" || v.g === "legL"));
     boots = clip(boots, (v) => v.p[1] - Y.boot);
+    const TIP = J.ball_l.z + 0.112, // η μύτη του παπουτσιού
+      BACK = J.foot_l.z + 0.055, // από εδώ και μπροστά ισχύει το περίγραμμα
+      shoe = (z) => {
+        const u = sat((z - BACK) / (TIP - BACK)),
+          cap = u > 0.55 ? Math.sqrt(Math.max(0, 1 - Math.pow((u - 0.55) / 0.45, 2.4))) : 1;
+        return {
+          w: lerp(0.043, 0.054, smooth(0, 0.5, u)) * cap + 0.001,
+          h: (lerp(0.118, 0.062, smooth(0, 0.62, u)) - 0.012) * Math.pow(cap, 0.7) + 0.012,
+          c: 0.012 * smooth(0, 0.5, u) - 0.012 * smooth(0.6, 1, u),
+        };
+      };
     T.boots = sew(boots, {
-      relax: 70,
-      off: 0.017,
-      gap: (v) => (v.p[1] > 0.075 ? 0.007 : -1), // χαμηλά αφήνεται ελεύθερο, για να χαθούν τα δάχτυλα
-      end: (P) =>
+      relax: 60,
+      off: 0.015,
+      gap: (v) => (v.p[1] > 0.1 || (v.p[1] > 0.075 && v.p[2] < BACK) ? 0.007 : -1), // χαμηλά αφήνεται ελεύθερο, για να χαθούν τα δάχτυλα
+      end: (P) => {
+        const far = { _l: -9, _r: -9 };
+        P.forEach((q) => (far[q.v.side] = Math.max(far[q.v.side], q.p[2])));
         P.forEach((q) => {
-          const y = q.p[1];
-          if (y < 0.034) {
-            const f = J["foot" + q.v.side],
-              e = 1 + 0.07 * smooth(0.034, 0.012, y);
-            q.p = [f.x + (q.p[0] - f.x) * e, y < 0.016 ? -0.008 : y, f.z + (q.p[2] - f.z) * (1 + (e - 1) * 0.5)];
+          let [x, y, z] = q.p;
+          const s = q.v.side,
+            m = s === "_l" ? 1 : -1,
+            fx = J["foot" + s].x;
+          if (z > BACK) z = BACK + ((z - BACK) * (TIP - 0.002 - BACK)) / (far[s] - BACK);
+          const k = smooth(BACK, BACK + 0.05, z) * smooth(0.15, 0.115, y);
+          if (k > 0) {
+            const S = shoe(z),
+              c = fx + m * (0.004 + S.c),
+              dx = (x - c) / S.w,
+              dy = y > 0.012 ? (y - 0.012) / (S.h - 0.012) : (0.012 - y) / 0.02,
+              r = Math.pow(Math.pow(Math.abs(dx), 2.7) + Math.pow(Math.abs(dy), 2.7), 1 / 2.7) || 1;
+            x = lerp(x, c + (x - c) / r, k);
+            y = lerp(y, 0.012 + (y - 0.012) / r, k);
           }
-        }),
+          if (y < 0.03) {
+            const e = 1 + 0.07 * smooth(0.03, 0.01, y);
+            x = fx + (x - fx) * e;
+            if (y < 0.012) y = -0.008;
+          }
+          q.p = [x, y, z];
+        });
+      },
     });
     // Γιλέκο (φέρμελη): ο κορμός του πουλόβερ χωρίς μανίκια, ανοιχτός μπροστά, με σιρίτι στις άκρες.
     let vest = clip(coat, (v) => v.arm - 0.42);
     vest = clip(vest, (v) => 1.075 * tall - v.p[1]);
-    vest = clip(vest, (v) => (v.p[2] > 0 ? 0.052 * tall + 0.05 * (1.42 * tall - v.p[1]) - Math.abs(v.p[0]) : -1));
+    vest = clip(vest, (v) => (v.p[2] > neck.z + 0.02 ? 0.052 * tall + 0.05 * (1.42 * tall - v.p[1]) - Math.abs(v.p[0]) : -1));
     vest = clip(vest, (v) => v.p[1] + 0.42 * v.p[2] - (neck.y + 0.42 * neck.z + 0.012 * tall));
-    T.vest = sew(vest, { relax: 24, off: 0.022 * tall, gap: 0.021 * tall, trim: 0.013, shape: (P) => P.forEach((q) => (q.p[2] = lerp(q.p[2], q.p[2] * 1.1 + 0.004, smooth(1.3 * tall, 1.05 * tall, q.p[1])))) });
+    T.vest = sew(vest, { over: T.coat.on, relax: 12, rim: 26, off: 0.009, gap: 0.0075, trim: 0.012, weigh: T.coat.weigh });
+    // Στήθος ποδιάς: κομμάτι πάνω στο πουλόβερ, από τη μέση ως ψηλά στο στήθος.
+    const bibTop = J.upperarm_l.y - 0.05 * tall;
+    let bib = clip(coat, (v) => v.arm - 0.3);
+    bib = clip(bib, (v) => Y.waist - 0.035 - v.p[1]);
+    bib = clip(bib, (v) => -v.p[2]);
+    bib = clip(bib, (v) => v.p[1] - bibTop);
+    bib = clip(bib, (v) => Math.abs(v.p[0]) - lerp(0.155, 0.1, smooth(Y.waist, bibTop, v.p[1])) * tall);
+    T.bib = sew(bib, { over: T.coat.on, relax: 14, rim: 40, off: 0.009, gap: 0.008 });
+    // Επωμίδες: στενό κομμάτι πάνω στη γραμμή του ώμου.
+    let ep = clip(coat, (v) => Math.abs(v.p[2] - J.upperarm_l.z + 0.004) - 0.034);
+    ep = clip(ep, (v) => 0.4 - v.n[1]);
+    ep = clip(ep, (v) => 0.095 * tall - Math.abs(v.p[0]));
+    ep = clip(ep, (v) => Math.abs(v.p[0]) - J.upperarm_l.x - 0.012);
+    T.epaul = sew(ep, { over: T.coat.on, relax: 4, off: 0.01, gap: 0.009 });
+    // Γενειάδα: το πηγούνι, τα μάγουλα κάτω από τα ζυγωματικά και το πάνω χείλος. Τα τρίγωνα κόβονται στα τέσσερα
+    // για να χωρέσουν οι τούφες.
+    const hy = J.Head.y,
+      split = (tris) => {
+        const M = new Map(),
+          mid = (a, b) => {
+            const k = a.p[0] + a.p[1] * 7 + a.p[2] * 13 < b.p[0] + b.p[1] * 7 + b.p[2] * 13 ? [a, b] : [b, a];
+            let m = M.get(k[0]);
+            if (!m) M.set(k[0], (m = new Map()));
+            if (!m.has(k[1])) m.set(k[1], mix(k[0], k[1], 0.5));
+            return m.get(k[1]);
+          };
+        return tris.flatMap(([a, b, c]) => {
+          const d = mid(a, b),
+            e = mid(b, c),
+            f = mid(c, a);
+          return [[a, d, f], [d, b, e], [f, e, c], [d, e, f]];
+        });
+      };
+    let beard = split(all.filter((t) => t.every((v) => (v.g === "head" || v.g === "neck") && v.p[2] > -0.03 && v.p[1] > hy - 0.075 && v.p[1] < hy + 0.12)));
+    beard = clip(beard, (v) => {
+      const x = Math.abs(v.p[0]),
+        y = v.p[1] - hy,
+        z = v.p[2],
+        cheek = lerp(0.046, 0.098, smooth(0.075, 0.02, z)) - y, // πάνω όριο: από τη γωνία του στόματος ως τη φαβορίτα
+        chin = x < 0.03 && z > 0.05 ? 0.017 - y : cheek, // κάτω από το χείλος
+        lip = Math.min(y - 0.036, 0.055 - y, 0.05 - x, z - 0.06), // μουστάκι
+        low = Math.min(y + 0.058, z - 0.006);
+      return -Math.max(Math.min(chin, cheek, low), lip);
+    });
+    T.beard = sew(beard, {
+      relax: 3,
+      off: 0.005,
+      shape: (P) =>
+        P.forEach((q) => {
+          const x = q.p[0],
+            y = q.p[1] - hy,
+            k = smooth(0.03, -0.03, y) * smooth(-0.01, 0.05, q.p[2]);
+          q.p[0] *= 1 + 0.06 * k;
+          q.p[1] -= 0.052 * k * Math.exp(-Math.pow(x / 0.05, 2));
+          q.p[2] += 0.014 * k;
+        }),
+      fold: (q) => {
+        const [x, y, z] = q.p,
+          k = smooth(0.09, 0.02, y - hy);
+        return 0.004 + 0.007 * k + (0.0035 + 0.004 * k) * noise3(x * 85, y * 16, z * 85);
+      },
+    });
+    // Σημείο στην επιφάνεια του ρούχου, μπροστά στο στήθος: εκεί κάθονται κουμπιά, πόρπες και σήματα.
+    T.front = (g, x, y) => {
+      const a = g.attributes.position;
+      let b = 9,
+        z = 0;
+      for (let i = 0; i < a.count; i++) {
+        const d = Math.hypot(a.getX(i) - x, a.getY(i) - y);
+        if (a.getZ(i) > 0 && d < b) {
+          b = d;
+          z = a.getZ(i);
+        }
+      }
+      return z;
+    };
     // Ποιο δέρμα μένει γυμνό: κεφάλι, λαιμός και χέρια (και λίγο πιο μέσα από τα στριφώματα).
     const bare = (keepLegs, noHead) => {
       const out = [];
@@ -519,8 +778,8 @@ const CLOTH = (() => {
           show = t.some(
             (v) =>
               v.g === "hand" ||
-              (v.g === "armL" && armOf(v).k > 0.86) ||
-              (!noHead && (v.g === "head" || v.g === "neck" || (v.g === "torso" && v.p[1] + 0.42 * v.p[2] > neck.y + 0.42 * neck.z - 0.035))) ||
+              (v.g === "armL" && armOf(v).t / armOf(v).L > 0.925) ||
+              (!noHead && (v.g === "head" || v.g === "neck" || (v.g === "torso" && v.p[1] + 0.42 * v.p[2] > neck.y + 0.42 * neck.z + 0.012 * tall))) ||
               (keepLegs && v.g !== "foot" && v.p[1] > 0.14 && (isLeg(v) || v.p[1] < Y.waist)),
           );
         if (show) out.push(ix[i], ix[i + 1], ix[i + 2]);
@@ -538,17 +797,137 @@ const CLOTH = (() => {
     return (DONE[key] = T);
   };
 
-  // Φορά τα ρούχα σε ένα σώμα. look: χρώμα για κάθε κομμάτι (coat, pants, boots, vest, trim) ή τίποτα αν δεν το
-  // φορά· fabric: { coat: "wool"... }· noHead: κρύβει και το κεφάλι.
+  // ---- Κρεμαστό ύφασμα πάνω στον σκελετό ----
+  // e: { geo, color, w, bone, ref, k }. w(x, y, z) ➜ [[κόκαλο, βάρος]...]: η ρόμπα ακολουθεί τα πόδια, η κάπα τα
+  // χέρια, η κουκούλα το κεφάλι. bone: το σχήμα είναι σε άξονες αυτού του κόκαλου (μανσέτες). ref: στροφή του
+  // χεριού στη στάση όπου σχεδιάστηκε το ύφασμα (το μοντέλο έχει τα χέρια ανοιχτά, η κάπα πέφτει με χέρια κάτω).
+  // k: το ρούχο παίρνει το χρώμα του μενού, επί αυτόν τον συντελεστή.
+  const HUNG = new Map();
+  function hang(body, T, e) {
+    let H = HUNG.get(e.geo);
+    if (!H) HUNG.set(e.geo, (H = {}));
+    const key = T.tall + (e.bone || "");
+    if (H[key]) return H[key];
+    const sk = body.skeleton,
+      id = {},
+      src = e.geo.index ? e.geo : e.geo.clone(),
+      A = src.attributes,
+      n = A.position.count,
+      p = new THREE.Vector3(),
+      q = new THREE.Vector3(),
+      M = new THREE.Matrix4(),
+      R = new THREE.Matrix3(),
+      pos = new Float32Array(n * 3),
+      nor = new Float32Array(n * 3),
+      si = new Uint16Array(n * 4),
+      sw = new Float32Array(n * 4);
+    sk.bones.forEach((b, i) => (id[b.name] = i));
+    if (e.bone) M.copy(sk.boneInverses[id[e.bone]]).invert();
+    const base = M.clone(),
+      wide = T.J.upperarm_l.x / 0.212; // στενότεροι ώμοι στη γυναίκα
+    for (let i = 0; i < n; i++) {
+      p.fromBufferAttribute(A.position, i);
+      q.fromBufferAttribute(A.normal, i);
+      let W;
+      if (e.bone) {
+        // στο κόκαλο του πήχη ο καρπός είναι προς το +y
+        p.y *= -1;
+        q.y *= -1;
+        W = [[e.bone, 1]];
+        p.applyMatrix4(base);
+        q.applyMatrix3(R.setFromMatrix4(base)).normalize();
+      } else {
+        W = e.w(p.x, p.y, p.z).filter((a) => a[1] > 0.004).sort((a, b) => b[1] - a[1]).slice(0, 4);
+        const h = p.y;
+        p.multiplyScalar(T.tall);
+        p.x *= lerp(1, wide, 0.75 * smooth(1.18, 1.4, h) * smooth(1.68, 1.56, h));
+        if (wide < 0.9) {
+          // πιο φαρδιοί γοφοί, πιο στενή μέση
+          const k = 1 + 0.1 * smooth(1.1, 0.98, h) * smooth(0.6, 0.8, h) - 0.11 * smooth(1.0, 1.06, h) * smooth(1.3, 1.12, h);
+          p.x *= k;
+          p.z *= k;
+        }
+        if (e.ref) {
+          // αντίστροφα: πού πρέπει να είναι το σημείο με ανοιχτά χέρια, ώστε με κατεβασμένα να πέσει στη θέση του
+          const el = M.elements.fill(0),
+            sum = W.reduce((s, a) => s + a[1], 0);
+          W.forEach((a) => {
+            const m = e.ref(a[0], T.J).elements;
+            for (let j = 0; j < 16; j++) el[j] += (m[j] * a[1]) / sum;
+          });
+          M.invert();
+          p.applyMatrix4(M);
+          q.applyMatrix3(R.setFromMatrix4(M)).normalize();
+        }
+      }
+      const sum = W.reduce((s, a) => s + a[1], 0);
+      W.forEach((a, j) => {
+        si[i * 4 + j] = id[a[0]];
+        sw[i * 4 + j] = a[1] / sum;
+      });
+      p.toArray(pos, i * 3);
+      q.toArray(nor, i * 3);
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+    g.setAttribute("normal", new THREE.BufferAttribute(nor, 3));
+    g.setAttribute("uv", A.uv);
+    g.setAttribute("skinIndex", new THREE.BufferAttribute(si, 4));
+    g.setAttribute("skinWeight", new THREE.BufferAttribute(sw, 4));
+    if (e.bone) {
+      // ο καθρεφτισμός άλλαξε τη φορά των τριγώνων
+      const ix = Array.from(src.index.array);
+      for (let i = 0; i < ix.length; i += 3) [ix[i], ix[i + 1]] = [ix[i + 1], ix[i]];
+      g.setIndex(ix);
+    } else g.setIndex(src.index);
+    return (H[key] = g);
+  }
+
+  // Φορά τα ρούχα σε ένα σώμα. look: χρώμα για κάθε κομμένο κομμάτι (coat, pants, boots, vest, trim, bib, epaul,
+  // beard) ή τίποτα αν δεν το φορά· fabric: { coat: "wool"... }· noHead: κρύβει και το κεφάλι. extra: κρεμαστά.
   // Στον ήρωα κάθε ρούχο μένει χωριστό, για να αλλάζει χρώμα από το μενού (own). Στους άλλους όλα γίνονται ένα
-  // σχήμα με τα χρώματα στις κορυφές: μία εντολή σχεδίασης ανά χαρακτήρα αντί για πέντε.
-  const PARTS = ["coat", "pants", "boots", "vest", "trim"],
+  // σχήμα με τα χρώματα στις κορυφές: μία εντολή σχεδίασης ανά χαρακτήρα αντί για δέκα.
+  const PARTS = ["coat", "pants", "boots", "vest", "trim", "bib", "epaul"],
     ONE = {};
-  C.put = function (body, T, look, own) {
-    const F = Object.assign({ coat: "knit", pants: "twill", boots: "leather", vest: "wool" }, look.fabric),
+  function merge(key, list) {
+    if (ONE[key]) return ONE[key];
+    const g = new THREE.BufferGeometry(),
+      ix = [],
+      cols = [];
+    let n0 = 0;
+    list.forEach(([q, c]) => {
+      const n = q.attributes.position.count;
+      for (let i = 0; i < n; i++) cols.push(c.r, c.g, c.b);
+      for (const i of q.index.array) ix.push(i + n0);
+      n0 += n;
+    });
+    ["position", "normal", "uv", "skinIndex", "skinWeight"].forEach((a) => {
+      const L = list.map((k) => k[0].attributes[a]),
+        arr = new L[0].array.constructor(L.reduce((s, q) => s + q.array.length, 0));
+      let o = 0;
+      L.forEach((q) => (arr.set(q.array, o), (o += q.array.length)));
+      g.setAttribute(a, new THREE.BufferAttribute(arr, L[0].itemSize));
+    });
+    g.setAttribute("color", new THREE.Float32BufferAttribute(cols, 3));
+    g.setIndex(ix);
+    return (ONE[key] = g);
+  }
+  const plain = (kind, own) => {
+    const mk = () => {
+      const m = C.mat(kind, 0xffffff, true, true);
+      m.color.setRGB(1, 1, 1);
+      m.vertexColors = true;
+      m.side = THREE.DoubleSide;
+      return m;
+    };
+    return own ? mk() : (MATS["one" + kind] = MATS["one" + kind] || mk());
+  };
+  C.put = function (body, T, look, own, extra) {
+    const F = Object.assign({ coat: "knit", pants: "twill", boots: "leather", vest: "wool", bib: "wool", epaul: "wool" }, look.fabric),
       on = {},
       use = PARTS.filter((k) => look[k] != null),
       geoOf = (k) => (k === "trim" ? T.vest.trim : T[k]),
+      tone = (c, k) => C.color(c).multiplyScalar(k || 1.5),
       sewOn = (g, m) => {
         const o = new THREE.SkinnedMesh(g, m);
         o.castShadow = body.castShadow;
@@ -557,42 +936,21 @@ const CLOTH = (() => {
         body.parent.add(o);
         o.bind(body.skeleton, body.bindMatrix);
         return o;
-      };
+      },
+      E = extra || [],
+      eKey = (L) => T.tall + L.map((e) => e.geo.uuid + (e.bone || "") + (own && e.k ? "k" + e.k : e.color)).join();
     body.geometry = look.noHead ? T.hands : look.pants == null ? T.skinLegs : T.skin;
+    if (look.beard != null) on.beard = sewOn(T.beard, C.mat("hair", look.beard, false, true));
     if (own) {
       use.forEach((k) => (on[k] = sewOn(geoOf(k), k === "trim" ? C.gold(look.trim, true) : C.mat(F[k], look[k], true, true))));
+      const dyed = E.filter((e) => e.k),
+        fixed = E.filter((e) => !e.k);
+      if (dyed.length) on.hung = sewOn(merge(eKey(dyed), dyed.map((e) => [hang(body, T, e), new THREE.Color(e.k, e.k, e.k)])), plain("wool", true));
+      if (fixed.length) on.fixed = sewOn(merge(eKey(fixed), fixed.map((e) => [hang(body, T, e), tone(e.color)])), plain("wool"));
       return on;
     }
-    const key = use.map((k) => k + look[k]).join();
-    if (!ONE[key]) {
-      const g = new THREE.BufferGeometry(),
-        ix = [],
-        cols = [];
-      let n0 = 0;
-      use.forEach((k) => {
-        const q = geoOf(k),
-          c = C.color(look[k]).multiplyScalar(k === "trim" ? 1.9 : 1.5),
-          n = q.attributes.position.count;
-        for (let i = 0; i < n; i++) cols.push(c.r, c.g, c.b);
-        for (const i of q.index.array) ix.push(i + n0);
-        n0 += n;
-      });
-      ["position", "normal", "uv", "skinIndex", "skinWeight"].forEach((a) => {
-        const L = use.map((k) => geoOf(k).attributes[a]),
-          arr = new L[0].array.constructor(L.reduce((s, q) => s + q.array.length, 0));
-        let o = 0;
-        L.forEach((q) => (arr.set(q.array, o), (o += q.array.length)));
-        g.setAttribute(a, new THREE.BufferAttribute(arr, L[0].itemSize));
-      });
-      g.setAttribute("color", new THREE.Float32BufferAttribute(cols, 3));
-      g.setIndex(ix);
-      ONE[key] = g;
-    }
-    const m = (MATS["one" + F.coat] = MATS["one" + F.coat] || C.mat(F.coat, 0xffffff, true, true));
-    m.color.setRGB(1, 1, 1);
-    m.vertexColors = true;
-    m.side = THREE.DoubleSide;
-    on.all = sewOn(ONE[key], m);
+    const key = use.map((k) => k + look[k]).join() + eKey(E);
+    on.all = sewOn(merge(key, use.map((k) => [geoOf(k), tone(look[k], k === "trim" ? 1.9 : 1.5)]).concat(E.map((e) => [hang(body, T, e), tone(e.color)]))), plain(F.coat));
     return on;
   };
   C.gold = (c, skin) =>
@@ -664,5 +1022,21 @@ const CLOTH = (() => {
     }
     return g;
   };
+  // Κόβει τα μαλλιά που θα έβγαιναν μέσα από ένα καπέλο: μένει ό,τι είναι κάτω από το επίπεδο y = h + z·k.
+  C.trimHair = function (geo, h, k) {
+    const C2 = (geo.userData.cut = geo.userData.cut || {}),
+      key = h + "_" + k;
+    if (C2[key]) return C2[key];
+    const p = geo.attributes.position,
+      ix = [],
+      src = geo.index.array,
+      low = (i) => p.getY(i) < h + p.getZ(i) * k;
+    for (let i = 0; i < src.length; i += 3) if (low(src[i]) && low(src[i + 1]) && low(src[i + 2])) ix.push(src[i], src[i + 1], src[i + 2]);
+    const g = new THREE.BufferGeometry();
+    for (const a in geo.attributes) g.setAttribute(a, geo.attributes[a]);
+    g.setIndex(ix);
+    return (C2[key] = g);
+  };
+  C.smooth = smooth;
   return C;
 })();
