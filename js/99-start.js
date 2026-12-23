@@ -1,10 +1,10 @@
 // ---- Ζώνες ----
-// Όλος ο Πόλος (σπίτι, εργαστήριο, αίθουσα των τσολιάδων, φυλακή) χτίζεται μία φορά στην αρχή. Εδώ
+// Όλος ο Πόλος (σπίτι, εργαστήριο, αίθουσα των τσολιάδων, φυλακή, εργοστάσιο) χτίζεται μία φορά στην αρχή. Εδώ
 // μοιράζεται σε ζώνες, και κάθε στιγμή υπάρχει για τον σχεδιαστή μόνο η ζώνη που μπορεί να φανεί: ό,τι
 // είναι πίσω από κλειστή πόρτα ή σε άλλο κτίριο κρύβεται ολόκληρο. Τα φώτα και όσοι κινούνται από
 // ζώνη σε ζώνη μένουν έξω από τις ομάδες.
 const ZONES = (() => {
-  const Z = { pr: new THREE.Group(), ws: new THREE.Group(), west: new THREE.Group(), house: new THREE.Group() },
+  const Z = { pr: new THREE.Group(), fac: new THREE.Group(), ws: new THREE.Group(), west: new THREE.Group(), house: new THREE.Group() },
     m4 = new THREE.Matrix4(),
     b = new THREE.Box3(),
     v = new THREE.Vector3();
@@ -13,7 +13,7 @@ const ZONES = (() => {
     b.makeEmpty();
     o.updateMatrixWorld(true);
     o.traverse((q) => {
-      if (q.isLight) return;
+      if (q.isLight || (!q.geometry && q.children.length)) return; // η αρχή μιας ομάδας δεν είναι κομμάτι της
       if (q.isSprite || q.isPoints || !q.geometry) return void b.expandByPoint(v.setFromMatrixPosition(q.matrixWorld));
       if (!q.geometry.boundingBox) q.geometry.computeBoundingBox();
       const g = q.geometry.boundingBox;
@@ -34,8 +34,8 @@ const ZONES = (() => {
     const q = bounds(o);
     if (q.isEmpty()) return;
     const z =
-      q.max.z < -125 ? Z.pr
-        : q.max.z < ZN + 0.06 && q.min.z > -76 ? Z.ws
+      q.max.z < -125 ? (q.max.z > -170.2 && q.min.z > -170.9 ? Z.fac : Z.pr)
+        : q.max.z < ZN + (q.min.z < -60 ? 0.4 : 0.06) && q.min.z > -76 ? Z.ws
           : q.max.x < -14.98 && q.min.z > ZN && q.max.z < 21 ? Z.west
             : q.min.x > -17 && q.max.x < 46 && q.min.z > ZN - 1.5 && q.max.z < 24 ? Z.house
               : null;
@@ -55,7 +55,9 @@ const ZONES = (() => {
   NPCQ.forEach((q) => (q.g.userData.dyn = true));
   Z.tick = () => {
     const h = !INT.on && !PRI.on;
-    Z.pr.visible = PRI.on;
+    // το μαύρο άνοιγμα στο z = -170,6 χωρίζει φυλακή και εργοστάσιο: ποτέ δεν φαίνονται μαζί
+    Z.pr.visible = PRI.on && !(PRI.fac && PL.z > -170.2);
+    Z.fac.visible = PRI.on && (PRI.fac || PL.z > -171.6);
     Z.house.visible = h;
     Z.ws.visible = h && (WS.open || PL.z < ZN);
     Z.west.visible = h && (HALL.o < -0.02 || PL.x < -14.4);

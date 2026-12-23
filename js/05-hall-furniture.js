@@ -656,7 +656,8 @@ const SCL = [];
       on = chand.intensity > 0; // ο βρόχος μηδενίζει το chand όταν κόβεται το ρεύμα
     FLK.forEach((f, i) => {
       const k = 1 + Math.sin(t * (7 + (i % 5)) + i * 1.7) * 0.12 + Math.sin(t * 23 + i) * 0.05;
-      if (i < 3) f.scale.y = (i ? 0.8 : 1) * k;
+      if (f.userData.flat) f.scale.y = f.userData.flat * k;
+      else if (i < 3) f.scale.y = (i ? 0.8 : 1) * k;
       else f.scale.set(1 + (k - 1) * 0.5, 1.1 * k, 1 + (k - 1) * 0.5);
     });
     if (chGlow) chGlow.emissiveIntensity = on ? 1.1 + Math.sin(t * 9) * 0.08 : 0;

@@ -583,6 +583,114 @@ const NPC = { list: [], ready: false, on: !/[?&]oldnpc\b/.test(location.search) 
 
   NPC.dress = dress; // τις ίδιες στολές φορά και ο ήρωας, από το μενού εμφάνισης (HUMAN.setForm)
 
+  // ---- Ένα κομμάτι αντί για εννιά ----
+  // Φέσι, φούντα, κουμπιά, πόρπες, τσαρούχια, μαλλιά: κάθε εξάρτημα ήταν δική του εντολή σχεδίασης, και δέκα τσολιάδες
+  // μαζί έκαναν 140. Εδώ γίνονται ένα σχήμα που ακολουθεί τον σκελετό· χρώμα, τραχύτητα και μέταλλο γράφονται σε κάθε
+  // κορυφή. Όσοι φορούν τα ίδια μοιράζονται και το ίδιο σχήμα.
+  const PACK = {},
+    pbr = (skinning) => {
+      const m = new THREE.MeshStandardMaterial({ vertexColors: true, skinning });
+      m.onBeforeCompile = (sh) => {
+        sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nattribute vec2 pbr;\nvarying vec2 vPbr;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvPbr = pbr;");
+        sh.fragmentShader = sh.fragmentShader
+          .replace("#include <common>", "#include <common>\nvarying vec2 vPbr;")
+          .replace("#include <roughnessmap_fragment>", "float roughnessFactor = vPbr.x;")
+          .replace("#include <metalnessmap_fragment>", "float metalnessFactor = vPbr.y;");
+      };
+      m.customProgramCacheKey = () => "pbr";
+      return m;
+    },
+    PBR = [pbr(false), pbr(true)],
+    BAS = [false, true].map((fog) => new THREE.MeshBasicMaterial({ vertexColors: true, skinning: true, fog })),
+    // τιμή ενός χαρακτηριστικού, όποια μορφή κι αν έχει στο αρχείο (Int16 με κλίμακα, διαπλεγμένα)
+    val = (a, i, c) => {
+      const d = a.isInterleavedBufferAttribute ? a.data.array : a.array,
+        v = a.isInterleavedBufferAttribute ? d[i * a.data.stride + a.offset + c] : d[i * a.itemSize + c];
+      return !a.normalized ? v : d instanceof Int16Array ? Math.max(v / 32767, -1) : d instanceof Uint16Array ? v / 65535 : d instanceof Int8Array ? Math.max(v / 127, -1) : v / 255;
+    };
+  function gather(list, sk, matOf) {
+    const P = [], Q = [], CO = [], RM = [], SI = [], SW = [], IX = [],
+      v = new THREE.Vector3(),
+      N = new THREE.Matrix3();
+    list.forEach((o) => {
+      const g = o.geometry,
+        a = g.attributes,
+        M = matOf(o),
+        m = o.material,
+        n0 = P.length / 3,
+        bone = o.isSkinnedMesh || !sk ? -1 : sk.bones.indexOf(o.userData.on);
+      N.getNormalMatrix(M);
+      for (let i = 0; i < a.position.count; i++) {
+        v.set(val(a.position, i, 0), val(a.position, i, 1), val(a.position, i, 2)).applyMatrix4(M);
+        P.push(v.x, v.y, v.z);
+        v.set(val(a.normal, i, 0), val(a.normal, i, 1), val(a.normal, i, 2)).applyMatrix3(N).normalize();
+        Q.push(v.x, v.y, v.z);
+        CO.push(m.color.r, m.color.g, m.color.b);
+        RM.push(m.roughness == null ? 1 : m.roughness, m.metalness || 0);
+        if (bone >= 0) SI.push(bone, 0, 0, 0), SW.push(1, 0, 0, 0);
+        else if (sk) for (let c = 0; c < 4; c++) SI.push(val(a.skinIndex, i, c)), SW.push(val(a.skinWeight, i, c));
+      }
+      if (g.index) for (let i = 0; i < g.index.count; i++) IX.push(g.index.getX(i) + n0);
+      else for (let i = 0; i < a.position.count; i++) IX.push(i + n0);
+    });
+    const G = new THREE.BufferGeometry(),
+      F = (n, A, k) => G.setAttribute(n, new THREE.Float32BufferAttribute(A, k));
+    F("position", P, 3);
+    F("normal", Q, 3);
+    F("color", CO, 3);
+    F("pbr", RM, 2);
+    if (sk) {
+      G.setAttribute("skinIndex", new THREE.Uint16BufferAttribute(SI, 4));
+      F("skinWeight", SW, 4);
+    }
+    G.setIndex(IX);
+    return G;
+  }
+  function pack(n, body, key) {
+    const sk = body.skeleton,
+      sets = { s: [], b0: [], b1: [] },
+      inv = new THREE.Matrix4(),
+      M = new THREE.Matrix4();
+    n.wrap.updateMatrixWorld(true);
+    // το όπλο αλλάζει χέρι στον χαιρετισμό: μένει χωριστό, αλλά ένα κομμάτι κι αυτό
+    if (n.hold) {
+      const L = n.hold.children.slice(),
+        G = PACK[key + "hold"] || (PACK[key + "hold"] = gather(L, null, (o) => (o.updateMatrix(), o.matrix)));
+      L.forEach((o) => n.hold.remove(o));
+      n.hold.add(new THREE.Mesh(G, PBR[0]));
+    }
+    n.wrap.traverse((o) => {
+      if (!o.isMesh || !o.visible || n.eyes.includes(o) || o.material.map && !(o.isSkinnedMesh && n.L.kind === "evz" && /^MI_Hair/.test(o.material.name)) || o.children.length) return;
+      if (o.isSkinnedMesh) {
+        // μαύρα μαλλιά κάτω από το φέσι: η υφή τους δεν φαίνεται, αρκεί το χρώμα
+        if (!sk.bones.every((b, i) => o.skeleton.bones[i] === b)) return;
+      } else {
+        let p = o.parent;
+        while (p && !p.isBone && p !== n.hold) p = p.parent;
+        if (!p || p === n.hold) return;
+        o.userData.on = p;
+      }
+      const m = o.material;
+      sets[m.isMeshBasicMaterial ? (m.fog ? "b1" : "b0") : "s"].push(o);
+    });
+    for (const k in sets) {
+      const L = sets[k];
+      if (!L.length) continue;
+      const G = PACK[key + k] || (PACK[key + k] = gather(L, sk, (o) => {
+        // ώστε στη στάση που ράφτηκε να βρίσκεται ακριβώς εκεί που ήταν το εξάρτημα
+        if (o.isSkinnedMesh) M.multiplyMatrices(o.skeleton.boneInverses[0], o.bindMatrix).premultiply(inv.copy(sk.boneInverses[0]).invert());
+        else M.multiplyMatrices(o.userData.on.matrixWorld, sk.boneInverses[sk.bones.indexOf(o.userData.on)]).invert().multiply(o.matrixWorld);
+        return M.premultiply(inv.copy(body.bindMatrix).invert()).clone();
+      })),
+        s = new THREE.SkinnedMesh(G, k === "s" ? PBR[1] : BAS[k === "b1" ? 1 : 0]);
+      body.parent.add(s);
+      s.bind(sk, body.bindMatrix);
+      s.frustumCulled = false; // κρύβεται μαζί με ολόκληρο το σώμα (δες NPC.tick)
+      s.castShadow = k === "s" && !!n.L.shadow;
+      L.forEach((o) => o.parent.remove(o));
+    }
+  }
+
   const fuse = [];
   function build(q) {
     const g = q.g,
@@ -647,7 +755,8 @@ const NPC = { list: [], ready: false, on: !/[?&]oldnpc\b/.test(location.search) 
       body.parent.add(h);
       h.bind(body.skeleton, body.bindMatrix);
     }
-    // τα εξαρτήματα κάθε κόκαλου γίνονται ένα σχήμα ανά υλικό (ο Στρατηγός είχε 35, μένουν 9)
+    pack(n, body, [L.kind, L.cap, L.beanie, L.apron, L.wide, n.T.tall].join("_"));
+    // όσα έχουν δική τους υφή (τραγιάσκα): ένα σχήμα ανά υλικό
     wrap.traverse((o) => o.isGroup && o.children.length > 1 && o !== root && fuse.push(o));
     fuse.splice(0).forEach((o) => SPEED.fuse(o, (m) => n.eyes.includes(m)));
     n.mixer = new THREE.AnimationMixer(root);
@@ -727,7 +836,18 @@ const NPC = { list: [], ready: false, on: !/[?&]oldnpc\b/.test(location.search) 
     }
     return false;
   };
-  const still = () => {};
+  const still = () => {},
+    FR = new THREE.Frustum(),
+    FM = new THREE.Matrix4(),
+    ball = new THREE.Sphere();
+  // Είναι μέσα στην εικόνα; Σφαίρα γύρω από ολόκληρο το σώμα μαζί με το όπλο. Όποιος ρίχνει σκιά μένει πάντα.
+  const inView = (n) => {
+    if (n.L.shadow) return true;
+    ball.center.copy(n.g.position);
+    ball.center.y += 0.95 * n.h;
+    ball.radius = 1.7 * n.h;
+    return FR.intersectsSphere(ball);
+  };
   const far = (g, d) => {
     const dx = g.position.x - cam.position.x,
       dz = g.position.z - cam.position.z;
@@ -762,6 +882,7 @@ const NPC = { list: [], ready: false, on: !/[?&]oldnpc\b/.test(location.search) 
       }
       break;
     }
+    FR.setFromProjectionMatrix(FM.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
     for (const n of NPC.list) {
       const g = n.g,
         p = g.position;
@@ -769,8 +890,8 @@ const NPC = { list: [], ready: false, on: !/[?&]oldnpc\b/.test(location.search) 
       if (v > 14) v = 0; // τηλεμεταφορά, όχι περπάτημα
       n.px = p.x;
       n.pz = p.z;
-      if (!seen(g) || far(g, Math.min(60, SPEED.fogFar() + 3))) {
-        // χαμένος στην ομίχλη ή σε άλλη ζώνη: ούτε ζωγραφίζεται, ούτε κινείται, ούτε υπολογίζεται ο σκελετός του
+      if (!seen(g) || far(g, Math.min(60, SPEED.fogFar() + 3)) || !inView(n)) {
+        // πίσω από την κάμερα, χαμένος στην ομίχλη ή σε άλλη ζώνη: ούτε ζωγραφίζεται, ούτε κινείται, ούτε υπολογίζεται ο σκελετός του
         if (n.wrap.visible) {
           n.wrap.visible = false;
           n.wrap.updateMatrixWorld = still;

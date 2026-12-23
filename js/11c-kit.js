@@ -316,27 +316,48 @@ const KIT = (() => {
   };
 
   // ---- Ξύλινα: κιβώτιο, βαρέλι, πόρτα ----
+  // κασόνι: σανίδες με σκοτεινά κενά ανάμεσα, δοκάρια στις ακμές, καπάκι από τάβλες
   K.crate = (g, w, h, d, m, x, y, z) => {
-    const M = mats();
-    B(g, w - 0.06, h - 0.06, d - 0.06, m, x, y, z);
-    const t = Math.min(0.09, w * 0.12);
+    const M = mats(),
+      own = m === M.wood,
+      board = own ? woodM : m,
+      beam = own ? woodD : M.wood,
+      P = (a, b, c, mm, X, Y, Z) => boxUV(B(g, a, b, c, mm, X, Y, Z), 1.2),
+      t = Math.min(0.09, w * 0.12),
+      n = Math.max(2, Math.round(h / 0.2)),
+      nx = Math.max(2, Math.round(w / 0.2));
+    B(g, w - 0.09, h - 0.05, d - 0.09, M.wood, x, y, z);
+    for (let i = 0; i < n; i++) P(w - 0.04, h / n - 0.014, d - 0.04, board, x, y - h / 2 + (h * (i + 0.5)) / n, z);
+    for (let i = 0; i < nx; i++) P(w / nx - 0.012, 0.02, d - 0.02, board, x - w / 2 + (w * (i + 0.5)) / nx, y + h / 2 - 0.009, z);
     [-1, 1].forEach((a) =>
       [-1, 1].forEach((b) => {
-        B(g, t, h, t, M.wood, x + a * (w / 2 - t / 2), y, z + b * (d / 2 - t / 2));
-        B(g, w, t, t, M.wood, x, y + a * (h / 2 - t / 2), z + b * (d / 2 - t / 2));
-        B(g, t, t, d, M.wood, x + b * (w / 2 - t / 2), y + a * (h / 2 - t / 2), z);
+        P(t, h - 0.01, t, beam, x + a * (w / 2 - t / 2), y - 0.005, z + b * (d / 2 - t / 2));
+        P(w - 0.01, t, t, beam, x, y + a * (h / 2 - t / 2 - 0.004), z + b * (d / 2 - t / 2 + 0.002));
+        P(t, t, d - 0.01, beam, x + b * (w / 2 - t / 2 + 0.002), y + a * (h / 2 - t / 2 - 0.004), z);
       }),
     );
   };
+  // βαρέλι: δεκαέξι ντούγιες (επίπεδες όψεις, νερά του ξύλου κάθετα) και τέσσερα στεφάνια
   K.barrel = (g, x, z, r, h) => {
     const M = mats(),
       p = [0.8, 0.94, 1, 0.94, 0.8].map((k, i) => new THREE.Vector2(r * k, (h * i) / 4));
     p.unshift(new THREE.Vector2(0, 0));
-    p.push(new THREE.Vector2(0, h - 0.03));
-    mesh(g, new THREE.LatheGeometry(p, 16), M.wood, x, 0, z);
+    p.push(new THREE.Vector2(r * 0.76, h), new THREE.Vector2(r * 0.76, h - 0.035), new THREE.Vector2(0, h - 0.035));
+    const L = new THREE.LatheGeometry(p, 16).toNonIndexed(),
+      a = L.attributes.position,
+      uv = L.attributes.uv;
+    for (let i = 0; i < a.count; i += 3)
+      for (let k = 0; k < 3; k++) {
+        const lid = a.getY(i) > h - 0.05 && a.getY(i + 1) > h - 0.05 && a.getY(i + 2) > h - 0.05;
+        if (lid) uv.setXY(i + k, a.getX(i + k) / 1.2, a.getZ(i + k) / 1.2);
+        else uv.setXY(i + k, a.getY(i + k) / 1.2, uv.getX(i + k) * r * 5.2);
+      }
+    L.computeVertexNormals();
+    mesh(g, L, woodM, x, 0, z);
     [0.14, 0.38, 0.64, 0.87].forEach((k) => {
-      const t = mesh(g, new THREE.TorusGeometry(r * (1 - Math.pow(k - 0.5, 2) * 0.8), 0.014, 5, 20), M.iron, x, h * k, z);
-      t.rotation.x = Math.PI / 2;
+      const t = mesh(g, new THREE.CylinderGeometry(1, 1, 0.045, 24, 1, true), M.iron, x, h * k, z),
+        q = r * (1 - Math.pow(Math.abs(k - 0.5) * 2, 2) * 0.2) + 0.006;
+      t.scale.set(q, 1, q);
     });
   };
   // το φύλλο μιας κλειδωμένης πόρτας (πλάτος w κατά τον άξονα x), με σιδερένιες λάμες και κρίκο

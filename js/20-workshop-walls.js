@@ -1,19 +1,5 @@
 const wsSign = (() => {
-  const c = document.createElement("canvas");
-  c.width = 256;
-  c.height = 64;
-  const x = c.getContext("2d");
-  x.fillStyle = "#2a1a10";
-  x.fillRect(0, 0, 256, 64);
-  x.strokeStyle = "#d9b25a";
-  x.lineWidth = 4;
-  x.strokeRect(3, 3, 250, 58);
-  x.fillStyle = "#ffd890";
-  x.font = "bold 34px Georgia";
-  x.textAlign = "center";
-  x.fillText("WORKSHOP", 128, 44);
-  const t = new THREE.CanvasTexture(c);
-  t.encoding = THREE.sRGBEncoding;
+  const t = WORKS.signTex(["🚂", "🔨", "🥁"], { w: 256, h: 64 });
   const g = new THREE.Group(),
     m = new THREE.Mesh(
       new THREE.PlaneGeometry(2, 0.5),

@@ -34,7 +34,7 @@ skinMat("rWall", "room_wall", 3, [0.62, 0.66, 0.66], 0x3a2a22);
 skinMat("pWall", "prison_wall", 2.6, 1.2, 0x3a3530);
 skinMat("pFloor", "prison_floor", 4, 1, 0x241c16);
 skinMat("pCeil", "prison_floor", 4, 0.6, 0x14100c);
-skinMat("fWall", "factory_wall", 2.2, 1.2, 0x2a2c30);
+skinMat("fWall", "factory_wall", 2.2, [0.8, 0.71, 0.64], 0x2a2c30);
 skinMat("fFloor", "factory_floor", 3, 1.3, 0x1a1a1c);
 skinMat("fCeil", "factory_floor", 3, 0.8, 0x101012);
 SKINQ.forEach((q) => skin(q[0], q[1]));
@@ -42,8 +42,6 @@ const HALL = { on: false, o: 0, figs: [], ls: [], tc: 0, said: false, end: false
 {
   const W = 0x3a2a24;
   skin(box(60, 0.3, 8, 0x2a1a12, -45, -0.15, -8), "hFloor");
-  box(58, 0.03, 1.7, 0x8a0f18, -45, 0.015, -8);
-  [-0.9, 0.9].forEach((z) => box(58, 0.035, 0.06, 0xd9b25a, -45, 0.02, -8 + z));
   skin(box(60, 0.3, 8, 0x140c0a, -45, 6.15, -8), "hCeil");
   skin(box(60, 6, 0.3, W, -45, 3, -12.15), "hWall");
   skin(box(60, 6, 0.3, W, -45, 3, -3.85), "hWall");
@@ -445,12 +443,11 @@ function mkExitDoor(px, py, pz, ry) {
     q.strokeStyle = "#3aff6a";
     q.lineWidth = 5;
     q.strokeRect(5, 5, 246, 70);
-    q.fillStyle = "#d8ffe2";
     q.shadowColor = "#3aff6a";
     q.shadowBlur = 12;
-    q.font = "bold 50px Georgia";
-    q.textAlign = "center";
-    q.fillText("EXIT", 128, 57);
+    // άνθρωπος που τρέχει προς την πόρτα: το διεθνές σήμα, χωρίς γράμματα
+    ICONS.draw(q, "🏃", 92, 40, 58, "#d8ffe2");
+    ICONS.draw(q, "🚪", 168, 40, 58, "#d8ffe2");
     const st = new THREE.CanvasTexture(s);
     st.encoding = THREE.sRGBEncoding;
     mkExitDoor.s = st;
