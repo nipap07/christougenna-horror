@@ -452,10 +452,10 @@ const SPEED = (() => {
 SPEED.begin = function () {
   if (SPEED.begun) return;
   SPEED.begun = true;
-  // Δέκα τσολιάδες περιμένουν έτοιμοι για το πρώτο κυνηγητό· παλιά φτιάχνονταν την ώρα που φώναζε ο
+  // Δέκα τέρατα περιμένουν έτοιμα για το πρώτο κυνηγητό· παλιά φτιάχνονταν την ώρα που φώναζε ο
   // Στρατηγός, και η εικόνα κόλλαγε στη χειρότερη στιγμή.
   const spare = [];
-  for (let i = 0; i < 10; i++) spare.push(HALL.mk(i % 3, i, -300));
+  for (let i = 0; i < 10; i++) spare.push(HALL.mk(i % 6, i, -300));
   NPCQ.forEach((q) => (q.g.userData.dyn = true));
   DOORS.forEach((g) => SPEED.fuse(g)); // κάθε φύλλο ένα σχήμα ανά υλικό· όσο είναι κλειστό ενώνεται με τα ακίνητα
   NPC.buildAll && NPC.buildAll();

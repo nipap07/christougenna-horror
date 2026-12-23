@@ -135,7 +135,7 @@ $("kpO").onclick = () => {
     $("kp").style.display = "none";
     PRI.mbGot = true;
     snd(900, 0.2, "sine", 0.25, 300);
-    say("The safe opens. Inside is an old music box! The evzones freeze when it plays.", 5500);
+    say("The safe opens. Inside is an old music box! The guards freeze when it plays.", 5500);
   } else {
     snd(120, 0.3, "square", 0.25, -20);
     say("Wrong code.", 2000);
@@ -156,7 +156,7 @@ function prMb(dt) {
     PRI.mbT -= dt;
     if (PRI.mbT <= 0) {
       PRI.mbOn = false;
-      say("The music stops. The evzones wake up!", 3500);
+      say("The music stops. The guards wake up!", 3500);
     }
   }
 }
@@ -192,7 +192,7 @@ function bendBar() {
   else {
     PRI.free = true;
     say(
-      "The second bar gives way. You can squeeze through. Take the key from the evzone's back. You will need it later.",
+      "The second bar gives way. You can squeeze through. Take the key from the guard's back. You will need it later.",
       5000,
     );
   }
@@ -259,7 +259,7 @@ function prGrab() {
           PRI.mbOn = true;
           PRI.mbT = 45;
           mbPlay();
-          say("You wind the music box. The evzones freeze! Free everyone, quickly!", 4500);
+          say("You wind the music box. The guards freeze! Free everyone, quickly!", 4500);
         } else freeCell(c);
         return;
       }
@@ -328,7 +328,7 @@ function prHint() {
   else if (keyNear()) say((TOUCH ? "Tap Grab" : "Click") + " to grab the key", 1200);
   else if (PRI.pr.some((p) => Math.hypot(PL.x - p.x, PL.z - p.z) < 3)) say("Press E to talk", 1200);
   else if (!PRI.key && Math.hypot(PL.x, PL.z + 171.6) < 3.2)
-    say("Take the key from the evzone first. You will need it later.", 1500);
+    say("Take the key from the guard first. You will need it later.", 1500);
 }
 function prSanta(dt) {
   if (PRI.key && !PRI.fac && PL.z > -170.4 && PL.z < -165 && Math.abs(PL.x) < 1.5) enterFactory();
@@ -509,10 +509,10 @@ function prNotes() {
     [-3, -190],
   ].forEach((q, i) => WORKS.chain(scene, q[0], HP - 0.1, q[1], 44 + i * 6, i * 0.7));
   [
-    [0, -12.6, -190.2],
-    [1, 12.6, -190.2],
+    [1, -12.6, -190.2],
+    [3, 12.6, -190.2],
     [2, -12.6, -172],
-    [0, 12.6, -172],
+    [5, 12.6, -172],
   ].forEach((q) => {
     const f = HALL.mk(q[0], q[1], q[2]);
     f.g.rotation.y = q[1] < 0 ? Math.PI / 2 : -Math.PI / 2;
@@ -587,7 +587,7 @@ function prNotes() {
     -1.3,
     0.012,
     -195.5,
-    "Do not trust the evzones. They never obeyed the General. They obey the Imposter. — Tobias",
+    "Do not trust the guards. They never obeyed the General. They obey the Imposter. — Tobias",
   );
   pn(
     -6,
@@ -657,7 +657,7 @@ function prNotes() {
   };
   pri(-3.8, -208, 0x3a8fd0, Math.PI / 2, [
     ["PETER", "You... you are not a guard. Are you the one who read my message?"],
-    ["PETER", "I cannot open this door either. Be careful. The evzones never sleep."],
+    ["PETER", "I cannot open this door either. Be careful. The guards never sleep."],
   ]);
   pri(3.8, -204.5, 0xd03a6a, -Math.PI / 2, [
     ["MARTA", "Shh! Quietly. The guards hear everything."],
@@ -771,7 +771,7 @@ const GS = [
     ],
     [
       "GENERAL",
-      "It is a machine. A robot, built to look like me and dressed in my suit. The evzones made it, and they locked me in here.",
+      "It is a machine. A robot, built to look like me and dressed in my suit. The guards made it, and they locked me in here.",
     ],
     [
       "GENERAL",
@@ -807,11 +807,11 @@ const GS = [
   [
     [
       "GENERAL",
-      "Now take the key. It hangs from the belt of the evzone who walks the corridor, the one with the golden glint on its back. You will need it later.",
+      "Now take the key. It hangs from the belt of the guard who walks the corridor, the one with the golden glint on its back. You will need it later.",
     ],
     [
       "GENERAL",
-      "Evzones see only what is in front of them. Never let one face you. Wait until it walks away, then take the key from behind its back.",
+      "Guards see only what is in front of them. Never let one face you. Wait until it walks away, then take the key from behind its back.",
     ],
     [
       "GENERAL",
@@ -822,7 +822,7 @@ const GS = [
     ["GENERAL", "You are alive! And the factory is silent. Well done, child."],
     [
       "GENERAL",
-      "Now listen. The evzones freeze when an old music box plays. The warden keeps it in his safe, in the office on the right.",
+      "Now listen. The guards freeze when an old music box plays. The warden keeps it in his safe, in the office on the right.",
     ],
     [
       "GENERAL",
@@ -1128,7 +1128,7 @@ function priStep(dt) {
       say(
         PRI.free
           ? "Heavy footsteps! Get back to your cell, quick!"
-          : "Heavy footsteps... the evzones are lining up.",
+          : "Heavy footsteps... the guards are lining up.",
         3500,
       );
     }
@@ -1260,9 +1260,6 @@ function priStep(dt) {
         if (g.position.z < -216) f.dir = 1;
         g.rotation.y = f.dir > 0 ? 0 : Math.PI;
       }
-      f.j.rotation.x = 0.35 + 0.3 * Math.sin(performance.now() / 260 + i);
-      f.a[0].rotation.x = -0.2 + Math.sin(performance.now() / 500 + i) * 0.1;
-      f.a[1].rotation.x = -0.2 - Math.sin(performance.now() / 500 + i) * 0.1;
       const dg = Math.hypot(g.position.x - PL.x, g.position.z - PL.z);
       if (
         PRI.free &&

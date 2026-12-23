@@ -42,7 +42,7 @@ const HUMAN = {
   mi.src = dir + "_mask.png";
 
   // Βάφει την εικόνα του σώματος: το δέρμα στον τόνο που διάλεξε ο παίκτης. Από το ζωγραφιστό ρούχο φαίνεται
-  // μόνο λίγο στον λαιμό και στον καρπό (φανέλα), και στα πόδια του τσολιά (κάλτσες).
+  // μόνο λίγο στον λαιμό και στον καρπό (φανέλα).
   function paint(I) {
     if (!mask || !I.src) return;
     const F = FORM[HUMAN.form] || FORM.survivor,
@@ -94,7 +94,7 @@ const HUMAN = {
       survivor: { wear: { boots: 0x2a1a10 }, dye: { coat: 1 } },
       elf: { kind: "clean", wear: { boots: 0x15120f, fabric: { coat: "wool" } }, dye: { coat: 1 } },
       santa: { kind: "gen", wear: { boots: 0x0a0707, noHead: true, fabric: { coat: "wool" } }, dye: { coat: 0.7, hung: 1 } },
-      nutcracker: { kind: "evz", wear: { coat: 0xb4ae9c, pants: null, boots: 0x5a0d12, trim: 0xb8902f, vest: 0, fabric: { coat: "wool" } }, dye: { vest: 1 }, under: 0xb4ae9c, tights: 0xb9b4a6 },
+      nutcracker: { mon: "demios", wear: { boots: 0x2a1a10 }, dye: {} },
       reindeer: { kind: "grandpa", wear: { boots: 0x241a14, beard: 0xcfcabf }, dye: { coat: 1 } },
     },
     HAIR = [0.105, 0.075, 0.055]; // σκούρο καστανό
@@ -105,6 +105,23 @@ const HUMAN = {
       a.parent.remove(a);
     });
     for (const k in I.cloth) I.body.parent.remove(I.cloth[k]);
+    if (I.mon) {
+      I.body.parent.remove(I.mon.mesh);
+      for (const k in I.mon.prop) I.bones[k].position.divideScalar(I.mon.prop[k]);
+      I.mon = null;
+    }
+    const kind = (FORM[HUMAN.form] || FORM.survivor).mon;
+    if (kind && typeof MON !== "undefined") {
+      I.mon = MON.wear(kind, I.bones, I.body);
+      if (I.mon) for (const k in I.mon.prop) I.bones[k].position.multiplyScalar(I.mon.prop[k]);
+    }
+    I.body.visible = !I.mon;
+    if (I.mon) {
+      I.cloth = {};
+      [I.hair, I.brow, I.eyes].forEach((h) => h && (h.visible = false));
+      return;
+    }
+    if (I.hair) I.hair.visible = I.brow.visible = true;
     const F = FORM[HUMAN.form] || FORM.survivor,
       n = { L: { kind: F.kind, hero: true }, bones: I.bones, J: I.T.J, T: I.T, cloth: [], wear: Object.assign({ coat: HUMAN.look.coat, pants: HUMAN.look.pants }, F.wear) },
       hair = F.kind === "grandpa" ? [0.62, 0.6, 0.56] : HAIR;

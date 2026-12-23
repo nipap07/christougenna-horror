@@ -43,7 +43,7 @@ function taskTick() {
       say("New task!", 1800);
     }
   } else if (TK.s === 7) {
-    t = T(4) + "Go to the evzone hall (red light above the door, first floor) and take the key";
+    t = T(4) + "Go to the hall of the guards (red light above the door, first floor) and take the key";
     if (KEYS.has[2]) TK.s = 8;
   } else if (TK.s === 8) {
     t = T(4) + "Go back to the second-floor corridor and unlock the third door";
@@ -87,7 +87,7 @@ function taskTick() {
     }
   } else if (TK.s === 13) t = T(7) + "Follow Dave";
   else if (TK.s === 14) {
-    t = T(8) + "Unlock the hidden door on the north wall with the evzone key";
+    t = T(8) + "Unlock the hidden door on the north wall with the guards' key";
     if (WS.open) TK.s = 15;
   } else if (TK.s === 15) {
     t = T(9) + "Go inside the workshop";
@@ -101,7 +101,7 @@ function taskTick() {
           ["ALEX", "Then you know the General changed. But that is not the General."],
           [
             "ALEX",
-            "It is a machine. The evzones built it in the attic and dressed it in his suit. The real General is locked away somewhere.",
+            "It is a machine. The guards built it in the attic and dressed it in his suit. The real General is locked away somewhere.",
           ],
           [
             "ALEX",
@@ -111,7 +111,7 @@ function taskTick() {
             "ALEX",
             "Five of them are hidden around the house. Find them and bring them to the furnace in this room. If we burn them, it will lose its power.",
           ],
-          ["DAVE", "Be careful. It walks all night, and the evzones are not on our side."],
+          ["DAVE", "Be careful. It walks all night, and the guards are not on our side."],
         ],
         () => {
           TK.s = 16;
@@ -196,7 +196,7 @@ function taskTick() {
             : PRI.key
               ? "You have the key. Go through the iron door at the end of the great hall."
               : PRI.free
-                ? "Take the key from behind a evzone's back, when it is not looking. You will need it later."
+                ? "Take the key from behind a guard's back, when it is not looking. You will need it later."
                 : PRI.hint
                   ? "Grab the iron rod in your cell and break two bars, while the guards are far away."
                   : "You are locked in a cell. Someone is whispering from the cell across from you.");
@@ -237,7 +237,7 @@ function daveStep(e, dt) {
     if (Math.hypot(PL.x - g.position.x, PL.z - g.position.z) < 9) {
       if (mv(8.2, -33.2, 3.4) <= 0.45) {
         TK.s = 14;
-        say("Dave: This is the hidden door. The key from the evzones opens it.", 4500);
+        say("Dave: This is the hidden door. The key from the guards opens it.", 4500);
       }
     } else if (msgT <= 0) say("Dave: Come on, this way!", 2000);
   } else if (TK.s === 14)

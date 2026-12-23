@@ -39,7 +39,7 @@ const USE = {
   siren: "🚨",
   hand: "✋",
   megaphone: "📢",
-  guards: "💂",
+  "executioner-hood": "💂",
   hearts: "❤",
   "mountain-climbing": "🧗",
   "round-star": "⭐ ★",

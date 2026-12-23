@@ -1,5 +1,6 @@
-// Η αίθουσα των τσολιάδων: 60 μέτρα διάδρομος (οι τοίχοι και οι φιγούρες του είναι στο js/11). Εδώ ντύνεται:
-// ξύλινη επένδυση, μία κόγχη για κάθε φιγούρα, πίνακες ανάμεσα, κόκκινα φανάρια, δοκάρια, χαλί.
+// Η αίθουσα των τεράτων: 60 μέτρα διάδρομος (οι τοίχοι και οι φιγούρες του είναι στο js/11). Εδώ παίρνει
+// πέτρα και ξύλινες καμάρες, ένα ανοιχτό κλουβί για κάθε τέρας, πίνακες ανάμεσα, αλυσίδες από τα δοκάρια, βρεγμένο πάτωμα, και δύο
+// φώτα που παλεύουν: κόκκινα φανάρια και παγωμένοι μπλε σωλήνες.
 {
   const G = new THREE.Group(),
     { put, bx, cy, lathe, canvas, BLACK } = PROPS,
@@ -7,20 +8,42 @@
     R = KIT.rnd(8),
     B = (w, h, d, m, x, y, z, t) => boxUV(bx(G, w, h, d, m, x, y, z), t || 1.6);
   scene.add(G);
-  // χαλί με χρυσό σιρίτι
+  // βρεγμένες πλάκες: λεπτό σκούρο στρώμα νερού πάνω στο πάτωμα, και μακριές αντανακλάσεις κάτω από κάθε φως
   {
-    const r = new THREE.Mesh(new THREE.PlaneGeometry(58, 1.9), E(0x5a1a1f));
-    useTex(r.material, "rug", 25, 0.83, 0.42);
-    r.receiveShadow = true;
-    r.rotation.x = -Math.PI / 2;
-    r.position.set(-45, 0.014, -8);
-    G.add(r);
-    const gold = new THREE.MeshStandardMaterial({ color: new THREE.Color(0x8a6a2c).convertSRGBToLinear(), roughness: 0.8 });
-    [-0.86, 0.86].forEach((dz) => {
-      const e = put(G, new THREE.PlaneGeometry(58, 0.06), gold, -45, 0.017, -8 + dz, -Math.PI / 2, 0, 0);
-      e.castShadow = false;
-    });
+    const wet = put(G, new THREE.PlaneGeometry(60, 8), new THREE.MeshStandardMaterial({ color: 0x07080a, roughness: 0.27, metalness: 0.3, transparent: true, opacity: 0.62 }), -45, 0.012, -8, -Math.PI / 2, 0, 0);
+    wet.castShadow = false;
+    wet.receiveShadow = true;
+    const streak = (x, c, w, l, o) => {
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(l, w), new THREE.MeshBasicMaterial({ map: GLOW, color: c, transparent: true, opacity: o, blending: THREE.AdditiveBlending, depthWrite: false }));
+      m.rotation.x = -Math.PI / 2;
+      m.position.set(x, 0.02, -8);
+      G.add(m);
+      return m;
+    };
+    [-26, -47, -68].forEach((x) => streak(x, 0xff2a14, 1.5, 17, 0.2));
+    [-36.5, -57.5].forEach((x) => streak(x, 0x4a80d0, 1.9, 19, 0.24));
   }
+  // χαμηλή ομίχλη που σέρνεται στο πάτωμα
+  for (let i = 0; i < 16; i++) {
+    const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: GLOW, color: i % 3 ? 0x5a6c86 : 0x7a3a3a, transparent: true, opacity: 0.11, depthWrite: false }));
+    m.scale.set(9, 1.7, 1);
+    m.position.set(-19 - i * 3.5, 0.5, -8 + (R() - 0.5) * 5);
+    G.add(m);
+  }
+  // κρύοι σωλήνες φωτισμού στο ταβάνι
+  [-36.5, -57.5].forEach((x) => {
+    const tube = new THREE.MeshBasicMaterial({ color: 0xbfe0ff });
+    if (HDR_OK) tube.color.setRGB(1.5, 2.3, 3.4);
+    bx(G, 0.34, 0.09, 2.5, MT.iron, x, 5.5, -8);
+    cy(G, 0.045, 0.045, 2.2, tube, x, 5.42, -8, Math.PI / 2).castShadow = false;
+    [-0.9, 0.9].forEach((q) => cy(G, 0.012, 0.012, 0.5, BLACK, x, 5.78, -8 + q));
+    const h = WORKS.spr(0x7fb4ff, 4.2, 0.5);
+    h.position.set(x, 5.38, -8);
+    G.add(h);
+    const l = new THREE.PointLight(0x7fb0ff, 1.5, 17, 1.4);
+    l.position.set(x, 4.9, -8);
+    scene.add(l);
+  });
   // τρεις ζωγραφιές που επαναλαμβάνονται: το σπίτι τη νύχτα, παιδιά χωρίς πρόσωπο, ο Στρατηγός
   const paint = (f) =>
       canvas(256, 320, (x) => {
@@ -127,17 +150,26 @@
     [-12, 1],
     [-4, -1],
   ].forEach(([z, s], side) => {
-    // επένδυση ως το ένα μέτρο: ξύλο, σοβατεπί, κουπαστή, ταμπλάδες
-    B(60, 1.02, 0.06, woodD, -45, 0.52, z + s * 0.02);
+    // πέτρα ως κάτω, με ένα χαμηλό σοβατεπί
     B(60, 0.18, 0.12, woodD, -45, 0.09, z + s * 0.04);
-    B(60, 0.09, 0.14, woodM, -45, 1.05, z + s * 0.05);
-    for (let x = -16.2; x > -74.5; x -= 1.12) if (!FX.some((f) => Math.abs(f - x) < 2.0)) (B(0.86, 0.62, 0.05, woodD, x, 0.55, z + s * 0.045), B(0.68, 0.46, 0.05, woodM, x, 0.55, z + s * 0.06));
     // κορνίζα στο ταβάνι
     B(60, 0.26, 0.2, woodD, -45, 5.86, z + s * 0.1);
     B(60, 0.1, 0.32, woodM, -45, 5.98, z + s * 0.14);
     FX.forEach((x, i) => {
-      // κόγχη: σκούρα πλάτη, δύο κολόνες, τόξο
-      B(3.1, 3.4, 0.05, woodD, x, 1.72, z + s * 0.05, 1.1);
+      // κόγχη που έγινε κλουβί: μαύρο βάθος, σιδερένια κάγκελα, ανοιχτή πόρτα· δύο κολόνες, τόξο
+      bx(G, 3.1, 3.4, 0.05, BLACK, x, 1.72, z + s * 0.05);
+      for (let q = -1.4; q < 1.45; q += 0.2) cy(G, 0.017, 0.017, 3.4, MT.iron, x + q, 1.72, z + s * 0.16);
+      [0.35, 1.72, 3.1].forEach((y) => bx(G, 3.05, 0.055, 0.03, MT.iron, x, y, z + s * 0.16));
+      {
+        const d = new THREE.Group();
+        d.position.set(x + (side ? 1.52 : -1.52), 0, z + s * 0.26);
+        d.rotation.y = (side ? 1 : -1) * s * (1.15 + 0.35 * R());
+        G.add(d);
+        const w = side ? -1 : 1;
+        for (let q = 0.08; q < 1.2; q += 0.185) cy(d, 0.017, 0.017, 3.0, MT.iron, w * q, 1.6, 0);
+        [0.14, 1.1, 2.1, 3.06].forEach((y) => bx(d, 1.2, 0.055, 0.03, MT.iron, w * 0.6, y, 0));
+        bx(d, 0.15, 0.24, 0.06, MT.rust || MT.iron, w * 1.12, 1.35, 0);
+      }
       [-1.7, 1.7].forEach((q) => {
         B(0.34, 3.5, 0.24, woodM, x + q, 1.75, z + s * 0.12);
         B(0.44, 0.3, 0.32, woodD, x + q, 0.15, z + s * 0.14);
@@ -151,7 +183,7 @@
         uv = g.attributes.uv;
       for (let k = 0; k < uv.count; k++) uv.setXY(k, uv.getX(k) / 1.6, uv.getY(k) / 1.6);
       put(G, g, woodM, x, 3.5, z + s * 0.02 + (s < 0 ? -0.2 : 0));
-      put(G, new THREE.CircleGeometry(1.55, 26, 0, Math.PI), woodD, x, 3.44, z + s * 0.06, 0, s < 0 ? Math.PI : 0, 0);
+      put(G, new THREE.CircleGeometry(1.55, 26, 0, Math.PI), BLACK, x, 3.44, z + s * 0.06, 0, s < 0 ? Math.PI : 0, 0);
       B(0.3, 0.42, 0.3, woodD, x, 5.22, z + s * 0.14); // κλειδί του τόξου
       // κερί σε μπρούτζινο βραχίονα, εναλλάξ
       const cx = x + ((i + side) % 2 ? 1.7 : -1.7);
@@ -172,6 +204,14 @@
   });
   // δοκάρια πάνω από κάθε κολόνα
   FX.forEach((x) => [-1.7, 1.7].forEach((q) => B(0.3, 0.32, 8, woodD, x + q, 5.84, -8, 2.2)));
+  // αλυσίδες που κρέμονται από τα δοκάρια, άλλη ψηλά, άλλη ως το κεφάλι σου
+  FX.forEach((x, i) =>
+    [-1.7, 1.7].forEach((q, j) =>
+      [-10.6, -9.1, -6.9, -5.4].forEach((z, k) => {
+        if ((i + j + k) % 2) WORKS.chain(G, x + q, 5.7, z, 34 + ((i * 7 + k * 11 + j * 5) % 26), i + k);
+      }),
+    ),
+  );
   // κόκκινα φανάρια εκεί που είναι τα φώτα
   const red = new THREE.MeshBasicMaterial({ color: 0xff2a18 });
   if (HDR_OK) red.color.setRGB(1.9, 0.16, 0.07);

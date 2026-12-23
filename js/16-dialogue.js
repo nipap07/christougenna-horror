@@ -30,10 +30,10 @@ const SAID = [
   [/You brought someone/, "🧍 ✔️ · 🚪 🔒"],
   [/the one who read our notes/, "🧍 📜 ✔️"],
   [/But that is not the General/, "🎖️ 🚫 👴"],
-  [/The evzones (built it in the attic|made it)/, "💂 🔧 ➜ 🤖 🎭 · 👴 ⛓️"],
+  [/The guards (built it in the attic|made it)/, "💂 🔧 ➜ 🤖 🎭 · 👴 ⛓️"],
   [/runs on the letters/, "🧒 💭 🚫 ➜ ✉️ · ✉️ ➜ 🤖 ⚡"],
   [/Five of them are hidden/, "🔍 5 ✉️ · ✉️ ➜ 🔥 ➜ 🤖 💤"],
-  [/evzones are not on our side/, "🌙 🤖 👣 · 💂 🚫 🤝"],
+  [/guards are not on our side/, "🌙 🤖 👣 · 💂 🚫 🤝"],
   [/They are burning/, "✉️ 🔥 ➜ 🤖 😱"],
   [/It is weaker now/, "🤖 💔 · 🌙 👣"],
   [/only the beginning/, "▶ 🌙"],
@@ -86,7 +86,7 @@ const SAID = [
   [/DO NOT TRY TO LEAVE/, "7 🏃 🚫"],
   [/STACK IS NEARLY READY/, "📦 📦 ⬆️ ⏱️"],
   [/NO ONE WILL REMEMBER HIM/, "👴 💭 🚫"],
-  // ο Στρατηγός φωνάζει τους τσολιάδες
+  // ο Στρατηγός φωνάζει τα τέρατα
   [/An intruder in the house/, "📢 💂 ➜ 🧍"],
 ];
 const SAYS = (t) => (SAID.find((q) => q[0].test(t)) || [0, "💬"])[1];
