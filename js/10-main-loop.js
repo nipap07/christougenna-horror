@@ -761,10 +761,10 @@ function loop() {
             noise(0.5, 0.4);
           }
         });
-        HALL.ls.forEach(
-          (l, i) =>
-            (l.intensity = Math.random() < 0.03 ? 0.2 : 1.4 + 0.8 * Math.abs(Math.sin(ht * 2 + i))),
-        );
+        HALL.ls.forEach((l, i) => {
+          l.intensity = Math.random() < 0.03 ? 0.2 : 1.4 + 0.8 * Math.abs(Math.sin(ht * 2 + i));
+          HALL.glow[i].opacity = l.intensity * 0.42; // το φανάρι τρεμοπαίζει μαζί με το φως του
+        });
         if (!HALL.end && PL.x < -68) {
           HALL.end = true;
           scareCd = 0;

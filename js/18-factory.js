@@ -1,52 +1,30 @@
 const PROUTE = PRI.route.slice(),
+  // γύρω από τους ιμάντες, από τα δύο άκρα της αίθουσας
   FROUTE = [
-    [-8, -151],
-    [8, -151],
-    [8, -143],
-    [-8, -143],
-    [-8, -137],
-    [8, -137],
-    [0, -160],
+    [-13.3, -151],
+    [13.3, -151],
+    [13.3, -143],
+    [-13.3, -143],
+    [-13.3, -137.2],
+    [13.3, -137.2],
+    [13.3, -160],
+    [-13.3, -160],
   ];
-const FAC = { it: [], gear: [], pis: [], w: [], bots: [], stop: false, lv: null };
+const FAC = { it: [], belt: [], gear: [], pis: [], w: [], bots: [], row: null, stop: false, lv: null };
 {
   const HP = 6.5,
     wl = 0x2a2c30,
     fl = 0x1a1a1c,
-    mt = 0x3a3d44,
     ob = (x, z, a, b, h) => PRI.ob.push([x, z, a, b, h]),
-    bx = box,
-    mat = (c) => new THREE.MeshStandardMaterial({ color: c, metalness: 0.6, roughness: 0.4 }),
-    spr = (c, sz, op) =>
-      new THREE.Sprite(
-        new THREE.SpriteMaterial({
-          map: GLOW,
-          color: c,
-          blending: THREE.AdditiveBlending,
-          depthWrite: false,
-          transparent: true,
-          opacity: op || 1,
-          fog: false,
-        }),
-      ),
-    eyes = (g, y, z, sz) => {
-      [
-        [-0.09, 0xffd23a],
-        [0.09, 0xff2a1a],
-      ].forEach((e) => {
-        const m = new THREE.Mesh(
-          new THREE.SphereGeometry(0.04, 8, 6),
-          new THREE.MeshBasicMaterial({ color: e[1], fog: false }),
-        );
-        m.position.set(e[0], y, z);
-        g.add(m);
-        const sp = spr(e[1], sz);
-        sp.position.set(e[0], y, z + 0.02);
-        g.add(sp);
-      });
-    };
+    bx = box;
   skin(bx(0.3, 5.2, 6.2, wl, -1.65, 2.6, -167.5), "fWall");
   skin(bx(0.3, 5.2, 6.2, wl, 1.65, 2.6, -167.5), "fWall");
+  // από μέσα, το άνοιγμα προς τη φυλακή είναι σκοτάδι
+  {
+    const d = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 5.3), new THREE.MeshBasicMaterial({ color: 0x000000, fog: false }));
+    d.position.set(0, 2.6, -170.15);
+    scene.add(d);
+  }
   skin(bx(3.6, 0.3, 6.2, 0x16161a, 0, 5.35, -167.5), "fCeil");
   skin(bx(3.6, 0.3, 6.2, fl, 0, -0.15, -167.5), "fFloor");
   skin(bx(34.6, 0.3, 34, fl, 0, -0.15, -147.7), "fFloor");
@@ -57,92 +35,67 @@ const FAC = { it: [], gear: [], pis: [], w: [], bots: [], stop: false, lv: null 
   skin(bx(34.6, HP, 0.3, wl, 0, HP / 2, -130.65), "fWall");
   skin(bx(0.3, HP, 34, wl, -17.15, HP / 2, -147.7), "fWall");
   skin(bx(0.3, HP, 34, wl, 17.15, HP / 2, -147.7), "fWall");
+  // Τρεις ιμάντες με κομμάτια του Imposter: κεφάλια, κορμοί, χέρια. Κίτρινες ρίγες στο πάτωμα δεξιά κι αριστερά.
+  const PIECE = [WORKS.head, WORKS.torso, WORKS.arm];
   [-155, -147, -139].forEach((z, bi) => {
-    bx(24, 0.7, 1.6, 0x222226, 0, 0.35, z);
-    bx(24, 0.08, 0.1, 0x555560, 0, 0.74, z - 0.7);
-    bx(24, 0.08, 0.1, 0x555560, 0, 0.74, z + 0.7);
+    const v = 1 + bi * 0.15;
+    FAC.belt.push({ t: WORKS.belt(scene, 24, 1.6, 0.75, 0, z, true), v });
     ob(0, z, 12, 0.8, 0.75);
+    [-1, 1].forEach((q) => (boxUV(PROPS.bx(scene, 24, 0.012, 0.16, WORKS.hazard, 0, 0.004, z + q * 1.0), 0.64).castShadow = false));
     for (let i = 0; i < 6; i++) {
-      const g = new THREE.Group(),
-        t = (i + bi) % 3;
-      let y = 0.8;
-      if (t === 0) {
-        g.add(new THREE.Mesh(new THREE.SphereGeometry(0.22, 12, 10), mat(0x7a828e)));
-        eyes(g, 0.03, 0.2, 0.4);
-        y = 0.96;
-      } else if (t === 1) {
-        g.add(new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.55, 0.3), mat(0x8a1a22)));
-        const b = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.07, 0.32), mat(0x111111));
-        b.position.y = -0.1;
-        g.add(b);
-        y = 1.02;
-      } else {
-        const m = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.7, 8), mat(0x8a909a));
-        m.rotation.z = Math.PI / 2;
-        g.add(m);
-        y = 0.82;
-      }
-      g.position.set(-12 + i * 4 + bi * 1.3, y, z);
+      const g = PIECE[(i + bi) % 3]();
+      g.userData.dyn = true;
+      g.position.set(-12 + i * 4 + bi * 1.3, 0.75, z);
       scene.add(g);
-      FAC.it.push({ m: g, v: 1 + bi * 0.15 });
+      FAC.it.push({ m: g, v });
     }
   });
+  // Οκτώ πρέσες στους πλαϊνούς τοίχους: έμβολο, ζευγάρι γρανάζια
   [
-    [-15.8, -1],
-    [15.8, 1],
+    [-15.8, 1],
+    [15.8, -1],
   ].forEach((q) => {
     [-158, -149, -140, -134].forEach((z, zi) => {
-      bx(2.2, 3, 3, mt, q[0], 1.5, z);
+      WORKS.press(scene, q[0], z, q[1]);
       ob(q[0], z, 1.1, 1.5, 3);
-      const g = new THREE.Group(),
-        d = new THREE.Mesh(new THREE.CylinderGeometry(0.8, 0.8, 0.2, 16), mat(0x5a5f66));
-      d.rotation.z = Math.PI / 2;
-      g.add(d);
-      for (let k = 0; k < 8; k++) {
-        const t = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.25, 0.18), mat(0x5a5f66)),
-          a = (k * Math.PI) / 4;
-        t.position.set(0, Math.sin(a) * 0.9, Math.cos(a) * 0.9);
-        t.rotation.x = -a;
-        g.add(t);
-      }
-      g.position.set(q[0] - q[1] * 1.2, 2, z);
-      scene.add(g);
-      FAC.gear.push(g);
-      const p = bx(0.4, 1.2, 0.4, 0x888c94, q[0], 3.6, z);
-      FAC.pis.push({ m: p, y0: 3.6, ph: zi * 1.3 });
+      [
+        [0.62, 18, 3.56, -0.35, 1.2],
+        [0.3, 9, 3.56, 0.51, -2.4],
+      ].forEach((k) => {
+        const g = WORKS.gear(k[0], k[1], 0.1);
+        g.position.set(q[0] + q[1] * 0.19, k[2], z + k[3]);
+        g.rotation.x = k[0] < 0.5 ? 0.17 : 0;
+        scene.add(g);
+        FAC.gear.push({ m: g, v: k[4] * (zi % 2 ? 1 : -1) });
+      });
+      const p = WORKS.ram();
+      p.position.set(q[0] + q[1] * 0.5, 1.42, z);
+      scene.add(p);
+      FAC.pis.push({ m: p, y0: 1.42, ph: zi * 1.3 });
     });
   });
-  [-8, 0, 8].forEach((x, i) => {
-    const g = new THREE.Group(),
-      mk = (geo, c, px, py, pz) => {
-        const m = new THREE.Mesh(geo, mat(c));
-        m.position.set(px, py, pz);
-        g.add(m);
-        return m;
-      };
-    mk(new THREE.BoxGeometry(0.8, 1.1, 0.5), 0xa01c24, 0, 2.6, 0);
-    mk(new THREE.BoxGeometry(0.84, 0.12, 0.54), 0x111111, 0, 2.35, 0);
-    mk(new THREE.SphereGeometry(0.3, 14, 10), 0x7a828e, 0, 3.4, 0);
-    mk(new THREE.ConeGeometry(0.28, 0.5, 10), 0xa01c24, 0, 3.85, 0);
-    const bd = mk(new THREE.SphereGeometry(0.2, 10, 8), 0xe8e8e8, 0, 3.2, 0.18);
-    bd.scale.set(1, 1.2, 0.7);
-    eyes(g, 3.45, 0.27, 0.5);
-    [-0.45, 0.45].forEach((ax) =>
-      mk(new THREE.CylinderGeometry(0.08, 0.08, 0.9, 8), 0x8a909a, ax * 1.1, 2.5, 0),
-    );
-    g.position.set(x, 0, -134.5);
+  // Τρεις μισοτελειωμένοι κρέμονται από το ταβάνι· δεκαοκτώ έτοιμοι στέκονται στον τοίχο δεξιά κι αριστερά από τον
+  // πίνακα. Όταν κόβεται το ρεύμα, τα μάτια τους σβήνουν ένα ένα.
+  [-8, 0, 8].forEach((x) => {
+    const g = WORKS.hanging();
+    g.position.set(x, HP, -134.5);
     g.rotation.y = Math.PI;
     scene.add(g);
     FAC.bots.push(g);
-    bx(0.05, 3, 0.05, 0x333333, x, 5, -134.5);
   });
+  {
+    const L = [],
+      R = KIT.rnd(12);
+    for (let i = 8; i >= 0; i--) [-1, 1].forEach((q) => L.push([q * (2.6 + i * 1.16), -131.3 + (R() - 0.5) * 0.08, Math.PI + (R() - 0.5) * 0.12, 1.04 + R() * 0.06]));
+    FAC.row = WORKS.row(L);
+    [-1, 1].forEach((q) => ob(q * 7.24, -131.3, 5.0, 0.32, 2));
+  }
   [
     [13, -135],
     [14.2, -135],
     [13.6, -135.9],
   ].forEach((q) => {
-    bx(1, 1, 1, 0x6a4a2a, q[0], 0.5, q[1]);
-    bx(0.9, 0.06, 0.9, 0xe8dcc0, q[0], 1.03, q[1]);
+    WORKS.letters(scene, q[0], q[1], 1, 1);
     ob(q[0], q[1], 0.5, 0.5, 1);
   });
   [
@@ -153,61 +106,48 @@ const FAC = { it: [], gear: [], pis: [], w: [], bots: [], stop: false, lv: null 
     [-9, -135],
     [9, -135],
   ].forEach((q, i) => {
-    const sp = spr(i % 2 ? 0xff3010 : 0xffb030, 3, 0.7);
-    sp.position.set(q[0], 6, q[1]);
+    WORKS.lamp(scene, q[0], 5.6, q[1], HP);
+    const sp = WORKS.spr(i % 2 ? 0xff3010 : 0xffb030, 3, 0.7);
+    sp.position.set(q[0], 5.58, q[1]);
     scene.add(sp);
-    bx(0.4, 0.2, 0.4, 0x222226, q[0], 6.3, q[1]);
   });
-  bx(1.2, 1.3, 0.35, mt, 0, 0.65, -130.9);
-  const lv = new THREE.Group();
-  lv.position.set(0, 1.2, -130.7);
-  const st = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.9, 8), mat(0xaaaaaa));
-  st.position.y = 0.45;
-  lv.add(st);
-  const kb = new THREE.Mesh(
-    new THREE.SphereGeometry(0.1, 10, 8),
-    new THREE.MeshBasicMaterial({ color: 0xff2a1a, fog: false }),
-  );
-  kb.position.y = 0.92;
-  lv.add(kb);
-  const ks = spr(0xff2010, 0.8);
-  ks.position.y = 0.92;
-  lv.add(ks);
-  lv.rotation.x = -0.6;
-  scene.add(lv);
-  FAC.lv = lv;
+  // σωλήνες στους τοίχους
+  KIT.pipes(scene, -17, -164.4, -17, -130.9, 1, 0, 4.7, 3);
+  KIT.pipes(scene, 17, -164.4, 17, -130.9, -1, 0, 4.7, 4);
+  KIT.pipes(scene, -17, -164.5, -1.9, -164.5, 0, 1, 4.2, 5);
+  KIT.pipes(scene, 1.9, -164.5, 17, -164.5, 0, 1, 4.2, 6);
+  // πίνακας και μοχλός στον βόρειο τοίχο
+  WORKS.panel(scene, 0, 0, -130.96, Math.PI);
+  FAC.lv = WORKS.lever();
+  FAC.lv.position.set(0, 0.98, -131.17);
+  FAC.lv.rotation.x = -0.5;
+  scene.add(FAC.lv);
   [-8, 8].forEach((x, i) => {
     const f = HALL.mk(i, x, i ? -143 : -151);
     FAC.w.push({ f, dir: i ? -1 : 1 });
   });
-  const pn = (x, y, z, tx) => {
-    bx(0.4, 0.03, 0.3, 0xe8dcc0, x, y, z);
-    const sp = spr(0xfff0c0, 0.8, 0.5);
-    sp.position.set(x, y + 0.25, z);
-    scene.add(sp);
-    PRI.pn.push({ x, z, tx });
-  };
+  const pn = addNote;
   pn(
     0,
-    0.04,
+    0.012,
     -165.6,
     "ASSEMBLY LINE 3. Unit 12 complete. Yellow eye: memory core. Red eye: command core. If both cores stop, the unit stops.",
   );
   pn(
     -15,
-    0.04,
+    0.012,
     -151,
     "PRODUCTION PLAN: one new unit for every child who stops believing. Goal: replace the General in every home by the parade.",
   );
   pn(
     13.6,
-    1.07,
+    1.09,
     -135.9,
     "LETTERS RECEIVED THIS WEEK: 4,312. Each unit uses 3 per hour. The master unit needs them to stay awake.",
   );
   pn(
     3,
-    0.04,
+    0.012,
     -132.2,
     "MAIN POWER. If the line is cut, every unit goes to sleep. The master unit will wake up angry.",
   );
@@ -265,17 +205,18 @@ function facStep(dt) {
       o.m.position.x += o.v * dt;
       if (o.m.position.x > 12) o.m.position.x = -12;
     });
-    g.gear.forEach((o, i) => {
-      o.rotation.x += dt * (i % 2 ? 1.6 : -1.2);
-    });
+    g.belt.forEach((o) => (o.t.offset.x = (o.t.offset.x - (o.v * dt) / 0.3) % 1));
+    g.gear.forEach((o) => (o.m.rotation.x += o.v * dt));
     g.pis.forEach((p) => {
       p.ph += dt * 3;
       p.m.position.y = p.y0 + Math.sin(p.ph) * 0.5;
     });
   }
-  g.lv.rotation.x += ((PRI.lever ? 0.7 : -0.6) - g.lv.rotation.x) * Math.min(1, dt * 6);
+  g.lv.rotation.x += ((PRI.lever ? -2.5 : -0.5) - g.lv.rotation.x) * Math.min(1, dt * 6);
+  g.row(!PRI.lever, dt);
   g.bots.forEach((b, i) => {
     b.rotation.z = Math.sin(performance.now() / 900 + i) * 0.05;
+    b.userData.eyes.visible = !PRI.lever;
   });
   if (!PRI.lever)
     g.w.forEach((w) => {

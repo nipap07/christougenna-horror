@@ -197,6 +197,7 @@ const frame = (x, y, z, ry, c, dark) => {
         }
       }),
   });
+  return g;
 };
 // Ξεραμένο αίμα: μια ακανόνιστη κηλίδα με πιτσιλιές και συρσίματα, τρία διαφορετικά σχέδια.
 const BLOODM = [0, 1, 2].map((k) => {
@@ -656,7 +657,8 @@ const SCL = [];
       on = chand.intensity > 0; // ο βρόχος μηδενίζει το chand όταν κόβεται το ρεύμα
     FLK.forEach((f, i) => {
       const k = 1 + Math.sin(t * (7 + (i % 5)) + i * 1.7) * 0.12 + Math.sin(t * 23 + i) * 0.05;
-      if (i < 3) f.scale.y = (i ? 0.8 : 1) * k;
+      if (f.userData.flat) f.scale.y = f.userData.flat * k;
+      else if (i < 3) f.scale.y = (i ? 0.8 : 1) * k;
       else f.scale.set(1 + (k - 1) * 0.5, 1.1 * k, 1 + (k - 1) * 0.5);
     });
     if (chGlow) chGlow.emissiveIntensity = on ? 1.1 + Math.sin(t * 9) * 0.08 : 0;
@@ -798,7 +800,7 @@ wn(CZ1 - 0.03, [24, 33]);
   k.position.set(x + 0.35, IY + 1.1, CZ1 - 0.12);
   scene.add(k);
 });
-frame(24, IY + 1.7, CZ0 + 0.06, 0, 0x2a1018);
+const ART24 = frame(24, IY + 1.7, CZ0 + 0.06, 0, 0x2a1018); // κρύβει τον πίνακα ρεύματος της τελευταίας νύχτας (js/21)
 frame(33, IY + 1.7, CZ0 + 0.06, 0, 0x10202a);
 frame(20, IY + 1.7, CZ1 - 0.06, Math.PI, 0x201a10);
 frame(29, IY + 1.7, CZ1 - 0.06, Math.PI, 0x1a1020);

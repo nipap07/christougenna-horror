@@ -88,15 +88,11 @@ PRI.mbGot = false;
 PRI.mbOn = false;
 PRI.mbT = 0;
 const KPD = [0, 0, 0];
-function addNote(x, y, z, tx) {
-  NT.put(x, y, z, Math.sin(x * 7 + z) * 0.7);
-  PRI.pn.push({ x, z, tx });
-}
 // Ο κωδικός αλλάζει σε κάθε παιχνίδι: αλλιώς όποιος τον ήξερε προσπερνούσε το εργοστάσιο και το αναρρωτήριο.
 const CODE = [
-  [-4, 0.04, -162.5, "FIRST", "(Warden's memo. Burn after reading.)"],
-  [-6, 0.95, -181, "SECOND", "(Do not leave this on the table again.)"],
-  [-21.3, 0.6, -185.5, "THIRD", "(For the warden's eyes only.)"],
+  [-4, 0.012, -162.5, "FIRST", "(Warden's memo. Burn after reading.)"],
+  [-6, 0.905, -181, "SECOND", "(Do not leave this on the table again.)"],
+  [-21.3, 0.625, -185.5, "THIRD", "(For the warden's eyes only.)"],
 ].map((q) => {
   addNote(q[0], q[1], q[2], "");
   return { n: PRI.pn[PRI.pn.length - 1], i: PRI.pn.length - 1, at: q[3], end: q[4] };
@@ -406,10 +402,9 @@ function prNotes() {
   const HP = 5.2,
     wall = 0x3a3530,
     fl = 0x241c16,
-    wd = 0x4a3a2a,
-    mt = 0x3a3d44,
+    std2 = PROPS.std,
     ob = (x, z, a, b, h) => PRI.ob.push([x, z, a, b, h]);
-  ob(-4.4, -201, 0.45, 0.95, 0.35);
+  ob(-4.72, -201, 0.45, 0.95, 0.42);
   skin(box(28.3, 0.3, 22.4, fl, 0, -0.15, -181.7), "pFloor");
   skin(box(28.3, 0.3, 22.4, 0x14100c, 0, HP + 0.15, -181.7), "pCeil");
   skin(box(12.35, HP, 0.3, wall, -7.975, HP / 2, -192.8), "pWall");
@@ -429,21 +424,37 @@ function prNotes() {
     skin(box(8.2, HP, 0.3, wall, cx, HP / 2, -191.15), "pWall");
     skin(box(8.2, HP, 0.3, wall, cx, HP / 2, -178.85), "pWall");
   });
-  box(3.4, 0.9, 1.4, wd, -6, 0.45, -181);
-  box(3.4, 0.5, 0.4, wd, -6, 0.25, -179.8);
-  box(3.4, 0.5, 0.4, wd, -6, 0.25, -182.2);
+  const MT = KIT.mats(),
+    lampAt = (x, z) => {
+      WORKS.lamp(scene, x, 3.7, z, HP);
+      const sp = WORKS.spr(0xffa030, 2.3, 0.85, true);
+      sp.position.set(x, 3.68, z);
+      scene.add(sp);
+    };
+  // τραπεζαρία των φρουρών: τραπέζι, δύο πάγκοι, τενεκεδένια πιάτα
+  table(3.4, 0.9, 1.4, -6, 0, -181);
+  WORKS.bench(scene, -6, -179.8, 3.4);
+  WORKS.bench(scene, -6, -182.2, 3.4);
   ob(-6, -181, 1.7, 0.7, 0.9);
   ob(-6, -179.8, 1.7, 0.25, 0.5);
   ob(-6, -182.2, 1.7, 0.25, 0.5);
-  box(3, 0.9, 1.2, wd, -6, 0.45, -174.6);
+  [[-7.2, -180.7], [-6.9, -181.4], [-5, -180.75], [-4.8, -181.35]].forEach((q, i) => {
+    PROPS.put(scene, PROPS.lathe([[0, 0], [0.09, 0], [0.12, 0.022], [0.112, 0.024], [0.086, 0.008], [0, 0.008]], 20), PROPS.STEEL, q[0], 0.9, q[1]);
+    PROPS.put(scene, PROPS.lathe([[0, 0], [0.036, 0], [0.04, 0.09], [0.035, 0.09], [0.032, 0.01], [0, 0.01]], 16), PROPS.STEEL, q[0] + 0.2, i === 2 ? 0.94 : 0.9, q[1] + 0.06, i === 2 ? Math.PI / 2 : 0, 0, 0.4);
+  });
+  candle(-5.35, 0.9, -181.1, 0.14);
+  // πάγκος φρουράς με το ημερολόγιο
+  table(3, 0.9, 1.2, -6, 0, -174.6);
+  candle(-6.9, 0.9, -174.5, 0.2);
+  WORKS.stool(scene, -6, -173.5, 0.55);
   ob(-6, -174.6, 1.5, 0.6, 0.9);
-  [-176, -174.8, -173.6].forEach((z) => {
-    box(0.6, 2.2, 1.1, mt, -13.5, 1.1, z);
+  [-176, -174.8, -173.6].forEach((z, i) => {
+    WORKS.locker(scene, -13.5, z, Math.PI / 2, i === 1);
     ob(-13.5, z, 0.3, 0.55, 2.2);
   });
-  box(1.1, 1, 1.1, wd, 11, 0.5, -174.5);
-  box(1.1, 1, 1.1, wd, 12.3, 0.5, -174.5);
-  box(1.1, 1, 1.1, wd, 11.6, 1.5, -174.5);
+  KIT.crate(scene, 1.1, 1, 1.1, MT.wood, 11, 0.5, -174.5);
+  KIT.crate(scene, 1.1, 1, 1.1, MT.wood, 12.3, 0.5, -174.5);
+  KIT.crate(scene, 1.1, 1, 1.1, MT.wood, 11.6, 1.5, -174.5);
   ob(11, -174.5, 0.55, 0.55, 1);
   ob(12.3, -174.5, 0.55, 0.55, 1);
   ob(11.6, -174.5, 0.55, 0.55, 2);
@@ -452,11 +463,10 @@ function prNotes() {
     [8.2, -173.6],
     [7.6, -172.6],
   ].forEach((q) => {
-    const b = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 1, 12), E(0x5a3d26));
-    b.position.set(q[0], 0.5, q[1]);
-    scene.add(b);
+    KIT.barrel(scene, q[0], q[1], 0.45, 1);
     ob(q[0], q[1], 0.45, 0.45, 1);
   });
+  // πέρασμα προς το εργοστάσιο: σιδερένια κάσα με ρίγες, και πινακίδα «μόνο φρουροί»
   {
     const d = new THREE.Mesh(
       new THREE.BoxGeometry(3, 3.4, 0.3),
@@ -465,65 +475,40 @@ function prNotes() {
     d.position.set(0, 1.7, -170.6);
     scene.add(d);
   }
-  [-1.6, 1.6].forEach((x) => box(0.2, 3.6, 0.3, mt, x, 1.8, -170.6));
-  box(3.4, 0.2, 0.3, mt, 0, 3.5, -170.6);
+  [-1.6, 1.6].forEach((x) => {
+    PROPS.bx(scene, 0.24, 3.6, 0.36, MT.iron, x, 1.8, -170.62);
+    boxUV(PROPS.bx(scene, 0.25, 1.1, 0.012, WORKS.hazard, x, 0.75, -170.806), 0.5);
+    for (let y = 0.35; y < 3.5; y += 0.45) PROPS.put(scene, new THREE.SphereGeometry(0.022, 8, 6), PROPS.STEEL, x - Math.sign(x) * 0.07, y, -170.805);
+  });
+  PROPS.bx(scene, 3.44, 0.26, 0.36, MT.iron, 0, 3.5, -170.62);
   {
-    const c = document.createElement("canvas");
-    c.width = 256;
-    c.height = 64;
-    const g2 = c.getContext("2d");
-    g2.fillStyle = "#3a1010";
-    g2.fillRect(0, 0, 256, 64);
-    g2.strokeStyle = "#d9b25a";
-    g2.lineWidth = 4;
-    g2.strokeRect(3, 3, 250, 58);
-    g2.fillStyle = "#ffd890";
-    g2.font = "bold 30px Georgia";
-    g2.textAlign = "center";
-    g2.fillText("STAFF ONLY", 128, 43);
-    const t = new THREE.CanvasTexture(c);
-    t.encoding = THREE.sRGBEncoding;
     const m = new THREE.Mesh(
-      new THREE.PlaneGeometry(2, 0.5),
-      new THREE.MeshBasicMaterial({ map: t, side: THREE.DoubleSide, fog: false }),
+      new THREE.PlaneGeometry(1.7, 0.56),
+      new THREE.MeshBasicMaterial({ map: WORKS.signTex(["💂", "✋"], { w: 190, h: 64, bg: "#3a1010" }), side: THREE.DoubleSide, fog: false }),
     );
-    m.position.set(0, 3.9, -170.7);
+    m.position.set(0, 3.98, -170.7);
     scene.add(m);
+    const back = PROPS.bx(scene, 1.78, 0.64, 0.05, MT.iron, 0, 3.98, -170.665);
+    back.castShadow = false;
+    m.rotation.y = Math.PI;
+    m.position.z = -170.705;
   }
-  const glow = (x, y, z, c, sz, op) => {
-    const sp = new THREE.Sprite(
-      new THREE.SpriteMaterial({
-        map: GLOW,
-        color: c,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false,
-        transparent: true,
-        opacity: op || 1,
-      }),
-    );
-    sp.position.set(x, y, z);
-    sp.scale.set(sz, sz, 1);
-    scene.add(sp);
-  };
   [
     [-8, -186],
     [8, -186],
     [-8, -175],
     [8, -176],
     [0, -181],
-  ].forEach((q) => {
-    glow(q[0], 4.4, q[1], 0xffa030, 2.2);
-    box(0.2, 0.35, 0.2, 0x2a2a30, q[0], 4.6, q[1]);
-  });
-  glow(-18, 3.4, -185, 0xffa030, 2.2);
-  glow(18, 3.4, -185, 0xffa030, 2.2);
-  glow(-6, 1.3, -174.6, 0xffd070, 1.4);
+    [-18, -185],
+    [18, -185],
+  ].forEach((q) => lampAt(q[0], q[1]));
+  // αλυσίδες από το ταβάνι
   [
     [-10, -188],
     [10, -182],
     [3, -174],
     [-3, -190],
-  ].forEach((q) => box(0.06, 2.2, 0.06, mt, q[0], 4.1, q[1]));
+  ].forEach((q, i) => WORKS.chain(scene, q[0], HP - 0.1, q[1], 44 + i * 6, i * 0.7));
   [
     [0, -12.6, -190.2],
     [1, 12.6, -190.2],
@@ -543,76 +528,89 @@ function prNotes() {
       hi: q[2] < -180 ? q[2] + 4.5 : q[2],
     });
   });
-  [-188.5, -185.5, -182.5].forEach((z) => {
-    box(0.9, 0.45, 2, wd, -21.3, 0.22, z);
-    box(0.8, 0.12, 1.9, 0x8a8478, -21.3, 0.5, z);
-    ob(-21.3, z, 0.45, 1, 0.5);
+  // αναρρωτήριο: τρία κρεβάτια με ιμάντες, οροί, ντουλάπι φαρμάκων, ξεραμένο αίμα
+  [-188.5, -185.5, -182.5].forEach((z, i) => {
+    WORKS.ward(scene, -20.98, z, Math.PI / 2 + (i === 1 ? 0.06 : 0), i !== 1);
+    ob(-21.0, z, 0.95, 0.48, 0.6);
   });
-  box(0.5, 1.8, 1.6, mt, -21.6, 0.9, -180.2);
-  ob(-21.6, -180.2, 0.25, 0.8, 1.8);
-  box(2, 0.8, 1, wd, -17.5, 0.4, -189.2);
+  WORKS.medicine(scene, -21.6, -180.0, Math.PI / 2);
+  ob(-21.6, -180.0, 0.25, 0.8, 1.8);
+  table(2, 0.8, 1, -17.5, 0, -189.2);
+  WORKS.stool(scene, -17.3, -188.1, 0.5);
   ob(-17.5, -189.2, 1, 0.5, 0.8);
   [
-    [-17, -184],
-    [-19, -182.5],
-    [-16, -187],
-  ].forEach((q) => {
-    const b = new THREE.Mesh(
-      new THREE.CircleGeometry(0.5 + 0.3 * Math.random(), 12),
-      new THREE.MeshBasicMaterial({ color: 0x3a0808 }),
-    );
-    b.rotation.x = -Math.PI / 2;
-    b.position.set(q[0], 0.02, q[1]);
-    scene.add(b);
-  });
-  box(3.2, 0.9, 1.4, wd, 18, 0.45, -186);
+    [-17, -184, 0.62],
+    [-19, -182.5, 0.5],
+    [-16, -187, 0.7],
+  ].forEach((q) => blood(q[0], q[1], q[2]));
+  // γραφείο του διευθυντή: γραφείο με λάμπα, καρέκλα, βιβλιοθήκη, χρηματοκιβώτιο, αρχειοθήκη
+  table(3.2, 0.9, 1.4, 18, 0, -186);
   ob(18, -186, 1.6, 0.7, 0.9);
-  box(1, 0.5, 1, wd, 18, 0.25, -187.6);
+  chair(18, -187.5, 0.12, 0);
   ob(18, -187.6, 0.5, 0.5, 0.5);
-  box(0.5, 2.2, 3, wd, 21.6, 1.1, -182);
+  {
+    const l = new THREE.Group();
+    l.position.set(19.2, 0.9, -186.2);
+    scene.add(l);
+    PROPS.put(l, PROPS.lathe([[0, 0], [0.1, 0], [0.1, 0.02], [0.03, 0.035], [0.014, 0.06], [0.014, 0.34]], 18), CANDLE.brass);
+    const h = PROPS.put(l, new THREE.CylinderGeometry(0.075, 0.075, 0.3, 18, 1, false, 0, Math.PI), std2(0x1d4a34, 0.25), 0, 0.35, 0, 0, 0, Math.PI / 2);
+    h.material.side = THREE.DoubleSide;
+    PROPS.put(l, new THREE.CylinderGeometry(0.022, 0.022, 0.24, 10), MT.bulb, 0, 0.335, 0, 0, 0, Math.PI / 2).castShadow = false;
+    const sp = WORKS.spr(0xffc070, 1.1, 0.6, true);
+    sp.position.set(0, 0.28, 0);
+    l.add(sp);
+  }
+  [[17.2, 0.3], [17.45, -0.2], [18.9, 0.5]].forEach((q, i) => PROPS.put(scene, NT.sheet.geo, NT.sheet.mat, q[0], 0.905 + i * 0.002, -185.8 - i * 0.12, -Math.PI / 2, 0, q[1]));
+  {
+    const sh = new THREE.Group();
+    sh.position.set(21.62, 1.15, -182);
+    sh.rotation.y = -Math.PI / 2;
+    scene.add(sh);
+    PROPS.bx(sh, 3, 2.3, 0.46, woodM);
+    const bk = new THREE.Mesh(new THREE.PlaneGeometry(2.8, 2.14), new THREE.MeshLambertMaterial({ map: BT }));
+    bk.position.z = 0.236;
+    sh.add(bk);
+    useModel(sh, "bookshelf.glb", [3, 2.3, 0.46], { base: -1.15, fit: "stretch", keep: [bk], done: () => (bk.position.z = -0.14) });
+  }
   ob(21.6, -182, 0.25, 1.5, 2.2);
-  box(1.2, 1.2, 1.2, mt, 21, 0.6, -188.8);
+  WORKS.safe(scene, 21, -188.8, -Math.PI / 2);
   ob(21, -188.8, 0.6, 0.6, 1.2);
-  box(0.6, 1.5, 0.9, mt, 15, 0.75, -180);
-  ob(15, -180, 0.3, 0.45, 1.5);
-  const pn = (x, y, z, tx) => {
-    box(0.4, 0.03, 0.3, 0xe8dcc0, x, y, z);
-    glow(x, y + 0.25, z, 0xfff0c0, 0.8, 0.5);
-    PRI.pn.push({ x, z, tx });
-  };
+  WORKS.cabinet(scene, 14.72, -180, Math.PI / 2);
+  ob(14.72, -180, 0.35, 0.45, 1.5);
+  const pn = addNote;
   pn(
     1.3,
-    0.04,
+    0.012,
     -213,
     "I drew the lamp for the top of the stack again. The thing in his suit smiled once. Then its red eye lit up and it stopped. — Marta",
   );
   pn(
     -1.3,
-    0.04,
+    0.012,
     -195.5,
     "Do not trust the evzones. They never obeyed the General. They obey the Imposter. — Tobias",
   );
   pn(
     -6,
-    0.92,
+    0.905,
     -174.6,
     "GUARD LOG, night 41. Prisoner 7 sleeps in cell 5. The Imposter wants the new one kept alive. Believers are rare. Do not frighten them more than needed.",
   );
   pn(
     -17.5,
-    0.82,
+    0.805,
     -189.2,
     "INFIRMARY. The workers here do not get sick. They fade. The machine drinks what they believe in, a little more each night.",
   );
   pn(
     18,
-    0.92,
-    -186.3,
+    0.905,
+    -186.1,
     "The stack will be lit on the night of the parade. The Imposter must reach the top before the lamp ignites. It was built in the attic, piece by piece.",
   );
   pn(
     1.4,
-    0.04,
+    0.012,
     -172.2,
     "Scratched into the door: DO NOT GO IN WITHOUT THE GUARD'S KEY. TAKE IT WHEN IT TURNS ITS BACK.",
   );
@@ -1031,9 +1029,9 @@ function startPrison() {
   say("You wake up in a cold cell. Guards walk the corridor.", 5000);
 }
 // Υπάρχει ελεύθερη ευθεία (χωρίς τοίχο) από το (x, z) ως το (x1, z1);
-function prLine(x, z, x1, z1, r) {
+function prLine(x, z, x1, z1, r, all) {
   const n = Math.max(14, Math.ceil(Math.hypot(x1 - x, z1 - z) / 0.5));
-  for (let k = 1; k < n; k++) if (!prOK(x + ((x1 - x) * k) / n, z + ((z1 - z) * k) / n, r || 0)) return false;
+  for (let k = 1; k < n; k++) if (!prOK(x + ((x1 - x) * k) / n, z + ((z1 - z) * k) / n, r || 0, all)) return false;
   return true;
 }
 const prClear = (x, z) => prLine(x, z, PL.x, PL.z);
@@ -1174,8 +1172,9 @@ function priStep(dt) {
     } else {
       [tx, tz] = patrolTo();
     }
-    const mx = tx - santa.position.x,
-      mz = tz - santa.position.z,
+    const w = prPath(santa, tx, tz),
+      mx = w[0] - santa.position.x,
+      mz = w[1] - santa.position.z,
       md = Math.hypot(mx, mz) || 1;
     santa.position.x += (mx / md) * sp * dt;
     santa.position.z += (mz / md) * sp * dt;
@@ -1246,7 +1245,8 @@ function priStep(dt) {
   if ((PRI.vph === 0 || PRI.vph === 7) && !PRI.mbOn)
     PRI.g.forEach((f, i) => {
       const g = f.g;
-      if (f.ax === "x") {
+      if (PRI.vph === 7 && f.go && f.go.length) guardGo(f, f.go, dt, 2.8);
+      else if (f.ax === "x") {
         g.position.x += f.dir * (PRI.vph === 7 ? 2.8 : 1.2) * dt;
         if (g.position.x > 10) f.dir = -1;
         if (g.position.x < -10) f.dir = 1;

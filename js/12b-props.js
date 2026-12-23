@@ -55,6 +55,25 @@ const PROPS = (() => {
   const wireOut = (g) => {
     [[0.16, -0.45, 0.02, 0.3], [0.05, -0.45, 0.02, -0.1]].forEach((q, i) => put(g, new THREE.TubeGeometry(new THREE.CatmullRomCurve3([[q[0], q[1], 0], [q[0] + 0.02, -0.62, 0.05], [q[0] + q[3] * 0.5, -0.86, 0.04], [q[0] + q[3], -0.95 - i * 0.12, 0.07]].map((p) => new THREE.Vector3(...p))), 18, 0.009, 6), i ? BLACK : std(0x5a1210, 0.5)));
   };
+  // γρανάζι: δόντια, τρύπα άξονα και πέντε ανοίγματα
+  const gear = (r, n, h) => {
+    const s = new THREE.Shape();
+    for (let i = 0; i < n * 4; i++) {
+      const a = (i / (n * 4)) * Math.PI * 2,
+        q = i % 4 < 2 ? r : r * 0.84;
+      s[i ? "lineTo" : "moveTo"](Math.cos(a) * q, Math.sin(a) * q);
+    }
+    const c = new THREE.Path();
+    c.absarc(0, 0, r * 0.22, 0, 6.29, true);
+    s.holes.push(c);
+    for (let i = 0; i < 5; i++) {
+      const a = (i / 5) * 6.283,
+        p = new THREE.Path();
+      p.absarc(Math.cos(a) * r * 0.53, Math.sin(a) * r * 0.53, r * 0.16, 0, 6.29, true);
+      s.holes.push(p);
+    }
+    return new THREE.ExtrudeGeometry(s, { depth: h, bevelEnabled: true, bevelSize: 0.006, bevelThickness: 0.006, bevelSegments: 1, curveSegments: 10 });
+  };
   // Κάθε δωμάτιο σε δικούς του άξονες: u δεξιά, y πάνω, d βάθος από την πόρτα προς τα μέσα (0 ως 7).
   const room = (k) => {
       const r = ROOMS[k],
@@ -397,25 +416,7 @@ const PROPS = (() => {
   // ---- 4. Η μηχανή ----
   const HEAD = new THREE.Group();
   {
-    const g = room(3),
-      gear = (r, n, h) => {
-        const s = new THREE.Shape();
-        for (let i = 0; i < n * 4; i++) {
-          const a = (i / (n * 4)) * Math.PI * 2,
-            q = i % 4 < 2 ? r : r * 0.84;
-          s[i ? "lineTo" : "moveTo"](Math.cos(a) * q, Math.sin(a) * q);
-        }
-        const c = new THREE.Path();
-        c.absarc(0, 0, r * 0.22, 0, 6.29, true);
-        s.holes.push(c);
-        for (let i = 0; i < 5; i++) {
-          const a = (i / 5) * 6.283,
-            p = new THREE.Path();
-          p.absarc(Math.cos(a) * r * 0.53, Math.sin(a) * r * 0.53, r * 0.16, 0, 6.29, true);
-          s.holes.push(p);
-        }
-        return new THREE.ExtrudeGeometry(s, { depth: h, bevelEnabled: true, bevelSize: 0.006, bevelThickness: 0.006, bevelSegments: 1, curveSegments: 10 });
-      };
+    const g = room(3);
     [[2.72, 0.42, 4.7, 0.42, 14], [2.6, 0.26, 3.95, 0.26, 11], [-2.7, 0.33, 5.6, 0.33, 12]].forEach((q, i) => put(g, gear(q[3], q[4], 0.05), i === 1 ? MT.brass : MT.rust, q[0], q[1], -q[2], 0, q[0] > 0 ? -Math.PI / 2 + 0.2 : Math.PI / 2 - 0.2, i));
     g.block(2.7, 4.5, 0.4, 1.3, 0.9);
     // Το κεφάλι: χαλύβδινο κρανίο με μισή ανθρώπινη μάσκα. Κοιτάζει την πόρτα.
@@ -694,5 +695,5 @@ const PROPS = (() => {
     q0.identity().slerp(q1, 0.75);
     HEAD.quaternion.slerp(q0, Math.min(1, dt * 1.8 * woke));
   };
-  return { tick, HEAD, put, lathe, std, BLACK, STEEL, GLASS, canvas, wake: () => woke };
+  return { tick, HEAD, put, bx, cy, soft, gear, lathe, std, WO, BLACK, STEEL, GLASS, canvas, decal, wake: () => woke };
 })();

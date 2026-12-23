@@ -353,6 +353,18 @@ const SPEED = (() => {
     S.i = S.mi = 0;
   };
 
+  // Βγάζει αμέσως από τις ενώσεις ένα αντικείμενο και ό,τι κρέμεται πάνω του, πριν το μετακινήσει κάποιος. (Ο έλεγχος
+  // του tick θα το έβρισκε κι αυτός, αλλά λίγα δευτερόλεπτα αργότερα.)
+  S.free = function (g) {
+    const list = [];
+    S.batches.forEach((b) =>
+      b.recs.forEach((r) => {
+        for (let p = r.o; p; p = p.parent) if (p === g) return void list.push(r);
+      }),
+    );
+    list.forEach(eject);
+  };
+
   // Πόσο μακριά φαίνεται κάτι μέσα στην ομίχλη: πέρα από εδώ μένει λιγότερο από 0,3% του φωτός του.
   S.fogFar = () => (scene.fog && scene.fog.density ? 2.45 / scene.fog.density : 1e9);
 
@@ -503,6 +515,7 @@ SPEED.warm = function () {
       }
     }),
   );
+  jobs.push(() => PNAV.box || navInit()); // οι δρόμοι των φρουρών (js/17b)
   // οι φωτογραφίες των ενθυμίων για τις θήκες της οθόνης
   if (GUIDE.gift) gifts.forEach((g, i) => jobs.push(() => GUIDE.gift(i)));
   // τελευταία, μία πραγματική εικόνα με όλες τις ζώνες ανοιχτές: ανεβαίνουν οι γεωμετρίες

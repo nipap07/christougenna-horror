@@ -75,7 +75,12 @@ scene.add(prL);
     [-3.6, 3.6].forEach((x) => skin(box(3.2, HP, 0.3, wall, x, HP / 2, z), "pWall"));
   }
   [-2, 2].forEach((x) =>
-    [0.6, 2.2, 4.4].forEach((y) => box(0.08, 0.08, 21, 0x3a3d44, x, y, -205.75)),
+    [0.06, 0.6, 2.2, 4.4].forEach((y) => {
+      const o = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.09, 21), KIT.mats().iron);
+      o.position.set(x, y, -205.75);
+      o.castShadow = o.receiveShadow = true;
+      scene.add(o);
+    }),
   );
   const bars = new THREE.InstancedMesh(
       new THREE.CylinderGeometry(0.03, 0.03, 4.4, 6),
@@ -95,32 +100,20 @@ scene.add(prL);
   bars.frustumCulled = false;
   scene.add(bars);
   PRI.bars = bars;
-  for (let k = 0; k < 6; k++) {
-    [-4.4, 4.4].forEach((x) => box(0.9, 0.35, 1.9, 0x4a3a2a, x, 0.35, cz(k)));
-    [-5.18, 5.18].forEach((x) => {
-      const w = new THREE.Mesh(
-        new THREE.PlaneGeometry(0.4, 1.2),
-        new THREE.MeshBasicMaterial({ color: 0x6f8fd8, side: THREE.DoubleSide }),
-      );
-      w.rotation.y = Math.PI / 2;
-      w.position.set(x, 3.6, cz(k));
-      scene.add(w);
+  // κάθε κελί: ράντζο, κουβάς, αλυσίδες, παράθυρο με κάγκελα
+  for (let k = 0; k < 6; k++)
+    [-1, 1].forEach((q, i) => {
+      WORKS.cot(scene, q * 4.72, cz(k), k % 2 ? Math.PI : 0, [0x2f3230, 0x3a3026, 0x2a2f38][(k + i) % 3]);
+      WORKS.cellWindow(scene, q * 5.19, 3.55, cz(k), -q * (Math.PI / 2));
+      if ((k + i) % 2) WORKS.bucket(scene, q * 4.85, cz(k) + 1.32);
+      else WORKS.chain(scene, q * 5.19, 1.7, cz(k) + 1.25, 9, -q * (Math.PI / 2));
+      if (k % 3 === i) WORKS.chain(scene, q * 5.19, 1.75, cz(k) - 1.3, 12, -q * (Math.PI / 2));
     });
-  }
   [-211, -205, -199].forEach((z) => {
-    const sp = new THREE.Sprite(
-      new THREE.SpriteMaterial({
-        map: GLOW,
-        color: 0xffa030,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false,
-        transparent: true,
-      }),
-    );
-    sp.position.set(0, 4.4, z);
-    sp.scale.set(2, 2, 1);
+    const sp = WORKS.spr(0xffa030, 1.7, 0.85, true);
+    sp.position.set(0, 4.42, z);
     scene.add(sp);
-    box(0.2, 0.4, 0.2, 0x2a2a30, 0, 4.6, z);
+    WORKS.cage(scene, 0, 4.38, z);
   });
   PRI.g = [HALL.mk(0, 0, -216), HALL.mk(1, 0, -196)];
   PRI.g.forEach((f, i) => {
@@ -179,6 +172,11 @@ PRI.route = [
   [0, -188],
 ];
 PRI.pn = [];
+// σημείωμα φυλακής ή εργοστασίου: χαρτί στο (x, y, z) και το κείμενό του
+function addNote(x, y, z, tx) {
+  NT.put(x, y, z, Math.sin(x * 7 + z) * 0.7);
+  PRI.pn.push({ x, z, tx });
+}
 PRI.pc = -1;
 PRI.pr = [];
 PRI.ob = [];
@@ -192,15 +190,18 @@ const PRC = [[-5.3, -2, -202.75, -199.25]],
     [-14.75, -13.25, -186.3, -182.7],
     [14.15, 21.85, -190.95, -179],
     [13.25, 14.75, -186.3, -182.7],
+  ],
+  PRF = [
+    [-1.5, 1.5, -171.4, -163.5],
+    [-16.85, 16.85, -164.6, -130.8],
   ];
-function prOK(x, z, m) {
+// Πατιέται αυτό το σημείο; all: άσχετα με το τι έχει ανοίξει ο ήρωας (για τους φρουρούς)
+function prOK(x, z, m, all) {
   m = m || 0;
-  for (const r of PRI.free ? PRA : PRC)
+  for (const r of all || PRI.free ? PRA : PRC)
     if (x >= r[0] + m && x <= r[1] - m && z >= r[2] + m && z <= r[3] - m) return true;
-  if (PRI.key) {
-    if (x >= -1.5 + m && x <= 1.5 - m && z >= -171.4 + m && z <= -163.5 - m) return true;
-    if (x >= -16.85 + m && x <= 16.85 - m && z >= -164.6 + m && z <= -130.8 - m) return true;
-  }
+  if (all || PRI.key)
+    for (const r of PRF) if (x >= r[0] + m && x <= r[1] - m && z >= r[2] + m && z <= r[3] - m) return true;
   return false;
 }
 function prBlk(x, z) {
@@ -236,16 +237,17 @@ function prPhys(dt) {
 function guardGo(f, pts, dt, sp) {
   if (!pts.length) return true;
   const g = f.g,
-    p = pts[0],
-    dx = p[0] - g.position.x,
-    dz = p[1] - g.position.z,
-    d = Math.hypot(dx, dz);
-  if (d < 0.15) {
+    p = pts[0];
+  if (Math.hypot(p[0] - g.position.x, p[1] - g.position.z) < 0.15) {
     g.position.x = p[0];
     g.position.z = p[1];
     pts.shift();
     return pts.length === 0;
   }
+  const w = prPath(g, p[0], p[1]),
+    dx = w[0] - g.position.x,
+    dz = w[1] - g.position.z,
+    d = Math.hypot(dx, dz) || 1;
   g.position.x += (dx / d) * sp * dt;
   g.position.z += (dz / d) * sp * dt;
   g.rotation.y = Math.atan2(dx, dz);
@@ -303,9 +305,10 @@ function alarmStart() {
   PRI.alT = 0;
   PRI.vs = 0;
   PRI.wi = 0;
+  // όποιος είναι στη μεγάλη αίθουσα τρέχει στον διάδρομο των κελιών· εκεί πάει πάνω κάτω
   PRI.g.forEach((f, i) => {
     saluteOff(f);
-    f.g.position.x = i ? 0.8 : 0;
+    f.go = [[i ? 0.8 : 0, Math.min(-191.5, f.g.position.z)]];
     if (i) {
       f.ax = "z";
       f.dir = -1;
