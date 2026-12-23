@@ -333,7 +333,6 @@ function fallHit(d) {
     finish(false);
     return;
   }
-  const m = d + " m.";
   const h = Math.round(d * 10) / 10;
   snd(60, 0.3 + dmg * 0.6, "sawtooth", 0.2 + dmg * 0.6, -35);
   if (dmg <= 0) return;
@@ -346,13 +345,6 @@ function fallHit(d) {
     3200,
   );
   if (santa.visible && Math.hypot(santa.position.x - PL.x, santa.position.z - PL.z) < 8 + dmg * 12)
-    alertAt(PL);
-}
-function fallHitOld() {
-  hurt += (1 - hurt) * 0.5;
-  snd(60, 0.5, "sawtooth", 0.6, -35);
-  say("You landed hard! You lost half your health.", 3200);
-  if (santa.visible && Math.hypot(santa.position.x - PL.x, santa.position.z - PL.z) < 16)
     alertAt(PL);
 }
 function supportH() {

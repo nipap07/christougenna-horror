@@ -20,7 +20,6 @@ const INT = {
   NP = new THREE.Group(),
   moon = new THREE.DirectionalLight(0x9fb8ff, 0),
   lantern = new THREE.PointLight(0xffb060, 0, 22),
-  IV = new THREE.Vector3(),
   DL = [
     "You came! Thank goodness you came...",
     "Please, come with me. We need help.",

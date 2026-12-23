@@ -41,16 +41,23 @@ const HUMAN = {
   };
   mi.src = dir + "_mask.png";
 
-  // Βάφει την εικόνα του σώματος με τα τρέχοντα χρώματα.
+  // Βάφει την εικόνα του σώματος: το δέρμα στον τόνο που διάλεξε ο παίκτης. Από το ζωγραφιστό ρούχο φαίνεται
+  // μόνο λίγο στον λαιμό και στον καρπό (φανέλα), και στα πόδια του τσολιά (κάλτσες).
   function paint(I) {
     if (!mask || !I.src) return;
+    const F = FORM[HUMAN.form] || FORM.survivor,
+      under = F.under || 0x17171a,
+      legs = F.tights || under,
+      key = [HUMAN.look.skin, under, legs].join();
+    if (I.painted === key) return;
+    I.painted = key;
     const n = I.src.width,
       d = I.src.getContext("2d").getImageData(0, 0, n, n),
       p = d.data,
       L = HUMAN.look,
       ch = (c, s) => ((c >> s) & 255) / 255,
-      coat = [ch(L.coat, 16), ch(L.coat, 8), ch(L.coat, 0)],
-      pants = [ch(L.pants, 16), ch(L.pants, 8), ch(L.pants, 0)],
+      coat = [16, 8, 0].map((s) => ch(under, s)),
+      pants = [16, 8, 0].map((s) => ch(legs, s)),
       skin = [16, 8, 0].map((s) => ch(L.skin, s) / ch(SKIN0, s)),
       k = maskN / n;
     for (let y = 0; y < n; y++) {
@@ -74,9 +81,76 @@ const HUMAN = {
     I.out.getContext("2d").putImageData(d, 0, 0);
     I.tex.needsUpdate = true;
   }
+  // Αλλάζει χρώματα. Τα ρούχα βάφονται αμέσως (υλικό)· η εικόνα του σώματος ξαναζωγραφίζεται μόνο για το δέρμα.
   HUMAN.setLook = function (look) {
     Object.assign(HUMAN.look, look);
-    HUMAN.list.forEach(paint);
+    HUMAN.list.forEach((I) => (dye(I), paint(I)));
+  };
+
+  // ---- Μορφές (Appearance ➜ Form) ----
+  // Κάθε μορφή έχει τα δικά της ρούχα (js/02a-cloth.js) και εξαρτήματα πάνω στα κόκαλα: τις ίδιες στολές που
+  // φορούν οι άλλοι χαρακτήρες (NPC.dress). dye: ποια κομμάτια βάφει το χρώμα «coat» του μενού, και πόσο φωτεινά.
+  const FORM = {
+      survivor: { wear: { boots: 0x2a1a10 }, dye: { coat: 1 } },
+      elf: { kind: "clean", wear: { boots: 0x15120f, fabric: { coat: "wool" } }, dye: { coat: 1 } },
+      santa: { kind: "gen", wear: { boots: 0x0a0707, noHead: true, fabric: { coat: "wool" } }, dye: { coat: 0.7, hung: 1 } },
+      nutcracker: { kind: "evz", wear: { coat: 0xb4ae9c, pants: null, boots: 0x5a0d12, trim: 0xb8902f, vest: 0, fabric: { coat: "wool" } }, dye: { vest: 1 }, under: 0xb4ae9c, tights: 0xb9b4a6 },
+      reindeer: { kind: "grandpa", wear: { boots: 0x241a14, beard: 0xcfcabf }, dye: { coat: 1 } },
+    },
+    HAIR = [0.105, 0.075, 0.055]; // σκούρο καστανό
+  function wear(I) {
+    if (!I.at) return;
+    I.on.splice(0).forEach((a) => {
+      a.traverse((o) => o.geometry && !o.geometry.userData.keep && o.geometry.dispose());
+      a.parent.remove(a);
+    });
+    for (const k in I.cloth) I.body.parent.remove(I.cloth[k]);
+    const F = FORM[HUMAN.form] || FORM.survivor,
+      n = { L: { kind: F.kind, hero: true }, bones: I.bones, J: I.T.J, T: I.T, cloth: [], wear: Object.assign({ coat: HUMAN.look.coat, pants: HUMAN.look.pants }, F.wear) },
+      hair = F.kind === "grandpa" ? [0.62, 0.6, 0.56] : HAIR;
+    [I.hair, I.brow].forEach((h) => {
+      if (!h) return;
+      h.visible = !n.wear.noHead; // μέσα στην κουκούλα δεν φαίνεται πρόσωπο
+      h.material.color.setRGB(...hair);
+    });
+    I.eyes.visible = !n.wear.noHead;
+    if (fem) n.wear.beard = null; // η γιαγιά φορά μόνο τα γυαλιά
+    if (F.kind && typeof NPC !== "undefined" && NPC.dress) {
+      n.eyes = ["y", "r"].map((c) => {
+        const e = new THREE.Mesh(new THREE.SphereGeometry(0.03, 10, 8));
+        e.userData.eye = c;
+        return e;
+      });
+      NPC.dress(n, (name) => {
+        const a = I.at[name].clone(false);
+        I.bones[name].add(a);
+        I.on.push(a);
+        return a;
+      });
+      I.on.forEach((a) => {
+        if (a.children.length > 1) SPEED.fuse(a);
+        a.traverse((o) => o.isMesh && ((o.castShadow = true), (o.frustumCulled = false)));
+      });
+    }
+    I.cloth = CLOTH.put(I.body, I.T, n.wear, true, n.cloth);
+    if (I.hair) {
+      I.hairAll = I.hairAll || I.hair.geometry;
+      I.hair.geometry = n.trim ? CLOTH.trimHair(I.hairAll, n.trim[0] * I.T.tall, n.trim[1]) : I.hairAll;
+    }
+    dye(I);
+    paint(I);
+  }
+  function dye(I) {
+    if (!I.cloth) return;
+    const F = FORM[HUMAN.form] || FORM.survivor,
+      tint = (k, c, s) => I.cloth[k] && I.cloth[k].material.color.copy(CLOTH.color(c)).multiplyScalar(1.5 * s);
+    for (const k in F.dye) tint(k, HUMAN.look.coat, F.dye[k]);
+    if (F.wear.pants !== null) tint("pants", HUMAN.look.pants, 1);
+  }
+  HUMAN.form = "survivor";
+  HUMAN.setForm = function (k) {
+    HUMAN.form = k;
+    HUMAN.list.forEach(wear);
   };
 
   // Φτιάχνει ένα αντίγραφο του ήρωα: σώμα, μαλλιά, κινήσεις. Καλεί done(I) όταν είναι έτοιμο.
@@ -104,8 +178,10 @@ const HUMAN = {
           o.castShadow = true;
           o.frustumCulled = false;
           if (!o.isSkinnedMesh) return;
-          I.body = o;
+          if (/^MI_Hair/.test(o.material.name)) I.brow = o;
+          if (/^MI_Eyes/.test(o.material.name)) I.eyes = o;
           if (/Superhero/.test(o.material.name) && o.material.map && o.material.map.image) {
+            I.body = o;
             const im = o.material.map.image,
               n = im.width,
               mk = () => {
@@ -135,11 +211,26 @@ const HUMAN = {
             if (!o.isSkinnedMesh) return;
             o.castShadow = true;
             o.frustumCulled = false;
-            o.material.color.setRGB(0.105, 0.075, 0.055); // σκούρο καστανό
             I.body.parent.add(o);
             o.bind(I.body.skeleton, I.body.bindMatrix);
+            I.hair = o;
+            wear(I);
           }),
         );
+        // Σημεία στήριξης για τις στολές: κόμβοι κάτω από τα κόκαλα, με άξονες ίδιους με του μοντέλου σε όρθια
+        // στάση. Μετριούνται εδώ, πριν ξεκινήσει οποιαδήποτε κίνηση.
+        g.scene.updateMatrixWorld(true);
+        const at = {},
+          bones = {};
+        I.T = CLOTH.tailor(I.body, fem ? "hero_f" : "hero");
+        const size = new THREE.Matrix4().makeScale(I.T.tall, I.T.tall, I.T.tall); // οι στολές σχεδιάστηκαν στο ύψος του άντρα
+        g.scene.traverse((o) => o.isBone && (bones[o.name] = o));
+        ["Head", "spine_03", "pelvis", "ball_l", "ball_r"].forEach((n) => {
+          const a = (at[n] = new THREE.Group());
+          new THREE.Matrix4().copy(bones[n].matrixWorld).invert().multiply(g.scene.matrixWorld).multiply(size).decompose(a.position, a.quaternion, a.scale);
+        });
+        I.bones = bones;
+        I.on = [];
         GL.load(
           "assets/models/hero_anims.glb",
           (a) => {
@@ -154,7 +245,8 @@ const HUMAN = {
               I.clips[c.name] = I.mixer.clipAction(c);
             });
             HUMAN.list.push(I);
-            paint(I);
+            I.at = at;
+            wear(I);
             done(I);
           },
           undefined,

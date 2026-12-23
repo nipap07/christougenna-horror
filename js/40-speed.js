@@ -470,6 +470,7 @@ SPEED.warm = function () {
     lamps = [];
   scene.traverseVisible((o) => o.isLight && o.layers.test(cam.layers) && lamps.push(o));
   const outside = (o) => {
+    if (o.isInstancedMesh) return true; // τα παιχνίδια του εργαστηρίου φαίνονται και από την αυλή
     for (let p = o; p; p = p.parent) if (p === NP || p.userData.dyn) return true;
     return false;
   };

@@ -34,7 +34,6 @@ const WP = [
 ];
 const camPos = new THREE.Vector3(),
   ray = new THREE.Raycaster(),
-  plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0),
   hit = new THREE.Vector3();
 const say = (t, ms = 3200) => {
   // οι οδηγίες δείχνονται ως εικονίδιο (js/13b-guide.js)· κείμενο μένουν μόνο οι ατάκες της ιστορίας
@@ -275,15 +274,6 @@ function tryClimb() {
     jy = vy = 0;
     cy = Math.max(0.15, P.y);
     ta = Math.atan2(P.x - TX, P.z - TZ);
-  } else if (false) {
-    climb = true;
-    cWall = true;
-    falling = false;
-    cx = P.x;
-    cw = "F";
-    cAbv = true;
-    jy = vy = 0;
-    cy = IY;
   } else if (lvl === "down" && P.z > 7.1) {
     climb = true;
     cWall = true;
@@ -394,25 +384,6 @@ cv.addEventListener("pointerdown", (e) => {
   atk = 0.35;
   snd(520, 0.2, "sine", 0.15, 100);
   say("Come with me, all of you! I will take you to the EXIT.", 2800);
-  return;
-  const bk =
-    Math.sin(el.g.rotation.y) * (P.x - el.g.position.x) +
-      Math.cos(el.g.rotation.y) * (P.z - el.g.position.z) <
-    0;
-  el.dead = true;
-  atk = 0.35;
-  kills++;
-  score += bk ? 250 : 150;
-  snd(120, 0.25, "sawtooth", 0.2, -80);
-  hud();
-  maybeScare(0.2, 1);
-  player.rotation.y = Math.atan2(el.g.position.x - P.x, el.g.position.z - P.z);
-  say(
-    (bk ? "Silent strike from behind! +250. " : "") +
-      (kills < 4 ? "The worker went down silently." : "All four workers are down."),
-    2800,
-  );
-  if (santa.visible && Math.hypot(santa.position.x - P.x, santa.position.z - P.z) < 13) alertAt(P);
 });
 // Σε όρθια οθόνη το οπτικό πεδίο ανοίγει, αλλιώς η εικόνα είναι πολύ «ζουμαρισμένη».
 const fitFov = () => (cam.fov = VW() < VH() ? 92 : 70); // 92 μόνο σε στενό παράθυρο υπολογιστή
@@ -539,7 +510,6 @@ let crouchAmt = 0,
   hurt = 0,
   falling = false,
   fallY = 0,
-  chaseLost = 0,
   manualT = 0,
   touchLook = false,
   cPipe = false,

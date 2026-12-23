@@ -1,7 +1,6 @@
 (function () {
   const OPT = {
     coat: [0x5c7a6d, 0x2f8bff, 0xc0262d, 0x2e8b4f, 0x7b4fd6, 0x222a33, 0xe0b020],
-    beanie: [0xff9f1c, 0xc0262d, 0xeeeeee, 0x2e8b4f, 0x2f8bff, 0xe86aa6],
     pants: [0x3f4c61, 0x3a3f6b, 0x1c1c1f, 0x5a3d26, 0x6b6f76, 0x4a5a2e, 0x2f4f7f],
     skin: [0xc68d62, 0xe3b896, 0xf3d2b3, 0x8d5a3b, 0x5c3a28],
   };
@@ -28,23 +27,22 @@
     for (let i = 0; i < 16; i++) skin.push(A.clone().lerp(B, i / 15).getHex());
     OPT.skin = OPT.skin.concat(skin.filter((c) => !OPT.skin.includes(c)));
   }
-  const NM = { coat: "Coat", beanie: "Hat", pants: "Pants", skin: "Skin" },
-    ORIG = { coat: 0x5c7a6d, beanie: 0xff9f1c, pants: 0x3f4c61, skin: 0xc68d62 },
+  const NM = { coat: "Coat", pants: "Pants", skin: "Skin" },
+    ORIG = { coat: 0x5c7a6d, pants: 0x3f4c61, skin: 0xc68d62 },
     CUR = Object.assign({}, ORIG);
   try {
     const sv = JSON.parse(localStorage.getItem("sg_app") || "null");
     if (sv) for (const k in CUR) if (typeof sv[k] === "number") CUR[k] = sv[k];
   } catch (e) {}
-  const LB = [],
-    hx = (n) => "#" + n.toString(16).padStart(6, "0");
+  const hx = (n) => "#" + n.toString(16).padStart(6, "0");
   let DEST = null;
   window.SG_DEST = () => DEST; // το js/14b-players.js ρωτά αν έχει διαλεχτεί προορισμός
   const FORMS = {
-    survivor: { n: "Survivor", i: "🏃", c: { coat: 0x5c7a6d, beanie: 0xff9f1c, pants: 0x3f4c61 } },
-    elf: { n: "Cleaner", i: "👷", c: { coat: 0x5a8fc0, beanie: 0x3a6ea5, pants: 0x3b4f66 } },
-    santa: { n: "General", i: "🎖️", c: { coat: 0x3f4d2e, beanie: 0x3d4a2c, pants: 0x2f3a25 } },
-    nutcracker: { n: "Evzone", i: "💂", c: { coat: 0x1d2c52, beanie: 0xc0161f, pants: 0xf1eee6 } },
-    reindeer: { n: "Grandpa", i: "🧍", c: { coat: 0x7a5a3b, beanie: 0x6a5a48, pants: 0x4b4036 } },
+    survivor: { n: "Survivor", i: "🏃", c: { coat: 0x5c7a6d, pants: 0x3f4c61 } },
+    elf: { n: "Cleaner", i: "👷", c: { coat: 0x5a8fc0, pants: 0x3b4f66 } },
+    santa: { n: "General", i: "🎖️", c: { coat: 0x3e0a12, pants: 0x1c1c1f } },
+    nutcracker: { n: "Evzone", i: "💂", c: { coat: 0x1d2c52, pants: 0xf1eee6 } },
+    reindeer: { n: "Grandpa", i: "🧍", c: { coat: 0x7a5a3b, pants: 0x4b4036 } },
   };
   let FORM = "survivor";
   try {
@@ -56,103 +54,10 @@
       localStorage.setItem("sg_app", JSON.stringify(Object.assign({ form: FORM }, CUR)));
     } catch (e) {}
   }
-  const SPH = (r) => new THREE.SphereGeometry(r, 12, 10),
-    CONE = (r, h) => new THREE.ConeGeometry(r, h, 12),
-    CYL = (a, b, h) => new THREE.CylinderGeometry(a, b, h, 14);
-  function build(fm, G) {
-    const a = (g, c, x, y, z, o) => {
-      o = o || {};
-      // καθαρό υλικό χωρίς «κόκκο», όπως στα υπόλοιπα κομμάτια της φιγούρας (js/02-characters.js)
-      const m = new THREE.Mesh(
-        g,
-        new THREE.MeshStandardMaterial({
-          color: dim(c),
-          roughness: c === 0xd4af37 ? 0.35 : 0.88,
-          metalness: c === 0xd4af37 ? 0.8 : 0.02,
-          side: o.ds ? THREE.DoubleSide : THREE.FrontSide,
-        }),
-      );
-      m.position.set(x, y, z);
-      if (o.s) m.scale.set(o.s[0], o.s[1], o.s[2]);
-      m.rotation.set(o.rx || 0, 0, o.rz || 0);
-      m.castShadow = true;
-      m.userData.acc = true;
-      if (o.p) m.userData.part = o.p;
-      G.add(m);
-    };
-    if (fm === "elf") {
-      a(SPH(0.155), 0x3a6ea5, 0, 1.82, 0, { s: [1, 0.55, 1.05] });
-      a(CYL(0.16, 0.16, 0.04), 0x2d5885, 0, 1.77, 0);
-      a(new THREE.BoxGeometry(0.2, 0.02, 0.12), 0x2d5885, 0, 1.78, 0.16);
-      // ποδιά και στήθος ποδιάς: κομμάτια κυλίνδρου που ακολουθούν το σώμα
-      a(
-        new THREE.CylinderGeometry(0.212, 0.176, 0.44, 12, 1, true, -0.95, 1.9),
-        0xf2f2ea,
-        0,
-        1.21,
-        0,
-        {
-          s: [1, 1, 0.9],
-          ds: 1,
-        },
-      );
-      a(
-        new THREE.CylinderGeometry(0.2, 0.214, 0.1, 12, 1, true, -0.55, 1.1),
-        0xf2f2ea,
-        0,
-        1.48,
-        0,
-        {
-          s: [1, 1, 0.9],
-          ds: 1,
-        },
-      );
-    } else if (fm === "santa") {
-      a(CYL(0.17, 0.17, 0.09), 0x3d4a2c, 0, 1.86, 0, { p: "beanie" });
-      a(CYL(0.2, 0.16, 0.13), 0x3d4a2c, 0, 1.96, 0, { p: "beanie" });
-      a(CYL(0.173, 0.173, 0.025), 0xd4af37, 0, 1.82, 0);
-      a(new THREE.BoxGeometry(0.26, 0.02, 0.15), 0x151a10, 0, 1.83, 0.17);
-      a(SPH(0.03), 0xd4af37, 0, 1.93, 0.19);
-      a(SPH(0.12), 0xf0f0f0, 0, 1.62, 0.09, { s: [1, 1.2, 0.8] });
-      a(SPH(0.08), 0xf0f0f0, 0, 1.7, 0.13, { s: [1.6, 0.4, 0.6] });
-      [-1, 1].forEach((x) =>
-        a(new THREE.BoxGeometry(0.13, 0.025, 0.08), 0xd4af37, x * 0.2, 1.56, 0),
-      );
-    } else if (fm === "nutcracker") {
-      a(CYL(0.12, 0.15, 0.2), 0xc0161f, 0, 1.9, 0);
-      a(CYL(0.14, 0.14, 0.025), 0xd4af37, 0, 1.8, 0);
-      a(CYL(0.11, 0.11, 0.02), 0xc0161f, 0, 2.0, 0);
-      a(CYL(0.012, 0.012, 0.3), 0x111111, 0, 1.75, -0.15);
-      a(CYL(0.2, 0.34, 0.4), 0xf1eee6, 0, 1.0, 0);
-      [-1, 1].forEach((x) => a(SPH(0.05), 0x111111, x * 0.09, 0.07, 0.22));
-    } else if (fm === "reindeer") {
-      a(SPH(0.15), 0xcfcfcf, 0, 1.79, -0.03, { s: [1, 0.9, 1.05] });
-      [-1, 1].forEach((x) =>
-        a(new THREE.TorusGeometry(0.036, 0.008, 6, 14), 0x222222, x * 0.055, 1.74, 0.142),
-      );
-      a(new THREE.BoxGeometry(0.05, 0.01, 0.01), 0x222222, 0, 1.745, 0.145);
-      a(SPH(0.08), 0xf0f0f0, 0, 1.665, 0.13, { s: [1.6, 0.35, 0.6] });
-    }
-  }
-  function applyForm(root) {
-    const U = root.userData;
-    if (!U || !U.up || U.hero) return; // ο ήρωας είναι μοντέλο: οι «μορφές» του είναι μόνο χρώματα
-    if (U.cos) U.up.remove(U.cos);
-    const G = new THREE.Group();
-    U.cos = G;
-    U.up.add(G);
-    build(FORM, G);
-    root.traverse((m) => {
-      if (!m.isMesh || m.userData.acc) return;
-      if (m.userData.pom === undefined)
-        m.userData.pom = !m.userData.part && m.material.color.getHex() === dim(0xf2f2f2);
-      if (m.userData.part === "beanie" || m.userData.pom) m.visible = FORM === "survivor";
-    });
-  }
   function setForm(k) {
     FORM = k;
     Object.assign(CUR, FORMS[k].c);
-    [player].concat(LB).forEach(applyForm);
+    HUMAN.setForm(k);
     apply();
     save();
   }
@@ -163,12 +68,6 @@
     document.querySelectorAll(".fm").forEach((b) => b.classList.toggle("on", b.dataset.f === FORM));
   }
   function apply() {
-    [player].concat(LB).forEach((o) =>
-      o.traverse((m) => {
-        const p = m.userData && m.userData.part;
-        if (p) m.material.color.setHex(dim(CUR[p]));
-      }),
-    );
     if (HUMAN.setLook) HUMAN.setLook({ coat: CUR.coat, pants: CUR.pants, skin: CUR.skin });
     paint();
   }
@@ -222,7 +121,7 @@
       const b = document.createElement("button");
       b.className = "fm";
       b.dataset.f = k;
-      b.innerHTML = ICONS.html(FORMS[k].i) + FORMS[k].n;
+      b.innerHTML = ICONS.html(FORMS[k].i) + (HUMAN.girl && k === "reindeer" ? "Grandma" : FORMS[k].n);
       b.onclick = () => setForm(k);
       fg.appendChild(b);
     }
@@ -253,8 +152,8 @@
       location.href = location.pathname;
     };
   });
+  if (HUMAN.setForm) HUMAN.setForm(FORM);
   apply();
-  applyForm(player);
   // ---- Χάρτης της Αρκτικής ----
   // Η εικόνα βγαίνει από το tools/ui/build-map.js (ίδια προβολή, ίδιες σταθερές). Οι πινέζες μπαίνουν στα
   // πραγματικά γεωγραφικά τους σημεία: [όνομα, γεωγραφικό πλάτος, μήκος]. Τη σειρά, τους στόχους και το τι
@@ -350,7 +249,6 @@
       return;
     }
     $("home").style.display = "none";
-    cancelAnimationFrame(0);
     $("go").onclick();
   };
   $("ov").style.display = "none";
@@ -403,12 +301,9 @@
     hsc,
     hch,
     hInst = null,
-    hRaf = 0,
     hT0 = 0,
     hdrag = false,
-    hvel = 0.7,
     hlx = 0,
-    hlt = 0,
     hly = 0,
     hph = 0,
     hH = 2,
@@ -602,7 +497,7 @@
       hW = 0;
       return;
     }
-    hRaf = requestAnimationFrame(homeLoop);
+    requestAnimationFrame(homeLoop);
     const dt = Math.min(0.05, ((t || 0) - hT0) / 1000 || 0.016);
     hT0 = t || 0;
     const cv = $("hCv"),
@@ -640,23 +535,17 @@
       hdrag = true;
       hlx = cX(e);
       hly = cY(e);
-      hlt = performance.now();
-      hvel = 0;
       try {
         cv.setPointerCapture(e.pointerId);
       } catch (x) {}
     });
     cv.addEventListener("pointermove", (e) => {
       if (!hdrag) return;
-      const n = performance.now(),
-        dx = cX(e) - hlx,
-        dt = Math.max(0.008, (n - hlt) / 1000);
+      const dx = cX(e) - hlx;
       hch.rotation.y += dx * 0.012;
       hph = Math.max(-0.17, Math.min(0.95, hph + (cY(e) - hly) * 0.008));
       hly = cY(e);
-      hvel = Math.max(-12, Math.min(12, (dx * 0.012) / dt));
       hlx = cX(e);
-      hlt = n;
     });
     ["pointerup", "pointercancel"].forEach((n) =>
       cv.addEventListener(n, () => {

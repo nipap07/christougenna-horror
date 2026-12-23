@@ -109,11 +109,6 @@ CAB.cut = 0;
   scene.add(bm);
   P8.bomb = bm;
 }
-function p8t() {
-  if (TK.s === 22 && PL.z < ZN && santa.position.z > ZN - 0.5)
-    return Math.abs(santa.position.x - 9) > 0.8 && santa.position.z > -33.3 ? [9, -32.6] : [9, -37];
-  return [PL.x, PL.z];
-}
 function startHome() {
   PRI.on = false;
   PRI.vph = 0;

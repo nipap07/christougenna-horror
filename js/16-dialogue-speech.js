@@ -21,8 +21,7 @@ const SPK = {
   IMPOSTER: { p: 0.6, r: 0.85, g: "m" },
 };
 let SPV = [],
-  spT = 0,
-  spOK = false;
+  spT = 0;
 function loadV() {
   try {
     SPV = speechSynthesis.getVoices().filter((v) => /^en/i.test(v.lang));

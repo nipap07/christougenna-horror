@@ -71,8 +71,7 @@ const HALL = { on: false, o: 0, figs: [], ls: [], tc: 0, said: false, end: false
       }),
     gB = new THREE.BoxGeometry(1, 1, 1),
     gS = new THREE.SphereGeometry(1, 16, 12),
-    gCy = new THREE.CylinderGeometry(1, 1, 1, 16),
-    gCo = new THREE.ConeGeometry(1, 1, 6);
+    gCy = new THREE.CylinderGeometry(1, 1, 1, 16);
   const wh = new THREE.MeshBasicMaterial({ color: 0xe9e4d6 }),
     ir = new THREE.MeshBasicMaterial({ color: 0x5aa8e0 }),
     pu = new THREE.MeshBasicMaterial({ color: 0 }),
@@ -310,115 +309,6 @@ const cone = (() => {
   dust.material.map = new THREE.CanvasTexture(c);
   dust.material.size = 0.14;
   dust.material.needsUpdate = true;
-}
-{
-  const d = new THREE.Object3D(),
-    nB = TIERS.length * 16,
-    br = new THREE.InstancedMesh(
-      new THREE.CylinderGeometry(0.015, 0.04, 1, 5).translate(0, 0.5, 0),
-      E(0x3a2818),
-      nB,
-    ),
-    sp = new THREE.InstancedMesh(
-      new THREE.ConeGeometry(0.09, 0.55, 5).translate(0, 0.27, 0),
-      new THREE.MeshStandardMaterial({
-        color: 0x1c5a32,
-        roughness: 0.9,
-        emissive: 0x082a14,
-        emissiveIntensity: 0.4,
-      }),
-      nB * 3,
-    );
-  let bi = 0,
-    si = 0;
-  TIERS.forEach((t) => {
-    for (let k = 0; k < 16; k++) {
-      const a = (k / 16) * 6.283 + t.i * 0.7 + Math.random() * 0.3,
-        y = t.b + t.h * (0.05 + Math.random() * 0.4),
-        L = Math.max(0.5, t.R * (1 - (y - t.b) / t.h) * 0.95);
-      d.rotation.order = "YZX";
-      d.position.set(0, y, 0);
-      d.rotation.set(0, a, -(Math.PI / 2 + 0.3));
-      d.scale.set(1, L, 1);
-      d.updateMatrix();
-      br.setMatrixAt(bi++, d.matrix);
-      [0.5, 0.75, 1].forEach((u) => {
-        d.position.set(
-          Math.cos(a) * 0.955 * L * u,
-          y - 0.296 * L * u,
-          -Math.sin(a) * 0.955 * L * u,
-        );
-        d.rotation.set(
-          (Math.random() - 0.5) * 0.8,
-          a + Math.random() * 6,
-          -(1.2 + Math.random() * 0.8),
-        );
-        d.scale.setScalar(0.8 + Math.random() * 0.6);
-        d.updateMatrix();
-        sp.setMatrixAt(si++, d.matrix);
-      });
-    }
-  });
-  br.frustumCulled = sp.frustumCulled = false;
-  tree.add(br, sp);
-  const sk = new THREE.Mesh(
-    new THREE.CylinderGeometry(1.7, 2.7, 0.5, 28, 1, true),
-    new THREE.MeshStandardMaterial({
-      color: 0x8a1020,
-      roughness: 0.8,
-      side: THREE.DoubleSide,
-      bumpMap: nzT,
-      bumpScale: 1,
-    }),
-  );
-  sk.position.y = 0.25;
-  tree.add(sk);
-  const cs = document.createElement("canvas");
-  cs.width = 8;
-  cs.height = 64;
-  {
-    const x = cs.getContext("2d");
-    for (let i = 0; i < 8; i++) {
-      x.fillStyle = i % 2 ? "#f2f2f2" : "#c8102e";
-      x.fillRect(0, i * 8, 8, 8);
-    }
-  }
-  const ct = new THREE.CanvasTexture(cs);
-  ct.wrapS = ct.wrapT = THREE.RepeatWrapping;
-  ct.encoding = THREE.sRGBEncoding;
-  const cm = new THREE.MeshStandardMaterial({ map: ct, roughness: 0.35 });
-  const pos = () => {
-    const i = Math.floor(Math.random() * 9),
-      t = TIERS[i],
-      y = t.b + t.h * (0.1 + Math.random() * 0.4),
-      r = t.R * (1 - (y - t.b) / t.h) + 0.08,
-      a = Math.random() * 6.283;
-    return [Math.cos(a) * r, y, Math.sin(a) * r, a];
-  };
-  for (let i = 0; i < 18; i++) {
-    const [x, y, z, a] = pos(),
-      g = new THREE.Group();
-    g.add(new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.35, 8), cm));
-    const h = new THREE.Mesh(new THREE.TorusGeometry(0.07, 0.025, 6, 12, Math.PI), cm);
-    h.position.set(0.07, 0.175, 0);
-    g.add(h);
-    g.position.set(x, y, z);
-    g.rotation.y = -a;
-    tree.add(g);
-  }
-  const pm = new THREE.MeshStandardMaterial({
-    color: 0x4a2e18,
-    roughness: 0.9,
-    bumpMap: nzT,
-    bumpScale: 2,
-  });
-  for (let i = 0; i < 12; i++) {
-    const [x, y, z] = pos(),
-      c = new THREE.Mesh(new THREE.SphereGeometry(0.08, 10, 8), pm);
-    c.scale.set(1, 1.5, 1);
-    c.position.set(x, y - 0.05, z);
-    tree.add(c);
-  }
 }
 const NT = {
   got: [],
