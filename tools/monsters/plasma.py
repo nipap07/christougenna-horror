@@ -3,7 +3,7 @@ from outfit import *
 
 NAME = "plasma"
 EXTRA = {"spine_01": [("x", 15)], "spine_02": [("x", 15)], "spine_03": [("x", 12)], "neck_01": [("x", -40)], "Head": [("x", -62)]}
-INFO = dict(vis=1.42, wide=1.0, gait=dict(idle="Crouch_Idle_Loop", walk="Crouch_Fwd_Loop", jog="Crouch_Fwd_Loop", pace=0.95, run=9, max=2.9, crawl=True, eyes=0xffe2a0))  # crawl: στα τέσσερα (js/02e-monsters.js)
+INFO = dict(vis=1.42, wide=1.0, gait=dict(idle="Crouch_Idle_Loop", walk="Crouch_Fwd_Loop", jog="Crouch_Fwd_Loop", pace=0.95, run=9, max=2.9, crawl=True, eyes=[0xFFE2A0, 0.043, 0.1, 0.135, 0.1], tic=[0.35, 0.8, 1.1, 0.07, 1.8, 22]))  # crawl: στα τέσσερα (js/02e-monsters.js)
 
 
 def build():

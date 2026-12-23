@@ -133,12 +133,16 @@ const MON = {
     const bow = [["spine_01", 12], ["spine_02", 12], ["neck_01", 14], ["Head", 12]].map(([n, d]) => ({ b: B[n], q: local(B[n], [["x", d]]) }));
     // μάτια που φαίνονται πρώτα, πριν από το σώμα: δύο μικρές λάμψεις μέσα στις κόγχες
     if (X.gait && X.gait.eyes) {
-      const h = B.Head.getWorldPosition(new THREE.Vector3());
+      const h = B.Head.getWorldPosition(new THREE.Vector3()),
+        [c, x, y, z, w] = X.gait.eyes;
+      if (!EYE[c]) {
+        EYE[c] = new THREE.SpriteMaterial({ map: GLOW, color: c, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
+        if (HDR_OK) EYE[c].color.convertSRGBToLinear().multiplyScalar(4);
+      }
       [-1, 1].forEach((s) => {
-        const e = new THREE.Sprite(EYE[X.gait.eyes] || (EYE[X.gait.eyes] = new THREE.SpriteMaterial({ map: GLOW, color: X.gait.eyes, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })));
-        e.scale.set(0.1, 0.07, 1);
-        if (HDR_OK) e.material.color.setRGB(4.2, 2.7, 0.9);
-        e.position.set(h.x + s * 0.043, h.y + 0.1, h.z + 0.135);
+        const e = new THREE.Sprite(EYE[c]);
+        e.scale.set(w, w * 0.7, 1);
+        e.position.set(h.x + s * x, h.y + y, h.z + z);
         B.Head.worldToLocal(e.position);
         B.Head.add(e);
       });
@@ -182,7 +186,8 @@ const MON = {
     n.mixer = new THREE.AnimationMixer(P.root);
     n.h = X.vis * g.scale.y;
     n.gait = X.gait || {};
-    if (n.gait.crawl) Object.assign(n, { crawl: true, cm: 0, ct: Math.random() * 9, tw: 0, arm: 0.12, to: new THREE.Vector3(), at: new THREE.Vector3() });
+    if (n.gait.crawl) Object.assign(n, { crawl: true, cm: 0, arm: 0.12 });
+    Object.assign(n, { ct: Math.random() * 9, tw: 0, to: new THREE.Vector3(), at: new THREE.Vector3() });
     return n;
   };
   // ---- Στα τέσσερα (το Πλάσμα) ----
@@ -210,18 +215,8 @@ const MON = {
       go = n.cur && /Fwd/.test(n.cur.getClip().name) ? 1 : 0,
       ph = n.cur ? n.cur.time / n.cur.getClip().duration : 0;
     n.cm += (go - n.cm) * Math.min(1, dt * 7);
-    n.ct += dt;
-    // τινάγματα του κεφαλιού: απότομα, σε άτακτα διαστήματα
-    if (n.ct > n.tw) {
-      n.tw = n.ct + (Math.random() < 0.45 ? 0.07 + Math.random() * 0.1 : 0.5 + Math.random() * 1.7);
-      n.to.set((Math.random() - 0.5) * 0.35, (Math.random() - 0.5) * 0.8, (Math.random() - 0.5) * 1.1);
-    }
-    n.at.x += (n.to.x - n.at.x) * Math.min(1, dt * 22);
-    n.at.y += (n.to.y - n.at.y) * Math.min(1, dt * 22);
-    n.at.z += (n.to.z - n.at.z) * Math.min(1, dt * 22);
     const sway = Math.sin(ph * 6.283) * n.cm,
       br = Math.sin(n.ct * 2.1) * (1 - n.cm);
-    B.Head.quaternion.multiply(qa.setFromEuler(E.set(n.at.x, n.at.y, n.at.z)));
     B.spine_02.quaternion.multiply(qa.setFromEuler(E.set(br * 0.035, sway * 0.16, sway * 0.12)));
     W.updateMatrixWorld(true);
     ["l", "r"].forEach((q, i) => {
@@ -262,11 +257,24 @@ const MON = {
     });
   }
 
+  // Τινάγματα του κεφαλιού, άλλα για κάθε είδος. tic: μέγιστη κλίση μπρος, στροφή, κλίση στο πλάι (ακτίνια),
+  // λιγότερος και περισσότερος χρόνος ως το επόμενο (δευτερόλεπτα), και πόσο απότομα γίνεται.
+  function tic(n, dt) {
+    const q = n.gait.tic;
+    n.ct += dt;
+    if (n.ct > n.tw) {
+      n.tw = n.ct + (Math.random() < 0.35 ? q[3] : q[3] + Math.random() * (q[4] - q[3]));
+      n.to.set((Math.random() - 0.5) * q[0], (Math.random() - 0.5) * q[1], (Math.random() - 0.5) * q[2]);
+    }
+    n.at.lerp(n.to, Math.min(1, dt * q[5]));
+    n.bones.Head.quaternion.multiply(qa.setFromEuler(E.set(n.at.x, n.at.y, n.at.z)));
+  }
+
   // Η στάση του είδους πάνω στην έτοιμη κίνηση. Ο μίκτης δεν ξαναγράφει ένα κόκαλο που μένει ακίνητο, γι' αυτό
   // κρατιέται η καθαρή του στροφή και μπαίνει πίσω πριν από κάθε βήμα.
   MON.step = (n, dt) => {
-    n.fix.forEach((f) => f.on && f.b.quaternion.copy(f.was));
     if (n.bowed) n.bow.forEach((f) => f.b.quaternion.copy(f.was));
+    n.fix.forEach((f) => f.on && f.b.quaternion.copy(f.was));
     n.bowed = false;
     n.mixer.update(dt);
     n.fix.forEach((f) => {
@@ -282,6 +290,7 @@ const MON = {
       });
       n.bowed = true;
     }
+    if (n.gait.tic) tic(n, dt);
     if (n.crawl) crawl(n, dt);
   };
 })();

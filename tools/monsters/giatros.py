@@ -5,8 +5,8 @@ from chasapis import arms_w
 from thermastis import sleeves
 
 NAME = "giatros"
-EXTRA = {"upperarm_l": [("z", 6)], "upperarm_r": [("z", -6)], "spine_03": [("x", 7)], "neck_01": [("x", 8)]}
-INFO = dict(vis=1.4, wide=0.96, gait=dict(pace=1.2))
+EXTRA = {"upperarm_l": [("z", 6)], "upperarm_r": [("z", -6)], "spine_02": [("x", 6)], "spine_03": [("x", 10)], "neck_01": [("x", 6)], "Head": [("x", 0)]}
+INFO = dict(vis=1.4, wide=0.96, gait=dict(pace=1.2, eyes=[0x7CFFA0, 0.043, 0.108, 0.14, 0.12], tic=[0.12, 0.75, 0.6, 0.35, 1.5, 26]))  # tic: απότομα, σαν πουλί
 
 
 def build():
@@ -173,6 +173,10 @@ def syringe(r, brass, glass, ironm):
     g.append(moved(M, sweep(c, ring(0.0042, 6), up=(1, 0, 0), closed=True)))
     Part("sybr", mesh("sybr", *join(g)), brass, w="hand_r", hard=40, k=1.2)
     Part("needle", mesh("needle", *moved(M, sweep([(0.265, 0, 0), (0.33, 0, 0), (0.4, 0.0, 0)], ring(0.0026, 5), up=(0, 0, 1), scale=[1.2, 1, 0.3]))), ironm, w="hand_r")
+
+
+def grade(B, G):
+    darken(B, G, k=0.5, hem=(0.7, 0.1), hands=0.46, tears=[(0.041, 1.70, 0.1)], glow=1.5, metal=0.6)
 
 
 if __name__ == "__main__":

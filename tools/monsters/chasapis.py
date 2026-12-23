@@ -3,8 +3,8 @@ from outfit import *
 from thermastis import sleeves
 
 NAME = "chasapis"
-EXTRA = {"upperarm_l": [("z", 12)], "upperarm_r": [("z", -12)]}
-INFO = dict(vis=1.36, wide=1.08)
+EXTRA = {"upperarm_l": [("z", 12)], "upperarm_r": [("z", -12)], "spine_02": [("x", 7)], "spine_03": [("x", 8)], "Head": [("z", 13)]}  # κεφάλι γερμένο στο πλάι
+INFO = dict(vis=1.42, wide=1.08, gait=dict(eyes=[0xFFD9A0, 0.037, 0.096, 0.125, 0.05], tic=[0.15, 0.3, 0.75, 0.5, 2.2, 14]))
 
 
 def build():
@@ -123,6 +123,10 @@ def arms_w(r, P, k=0.62):
     W[:, r.ix["Head"]] = n * (1 - a)
     W[:, r.ix["spine_03"]] = (1 - a) * (1 - n)
     return W
+
+
+def grade(B, G):
+    darken(B, G, k=0.4, cold=0.05, hem=(0.75, 0.25), hands=0.42, tears=[(0.037, 1.667, 0.13)], mouth=(1.6, 0.16), metal=0.6)
 
 
 if __name__ == "__main__":
