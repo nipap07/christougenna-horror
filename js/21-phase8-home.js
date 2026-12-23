@@ -7,104 +7,19 @@ CAB.cut = 0;
   P8.COL = COL;
   P8.NM = ["RED", "BLUE", "GREEN"];
   [
-    [-19.35, -52, 0, Math.PI / 2],
-    [8, -164.55, 0, 0],
-    [24, 10, IY, 0],
+    [-19.95, -51, 0, Math.PI / 2], // εργαστήριο, ανάμεσα στη ραφιέρα και τη σκάλα
+    [8, -164.5, 0, 0], // εργοστάσιο
+    [24, 10.02, IY, 0], // διάδρομος του πάνω ορόφου, εκεί που ήταν ένας πίνακας ζωγραφικής
   ].forEach((a) => {
-    const g = new THREE.Group(),
-      M = (c, m, r) => new THREE.MeshStandardMaterial({ color: c, metalness: m, roughness: r }),
-      bx = (w, h, d, mat, x, y, z, p) => {
-        const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
-        o.position.set(x, y, z);
-        (p || g).add(o);
-        return o;
-      };
-    bx(0.92, 1.32, 0.14, M(0x2b3136, 0.1, 0.9), 0, 1.45, 0.07);
-    bx(0.76, 1.16, 0.02, M(0x121518, 0, 1), 0, 1.45, 0.15);
-    const wg = new THREE.Group();
-    [-0.22, 0, 0.22].forEach((x, i) => {
-      const w = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.03, 0.03, 0.95, 8),
-        new THREE.MeshBasicMaterial({ color: COL[i] }),
-      );
-      w.position.set(x, 1.45, 0.17);
-      wg.add(w);
-      bx(0.1, 0.06, 0.03, M(0x9aa0a6, 0.8, 0.3), x, 1.95, 0.17, wg);
-      bx(0.1, 0.06, 0.03, M(0x9aa0a6, 0.8, 0.3), x, 0.95, 0.17, wg);
-    });
-    wg.visible = false;
-    g.add(wg);
-    const dg = new THREE.Group();
-    dg.position.set(-0.42, 1.45, 0.19);
-    g.add(dg);
-    bx(0.84, 1.24, 0.04, M(0x3a4249, 0.1, 0.9), 0.42, 0, 0, dg);
-    bx(0.5, 0.16, 0.01, new THREE.MeshBasicMaterial({ color: 0xffd23f }), 0.42, 0.4, 0.025, dg);
-    bx(0.08, 0.08, 0.02, M(0xc9a24a, 0.9, 0.3), 0.72, 0, 0.03, dg);
-    const lamp = new THREE.Mesh(
-      new THREE.SphereGeometry(0.05, 10, 8),
-      new THREE.MeshBasicMaterial({ color: 0xff3322 }),
-    );
-    lamp.position.set(0, 2.02, 0.2);
-    g.add(lamp);
-    const glow = new THREE.Sprite(
-      new THREE.SpriteMaterial({
-        map: GLOW,
-        color: 0xff4433,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false,
-        transparent: true,
-        fog: false,
-        opacity: 0.8,
-      }),
-    );
-    glow.position.set(0, 1.45, 0.35);
-    glow.scale.set(2.6, 3.2, 1);
-    g.add(glow);
-    const nc = document.createElement("canvas");
-    nc.width = 256;
-    nc.height = 180;
-    const nt = new THREE.CanvasTexture(nc);
-    nt.encoding = THREE.sRGBEncoding;
-    const np = new THREE.Mesh(
-      new THREE.PlaneGeometry(0.55, 0.39),
-      new THREE.MeshBasicMaterial({ map: nt }),
-    );
-    np.position.set(-1.15, 1.6, 0.09);
-    g.add(np);
-    g.position.set(a[0], a[2], a[1]);
-    g.rotation.y = a[3];
-    g.visible = false;
-    scene.add(g);
-    CAB.push({
-      g,
-      x: a[0],
-      y: a[2] + 1.45,
-      z: a[1],
-      cut: false,
-      dg,
-      wg,
-      lamp,
-      glow,
-      nc,
-      nt,
-      ok: 0,
-    });
+    const b = WORKS.power(COL);
+    b.g.position.set(a[0], a[2], a[1]);
+    b.g.rotation.y = a[3];
+    b.g.visible = false;
+    scene.add(b.g);
+    CAB.push(Object.assign(b, { x: a[0], y: a[2] + 1.45, z: a[1], cut: false, ok: 0 }));
   });
-  const bm = new THREE.Group();
-  [-0.18, 0, 0.18].forEach((o) => {
-    const d = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.13, 0.13, 0.9, 10),
-      new THREE.MeshBasicMaterial({ color: 0xd01818 }),
-    );
-    d.position.set(TX + o, 10.6, TZ);
-    bm.add(d);
-  });
-  const tb = new THREE.Mesh(
-    new THREE.BoxGeometry(0.7, 0.3, 0.3),
-    new THREE.MeshBasicMaterial({ color: 0x111111 }),
-  );
-  tb.position.set(TX, 10.0, TZ);
-  bm.add(tb);
+  const bm = WORKS.bomb();
+  bm.position.set(0.16, 9.7, TZ + 1.2); // δεμένη στο πάνω πάνω κουτί, προς τη μεριά της αίθουσας
   bm.visible = false;
   scene.add(bm);
   P8.bomb = bm;
@@ -235,6 +150,8 @@ function p8Run() {
         )
           say("Press E / Cut to open the electrical panel.", 1200);
       }
+      // όσο λιγοστεύει ο χρόνος, το λαμπάκι της βόμβας χτυπά πιο γρήγορα
+      P8.bomb.userData.led.visible = performance.now() % (r < 30000 ? 260 : 1000) < 150;
       const s = p8fmt(r);
       if (el._s !== s) {
         el._s = s;
@@ -431,7 +348,7 @@ P8.door.visible = false;
 function p8Roll(c) {
   c.ok = Math.floor(Math.random() * 3);
   c.dg.rotation.y = 0;
-  c.wg.visible = false;
+  c.wires.forEach((w) => (w.full.visible = w.cut.visible = false));
   c.lamp.material.color.setHex(0xff3322);
   c.glow.visible = true;
   const x = c.nc.getContext("2d");
@@ -484,7 +401,7 @@ function p8Panel(b) {
   P8.pa = performance.now();
   P8.cur = b;
   b.dg.rotation.y = -1.9;
-  b.wg.visible = true;
+  b.wires.forEach((w) => (w.full.visible = true));
   dropKeys();
   state = "paused";
   p8Ui().style.display = "flex";
@@ -503,7 +420,8 @@ function p8Pick(i) {
 }
 function p8Cut(b) {
   b.cut = true;
-  b.wg.visible = false;
+  b.wires[b.ok].full.visible = false; // το σωστό κρέμεται κομμένο, τα άλλα δύο μένουν
+  b.wires[b.ok].cut.visible = true;
   b.lamp.material.color.setHex(0x2fd16a);
   b.glow.visible = false;
   CAB.cut++;
@@ -528,18 +446,11 @@ function p8Cut(b) {
     }, 3500);
   }
 }
+// Τελευταία νύχτα: οι αεραγωγοί λείπουν (δεν υπάρχει δρόμος από ψηλά, και η βόμβα φαίνεται από παντού), και ο
+// πίνακας ζωγραφικής του διαδρόμου είναι κατεβασμένος στο πάτωμα: πίσω του ήταν τα καλώδια.
 function p8Pipes() {
-  const bx = new THREE.Box3();
-  scene.traverse((o) => {
-    if (!o.isMesh || !o.material || !o.material.color || !o.visible) return;
-    const h = o.material.color.getHex(),
-      t = o.geometry.type;
-    bx.setFromObject(o);
-    const lo = bx.min.y,
-      hi = bx.max.y;
-    if ((o.material === PM || o.material === PM2 || h === 0x65686a) && hi >= 9 && lo > 4.3)
-      o.visible = false;
-    else if (h === 0x4a4d52 && t === "ShapeGeometry" && lo > 9) o.visible = false;
-    else if (h === 0 && t === "PlaneGeometry" && lo > 8.9 && hi < 9.6) o.visible = false;
-  });
+  DUCT.visible = false;
+  SPEED.free(ART24);
+  ART24.position.set(25.9, IY + 0.64, 10.32);
+  ART24.rotation.set(-0.24, 0, 0);
 }

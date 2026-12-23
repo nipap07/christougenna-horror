@@ -932,6 +932,118 @@ const WORKS = (() => {
     tick.awake = () => eye.count; // πόσοι έχουν ακόμα αναμμένα μάτια
     return tick;
   };
+  // Ο πίνακας ρεύματος της τελευταίας νύχτας: κουτί με πορτάκι, τρία χρωματιστά καλώδια μέσα (ολόκληρα ή κομμένα),
+  // λαμπάκι από πάνω, και δίπλα ένα χαρτί με το χρώμα που πρέπει να κοπεί. Κοιτάζει προς το +z, η πλάτη του στο z = 0.
+  const warn = canvas(128, 128, (x) => {
+    x.clearRect(0, 0, 128, 128);
+    x.lineJoin = "round";
+    x.fillStyle = "#c79a1e";
+    x.strokeStyle = "#14110c";
+    x.lineWidth = 9;
+    x.beginPath();
+    x.moveTo(64, 12);
+    x.lineTo(118, 112);
+    x.lineTo(10, 112);
+    x.closePath();
+    x.fill();
+    x.stroke();
+    ICONS.draw(x, "⚡", 64, 78, 58, "#14110c");
+  }, { transparent: true, roughness: 0.6 });
+  W.power = (COL) => {
+    const g = new THREE.Group(),
+      M = W.lockM || (W.lockM = std(0x3f4a48, 0.5, 0.5)),
+      IN = std(0x15181a, 0.9),
+      CU = std(0xb06a34, 0.3, 0.9);
+    bx(g, 0.92, 1.32, 0.02, IN, 0, 1.45, 0.012);
+    [-1, 1].forEach((s) => (bx(g, 0.02, 1.32, 0.2, M, s * 0.45, 1.45, 0.1), bx(g, 0.92, 0.02, 0.2, M, 0, 1.45 + s * 0.65, 0.1)));
+    [-1, 1].forEach((s) => (bx(g, 0.03, 1.32, 0.012, M, s * 0.445, 1.45, 0.196), bx(g, 0.92, 0.03, 0.012, M, 0, 1.45 + s * 0.645, 0.196)));
+    // σωλήνες καλωδίων ως πάνω, με κολάρα
+    [-0.26, 0.26].forEach((x) => {
+      cy(g, 0.032, 0.032, 1.0, MT.iron, x, 2.6, 0.08);
+      [2.16, 2.62, 3.02].forEach((y) => cy(g, 0.043, 0.043, 0.05, MT.rust, x, y, 0.08));
+    });
+    // χάλκινες μπάρες και πορσελάνινοι ακροδέκτες
+    [1.99, 0.91].forEach((y) => (bx(g, 0.66, 0.035, 0.012, CU, 0, y, 0.035), [-0.22, 0, 0.22].forEach((x) => (cy(g, 0.036, 0.042, 0.05, C.cream, x, y, 0.055, Math.PI / 2, 0, 0), cy(g, 0.014, 0.014, 0.03, MT.brass, x, y, 0.09, Math.PI / 2, 0, 0)))));
+    const wires = COL.map((c, i) => {
+      const x = [-0.22, 0, 0.22][i],
+        q = new THREE.Color(c).convertSRGBToLinear(),
+        m = new THREE.MeshStandardMaterial({ color: q, emissive: q, emissiveIntensity: 0.4, roughness: 0.42 }),
+        full = new THREE.Group(),
+        cut = new THREE.Group(),
+        k = (i - 1) * 0.02 + 0.03,
+        tip = (X, y, z, a, b) => cy(cut, 0.014, 0.01, 0.05, CU, X, y, z, a, 0, b);
+      put(full, tube([[x, 1.99, 0.09], [x + k, 1.86, 0.115], [x - k, 1.52, 0.125], [x + k * 0.8, 1.2, 0.12], [x, 0.91, 0.09]], 0.026, 26), m);
+      put(cut, tube([[x, 1.99, 0.09], [x + k, 1.86, 0.115], [x - k, 1.68, 0.14], [x - k * 2, 1.6, 0.2]], 0.026, 14), m);
+      put(cut, tube([[x, 0.91, 0.09], [x + k * 0.8, 1.1, 0.12], [x + k * 2, 1.24, 0.16], [x + k * 3.4, 1.27, 0.23]], 0.026, 14), m);
+      tip(x - k * 2.1, 1.585, 0.225, 1.1, 0);
+      tip(x + k * 3.7, 1.272, 0.255, 1.4, 0);
+      full.visible = cut.visible = false;
+      g.add(full, cut);
+      return { full, cut };
+    });
+    // πορτάκι: μεντεσέδες αριστερά, περσίδες, χερούλι, σήμα κινδύνου
+    const dg = new THREE.Group();
+    dg.position.set(-0.45, 1.45, 0.212);
+    g.add(dg);
+    bx(dg, 0.9, 1.3, 0.018, M, 0.45, 0, 0);
+    bx(dg, 0.76, 1.16, 0.012, M, 0.45, 0, 0.013);
+    [0, 1, 2, 3].forEach((i) => bx(dg, 0.34, 0.016, 0.014, BLACK, 0.45, -0.36 - i * 0.045, 0.019, 0.5, 0, 0));
+    [-0.45, 0.45].forEach((y) => cy(dg, 0.016, 0.016, 0.13, STEEL, 0, y, 0.004));
+    cy(dg, 0.028, 0.028, 0.02, STEEL, 0.81, 0, 0.026, Math.PI / 2, 0, 0);
+    bx(dg, 0.026, 0.12, 0.02, STEEL, 0.81, -0.04, 0.042);
+    const w = put(dg, new THREE.PlaneGeometry(0.4, 0.4), warn, 0.45, 0.24, 0.022);
+    w.castShadow = false;
+    // λαμπάκι σε δαχτυλίδι
+    cy(g, 0.055, 0.06, 0.03, MT.iron, 0, 2.13, 0.12);
+    const lamp = put(g, ball(0.042, 12, 9), new THREE.MeshBasicMaterial({ color: 0xff3322, fog: false }), 0, 2.165, 0.12);
+    lamp.castShadow = lamp.receiveShadow = false;
+    const glow = spr(0xff3a2a, 1.25, 0.75);
+    glow.position.set(0, 2.17, 0.16);
+    g.add(glow);
+    // το χαρτί με την απάντηση, καρφιτσωμένο δίπλα
+    const nc = document.createElement("canvas");
+    nc.width = 256;
+    nc.height = 180;
+    const nt = new THREE.CanvasTexture(nc);
+    nt.encoding = THREE.sRGBEncoding;
+    const np = new THREE.Mesh(new THREE.PlaneGeometry(0.55, 0.39), new THREE.MeshBasicMaterial({ map: nt }));
+    np.position.set(-1.0, 1.6, 0.11);
+    np.rotation.z = 0.04;
+    g.add(np);
+    put(g, ball(0.014, 8, 6), C.red, -1.0, 1.77, 0.115);
+    return { g, dg, wires, lamp, glow, nc, nt };
+  };
+  // Η βόμβα στην κορυφή της στοίβας: δεσμίδα με λουριά, ρολόι με λαμπάκι που αναβοσβήνει, καλώδια
+  W.bomb = () => {
+    const g = new THREE.Group(),
+      S = std(0x7a1a16, 0.75),
+      paper = std(0x9c8c68, 0.9),
+      strap = std(0x121012, 0.6);
+    [[0, 0], [1, 0], [0.5, 0.866], [-0.5, 0.866], [-1, 0], [-0.5, -0.866], [0.5, -0.866]].forEach((q, i) => {
+      const X = q[0] * 0.24,
+        Z = q[1] * 0.24;
+      cy(g, 0.118, 0.118, 1.0, S, X, 0.5, Z);
+      cy(g, 0.12, 0.12, 0.16, paper, X, 0.5, Z);
+      [0.01, 0.99].forEach((y) => cy(g, 0.1, 0.1, 0.03, paper, X, y, Z));
+      put(g, tube([[X, 1.0, Z], [X * 1.1, 1.12, Z * 1.1], [X * 0.4, 1.2 + (i % 3) * 0.05, Z * 0.4 + 0.08], [0.06 * (i - 3), 1.05, 0.34], [0.03 * (i - 3), 0.72, 0.42]], 0.012, 18), [C.red, C.blue, C.gold][i % 3]);
+    });
+    [0.24, 0.76].forEach((y) => put(g, new THREE.TorusGeometry(0.365, 0.03, 6, 22), strap, 0, y, 0, Math.PI / 2, 0, 0));
+    bx(g, 0.44, 0.3, 0.14, std(0x1c1f21, 0.5, 0.4), 0, 0.5, 0.42);
+    cy(g, 0.105, 0.105, 0.02, C.cream, -0.08, 0.5, 0.495, Math.PI / 2, 0, 0);
+    put(g, new THREE.TorusGeometry(0.108, 0.012, 6, 20), MT.brass, -0.08, 0.5, 0.5);
+    bx(g, 0.01, 0.08, 0.006, BLACK, -0.08, 0.53, 0.51);
+    bx(g, 0.055, 0.01, 0.006, BLACK, -0.06, 0.5, 0.51);
+    const m = new THREE.MeshBasicMaterial({ color: 0xff2010, fog: false }),
+      led = new THREE.Group();
+    if (HDR_OK) m.color.setRGB(3, 0.2, 0.1);
+    put(led, ball(0.04, 10, 8), m, 0.13, 0.5, 0.5).castShadow = false;
+    const h = spr(0xff2010, 3.4, 0.9);
+    h.position.set(0.13, 0.5, 0.52);
+    led.add(h);
+    g.add(led);
+    g.userData.led = led;
+    return dyn(g);
+  };
   // κασόνι ξέχειλο με γράμματα
   W.letters = (g, x, z, w, h) => {
     KIT.crate(g, w, h, w, MT.wood, x, h / 2, z);

@@ -46,175 +46,91 @@ const PM = new THREE.MeshStandardMaterial({
     side: THREE.DoubleSide,
   }),
   PM2 = new THREE.MeshStandardMaterial({ color: 0x6f7378, metalness: 0.3, roughness: 0.5 });
-useTex(PM, "pipe", 5, 1);
-useTex(PM2, "pipe", 5, 1);
-const pipeX = (x0, x1, z, y, r, m) => {
-  const q = new THREE.Mesh(new THREE.BoxGeometry(Math.abs(x1 - x0), 2 * r, 2 * r), m || PM2);
-  q.position.set((x0 + x1) / 2, y, z);
-  scene.add(q);
-};
-const pipeZ = (z0, z1, x, y, r, m) => {
-  const q = new THREE.Mesh(new THREE.BoxGeometry(2 * r, 2 * r, Math.abs(z1 - z0)), m || PM2);
-  q.position.set(x, y, (z0 + z1) / 2);
-  scene.add(q);
-};
-const pipeY = (y0, y1, x, z, r, m) => {
-  const q = new THREE.Mesh(new THREE.BoxGeometry(2 * r, Math.abs(y1 - y0), 2 * r), m || PM2);
-  q.position.set(x, (y0 + y1) / 2, z);
-  scene.add(q);
-};
+useTex(PM, "pipe", 1, 1);
+useTex(PM2, "pipe", 1, 1);
+// Οι αεραγωγοί και οι σωλήνες της οροφής είναι όλοι σε μία ομάδα: στην τελευταία νύχτα (js/21) λείπουν, και
+// κρύβονται μονομιάς. Η ένωση για ταχύτητα γίνεται μέσα στην ομάδα (js/40-speed.js, zone).
+const DUCT = new THREE.Group();
+DUCT.userData.zone = true;
+scene.add(DUCT);
+const duct = (w, h, d, x, y, z, m) => {
+    const q = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m || PM2);
+    q.position.set(x, y, z);
+    DUCT.add(boxUV(q, 2.6)); // η σκουριά στο ίδιο μέγεθος παντού, όσο μακριά κι αν πάει ο αεραγωγός
+    return q;
+  },
+  pipeX = (x0, x1, z, y, r) => duct(Math.abs(x1 - x0), 2 * r, 2 * r, (x0 + x1) / 2, y, z),
+  pipeZ = (z0, z1, x, y, r) => duct(2 * r, 2 * r, Math.abs(z1 - z0), x, y, (z0 + z1) / 2),
+  pipeY = (y0, y1, x, z, r) => duct(2 * r, Math.abs(y1 - y0), 2 * r, x, (y0 + y1) / 2, z);
 const cam2 = new THREE.PerspectiveCamera(60, 1, 0.1, 90);
 cam2.up.set(0, 0, -1);
-[
-  [-14.2, -1.25],
-  [1.25, 14.2],
-].forEach(([x0, x1]) => {
-  {
-    const L = x1 - x0,
-      cx = (x0 + x1) / 2,
-      o = PR + 0.04,
-      w = 2 * PR + 0.16;
-    [
-      [L, 0.08, w, 0, o, 0],
-      [L, 0.08, w, 0, -o, 0],
-      [L, w, 0.08, 0, 0, o],
-      [L, w, 0.08, 0, 0, -o],
-    ].forEach((a) => {
-      const q = new THREE.Mesh(new THREE.BoxGeometry(a[0], a[1], a[2]), PM2);
-      q.position.set(cx + a[3], PY + a[4], TZ + a[5]);
-      scene.add(q);
-    });
-  }
-  box(x1 - x0, 0.06, 1.1, 0x6f7378, (x0 + x1) / 2, PYf - 0.03, TZ);
-});
-const chamber = new THREE.Mesh(new THREE.BoxGeometry(2.5, 2.5, 2.5), PM);
-chamber.position.set(TX, PY, TZ);
-scene.add(chamber);
-[-12, -8, -4, 4, 8, 12].forEach((x) => {
-  const r = new THREE.Mesh(sq(PR + 0.14, PR + 0.075, 0.12), PM2);
-  r.rotation.y = Math.PI / 2;
-  r.position.set(x, PY, TZ);
-  scene.add(r);
-  pipeY(PY + PR, H, x, TZ, 0.05);
-  const b = new THREE.Mesh(
-    new THREE.SphereGeometry(0.06, 8, 6),
-    new THREE.MeshBasicMaterial({ color: 0xffc070 }),
-  );
-  b.position.set(x + 2, PY + PR - 0.1, TZ);
-  scene.add(b);
-});
-for (let hx = -14; hx <= 14; hx += 4) {
-  if (Math.abs(hx) < 1.2) continue;
-  const d1 = new THREE.Mesh(
-    new THREE.PlaneGeometry(0.34, 0.34),
-    new THREE.MeshBasicMaterial({ color: 0 }),
-  );
-  d1.rotation.x = -Math.PI / 2;
-  d1.position.set(hx, PYf + 0.035, TZ);
-  scene.add(d1);
-  const r1 = new THREE.Mesh(fr(0.23, 0.17), new THREE.MeshBasicMaterial({ color: 0x4a4d52 }));
-  r1.rotation.x = -Math.PI / 2;
-  r1.position.set(hx, PYf + 0.036, TZ);
-  scene.add(r1);
-  const d2 = new THREE.Mesh(
-    new THREE.PlaneGeometry(0.34, 0.34),
-    new THREE.MeshBasicMaterial({ color: 0 }),
-  );
-  d2.rotation.x = Math.PI / 2;
-  d2.position.set(hx, PY - PR - 0.01, TZ);
-  scene.add(d2);
-  const r2 = new THREE.Mesh(
-    fr(0.24, 0.17),
-    new THREE.MeshBasicMaterial({ color: 0x4a4d52, side: THREE.DoubleSide }),
-  );
-  r2.rotation.x = Math.PI / 2;
-  r2.position.set(hx, PY - PR - 0.012, TZ);
-  scene.add(r2);
-}
-pipeY(5.4, PY, -14.85, TZ, 0.12);
-pipeY(5.4, PY, 14.85, TZ, 0.12);
-pipeZ(-33, 6, -9, PY + 1.4, 0.13);
-pipeZ(-33, 6, 9, PY + 1.4, 0.13);
-pipeX(-14.7, 14.7, -5, PY + 1.4, 0.11);
-pipeX(-14.7, 14.7, -30, PY + 1.4, 0.11);
-const pmk = [-14.3, 14.3].map((x) => {
-  const m = new THREE.Mesh(
-    new THREE.SphereGeometry(0.11, 8, 6),
-    new THREE.MeshBasicMaterial({ color: 0xff3030 }),
-  );
-  m.position.set(x, PY + 1.05, TZ);
-  scene.add(m);
-  return m;
-});
-// φακός στην κάμερα// φακός στην κάμερα
-// δεύτερος κύριος σωλήνας: κάθετος στους άλλους, από τον νότιο τοίχο (πάνω από τον 2ο όροφο) μέχρι το δέντρο
+const pmk = [];
 {
-  const z0 = TZ + 1.25,
-    z1 = 14.2,
-    len = z1 - z0,
-    cz = (z0 + z1) / 2;
+  const o = PR + 0.04,
+    w = 2 * PR + 0.16,
+    basic = (c, two) => new THREE.MeshBasicMaterial({ color: c, side: two ? THREE.DoubleSide : THREE.FrontSide }),
+    HOLE = basic(0),
+    RIM = basic(0x4a4d52, true),
+    BULB = basic(0xffc070),
+    gHole = new THREE.PlaneGeometry(0.34, 0.34),
+    gRim = fr(0.235, 0.17),
+    gBulb = new THREE.SphereGeometry(0.06, 8, 6),
+    gRing = sq(PR + 0.14, PR + 0.075, 0.12);
   {
-    const o = PR + 0.04,
-      w = 2 * PR + 0.16;
-    [
-      [w, 0.08, len, 0, o, 0],
-      [w, 0.08, len, 0, -o, 0],
-      [0.08, w, len, o, 0, 0],
-      [0.08, w, len, -o, 0, 0],
-    ].forEach((a) => {
-      const q = new THREE.Mesh(new THREE.BoxGeometry(a[0], a[1], a[2]), PM2);
-      q.position.set(TX + a[3], PY + a[4], cz + a[5]);
-      scene.add(q);
+    const uv = gRing.attributes.uv;
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) / 2.6, uv.getY(i) / 2.6);
+  }
+  const put = (g, m, x, y, z, rx, ry) => {
+    const q = new THREE.Mesh(g, m);
+    q.position.set(x, y, z);
+    q.rotation.set(rx || 0, ry || 0, 0);
+    DUCT.add(q);
+    return q;
+  };
+  // Ένα κομμάτι αεραγωγού κατά μήκος του x (ax = 0) ή του z (ax = 1): τέσσερα φύλλα, διάδρομος, φλάντζες με
+  // κρεμάστρες και λαμπάκι ανάμεσά τους, τρύπες στο πάτωμα.
+  const run = (ax, a0, a1, rings, bulb, holes) => {
+    const L = a1 - a0,
+      c = (a0 + a1) / 2,
+      at = (u, v) => (ax ? [TX + v, u] : [u, TZ + v]),
+      side = (h, t, y, v) => duct(ax ? t : L, h, ax ? L : t, at(c, v)[0], PY + y, at(c, v)[1]);
+    side(0.08, w, o, 0);
+    side(0.08, w, -o, 0);
+    side(w, 0.08, 0, o);
+    side(w, 0.08, 0, -o);
+    side(0.06, 1.1, PYf - 0.03 - PY, 0);
+    rings.forEach((u) => {
+      const [x, z] = at(u, 0);
+      put(gRing, PM2, x, PY, z, 0, ax ? 0 : Math.PI / 2);
+      pipeY(PY + PR, H, x, z, 0.05);
+      const q = at(u + bulb, 0);
+      put(gBulb, BULB, q[0], PY + PR - 0.1, q[1]);
     });
-  }
-  box(1.1, 0.06, len, 0x6f7378, TX, PYf - 0.03, cz);
-  for (let z = 12; z >= -16; z -= 4) {
-    const r = new THREE.Mesh(sq(PR + 0.14, PR + 0.075, 0.12), PM2);
-    r.position.set(TX, PY, z);
-    scene.add(r);
-    pipeY(PY + PR, H, TX, z, 0.05);
-    const b = new THREE.Mesh(
-      new THREE.SphereGeometry(0.06, 8, 6),
-      new THREE.MeshBasicMaterial({ color: 0xffc070 }),
-    );
-    b.position.set(TX, PY + PR - 0.1, z - 2);
-    scene.add(b);
-  }
-  for (let hz = 14; hz >= -18; hz -= 4) {
-    const d1 = new THREE.Mesh(
-      new THREE.PlaneGeometry(0.34, 0.34),
-      new THREE.MeshBasicMaterial({ color: 0 }),
-    );
-    d1.rotation.x = -Math.PI / 2;
-    d1.position.set(TX, PYf + 0.035, hz);
-    scene.add(d1);
-    const r1 = new THREE.Mesh(fr(0.23, 0.17), new THREE.MeshBasicMaterial({ color: 0x4a4d52 }));
-    r1.rotation.x = -Math.PI / 2;
-    r1.position.set(TX, PYf + 0.036, hz);
-    scene.add(r1);
-    const d2 = new THREE.Mesh(
-      new THREE.PlaneGeometry(0.34, 0.34),
-      new THREE.MeshBasicMaterial({ color: 0 }),
-    );
-    d2.rotation.x = Math.PI / 2;
-    d2.position.set(TX, PY - PR - 0.01, hz);
-    scene.add(d2);
-    const r2 = new THREE.Mesh(
-      fr(0.24, 0.17),
-      new THREE.MeshBasicMaterial({ color: 0x4a4d52, side: THREE.DoubleSide }),
-    );
-    r2.rotation.x = Math.PI / 2;
-    r2.position.set(TX, PY - PR - 0.012, hz);
-    scene.add(r2);
-  }
+    holes.forEach((u) => {
+      const [x, z] = at(u, 0);
+      [[PYf + 0.035, -1], [PY - PR - 0.01, 1]].forEach((k) => {
+        put(gHole, HOLE, x, k[0], z, (k[1] * Math.PI) / 2);
+        put(gRim, RIM, x, k[0] - k[1] * 0.001, z, (k[1] * Math.PI) / 2);
+      });
+    });
+  };
+  const chamber = new THREE.Mesh(new THREE.BoxGeometry(2.5, 2.5, 2.5), PM);
+  chamber.position.set(TX, PY, TZ);
+  DUCT.add(boxUV(chamber, 2.6));
+  run(0, -14.2, -1.25, [-12, -8, -4], 2, [-14, -10, -6, -2]);
+  run(0, 1.25, 14.2, [4, 8, 12], 2, [2, 6, 10, 14]);
+  run(1, TZ + 1.25, 14.2, [12, 8, 4, 0, -4, -8, -12, -16], -2, [14, 10, 6, 2, -2, -6, -10, -14, -18]);
+  // κάθετοι σωλήνες στις τρεις εισόδους και σωληνώσεις κάτω από την οροφή
+  pipeY(5.4, PY, -14.85, TZ, 0.12);
+  pipeY(5.4, PY, 14.85, TZ, 0.12);
   pipeY(IY + 0.2, PY, TX, 14.85, 0.12);
-  const mk = new THREE.Mesh(
-    new THREE.SphereGeometry(0.11, 8, 6),
-    new THREE.MeshBasicMaterial({ color: 0xff3030 }),
-  );
-  mk.position.set(TX, PY + 1.05, 14.3);
-  scene.add(mk);
-  pmk.push(mk);
+  pipeZ(-33, 6, -9, PY + 1.4, 0.13);
+  pipeZ(-33, 6, 9, PY + 1.4, 0.13);
+  pipeX(-14.7, 14.7, -5, PY + 1.4, 0.11);
+  pipeX(-14.7, 14.7, -30, PY + 1.4, 0.11);
+  // κόκκινα φωτάκια: οι τρεις είσοδοι (δύση, ανατολή, νότος)
+  const gMark = new THREE.SphereGeometry(0.11, 8, 6);
+  [[-14.3, TZ], [14.3, TZ], [TX, 14.3]].forEach((q) => pmk.push(put(gMark, basic(0xff3030), q[0], PY + 1.05, q[1])));
 }
 // πυκνή ατμόσφαιρα: σκόνη στον αέρα και ομίχλη στο πάτωμα
 const DN = 900,

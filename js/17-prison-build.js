@@ -103,7 +103,7 @@ scene.add(prL);
   // κάθε κελί: ράντζο, κουβάς, αλυσίδες, παράθυρο με κάγκελα
   for (let k = 0; k < 6; k++)
     [-1, 1].forEach((q, i) => {
-      WORKS.cot(scene, q * 4.4, cz(k), k % 2 ? Math.PI : 0, [0x2f3230, 0x3a3026, 0x2a2f38][(k + i) % 3]);
+      WORKS.cot(scene, q * 4.72, cz(k), k % 2 ? Math.PI : 0, [0x2f3230, 0x3a3026, 0x2a2f38][(k + i) % 3]);
       WORKS.cellWindow(scene, q * 5.19, 3.55, cz(k), -q * (Math.PI / 2));
       if ((k + i) % 2) WORKS.bucket(scene, q * 4.85, cz(k) + 1.32);
       else WORKS.chain(scene, q * 5.19, 1.7, cz(k) + 1.25, 9, -q * (Math.PI / 2));

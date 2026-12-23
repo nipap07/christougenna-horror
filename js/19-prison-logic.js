@@ -404,7 +404,7 @@ function prNotes() {
     fl = 0x241c16,
     std2 = PROPS.std,
     ob = (x, z, a, b, h) => PRI.ob.push([x, z, a, b, h]);
-  ob(-4.4, -201, 0.45, 0.95, 0.35);
+  ob(-4.72, -201, 0.45, 0.95, 0.42);
   skin(box(28.3, 0.3, 22.4, fl, 0, -0.15, -181.7), "pFloor");
   skin(box(28.3, 0.3, 22.4, 0x14100c, 0, HP + 0.15, -181.7), "pCeil");
   skin(box(12.35, HP, 0.3, wall, -7.975, HP / 2, -192.8), "pWall");
