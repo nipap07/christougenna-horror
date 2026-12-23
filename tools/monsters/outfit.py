@@ -315,6 +315,48 @@ def lathe_x(prof, seg=12, sy=1.0, sz=1.0):
     return P[:, [1, 0, 2]] * (1, sy, sz), F, U
 
 
+def darken(B, G, k=0.5, hem=(0.75, 0.12), hands=None, eyes=None, tears=None, mouth=None, glow=1.0, cold=0.5, metal=0.7):
+    """μετά το ψήσιμο: ξεβάφει και σκοτεινιάζει, ανεβάζει υγρή πίσσα από το στρίφωμα και τα χέρια, και τη στάζει από τα μάτια.
+    hands: από ποιο |x| αρχίζει· tears: (x, y, μήκος) κάτω από κάθε μάτι· mouth: (y, μήκος)· glow: πόσο πιο δυνατά φέγγει ό,τι φέγγει"""
+    from scipy.ndimage import map_coordinates
+
+    P, N = G["posed"], B["col"].shape[0]
+    lo, sz = P.min(0), P.max(0) - P.min(0)
+    X, Y, Z = [paint(G, (P[:, i] - lo[i]) / sz[i], N) * sz[i] + lo[i] for i in range(3)]
+    vol = np.random.RandomState(4).rand(64, 64, 64).astype(np.float32)
+    nz = lambda f, g=1.0: map_coordinates(vol, [(X * f) % 64, (Y * f * g) % 64, (Z * f) % 64], order=1, mode="wrap") - 0.5
+    n = nz(18, 0.4) * 0.6 + nz(44, 0.5) * 0.4 + nz(110) * 0.25
+    ax = np.abs(X)
+    tar = smooth(hem[0], hem[1], Y + n * 0.45)
+    if hands:
+        tar = np.maximum(tar, smooth(hands, hands + 0.12, ax + n * 0.12) * (Y < 1.35))
+    tar = np.maximum(tar, 0.75 * smooth(0.18, 0.42, n))
+    for q in tears or []:
+        x0, y0, L = q
+        d = np.clip((y0 - Y) / L, 0, 1)
+        wob = 0.006 * np.sin(Y * 90 + np.sign(X)) + n * 0.008
+        w = 0.013 * (1 - d) ** 0.6 + 0.003
+        tar = np.maximum(tar, smooth(w, w * 0.45, np.abs(ax - x0 - wob)) * (Y < y0 + 0.006) * (Y > y0 - L) * (Z > 0.03))
+        tar = np.maximum(tar, 0.8 * smooth(0.034, 0.016, np.hypot(ax - x0, (Y - y0) * 1.2) + n * 0.01) * (Z > 0.03))
+    if mouth:
+        y0, L = mouth
+        w = 0.045 * (1 - np.clip((y0 - Y) / L, 0, 1)) + 0.004
+        tar = np.maximum(tar, smooth(w, w * 0.4, np.abs(X) + n * 0.05) * (Y < y0 + 0.01) * (Y > y0 - L) * (Z > 0.03))
+    c, r = B["col"], B["orm"]
+    e = r[..., 0:1] > 0.06
+    t = (np.clip(tar, 0, 1) * 0.94)[..., None].astype(np.float32)
+    g = c[..., :3].mean(2, keepdims=True)
+    met = r[..., 2:3]
+    ash = (g * cold + c[..., :3] * (1 - cold)) * np.array([0.95, 0.98, 1.08], np.float32) * (k + (metal - k) * met)
+    ash = np.where(met > 0.5, c[..., :3] * metal, ash)
+    ash *= (0.75 + 0.5 * np.clip(n + 0.5, 0, 1))[..., None]
+    c[..., :3] = np.where(e, c[..., :3], ash * (1 - t) + (0.005 + 0.05 * ash) * t)
+    ok = r[..., 1:2] > 0.12
+    r[..., 1:2] = np.where(ok, r[..., 1:2] * (1 - t) + np.maximum(0.25, r[..., 1:2] * 0.45) * t, r[..., 1:2])
+    r[..., 2:3] = met * (1 - t)
+    r[..., 0:1] = np.where(e, np.clip(r[..., 0:1] * glow, 0, 1), 0)
+
+
 def run(mod_, build, name, extras, extra):
     """γραμμή εντολών για κάθε χαρακτήρα: shape [all top hand …] για γρήγορη εικόνα, bake για το τελικό αρχείο"""
     import sys

@@ -3,8 +3,8 @@
 from outfit import *
 
 NAME = "thermastis"
-EXTRA = {"upperarm_l": [("z", 8)], "upperarm_r": [("z", -8)]}
-INFO = dict(vis=1.42, wide=1.02)
+EXTRA = {"upperarm_l": [("z", 8)], "upperarm_r": [("z", -8)], "spine_02": [("x", 6)], "spine_03": [("x", 7)], "Head": [("x", 0)]}
+INFO = dict(vis=1.46, wide=1.02, gait=dict(eyes=[0xFF5A12, 0.045, 0.16, 0.175, 0.16], tic=[0.1, 0.18, 0.12, 0.05, 0.4, 20]))  # tic: τρέμει, σαν καπάκι που βράζει
 
 
 def sleeves(r, mat, off=0.026, upto=1.72, amp=0.02, frm=0.2, soft=22, seed=60, k=1.0):
@@ -186,6 +186,10 @@ def ball(r, chainm, m):
         D.append(place(None, b + n * (R - 0.004), n, up=(0.1, 0.9, 0.3)))
     sp = lathe([(0.015, 0), (0.012, 0.008), (0, 0.044)], 6)
     Part("spk", mesh("spk", sp[0][:, [0, 2, 1]], sp[1], sp[2]), m, inst=D, w="hand_l", hard=50, k=1.5)
+
+
+def grade(B, G):
+    darken(B, G, k=0.33, hem=(0.9, 0.2), hands=0.44, glow=1.5, metal=0.6)
 
 
 if __name__ == "__main__":

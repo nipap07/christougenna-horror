@@ -5,8 +5,8 @@ from chasapis import arms_w
 from thermastis import sleeves
 
 NAME = "archiereas"
-EXTRA = {"upperarm_l": [("z", 9)], "upperarm_r": [("z", -10)], "lowerarm_l": [("y", -10)]}
-INFO = dict(vis=1.46, wide=1.0, gait=dict(pace=1.25))
+EXTRA = {"upperarm_l": [("z", 9)], "upperarm_r": [("z", -10)], "lowerarm_l": [("y", -10)], "Head": [("x", 9)]}
+INFO = dict(vis=1.52, wide=0.98, gait=dict(pace=1.25, eyes=[0xFF7A1E, 0.037, 0.107, 0.142, 0.075], tic=[0.02, 0.5, 0.0, 2.5, 6, 0.8]))  # tic: γυρίζει το κεφάλι αργά, σαν άγαλμα
 
 
 def bells(r, mat, k=1.0):
@@ -296,6 +296,10 @@ def mace(r, gold, bronze, ironm):
         kn.append(moved(M @ R_ @ trans((0.428, 0.086, 0)), lathe([(0, -0.009), (0.0095, -0.004), (0.0095, 0.004), (0, 0.011)], 8)))
     Part("flange", bevel(mesh("flange", *join(fl)), 0.0018, 1, 45), gold, w="hand_r", hard=35, k=1.1, uv=60)
     Part("knob", mesh("knob", *join(kn)), gold, w="hand_r", hard=60)
+
+
+def grade(B, G):
+    darken(B, G, k=0.32, cold=0.2, hem=(0.95, 0.2), hands=0.5, tears=[(0.037, 1.695, 0.15)], mouth=(1.615, 0.07), metal=0.42)
 
 
 if __name__ == "__main__":
