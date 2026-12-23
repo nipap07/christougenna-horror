@@ -40,7 +40,7 @@
     const h = WORKS.spr(0x7fb4ff, 4.2, 0.5);
     h.position.set(x, 5.38, -8);
     G.add(h);
-    const l = new THREE.PointLight(0x7fb0ff, 1.5, 17, 1.4);
+    const l = new THREE.PointLight(0x7fb0ff, 1.15, 15, 1.5);
     l.position.set(x, 4.9, -8);
     scene.add(l);
   });

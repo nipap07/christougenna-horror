@@ -737,10 +737,11 @@ function loop() {
           const dx = PL.x - f.g.position.x,
             dz = PL.z - f.g.position.z,
             dd = Math.hypot(dx, dz) || 1;
-          if (!PW.off && dd < 45 && (V3.x * dx + V3.z * dz) / dd > 0.72) return;
+          const eyed = !PW.off && dd < 45 && (V3.x * dx + V3.z * dz) / dd > 0.72;
+          if (eyed && !MON.bold(f)) return;
           f.g.rotation.y = Math.atan2(dx, dz);
           if (dd > 1.7) {
-            const sp = (HALL.end ? 2.2 : 1.1) * dt;
+            const sp = (HALL.end ? 2.2 : 1.1) * (eyed ? 0.6 : 1) * dt;
             f.g.position.x += (dx / dd) * sp;
             f.g.position.z = Math.max(-11.2, Math.min(-4.8, f.g.position.z + (dz / dd) * sp));
           } else if (HALL.tc <= 0) {

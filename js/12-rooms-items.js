@@ -438,7 +438,7 @@ function wake(n) {
     const a = Math.random() * 6.283;
     AW.push(
       HALL.mk(
-        i,
+        i === 2 ? 5 : i, // ο τρίτος είναι πάντα το Πλάσμα
         clamp(PL.x + Math.cos(a) * 16, -13, 13),
         clamp(PL.z + Math.sin(a) * 16, ZN + 2, 7),
       ),
@@ -546,10 +546,11 @@ function tickX(dt) {
       const dx = PL.x - f.g.position.x,
         dz = PL.z - f.g.position.z,
         dd = Math.hypot(dx, dz) || 1;
-      if (!(dd < 45 && (V3.x * dx + V3.z * dz) / dd > 0.72) && lvl === "down" && !climb && !cPipe) {
+      const eyed = dd < 45 && (V3.x * dx + V3.z * dz) / dd > 0.72;
+      if ((!eyed || MON.bold(f)) && lvl === "down" && !climb && !cPipe) {
         f.g.rotation.y = Math.atan2(dx, dz);
         if (dd > 1.5) {
-          evzMove(f, dx, dz, dd, 2.2, dt);
+          evzMove(f, dx, dz, dd, eyed ? 0.9 : 2.2, dt);
         } else if (state === "play") finish(false);
       }
     });

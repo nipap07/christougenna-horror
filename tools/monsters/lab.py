@@ -1511,6 +1511,27 @@ def spread(a, mask, reach=0):
     return a[ix[0], ix[1]]
 
 
+def paint(G, val, N):
+    """γράφει μια τιμή ανά κορυφή (0–1) πάνω στην υφή, ομαλά μέσα σε κάθε τρίγωνο"""
+    im = np.zeros((N, N), np.float32)
+    U = np.stack([G["U"][:, 0] * N, (1 - G["U"][:, 1]) * N], 1)
+    for t in G["I"].reshape(-1, 3):
+        p = U[t]
+        x0, y0 = np.maximum(np.floor(p.min(0)).astype(int) - 1, 0)
+        x1, y1 = np.minimum(np.ceil(p.max(0)).astype(int) + 2, N)
+        X, Y = np.meshgrid(np.arange(x0, x1) + 0.5, np.arange(y0, y1) + 0.5)
+        (ax, ay), (bx, by), (cx, cy) = p
+        d = (by - cy) * (ax - cx) + (cx - bx) * (ay - cy)
+        if abs(d) < 1e-9:
+            continue
+        a = ((by - cy) * (X - cx) + (cx - bx) * (Y - cy)) / d
+        b = ((cy - ay) * (X - cx) + (ax - cx) * (Y - cy)) / d
+        c = 1 - a - b
+        m = (a > -0.15) & (b > -0.15) & (c > -0.15)
+        im[y0:y1, x0:x1][m] = (a * val[t[0]] + b * val[t[1]] + c * val[t[2]])[m]
+    return np.clip(im, 0, 1)
+
+
 def pictures(B, size=1024, path=None, ao=None):
     """από τους πίνακες του ψησίματος στις τρεις τελικές εικόνες (uint8)"""
     import cv2

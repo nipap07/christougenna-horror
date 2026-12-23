@@ -4,6 +4,8 @@ from outfit import *
 for n in sys.argv[1:]:
     m = importlib.import_module(n)
     B, G, S, poses, prop = pickle.load(open("out/%s.pkl" % n, "rb"))
+    if hasattr(m, "grade"):
+        m.grade(B, G)
     r = Rig(prop=prop); r.poses = poses
     ex = dict(name=n, prop=prop, stance=m.EXTRA, **m.INFO)
     ex["fingers"] = {k: finger_quat(r, k, R) for k, R in poses.items() if k.split("_")[0] in FINGERS + ["thumb"]}

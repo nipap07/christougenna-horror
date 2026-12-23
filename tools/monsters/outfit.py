@@ -334,4 +334,4 @@ def run(mod_, build, name, extras, extra):
         for v in sys.argv[2:] or ["all"]:
             sheet("out/%s_%s.jpg" % (name, v), V[v][0], kind="dark", **V[v][1])
     if what == "bake":
-        finish(r, name, extras=dict(extras, stance={k: v for k, v in extra.items()}), extra=extra)
+        finish(r, name, extras=dict(extras, stance={k: v for k, v in extra.items()}), extra=extra, grade=getattr(sys.modules["__main__"], "grade", None))
