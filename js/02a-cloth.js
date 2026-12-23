@@ -779,7 +779,7 @@ const CLOTH = (() => {
             (v) =>
               v.g === "hand" ||
               (v.g === "armL" && armOf(v).t / armOf(v).L > 0.925) ||
-              (!noHead && (v.g === "head" || v.g === "neck" || (v.g === "torso" && v.p[1] + 0.42 * v.p[2] > neck.y + 0.42 * neck.z + 0.012 * tall))) ||
+              (!noHead && (v.g === "head" || ((v.g === "neck" || v.g === "torso") && v.p[1] + 0.42 * v.p[2] > neck.y + 0.42 * neck.z + 0.034 * tall))) ||
               (keepLegs && v.g !== "foot" && v.p[1] > 0.14 && (isLeg(v) || v.p[1] < Y.waist)),
           );
         if (show) out.push(ix[i], ix[i + 1], ix[i + 2]);
