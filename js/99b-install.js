@@ -63,6 +63,7 @@
 // ---- Πρώτη εκκίνηση ----
 // Πριν από το πρώτο παιχνίδι σε κάθε συσκευή: καλύτερα με ακουστικά, έχει φώτα που αναβοσβήνουν και ξαφνικά
 // τρομάγματα. Με εικόνες, μία φορά. Όποιος έχει φωτοευαισθησία πρέπει να το ξέρει πριν ξεκινήσει, όχι μετά.
+// Από εδώ περνά κάθε ξεκίνημα: το PLAY και τα κουμπιά στις καρτέλες του χάρτη (js/14b-players.js, js/30-levels.js).
 {
   const b = $("bPlay"),
     c = $("warnCard"),
@@ -71,21 +72,23 @@
   try {
     seen = localStorage.getItem(KEY);
   } catch (e) {}
-  if (b && c && !seen) {
-    const play = b.onclick;
+  window.SG_GATE = (start) => {
+    if (seen || !c) return start();
     c.innerHTML =
       "<div class=\"plBox\"><div class=\"wr\"><i>" + ICONS.svg("headphones") + "</i><i class=\"blink\">" + ICONS.svg("sunbeams") + "</i><i>" + ICONS.svg("screaming") + "</i></div>" +
       "<button class=\"mb gold\" id=\"warnOk\">OK</button></div>";
-    b.onclick = function () {
-      c.style.display = "flex";
-      $("warnOk").onclick = () => {
-        try {
-          localStorage.setItem(KEY, "1");
-        } catch (e) {}
-        c.style.display = "none";
-        b.onclick = play;
-        play.call(b);
-      };
+    c.style.display = "flex";
+    $("warnOk").onclick = () => {
+      seen = "1";
+      try {
+        localStorage.setItem(KEY, "1");
+      } catch (e) {}
+      c.style.display = "none";
+      start();
     };
+  };
+  if (b) {
+    const play = b.onclick;
+    b.onclick = () => window.SG_GATE(() => play.call(b));
   }
 }

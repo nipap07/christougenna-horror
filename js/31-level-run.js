@@ -686,6 +686,7 @@ const LVL = (() => {
         (d.people || []).forEach((q, k) => q.free === cur.o.id && (L.folk[k].visible = false));
         score += 50;
         L.i++;
+        L.save();
         if (typeof snd === "function") snd(660, 0.25, "sine", 0.3, 12);
         paintChip();
         if (typeof hud === "function") hud();
@@ -811,11 +812,115 @@ const LVL = (() => {
   };
   L.keys = new Set();
   L.cold = 0;
+
+  // ---- Συνέχεια από εκεί που έμεινε ο παίκτης ----
+  // Κάθε πίστα κρατά στη συσκευή μια εικόνα της στιγμής: στόχους, κλειδιά, πόρτες, αστέρια, ζωή, πόντους και θέση
+  // (localStorage "sg_lv", χωριστά για κάθε παίκτη). Τη γράφει το js/14b-players.js κάθε 4 δευτερόλεπτα, στο Home
+  // και όταν η εφαρμογή πάει στο παρασκήνιο. Σβήνει με τη νίκη ή με το «από την αρχή».
+  const SV = "sg_lv",
+    all = () => {
+      try {
+        return JSON.parse(localStorage.getItem(SV)) || {};
+      } catch (e) {
+        return {};
+      }
+    },
+    write = (id, s) => {
+      const a = all();
+      if (s) a[id] = s;
+      else delete a[id];
+      try {
+        localStorage.setItem(SV, JSON.stringify(a));
+      } catch (e) {}
+    },
+    bits = (A) => A.map((q) => (q.got ? 1 : 0)).join(""),
+    pct = (n) => Math.round((100 * n) / L.objs.reduce((k, q) => k + q.pts.length, 1)); // το ένα είναι η έξοδος
+  L.saved = (id) => all()[id] || null;
+  L.forget = (id) => write(id, null);
+  L.save = () => {
+    if (!L.on || L.won || hurt >= 0.999) return;
+    const cur = L.objs[L.i];
+    write(L.id, {
+      n: L.objs.length,
+      i: L.i,
+      got: cur ? bits(cur.pts) : "",
+      keys: [...L.keys],
+      open: [...L.open],
+      st: bits(L.stars),
+      he: bits(L.heals),
+      hurt: +hurt.toFixed(3),
+      score,
+      t: Math.round(performance.now() - tStart),
+      x: +PL.x.toFixed(2),
+      z: +(PL.z - OZ).toFixed(2),
+      yaw: +camYaw.toFixed(3),
+      pc: pct(L.objs.reduce((k, q) => k + q.pts.filter((p) => p.got).length, 0)),
+    });
+  };
+  // Έχασε: οι πόντοι μηδενίζονται, το κεφάλαιο μένει, όπως στον Πόλο. Ξαναρχίζει εκεί όπου τελείωσε το προηγούμενο.
+  const checkpoint = () => {
+    const ch = (L.objs[L.i] || L.objs[L.objs.length - 1]).ch,
+      i = L.objs.findIndex((q) => q.ch === ch),
+      before = L.objs.slice(0, i),
+      keys = before.map((q) => q.o.gives).filter(Boolean),
+      at = i ? before[i - 1].pts[0] : L.d.spawn;
+    if (!i && !L.stars.some((q) => q.got)) return L.forget(L.id);
+    write(L.id, {
+      n: L.objs.length,
+      i,
+      got: "",
+      keys,
+      open: [...L.open].filter((k) => keys.includes(k)),
+      st: bits(L.stars),
+      he: "",
+      hurt: 0,
+      score: 0,
+      t: 0,
+      x: at.x,
+      z: at.z,
+      yaw: Math.PI,
+      pc: pct(before.reduce((k, q) => k + q.pts.length, 0)),
+    });
+  };
+  const load = (s) => {
+    if (s.n !== L.objs.length || !(s.i >= 0 && s.i <= s.n)) return; // το σχέδιο της πίστας άλλαξε από τότε
+    const done = L.objs.slice(0, s.i).map((q) => q.o.id),
+      mark = (A, b) => A.forEach((q, k) => b[k] === "1" && ((q.got = true), q.m && (q.m.visible = false)));
+    L.i = s.i;
+    L.keys = new Set(s.keys);
+    L.open = new Set(s.open);
+    L.objs.forEach((q, k) => q.pts.forEach((p) => (p.got = k < s.i)));
+    if (L.objs[s.i]) mark(L.objs[s.i].pts, s.got);
+    mark(L.stars, s.st);
+    mark(L.heals, s.he);
+    L.warm.forEach((w) => (w.on = !w.w.after || done.includes(w.w.after)));
+    (L.d.people || []).forEach((q, k) => done.includes(q.free) && (L.folk[k].visible = false));
+    L.doorM.forEach((m) => L.open.has(m.o.locked) && ((m.a = 1), (m.leaf.visible = m.lock.visible = false)));
+    hurt = Math.min(0.85, s.hurt);
+    score = s.score;
+    tStart = performance.now() - s.t;
+    if (walk(s.x, s.z, BODY)) PL.set(s.x, 0, s.z + OZ);
+    camYaw = player.rotation.y = s.yaw;
+    // οι εχθροί ξεκινούν από το πιο μακρινό σημείο της περιπολίας τους, και για λίγο δεν κυνηγούν
+    L.foes.forEach((f) => {
+      const far = (q) => Math.hypot(q[0] - s.x, q[1] - s.z);
+      f.pi = f.e.patrol.reduce((b, q, k) => (far(q) > far(f.e.patrol[b]) ? k : b), 0);
+      f.g.position.set(f.e.patrol[f.pi][0], 0, f.e.patrol[f.pi][1] + OZ);
+      f.cool = 3;
+    });
+    paintChip();
+    hud();
+  };
   const st0 = L.start;
-  L.start = function (id) {
+  L.start = async function (id, s) {
     L.keys = new Set();
     L.cold = 0;
-    return st0(id);
+    await st0(id);
+    if (s) load(s);
+    try {
+      localStorage.setItem("sg_at", id);
+    } catch (e) {}
+    cut(700); // η κάμερα είναι ήδη πίσω του, δεν ταξιδεύει ως εκεί μέσα από τους τοίχους
   };
   // Η κάμερα δεν βγαίνει έξω από τους τοίχους: πλησιάζει τον παίκτη μέχρι να χωρέσει.
   L.cam = function (want) {
@@ -835,6 +940,8 @@ const LVL = (() => {
     const nx = LV.list[lv.order + 1],
       got = L.stars.filter((q) => q.got).length;
     if (win && typeof PLAYERS !== "undefined" && PLAYERS.stars) PLAYERS.stars(lv.id, got);
+    if (win) L.forget(lv.id);
+    else checkpoint();
     $("ov").classList.toggle("lost", !win);
     $("ot").innerHTML = ICONS.html(win ? lv.goal[0] + " ✓" : hurt >= 0.999 && L.d.mechanic.type === "cold" ? "❄️" : "💀");
     $("op").innerHTML = ICONS.html(
@@ -846,7 +953,7 @@ const LVL = (() => {
     $("go").onclick = ((old) => () => {
       $("go").onclick = old;
       $("ov").style.display = "none";
-      // ξανά η ίδια πίστα αν έχασε· αν κέρδισε, πίσω στον χάρτη για την επόμενη
+      // αν έχασε, ξανά από την αρχή του κεφαλαίου· αν κέρδισε, πίσω στον χάρτη για την επόμενη
       if (win) return LV.next(lv.id);
       const id = L.id;
       L.stop();
@@ -856,7 +963,7 @@ const LVL = (() => {
       const t = setInterval(() => {
         if (state !== "play") return;
         clearInterval(t);
-        L.start(id).catch((e) => console.error(e));
+        L.start(id, L.saved(id)).catch((e) => console.error(e));
       }, 120);
     })($("go").onclick);
     $("hm").style.display = "";
@@ -879,13 +986,17 @@ const LVL = (() => {
     return t0.apply(this, arguments);
   };
   // Ξεκίνημα από τον χάρτη: το παιχνίδι ξεκινά κανονικά και, μόλις «τρέξει», η πίστα παίρνει τη θέση του.
-  L.play = function (id) {
+  // cont: συνέχεια από εκεί που έμεινε. Αν περιμένει παγωμένη πίσω από την αρχική, απλώς ξεπαγώνει.
+  L.play = function (id, cont) {
     if (typeof window.SG_START !== "function") return;
+    if (cont && window.SG_HELD() === id) return window.SG_WAKE();
+    const s = cont ? L.saved(id) : null;
+    if (!cont) L.forget(id);
     window.SG_START(id);
     const t = setInterval(() => {
       if (state !== "play") return;
       clearInterval(t);
-      L.start(id).catch(() => location.reload());
+      L.start(id, s).catch(() => location.reload());
     }, 120);
   };
   return L;
