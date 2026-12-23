@@ -789,7 +789,7 @@ const NPC = { list: [], ready: false, on: !/[?&]oldnpc\b/.test(location.search) 
       n.still = false;
       n.sal = 0;
       if (s > (n.gait.run || 2.3)) play(n, n.gait.jog || "Jog_Fwd_Loop", clamp(s / 3.4, 0.7, 1.5), 0.2);
-      else play(n, n.gait.walk || "Walk_Loop", clamp(s / (n.gait.pace || 1.4), 0.5, 1.7), 0.2);
+      else play(n, n.gait.walk || "Walk_Loop", clamp(s / (n.gait.pace || 1.4), 0.5, n.gait.max || 1.7), 0.2);
       MON.step(n, dt);
     } else if (n.salute || n.sal > 0 || (PRI.on && !PRI.mbOn)) {
       n.still = false;

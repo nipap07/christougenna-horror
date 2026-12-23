@@ -2,8 +2,8 @@
 from outfit import *
 
 NAME = "plasma"
-EXTRA = {"spine_01": [("x", 3)], "spine_02": [("x", 6)], "spine_03": [("x", 8)], "neck_01": [("x", -10)], "Head": [("x", -14)], "upperarm_l": [("z", 10)], "upperarm_r": [("z", -10)]}
-INFO = dict(vis=1.42, wide=1.0, gait=dict(idle="Crouch_Idle_Loop", walk="Crouch_Fwd_Loop", jog="Crouch_Fwd_Loop", pace=0.9, run=9))
+EXTRA = {"spine_01": [("x", 15)], "spine_02": [("x", 15)], "spine_03": [("x", 12)], "neck_01": [("x", -34)], "Head": [("x", -46)]}
+INFO = dict(vis=1.42, wide=1.0, gait=dict(idle="Crouch_Idle_Loop", walk="Crouch_Fwd_Loop", jog="Crouch_Fwd_Loop", pace=0.95, run=9, max=2.9, crawl=True))  # crawl: στα τέσσερα (js/02e-monsters.js)
 
 
 def build():
