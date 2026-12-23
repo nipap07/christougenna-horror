@@ -12,7 +12,7 @@ const WATCH = (() => {
   const SPOTS = [
     [-11, -29], [11, -29], [-11, -9], [11, -9], [-7, 3], [7, 3], [0, -31],
   ];
-  const W = { g, q, on: false, t: 0, next: 18, min: 28, max: 50, sp: 2.7, hit: 0.25, lap: 0 };
+  const W = { g, q, on: false, t: 0, next: 18, min: 28, max: 50, sp: 2.7, hit: 0.25 };
   const hide = () => {
     g.visible = false;
     W.on = false;
@@ -31,7 +31,7 @@ const WATCH = (() => {
     g.visible = true;
     W.on = true;
     W.t = 0;
-    W.lap = 0;
+    W.sd = W.ld = 0;
     if (typeof snd === "function") snd(46, 1.4, "sine", 0.22, -6);
     return true;
   };
@@ -57,22 +57,18 @@ const WATCH = (() => {
     let tx = dx,
       tz = dz;
     if (W.t > 2.5 && low && d > 0.9) {
-      // γύρω από τη στοίβα με τα κουτιά: αν ο δρόμος περνά από μέσα της, την παρακάμπτει κυκλικά
-      const R = 4.4,
-        ox = p.x - TX,
-        oz = p.z - TZ,
-        u = Math.max(0, Math.min(1, -(ox * dx + oz * dz) / (d * d || 1)));
-      if (Math.hypot(ox + dx * u, oz + dz * u) < R) {
-        if (!W.lap) W.lap = ox * dz - oz * dx >= 0 ? 1 : -1;
-        const a = Math.atan2(oz, ox) + W.lap * 0.6;
-        tx = TX + Math.cos(a) * (R + 0.3) - p.x;
-        tz = TZ + Math.sin(a) * (R + 0.3) - p.z;
-      } else W.lap = 0;
-      const tl = Math.hypot(tx, tz) || 1;
-      p.x = Math.max(-14, Math.min(14, p.x + (tx / tl) * W.sp * dt));
-      p.z = Math.max(ZN + 1, Math.min(14, p.z + (tz / tl) * W.sp * dt));
+      // όπως οι τσολιάδες (js/22): γύρω από τη στοίβα και τα ψηλά έπιπλα, αιωρούμενη πάνω από τα χαμηλά, ποτέ μέσα
+      const x0 = p.x,
+        z0 = p.z;
+      evzMove(W, dx, dz, d, W.sp, dt);
+      p.x = Math.max(-14, Math.min(14, p.x));
+      p.z = Math.max(ZN + 1, Math.min(14, p.z));
+      if (Math.hypot(p.x - x0, p.z - z0) > 1e-4) {
+        tx = p.x - x0;
+        tz = p.z - z0;
+      }
     }
-    // κοιτάζει πάντα τον παίκτη (ή προς τα εκεί που πηγαίνει)
+    // κοιτάζει τον παίκτη, ή προς τα εκεί που πηγαίνει όταν παρακάμπτει κάτι
     let da = Math.atan2(tx, tz) - g.rotation.y;
     while (da > Math.PI) da -= Math.PI * 2;
     while (da < -Math.PI) da += Math.PI * 2;
