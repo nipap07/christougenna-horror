@@ -55,6 +55,7 @@ const GUIDE = { on: !/[?&]text\b/.test(location.search), t: 0, seen: {} };
       if (typeof LVL === "undefined" || !LVL.on) {
         // στην αυλή: πρώτα το κλειδί μέσα στο χιόνι, μετά η πόρτα του σπιτιού
         if (INT.p === 0) return { x: KY.position.x, z: KY.position.z, y: 0, ic: "🔑" };
+        if (INT.p === 1.5) return elfN.position.z < 121 ? { x: elfN.position.x, z: elfN.position.z, y: 0, ic: "🧍" } : { x: 0, z: 113, y: 0, ic: "🧍" }; // κάτω, στο μονοπάτι
         return INT.p >= 3 && !INT.enter ? { x: 0, z: 124.6, y: 0, ic: INT.back ? "🏃" : "🚪" } : null;
       }
       const c = LVL.objs[LVL.i];
@@ -323,7 +324,7 @@ const GUIDE = { on: !/[?&]text\b/.test(location.search), t: 0, seen: {} };
       return;
     }
     grp.visible = !(typeof LVL !== "undefined" && LVL.on); // οι πίστες έχουν δικά τους σημάδια στους στόχους
-    grp.position.set(t.x, t.y > 2 || t.lvl === "up" ? IY : 0, t.z);
+    grp.position.set(t.x, t.y > 2 || t.lvl === "up" ? IY : INT.on && !LVL.on ? SNH(t.x, t.z) : 0, t.z);
     if (t.ic !== lastIc) {
       lastIc = t.ic;
       spr.material.map = ico(t.ic);

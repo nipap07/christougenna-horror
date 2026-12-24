@@ -80,6 +80,33 @@ function hills(x, z) {
   h += s(20) * (0.35 * Math.sin(x * 0.23 + z * 0.11) + 0.22 * Math.sin(z * 0.31 - x * 0.17 + 1));
   return s(9) * h;
 }
+// Το κλειδί είναι κρυμμένο στην κορυφή του μεγάλου λόφου, κάτω από έναν μοναχικό σταυρό. Παλιές πατημασιές ξεκινούν
+// από το μονοπάτι και ανεβαίνουν ως εκεί· κατά μήκος τους δεν φυτρώνει δέντρο.
+const KEY_AT = [-39.6, 82.4],
+  TRAIL = (t) => {
+    const a = (1 - t) * (1 - t),
+      b = 2 * t * (1 - t),
+      c = t * t;
+    return [a * -0.6 + b * -17 + c * KEY_AT[0], a * 111 + b * 106 + c * KEY_AT[1]];
+  },
+  onTrail = (x, z) => {
+    for (let i = 0; i <= 24; i++) {
+      const q = TRAIL(i / 24);
+      if (Math.hypot(x - q[0], z - q[1]) < 4.2) return true;
+    }
+    return false;
+  };
+// Βάζει μια πατημασιά πάνω στο χιόνι, με την κλίση της πλαγιάς.
+const press = (() => {
+  const up = new THREE.Vector3(0, 1, 0),
+    n = new THREE.Vector3(),
+    q = new THREE.Quaternion();
+  return (o, x, z, th) => {
+    n.set(SNH(x - 0.6, z) - SNH(x + 0.6, z), 1.2, SNH(x, z - 0.6) - SNH(x, z + 0.6)).normalize();
+    o.position.set(x, SNH(x, z), z).addScaledVector(n, 0.05);
+    o.quaternion.setFromUnitVectors(up, n).multiply(q.setFromAxisAngle(up, th));
+  };
+})();
 const TRE = [],
   SNH = (x, z) => {
     const w = Math.max(0, Math.min(1, (120 - z) / 25));
@@ -138,17 +165,45 @@ const TRE = [],
   useTex(snowM, "snow", 34, 34, [0.86, 0.96, 1.1]);
   const g = new THREE.Mesh(gg, snowM);
   NP.add(g);
+  {
+    // οι παλιές πατημασιές προς τον λόφο
+    const N = 62,
+      m = new THREE.InstancedMesh(
+        new THREE.CircleGeometry(0.17, 10).rotateX(-Math.PI / 2),
+        new THREE.MeshBasicMaterial({ color: 0x121c3a, transparent: true, opacity: 0.78, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -60 }),
+        N,
+      ),
+      d = new THREE.Object3D();
+    for (let i = 0; i < N; i++) {
+      const t = i / (N - 1),
+        p = TRAIL(t * 0.97),
+        q = TRAIL(t * 0.97 + 0.01),
+        th = Math.atan2(q[0] - p[0], q[1] - p[1]),
+        s = i % 2 ? 0.17 : -0.17,
+        x = p[0] + Math.cos(th) * s,
+        z = p[1] - Math.sin(th) * s;
+      press(d, x, z, th);
+      d.scale.set(1, 1, 1.9);
+      d.updateMatrix();
+      m.setMatrixAt(i, d.matrix);
+    }
+    m.frustumCulled = false;
+    NP.add(m);
+  }
   for (let i = 0; i < 60; i++) {
     const m = new THREE.Mesh(
-      new THREE.CircleGeometry(0.12, 10),
+      new THREE.CircleGeometry(0.12, 10).rotateX(-Math.PI / 2),
       new THREE.MeshBasicMaterial({
         color: 0x8896b8,
         transparent: true,
         opacity: 0.55,
         depthWrite: false,
+        polygonOffset: true,
+        polygonOffsetFactor: -6,
+        polygonOffsetUnits: -60,
       }),
     );
-    m.scale.set(1, 1.8, 1);
+    m.scale.set(1, 1, 1.8);
     m.visible = false;
     NP.add(m);
     FP.push(m);
@@ -184,7 +239,7 @@ const TRE = [],
       const up = i % 2;
       x = (Math.random() - 0.5) * (up ? 210 : 100);
       z = up ? 5 + Math.random() * 215 : 55 + Math.random() * 95;
-    } while (Math.abs(x) < 8 || (Math.abs(x) < 14 && z > 118) || (i % 2 && hills(x, z) < 3));
+    } while (Math.abs(x) < 8 || (Math.abs(x) < 14 && z > 118) || (i % 2 && hills(x, z) < 3) || onTrail(x, z));
     const sc = 0.8 + Math.random() * 0.6;
     TRE.push([x, z, 2 * sc]);
     FIRS.push([x, SNH(x, z) - 0.2, z, 9.5 * sc]);
@@ -223,7 +278,7 @@ const TRE = [],
     KY.add(o);
   });
   KY.scale.setScalar(3.2);
-  KY.position.set(8, 1.0, 92);
+  KY.position.set(KEY_AT[0], 1.0, KEY_AT[1]);
   const ks = new THREE.Sprite(
     new THREE.SpriteMaterial({
       map: GLOW,
@@ -392,7 +447,7 @@ function startIntro3D() {
   pitch = 0;
   camPos.set(0, 2.4, 109);
   KY.visible = true;
-  KY.position.set(2.4, 1.0, 118.5);
+  KY.position.set(KEY_AT[0], 1.0, KEY_AT[1]);
   elfN.visible = false;
   elfN.position.set(0, 0, 126);
   INT.t = 0;
@@ -421,7 +476,7 @@ function startIntro3D() {
   setTimeout(() => {
     f.style.transition = "opacity .8s";
   }, 60);
-  say("A blizzard. A key lies in the snow ahead. Use W A S D to move.", 5000);
+  say("A blizzard. A key is hidden on the hill. Use W A S D to move.", 5000);
 }
 function endIntro() {
   stopIntroMusic();
@@ -523,9 +578,7 @@ function introStep(dt) {
       th = player.rotation.y,
       sd2 = (INT.side ^= 1) ? 0.16 : -0.16;
     m.visible = true;
-    m.position.set(PL.x + Math.cos(th) * sd2, SNH(PL.x, PL.z) + 0.035, PL.z - Math.sin(th) * sd2);
-    m.rotation.order = "YXZ";
-    m.rotation.set(-Math.PI / 2, th + Math.PI, 0);
+    press(m, PL.x + Math.cos(th) * sd2, PL.z - Math.sin(th) * sd2, th);
   }
   SNW.position.set(PL.x, SNH(PL.x, PL.z), PL.z);
   {
@@ -583,9 +636,15 @@ function introStep(dt) {
     if (e.position.z > 124.6 && HOUSE.a < 0.7) {
       // περιμένει πίσω από την πόρτα μέχρι να ανοίξει
     } else if (de > 3.5) {
-      e.position.x += (dxe / de) * 3.2 * dt;
-      e.position.z += (dze / de) * 3.2 * dt;
-      em = true;
+      // έρχεται προς το μέρος σου, αλλά δεν ανεβαίνει στον λόφο: σε περιμένει στην αρχή του μονοπατιού
+      const wx = clamp(PL.x, -5, 5) - e.position.x,
+        wz = Math.max(PL.z, 111) - e.position.z,
+        wd = Math.hypot(wx, wz);
+      if (wd > 0.3) {
+        e.position.x += (wx / wd) * 3.2 * dt;
+        e.position.z += (wz / wd) * 3.2 * dt;
+        em = true;
+      }
     } else {
       INT.p = 2;
       INT.dl = 0;
