@@ -3,7 +3,7 @@ from outfit import *
 
 NAME = "demios"
 EXTRA = {"upperarm_l": [("z", 9)], "upperarm_r": [("z", -9)], "spine_02": [("x", 6)], "spine_03": [("x", 8)], "Head": [("x", 2)]}  # χέρια ανοιχτά, ώμοι σκυφτοί
-INFO = dict(vis=1.48, wide=1.03, weapon=808, gait=dict(eyes=[0xFF2A08, 0.036, 0.096, 0.125, 0.1], tic=[0.08, 0.22, 0.12, 0.9, 2.6, 5]))  # weapon: τα τελευταία τρίγωνα, ο μπαλτάς
+INFO = dict(vis=1.48, wide=1.03, weapon=808, rim=[0.15, 0.014, 0.008], gait=dict(eyes=[0xFF2A08, 0.036, 0.096, 0.125, 0.1], tic=[0.08, 0.22, 0.12, 0.9, 2.6, 5]))  # weapon: τα τελευταία τρίγωνα, ο μπαλτάς
 
 
 def build():
@@ -127,7 +127,7 @@ def cleaver(r, bladem, woodm, ironm):
 
 
 def grade(B, G):
-    darken(B, G, k=0.42, hem=(0.8, 0.2), hands=0.44, glow=1.6, metal=0.55)
+    darken(B, G, k=0.42, hem=(0.55, 0.2), hands=0.5, glow=1.6, metal=0.6, dye=(0.034, 0.0062, 0.0052), light=(0.12, 0.066, 0.052), stains=False, steel_=(1.1, 0.72, 0.6))
 
 
 if __name__ == "__main__":

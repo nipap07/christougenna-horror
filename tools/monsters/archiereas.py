@@ -6,7 +6,7 @@ from thermastis import sleeves
 
 NAME = "archiereas"
 EXTRA = {"upperarm_l": [("z", 9)], "upperarm_r": [("z", -10)], "lowerarm_l": [("y", -10)], "Head": [("x", 9)]}
-INFO = dict(vis=1.52, wide=0.98, gait=dict(pace=1.25, eyes=[0xFF7A1E, 0.037, 0.107, 0.142, 0.075], tic=[0.02, 0.5, 0.0, 2.5, 6, 0.8]))  # tic: γυρίζει το κεφάλι αργά, σαν άγαλμα
+INFO = dict(vis=1.52, wide=0.98, rim=[0.065, 0.026, 0.14], gait=dict(pace=1.25, eyes=[0xFF7A1E, 0.037, 0.107, 0.142, 0.075], tic=[0.02, 0.5, 0.0, 2.5, 6, 0.8]))  # tic: γυρίζει το κεφάλι αργά, σαν άγαλμα
 
 
 def bells(r, mat, k=1.0):
@@ -299,7 +299,7 @@ def mace(r, gold, bronze, ironm):
 
 
 def grade(B, G):
-    darken(B, G, k=0.32, cold=0.2, hem=(0.95, 0.2), hands=0.5, tears=[(0.037, 1.695, 0.15)], mouth=(1.615, 0.07), metal=0.42)
+    darken(B, G, k=0.32, cold=0.2, hem=(0.5, 0.1), hands=0.55, tears=[(0.037, 1.695, 0.15)], mouth=(1.615, 0.07), metal=0.8, dye=(0.0155, 0.0066, 0.027), light=(0.125, 0.105, 0.078), only_grey=True, steel_=(1.15, 1.0, 0.6))
 
 
 if __name__ == "__main__":
