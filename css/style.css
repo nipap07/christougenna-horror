@@ -2205,7 +2205,6 @@ html:not(.ready) #dCard .dBtns {
   height: 100%;
   width: var(--p);
   background: linear-gradient(90deg, #7c0d16, #d8242f);
-  transition: width 0.15s linear;
 }
 html.ready #load {
   opacity: 0;
