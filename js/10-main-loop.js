@@ -990,7 +990,11 @@ function loop() {
     if (!INT.on || LVL.on) camDoor(want, fx, fz, rx, rz);
     camClear(want, dt);
   }
+  // στους λόφους της αυλής η κάμερα δεν μπαίνει ποτέ μέσα στο χιόνι
+  const yard = INT.on && !LVL.on && PL.z < 121;
+  if (yard) want.y = Math.max(want.y, SNH(want.x, want.z) + 0.9);
   camPos.lerp(want, Math.min(1, dt * 9));
+  if (yard) camPos.y = Math.max(camPos.y, SNH(camPos.x, camPos.z) + 0.6);
   cam.position.copy(camPos);
   camNear();
   if (pbump > 0) {

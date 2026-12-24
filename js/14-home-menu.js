@@ -312,6 +312,7 @@
   try {
     const cv = $("hCv");
     hr = new THREE.WebGLRenderer({ canvas: cv, alpha: true, antialias: true });
+    if (hr.debug) hr.debug.checkShaderErrors = SHADER_CHECK;
     hr.setClearColor(0x000000, 0);
     hr.outputEncoding = THREE.sRGBEncoding;
     hr.toneMapping = THREE.ACESFilmicToneMapping;
@@ -488,6 +489,7 @@
   } catch (e) {
     hr = null;
   }
+  window.HOME_FRAME = () => homeLoop("once");
   function homeLoop(t) {
     if (!hr) return;
     if ($("home").style.display === "none") {
@@ -496,7 +498,10 @@
       hW = 0;
       return;
     }
-    requestAnimationFrame(homeLoop);
+    if (t !== "once") {
+      requestAnimationFrame(homeLoop);
+      if (!document.documentElement.classList.contains("ready")) return; // πίσω από την οθόνη φόρτωσης δεν ζωγραφίζουμε
+    } else t = 0;
     const dt = Math.min(0.05, ((t || 0) - hT0) / 1000 || 0.016);
     hT0 = t || 0;
     const cv = $("hCv"),

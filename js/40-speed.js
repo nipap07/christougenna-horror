@@ -516,11 +516,34 @@ SPEED.warm = function () {
       }
     }),
   );
+  // Ως εδώ τα προγράμματα απλώς ζητήθηκαν, και ο οδηγός γραφικών τα ετοιμάζει παράλληλα. Στο μεταξύ γίνονται οι
+  // δουλειές του επεξεργαστή, και στο τέλος περιμένουμε όσα δεν πρόλαβαν.
   MON.KINDS.forEach((k) => jobs.push(() => VOICE.make(k))); // οι φωνές τους (js/08b)
   SCORE.NAMES.forEach((k) => jobs.push(() => SCORE.make(k))); // τα όργανα της μουσικής (js/08c)
   jobs.push(() => PNAV.box || navInit()); // οι δρόμοι των φρουρών (js/17b)
   // οι φωτογραφίες των ενθυμίων για τις θήκες της οθόνης
-  if (GUIDE.gift) gifts.forEach((g, i) => jobs.push(() => GUIDE.gift(i)));
+  // (βγαίνουν μία μία αφού ανοίξει η αρχική οθόνη: χρειάζονται λίγο αργότερα, δεν αξίζει να τις περιμένει κανείς)
+  const later = () => GUIDE.gift && gifts.forEach((g, i) => setTimeout(() => GUIDE.gift(i), 900 + 160 * i));
+  {
+    const G = rend.getContext ? rend.getContext() : {},
+      X = G.getExtension && G.getExtension("KHR_parallel_shader_compile");
+    let Q = null;
+    const n0 = 40;
+    for (let i = 0; i < n0; i++)
+      jobs.push(() => {
+        Q = Q || ((rend.info && rend.info.programs) || []).slice();
+        const of = (SPEED.progs = SPEED.progs || Q.length);
+        while (Q.length && 1 - Q.length / of < (i + 1) / n0) {
+          const p = Q.find((p) => !X || !p.program || G.getProgramParameter(p.program, X.COMPLETION_STATUS_KHR));
+          if (!p) return false; // κανένα έτοιμο ακόμη: ξαναρωτάμε σε λίγο
+          Q.splice(Q.indexOf(p), 1);
+          p.getUniforms && p.getUniforms();
+          if (!X) break;
+        }
+      });
+  }
+  // ο ήρωας της αρχικής οθόνης ζωγραφίζεται μία φορά, ώστε να είναι εκεί μόλις σβήσει η εικόνα φόρτωσης
+  jobs.push(() => window.HOME_FRAME && HOME_FRAME());
   // τελευταία, μία πραγματική εικόνα με όλες τις ζώνες ανοιχτές: ανεβαίνουν οι γεωμετρίες
   jobs.push(() => {
     const cull = [],
@@ -543,15 +566,19 @@ SPEED.warm = function () {
     step = () => {
       const t0 = performance.now();
       while (jobs.length && performance.now() - t0 < 14) {
+        let wait = false;
         try {
-          jobs.shift()();
+          wait = jobs[0]() === false;
         } catch (e) {
           console.error(e);
         }
+        if (wait) return void setTimeout(step, 12);
+        jobs.shift();
       }
       SPEED.done = 1 - jobs.length / all;
       if (jobs.length) return void setTimeout(step, 0);
       SPEED.ready = true;
+      later();
       QUAL.set(QUAL.i);
     };
   step();
@@ -564,14 +591,16 @@ SPEED.warm = function () {
   const el = document.getElementById("bPlay"),
     ld = document.getElementById("load"),
     num = document.getElementById("ldN");
-  let shown = 0;
+  let shown = 0,
+    last = -1;
   const iv = setInterval(() => {
     const p = SPEED.ready ? 1 : SPEED.begun ? 0.8 + 0.2 * (SPEED.done || 0) : LOAD.of ? 0.8 * (LOAD.n / LOAD.of) : 0;
     shown = Math.max(shown, p);
     if (el) el.style.setProperty("--p", (100 * shown).toFixed(1) + "%");
-    if (ld && num) {
+    if (ld && num && (SPEED.ready || Math.min(99, Math.floor(100 * shown)) !== last)) {
       // το 100% γράφεται μόνο όταν όλα είναι πραγματικά έτοιμα
       const n = SPEED.ready ? 100 : Math.min(99, Math.floor(100 * shown));
+      last = n;
       ld.style.setProperty("--p", n + "%");
       ld.setAttribute("aria-valuenow", n);
       num.textContent = n + "%";

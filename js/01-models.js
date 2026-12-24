@@ -13,6 +13,47 @@ THREE.DefaultLoadingManager.onStart = THREE.DefaultLoadingManager.onProgress = (
   LOAD.idle = n < of ? 0 : LOAD.at;
 };
 
+// Τα μοντέλα κατεβαίνουν συμπιεσμένα (.glb.gz, από το tools/pack-assets.py) και ξεδιπλώνονται στο κινητό. Όποιο ζητηθεί
+// από δύο μέρη κατεβαίνει μία φορά. Αν κάτι δεν γίνεται έτσι (παλιός φυλλομετρητής), κατεβαίνει το απλό .glb.
+if (THREE.GLTFLoader && typeof fetch === "function" && typeof DecompressionStream === "function" && /^http/.test(location.protocol)) {
+  const plain = THREE.GLTFLoader.prototype.load,
+    M = THREE.DefaultLoadingManager,
+    got = {};
+  THREE.GLTFLoader.prototype.load = function (url, done, prog, fail) {
+    const me = this;
+    M.itemStart(url);
+    got[url] =
+      got[url] ||
+      fetch(url + ".gz").then((r) => {
+        if (!r.ok) throw new Error(r.status + " " + url);
+        return new Response(r.body.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
+      });
+    got[url].then(
+      (b) =>
+        me.parse(
+          b,
+          THREE.LoaderUtils.extractUrlBase(url),
+          (g) => {
+            try {
+              done(g);
+            } catch (e) {
+              console.error(e);
+            }
+            M.itemEnd(url);
+          },
+          (e) => {
+            M.itemEnd(url);
+            fail ? fail(e) : console.error(e);
+          },
+        ),
+      () => {
+        plain.call(me, url, done, prog, fail);
+        M.itemEnd(url);
+      },
+    );
+  };
+}
+
 // group: το THREE.Group με τα κουτιά.  file: όνομα αρχείου .glb.
 // size: [πλάτος, ύψος, βάθος] που πρέπει να πιάσει το μοντέλο.
 // o.base: το y του πάτου μέσα στο group (0 αν το group ακουμπά στο πάτωμα).

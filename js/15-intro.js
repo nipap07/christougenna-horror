@@ -19,7 +19,7 @@ const INT = {
   },
   NP = new THREE.Group(),
   moon = new THREE.DirectionalLight(0x9fb8ff, 0),
-  lantern = new THREE.PointLight(0xffb060, 0, 22),
+  lantern = new THREE.PointLight(0xffc68c, 0, 16),
   DL = [
     "You came! Thank goodness you came...",
     "Please, come with me. We need help.",
@@ -46,12 +46,44 @@ const hd = new THREE.Group(),
     }),
   ),
   snv = new Float32Array(1100);
+// Το σπίτι στέκεται σε μια κοιλάδα. Το μονοπάτι και η αυλή μένουν σχεδόν επίπεδα· γύρω τους το χιόνι ανεβαίνει σε
+// αληθινούς λόφους. Ο παίκτης περπατά στις πλαγιές τους, αφού όλα διαβάζουν το ίδιο ύψος (SNH).
+const KNOLL = [
+  // [x, z, ύψος, πλάτος, μήκος]: ο μεγάλος λόφος αριστερά από το μονοπάτι, και μικρότεροι που σπάνε τη γραμμή
+  [-37, 82, 8.5, 15, 19],
+  [33, 66, 5.2, 13, 12],
+  [40, 104, 6.4, 13, 17],
+  [-8, 34, 8, 24, 13],
+  [-40, 128, 6, 14, 14],
+];
+function hills(x, z) {
+  const ax = Math.abs(x + 1.5 * Math.sin(z * 0.07)),
+    dx = Math.max(0, ax - (z > 104 ? 17 : 11)),
+    dz = Math.max(0, 58 - z, z - 152),
+    r = Math.hypot(dx, dz);
+  if (r <= 0) return 0;
+  const s = (a) => {
+      const k = Math.min(1, r / a);
+      return k * k * (3 - 2 * k);
+    },
+    far = s(95),
+    // μακριά: κορυφογραμμή με διαφορετικό ύψος σε κάθε κατεύθυνση
+    ridge = 17 + 6 * Math.sin(x * 0.035 + z * 0.021 + 0.6) + 4 * Math.sin(x * 0.017 - z * 0.047 + 2) + 1.6 * Math.sin(x * 0.11 + 1) * Math.sin(z * 0.093);
+  let h = far * ridge;
+  for (const q of KNOLL) {
+    const a = (x - q[0]) / q[3],
+      b = (z - q[1]) / q[4],
+      e = a * a + b * b;
+    if (e < 9) h += q[2] * Math.exp(-e);
+  }
+  // ανεμοσούρια: μικρά κύματα πάνω στις πλαγιές
+  h += s(20) * (0.35 * Math.sin(x * 0.23 + z * 0.11) + 0.22 * Math.sin(z * 0.31 - x * 0.17 + 1));
+  return s(9) * h;
+}
 const TRE = [],
   SNH = (x, z) => {
     const w = Math.max(0, Math.min(1, (120 - z) / 25));
-    return (
-      w * 0.4 * (Math.sin(x * 0.06 + 1) * Math.cos(z * 0.05) + 0.5 * Math.sin(x * 0.13 + z * 0.09))
-    );
+    return hills(x, z) + w * 0.4 * (Math.sin(x * 0.06 + 1) * Math.cos(z * 0.05) + 0.5 * Math.sin(x * 0.13 + z * 0.09));
   },
   FP = [];
 {
@@ -90,7 +122,7 @@ const TRE = [],
   t.repeat.set(40, 40);
   t.anisotropy = 8;
   t.encoding = THREE.sRGBEncoding;
-  const gg = new THREE.PlaneGeometry(300, 300, 120, 120);
+  const gg = new THREE.PlaneGeometry(300, 300, 150, 150);
   gg.rotateX(-Math.PI / 2);
   const pa = gg.attributes.position;
   for (let i = 0; i < pa.count; i++) pa.setY(i, SNH(pa.getX(i), pa.getZ(i) + 100));
@@ -129,7 +161,7 @@ const TRE = [],
       [1.7, 3.2, 5.2],
     ],
     tmt = new THREE.MeshStandardMaterial({ color: 0x1c3a2a, roughness: 0.9, flatShading: true }),
-    N = 70,
+    N = 150,
     FIRS = [],
     ims = tg.map((a) => {
       const m = new THREE.InstancedMesh(new THREE.ConeGeometry(a[0], a[1], 8), tmt, N);
@@ -148,9 +180,11 @@ const TRE = [],
   for (let i = 0; i < N; i++) {
     let x, z;
     do {
-      x = (Math.random() - 0.5) * 110;
-      z = 55 + Math.random() * 95;
-    } while (Math.abs(x) < 8 || (Math.abs(x) < 14 && z > 118));
+      // τα μισά στην κοιλάδα, τα άλλα πάνω στους λόφους
+      const up = i % 2;
+      x = (Math.random() - 0.5) * (up ? 210 : 100);
+      z = up ? 5 + Math.random() * 215 : 55 + Math.random() * 95;
+    } while (Math.abs(x) < 8 || (Math.abs(x) < 14 && z > 118) || (i % 2 && hills(x, z) < 3));
     const sc = 0.8 + Math.random() * 0.6;
     TRE.push([x, z, 2 * sc]);
     FIRS.push([x, SNH(x, z) - 0.2, z, 9.5 * sc]);
@@ -493,7 +527,7 @@ function introStep(dt) {
     m.rotation.order = "YXZ";
     m.rotation.set(-Math.PI / 2, th + Math.PI, 0);
   }
-  SNW.position.set(PL.x, 0, PL.z);
+  SNW.position.set(PL.x, SNH(PL.x, PL.z), PL.z);
   {
     const a = SNW.geometry.attributes.position.array;
     {
