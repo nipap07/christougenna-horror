@@ -191,11 +191,12 @@ const CLOTH = (() => {
     }
     const ix = geo.index ? Array.from(geo.index.array) : V.map((v, i) => i),
       tall = J.Head.y / 1.6, // 1 για τον άντρα, λίγο μικρότερο για τη γυναίκα
+      lady = tall < 0.99, // η γυναίκα: ρούχα στα μέτρα της, στενή μέση, ίσιο παντελόνι μέσα σε ψηλές μπότες
       Y = {
-        hem: J.pelvis.y - 0.032 * tall, // ως πού κατεβαίνει το πουλόβερ
-        waist: J.pelvis.y + 0.1 * tall,
-        cuff: 0.075,
-        boot: 0.19,
+        hem: J.pelvis.y + (lady ? 0.035 : -0.032) * tall, // ως πού κατεβαίνει το πουλόβερ
+        waist: J.pelvis.y + (lady ? 0.13 : 0.1) * tall,
+        cuff: lady ? 0.3 : 0.075,
+        boot: lady ? 0.36 : 0.19,
       };
     // θέση πάνω στο χέρι ή στο πόδι: απόσταση κατά μήκος (σε μέτρα) και το σημείο του άξονα
     const limb = (p, names) => {
@@ -570,13 +571,13 @@ const CLOTH = (() => {
         return lerp(-0.25, 0.008, smooth(-0.075, 0.005, v.p[1] + 0.42 * v.p[2] - neck.y - 0.42 * neck.z));
       },
       shape: (P, relax) => {
-        tube(P, "arm", (t) => lerp(0.05, 0.041, smooth(0.35, 1, t)) * tall, 0.9, (t) => (girl ? 0.95 : lerp(0.8, 0.94, smooth(0.45, 0.95, t))));
+        tube(P, "arm", (t) => lerp(girl ? 0.04 : 0.05, girl ? 0.031 : 0.041, smooth(0.35, 1, t)) * tall, girl ? 0.96 : 0.9, (t) => (girl ? lerp(0.84, 0.9, smooth(0.4, 0.95, t)) : lerp(0.8, 0.94, smooth(0.45, 0.95, t))));
         const body = (q) => q.v.arm < 0.4;
         const top = 1.44 * tall;
         span(P, (q) => body(q) && q.p[1] < top + 0.07, {
           k: (y) => 0.94 * smooth(top, top - 0.08, y),
-          add: (y) => (girl ? 0.02 : 0.015) * smooth(Y.waist + 0.06, Y.waist - 0.03, y),
-          hang: [Y.hem - 0.02, (girl ? 1.34 : 1.3) * tall, girl ? 0.75 : 0.9],
+          add: (y) => (girl ? 0.004 : 0.015) * smooth(Y.waist + 0.06, Y.waist - 0.03, y),
+          hang: [Y.hem - 0.02, (girl ? 1.34 : 1.3) * tall, girl ? 0.12 : 0.9],
         });
         P.forEach((q) => {
           if (!body(q)) return;
@@ -585,6 +586,12 @@ const CLOTH = (() => {
           // στενότερο στήθος
           q.p[0] *= 1 - (girl ? 0 : 0.055) * c;
           q.p[2] *= 1 - (girl ? 0.05 : 0.07) * c;
+          if (girl) {
+            // η μέση
+            const m = 1 - 0.13 * Math.exp(-Math.pow((y / tall - 1.1) / 0.085, 2));
+            q.p[0] *= m;
+            q.p[2] = -0.015 + (q.p[2] + 0.015) * (0.35 + 0.65 * m);
+          }
         });
         // χοντρό πουλόβερ: πέφτει ομαλά πάνω από το στήθος
         relax(girl ? 60 : 24, 0.6, (q) => body(q) && !q.rim.size && q.p[2] > 0.02 && q.p[1] > 1.16 * tall && q.p[1] < 1.47 * tall);
@@ -615,6 +622,12 @@ const CLOTH = (() => {
       },
       end: (P) =>
         P.forEach((q) => {
+          if (girl) {
+            // το πουλόβερ μπαίνει μέσα στο παντελόνι
+            const k = q.v.arm < 0.4 ? smooth(Y.hem + 0.066, Y.hem + 0.036, q.p[1]) : 0;
+            q.p = [q.p[0] * (1 - 0.2 * k), q.p[1] + 0.012 * k, -0.015 + (q.p[2] + 0.015) * (1 - 0.34 * k)];
+            return;
+          }
           // λάστιχο στο κάτω μέρος και στον λαιμό: μαζεύει λίγο το ύφασμα
           if (q.v.arm < 0.4 && q.rim && q.rim.size && q.p[1] < Y.hem + 0.05) q.p = [q.p[0] * 0.97, q.p[1] - 0.012, q.p[2] * 0.97];
         }),
@@ -627,18 +640,20 @@ const CLOTH = (() => {
     T.pants = sew(pants, {
       relax: 14,
       off: 0.006 * tall,
-      gap: (v) => (v.p[1] > Y.hem - 0.05 ? -1 : 0.004),
+      gap: (v) => (girl || v.p[1] > Y.hem - 0.05 ? -1 : 0.004),
       shape: (P) => {
-        tube(P, "leg", (t) => lerp(0.08, 0.071, smooth(0.45, 1, t)) * tall, 0.9, (t) => lerp(0.93, 1, smooth(0.3, 0.6, t)));
+        girl
+          ? tube(P, "leg", (t) => lerp(0.066, 0.04, smooth(0.1, 0.75, t)) * tall, 0.94, (t) => lerp(0.9, 0.82, smooth(0.35, 0.7, t)))
+          : tube(P, "leg", (t) => lerp(0.08, 0.071, smooth(0.45, 1, t)) * tall, 0.9, (t) => lerp(0.93, 1, smooth(0.3, 0.6, t)));
         const top = J.thigh_l.y;
-        span(P, (q) => q.p[1] > top - 0.09, { k: (y) => 0.85 * smooth(top - 0.09, top - 0.05, y), add: (y) => -0.022 * smooth(Y.hem - 0.012, Y.hem + 0.03, y) });
+        span(P, (q) => q.p[1] > top - 0.09, { k: (y) => 0.85 * smooth(top - 0.09, top - 0.05, y), add: (y) => (girl ? 0.006 : -0.022) * smooth(Y.hem - 0.012, Y.hem + 0.03, y) });
       },
       fold: (q) => {
         const [x, y, z] = q.p,
           L = legOf({ p: q.p, side: q.v.side }),
           t = L.t / L.L,
           a = 0.002 + 0.0045 * Math.exp(-Math.pow((t - 0.5) / 0.08, 2)) + 0.007 * smooth(0.82, 0.99, t) + 0.004 * smooth(0.16, 0.02, t);
-        return ((girl ? 0.65 : 0.85) * a) * Math.sin(t * 60 + 2.6 * noise3(x * 8, y * 8, z * 8)) + 0.0035 * noise3(x * 12, y * 7, z * 12);
+        return ((girl ? 0.3 : 0.85) * a) * Math.sin(t * 60 + 2.6 * noise3(x * 8, y * 8, z * 8)) + 0.0035 * noise3(x * 12, y * 7, z * 12);
       },
     });
     // Μπότες: τα δάχτυλα χάνονται με πολλή λείανση και μετά το μπροστινό μέρος παίρνει το περίγραμμα ενός
@@ -659,7 +674,7 @@ const CLOTH = (() => {
     T.boots = sew(boots, {
       relax: 60,
       off: 0.015,
-      gap: (v) => (v.p[1] > 0.1 || (v.p[1] > 0.075 && v.p[2] < BACK) ? 0.007 : -1), // χαμηλά αφήνεται ελεύθερο, για να χαθούν τα δάχτυλα
+      gap: (v) => (v.p[1] > 0.1 || (v.p[1] > 0.075 && v.p[2] < BACK) ? (girl ? 0.006 + 0.009 * smooth(0.24, 0.34, v.p[1]) : 0.007) : -1), // χαμηλά αφήνεται ελεύθερο, για να χαθούν τα δάχτυλα
       end: (P) => {
         const far = { _l: -9, _r: -9 };
         P.forEach((q) => (far[q.v.side] = Math.max(far[q.v.side], q.p[2])));
@@ -688,6 +703,24 @@ const CLOTH = (() => {
         });
       },
     });
+    if (girl) {
+      // λεπτή δερμάτινη ζώνη στη μέση, ραμμένη στο ίδιο σχήμα με τις μπότες
+      const strap = sew(clip(pants, (v) => belt - 0.034 - v.p[1]), { over: T.pants.on, relax: 6, rim: 30, off: 0.005, gap: 0.004 }),
+        a = T.boots,
+        n0 = a.attributes.position.count,
+        g = new THREE.BufferGeometry();
+      for (const k in a.attributes) {
+        const u = a.attributes[k],
+          v = strap.attributes[k],
+          A2 = new u.array.constructor(u.array.length + v.array.length);
+        A2.set(u.array);
+        A2.set(v.array, u.array.length);
+        g.setAttribute(k, new THREE.BufferAttribute(A2, u.itemSize));
+      }
+      g.setIndex([...a.index.array, ...Array.from(strap.index.array, (i) => i + n0)]);
+      g.on = a.on;
+      T.boots = g;
+    }
     // Γιλέκο (φέρμελη): ο κορμός του πουλόβερ χωρίς μανίκια, ανοιχτός μπροστά, με σιρίτι στις άκρες.
     let vest = clip(coat, (v) => v.arm - 0.42);
     vest = clip(vest, (v) => 1.075 * tall - v.p[1]);

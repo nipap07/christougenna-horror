@@ -170,6 +170,71 @@ const HUMAN = {
     HUMAN.list.forEach(wear);
   };
 
+  // ---- Η γυναίκα ----
+  // Το έτοιμο σώμα και οι κινήσεις φτιάχτηκαν για μυώδη υπερήρωα: ανοιχτά πόδια, χέρια μακριά από το σώμα, γροθιές.
+  // Εδώ παίρνει δικές της αναλογίες και δικό της παράστημα. Οι αλλαγές γράφονται μία φορά πάνω στις ίδιες τις
+  // κινήσεις, άρα στο παιχνίδι δεν κοστίζουν τίποτα.
+  const LEGS = 1.045, // πιο μακριά πόδια
+    REST = {};
+  function poise(b, scene) {
+    scene.updateMatrixWorld(true);
+    for (const n in b) REST[n] = { w: b[n].parent.getWorldQuaternion(new THREE.Quaternion()), q: b[n].quaternion.clone() };
+    const len = { calf_l: 1.04, calf_r: 1.04, foot_l: 1.05, foot_r: 1.05, upperarm_l: 0.93, upperarm_r: 0.93, Head: 1.1 };
+    for (const n in len) b[n].position.multiplyScalar(len[n]);
+    b.Head.scale.setScalar(0.96);
+    ["hand_l", "hand_r"].forEach((n) => b[n].scale.setScalar(0.9));
+  }
+  // [κόκαλο, άξονας (z: μέσα-έξω, x: μπρος-πίσω), μοίρες για το αριστερό· το δεξί παίρνει το αντίθετο στον z]
+  const CARRY = {
+    Idle_Loop: [["thigh", "z", -9], ["foot", "z", 8], ["upperarm", "z", -9], ["spine_01", "x", -3], ["neck_01", "x", -3]],
+    Walk_Loop: [["thigh", "z", -4.5], ["foot", "z", 4], ["upperarm", "z", -9], ["spine_01", "x", -3]],
+    Jog_Fwd_Loop: [["thigh", "z", -4], ["foot", "z", 3.5], ["upperarm", "z", -9], ["spine_01", "x", -2]],
+  };
+  function carry(c, b) {
+    const L = CARRY[c.name];
+    if (!L) return;
+    const r = new THREE.Quaternion(),
+      p = new THREE.Quaternion(),
+      v = new THREE.Vector3(),
+      track = (n) => {
+        const t = c.tracks.find((t) => t.name === n + ".quaternion");
+        if (t && !t.mine) (t.values = t.values.slice()), (t.mine = true); // δύο κόκαλα μπορεί να μοιράζονται τις ίδιες τιμές
+        return t;
+      };
+    L.forEach(([bone, axis, deg]) =>
+      (b[bone] ? [[bone, 1]] : [[bone + "_l", 1], [bone + "_r", axis === "z" ? -1 : 1]]).forEach(([n, s]) => {
+        const t = track(n);
+        if (!t) return;
+        // η στροφή ορίζεται στους άξονες του σώματος και μεταφέρεται στους άξονες του κόκαλου που κρατά αυτό
+        v.set(axis === "x" ? 1 : 0, 0, axis === "z" ? 1 : 0).applyQuaternion(p.copy(REST[n].w).invert());
+        r.setFromAxisAngle(v, (s * deg * Math.PI) / 180);
+        for (let i = 0; i < t.values.length; i += 4) p.fromArray(t.values, i).premultiply(r).normalize().toArray(t.values, i);
+      }),
+    );
+    // Χαλαρά δάχτυλα αντί για γροθιές. Το δεξί μένει πιο κλειστό, γιατί εκείνο κρατά το μαχαίρι.
+    c.tracks.forEach((t) => {
+      const m = /^((index|middle|ring|pinky|thumb)_0\d_([lr]))\.quaternion$/.exec(t.name);
+      if (!m || !REST[m[1]]) return;
+      track(m[1]);
+      for (let i = 0; i < t.values.length; i += 4) p.fromArray(t.values, i).slerp(REST[m[1]].q, m[3] === "l" ? 0.68 : 0.3).toArray(t.values, i);
+    });
+  }
+  // Μαλλιά ως κάτω από τους ώμους: οι άκρες μακραίνουν και πέφτουν πίσω από την πλάτη.
+  function longHair(geo, T) {
+    const a = geo.attributes.position,
+      y0 = T.J.Head.y + 0.09;
+    for (let i = 0; i < a.count; i++) {
+      const y = a.getY(i),
+        d = y0 - y;
+      if (d <= 0) continue;
+      const k = Math.min(1, d / 0.12);
+      a.setY(i, y - 0.75 * d * k);
+      a.setZ(i, a.getZ(i) - 0.16 * d * k);
+    }
+    a.needsUpdate = true;
+    geo.computeVertexNormals();
+  }
+
   // Φτιάχνει ένα αντίγραφο του ήρωα: σώμα, μαλλιά, κινήσεις. Καλεί done(I) όταν είναι έτοιμο.
   HUMAN.make = function (done, fail) {
     const I = { root: null, mixer: null, clips: {}, cur: null, body: null };
@@ -228,6 +293,7 @@ const HUMAN = {
             if (!o.isSkinnedMesh) return;
             o.castShadow = true;
             o.frustumCulled = false;
+            if (fem) longHair(o.geometry, I.T);
             I.body.parent.add(o);
             o.bind(I.body.skeleton, I.body.bindMatrix);
             I.hair = o;
@@ -248,6 +314,7 @@ const HUMAN = {
         });
         I.bones = bones;
         I.on = [];
+        if (fem) poise(bones, g.scene);
         GL.load(
           "assets/models/hero_anims.glb",
           (a) => {
@@ -258,7 +325,8 @@ const HUMAN = {
                 (t) => /\.quaternion$/.test(t.name) || t.name === "pelvis.position",
               );
               const pt = c.tracks.find((t) => t.name === "pelvis.position");
-              if (pt) for (let i = 0; i < pt.values.length; i++) pt.values[i] *= k;
+              if (pt) for (let i = 0; i < pt.values.length; i++) pt.values[i] *= k * (fem ? LEGS : 1);
+              if (fem) carry(c, bones);
               I.clips[c.name] = I.mixer.clipAction(c);
             });
             HUMAN.list.push(I);
