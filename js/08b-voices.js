@@ -3,7 +3,7 @@
 //   Χασάπης: ακονίζει δύο φορές και γρυλίζει · Θερμαστής: αλυσίδα και κάρβουνο · Πλάσμα: νύχια στο πάτωμα
 // Όλοι οι ήχοι φτιάχνονται εδώ με μαθηματικά, μία φορά, πίσω από την οθόνη φόρτωσης· δεν κατεβαίνει κανένα αρχείο.
 // Χαμηλοί και βαθείς: στο κυνηγητό χαμηλώνουν κι άλλο, και δεν ακούγονται ποτέ πάνω από δύο μαζί.
-const VOICE = { SR: 22050, B: {}, on: 0 };
+const VOICE = { SR: 22050, B: {}, on: 0, d: 99 }; // d: πόσο κοντά είναι το πιο κοντινό (το διαβάζει η μουσική)
 (function () {
   const SR = VOICE.SR,
     TAU = Math.PI * 2;
@@ -140,6 +140,7 @@ const VOICE = { SR: 22050, B: {}, on: 0 };
     if (state !== "play" || (wait -= dt) > 0) return;
     wait = 0.12;
     if (hush > 0 || INT.on || TLK.on || PRI.mbOn) return;
+    VOICE.d = 99;
     let best = null,
       bd = FAR;
     const now = performance.now() / 1000;
@@ -148,6 +149,7 @@ const VOICE = { SR: 22050, B: {}, on: 0 };
       const p = n.g.position,
         d = Math.hypot(p.x - PL.x, p.z - PL.z) + (PRI.on || PL.y < 2.5 ? 0 : 6); // από τον πάνω όροφο φτάνουν πνιγμένα
       if (d > FAR || !shown(n.g)) continue;
+      VOICE.d = Math.min(VOICE.d, d);
       if (n.q.nc.vt) (n.vn = now + n.q.nc.vt), (n.q.nc.vt = 0); // μόλις εμφανίστηκε: ακούγεται αμέσως
       if (n.vn === undefined) n.vn = now + Math.random() * 2.5;
       if (now >= n.vn && d < bd) (best = n), (bd = d);
