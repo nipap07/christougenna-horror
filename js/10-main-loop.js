@@ -733,7 +733,9 @@ function loop() {
         const ht = performance.now() / 1000;
         cam.getWorldDirection(V3);
         HALL.tc -= dt;
-        HALL.figs.forEach((f, i) => {
+        HALL.next(dt);
+        HALL.figs.forEach((f) => {
+          if (!f.g.visible) return;
           const dx = PL.x - f.g.position.x,
             dz = PL.z - f.g.position.z,
             dd = Math.hypot(dx, dz) || 1;
@@ -752,7 +754,7 @@ function loop() {
           }
         });
         HALL.ls.forEach((l, i) => {
-          l.intensity = Math.random() < 0.03 ? 0.12 : 0.85 + 0.5 * Math.abs(Math.sin(ht * 2 + i));
+          l.intensity = HALL.dk > 0 ? 0.03 : Math.random() < 0.03 ? 0.12 : 0.85 + 0.5 * Math.abs(Math.sin(ht * 2 + i));
           HALL.glow[i].opacity = l.intensity * 0.68; // το φανάρι τρεμοπαίζει μαζί με το φως του
         });
         if (!HALL.end && PL.x < -68) {
@@ -857,6 +859,7 @@ function loop() {
     if (blk > 0) blk -= dt;
   }
   musicUpdate(dt);
+  VOICE.tick(dt);
   {
     for (let i = 0; i < DN; i++) {
       dp[i * 3 + 1] -= dt * 0.15;

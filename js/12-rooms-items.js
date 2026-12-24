@@ -434,16 +434,7 @@ function wake(n) {
   say("The guards woke up!", 3000);
   noise(0.8, 0.5);
   snd(60, 1, "sawtooth", 0.4, -30);
-  for (let i = 0; i < n; i++) {
-    const a = Math.random() * 6.283;
-    AW.push(
-      HALL.mk(
-        i === 2 ? 5 : i, // ο τρίτος είναι πάντα το Πλάσμα
-        clamp(PL.x + Math.cos(a) * 16, -13, 13),
-        clamp(PL.z + Math.sin(a) * 16, ZN + 2, 7),
-      ),
-    );
-  }
+  summon(n, false);
   awT = 45;
 }
 function curse() {
@@ -537,6 +528,7 @@ function tickX(dt) {
   }
   if (AW.length) {
     awT -= dt;
+    summonTick(dt);
     cam.getWorldDirection(V3);
     AW.forEach((f, i) => {
       if (f.gd) {

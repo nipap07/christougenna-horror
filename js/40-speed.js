@@ -452,10 +452,10 @@ const SPEED = (() => {
 SPEED.begin = function () {
   if (SPEED.begun) return;
   SPEED.begun = true;
-  // Δέκα τέρατα περιμένουν έτοιμα για το πρώτο κυνηγητό· παλιά φτιάχνονταν την ώρα που φώναζε ο
+  // Ένα από κάθε τέρας περιμένει έτοιμο για το πρώτο κυνηγητό· παλιά φτιάχνονταν την ώρα που φώναζε ο
   // Στρατηγός, και η εικόνα κόλλαγε στη χειρότερη στιγμή.
   const spare = [];
-  for (let i = 0; i < 10; i++) spare.push(HALL.mk(i % 6, i, -300));
+  MON.KINDS.forEach((_, i) => spare.push(HALL.mk(i, i, -300)));
   NPCQ.forEach((q) => (q.g.userData.dyn = true));
   DOORS.forEach((g) => SPEED.fuse(g)); // κάθε φύλλο ένα σχήμα ανά υλικό· όσο είναι κλειστό ενώνεται με τα ακίνητα
   NPC.buildAll && NPC.buildAll();
@@ -516,6 +516,7 @@ SPEED.warm = function () {
       }
     }),
   );
+  MON.KINDS.forEach((k) => jobs.push(() => VOICE.make(k))); // οι φωνές τους (js/08b)
   jobs.push(() => PNAV.box || navInit()); // οι δρόμοι των φρουρών (js/17b)
   // οι φωτογραφίες των ενθυμίων για τις θήκες της οθόνης
   if (GUIDE.gift) gifts.forEach((g, i) => jobs.push(() => GUIDE.gift(i)));
@@ -527,6 +528,8 @@ SPEED.warm = function () {
       if (o.userData.zone && !o.visible) hid.push(o), (o.visible = true);
       if ((o.isMesh || o.isPoints || o.isSprite) && o.frustumCulled) cull.push(o), (o.frustumCulled = false);
     });
+    // και όσα τέρατα περιμένουν κρυμμένα τη σειρά τους: μόλις εμφανιστούν, το σχήμα τους είναι ήδη ανεβασμένο
+    HALL.figs.forEach((f) => f.g.traverse((o) => !o.visible && (hid.push(o), (o.visible = true))));
     SPEED.batches.forEach((b) => (b.m.visible = true));
     LIGHTS.tick(1);
     torch.shadow.needsUpdate = true;

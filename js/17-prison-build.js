@@ -339,6 +339,15 @@ function alarmEnd(msg) {
   say(msg, 4500);
 }
 function prStatues(dt) {
+  // Οι φρουροί της μεγάλης αίθουσας πληθαίνουν ένας ένας: όταν βγεις από το κελί, με το κλειδί, με τον μοχλό, με το
+  // μουσικό κουτί. Εμφανίζονται μόνο όταν είσαι μακριά, ποτέ μπροστά στα μάτια σου.
+  const n = PRI.free ? 1 + !!PRI.key + !!PRI.lever + !!(PRI.lever && PRI.mbGot) : 0;
+  PRI.st.forEach((q, i) => {
+    const g = q.f.g,
+      on = i < n;
+    if (g.visible !== on && (!on || Math.hypot(g.position.x - PL.x, g.position.z - PL.z) > 13)) g.visible = on;
+    q.o[0] = g.visible ? q.x0 : 999;
+  });
   PRI.st.forEach((q) => {
     const g = q.f.g;
     if (PRI.vph === 7) {

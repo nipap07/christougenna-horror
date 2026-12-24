@@ -153,7 +153,7 @@ function reset() {
   HALL.said = false;
   HALL.end = false;
   // τα αγάλματα του διαδρόμου ξαναγυρίζουν στις θέσεις τους
-  HALL.figs.forEach((f, k) => f.g.position.set(-24 - Math.floor(k / 2) * 11, 0, k % 2 ? -4.9 : -11.1));
+  HALL.place();
   peekPrev = false;
   scareId++;
   scareEnd = 0;
