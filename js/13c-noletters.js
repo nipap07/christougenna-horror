@@ -56,6 +56,7 @@
     // εισαγωγή
     [/^THE NORTH POLE$/, "🧭 ❄️"],
     [/^A blizzard\. No stars/, "🌨️ 🌑 🧍⬇️"],
+    [/^A blizzard\. A key is hidden/, "👣 ➜ ⬆️ 🔑"],
     [/^A NOTE UNDER THE KEY$/, "🔑 📜"],
     [/^Go to the General's house\.$/, "➜ 🏚️ 🎖️"],
     [/^SANTA'S HOUSE$/, "🏚️"],

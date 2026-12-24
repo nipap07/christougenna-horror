@@ -366,6 +366,7 @@ function introHouse(NP, lcv) {
     [-15.5, 121, 4.2, 1],
     [13.5, 124, 3.6, 2.3],
     [17, 133, 4.8, 3.9],
+    [-43.4, 79.2, 5.2, 1.3], // μοναχικό ξερό δέντρο στην κορυφή, πίσω από το κλειδί
   ].forEach((t) => {
     const g = branch(NP, t[2], 0.32, 4, t[3]);
     g.position.set(t[0], typeof SNH === "function" ? SNH(t[0], t[1]) - 0.2 : 0, t[1]);
@@ -380,6 +381,7 @@ function introHouse(NP, lcv) {
     [-11.4, 119.2, 0.05, 1],
     [8.2, 116.4, -0.1, 0],
     [10.6, 119, 0.16, 1],
+    [-40.6, 81.4, 0.13, 1], // ο σταυρός του κλειδιού
   ].forEach((s) => {
     const y = typeof SNH === "function" ? SNH(s[0], s[1]) : 0,
       g = new THREE.Group();

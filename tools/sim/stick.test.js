@@ -73,6 +73,27 @@ const ev = (type, id, x, y) => ({ type, pointerId: id, pointerType: "touch", cli
     ok("αυλή: 4,2 μ/δ", f.v > 3.9 && f.v < 4.4, f.v.toFixed(2));
   }
   {
+    // το κλειδί στον λόφο: ο παίκτης ανεβαίνει περπατώντας ως εκεί, και ο εργάτης τον περιμένει κάτω
+    const G = await go("PL.set(0,0,111);manualT=1e9;"),
+      walkTo = async (x, z, near, max) => {
+        for (let i = 0; i < max && G.ev(`Math.hypot(PL.x-(${x}),PL.z-(${z}))`) > near; i++) {
+          G.ev(`camYaw=Math.atan2((${x})-PL.x,(${z})-PL.z)`);
+          await push(G, 0, -60, 0.4);
+        }
+      };
+    for (const t of [0.25, 0.5, 0.75]) await walkTo(`TRAIL(${t})[0]`, `TRAIL(${t})[1]`, 2, 30);
+    await walkTo("KEY_AT[0]", "KEY_AT[1]", 1.6, 30);
+    ok("λόφος: φτάνει στο κλειδί με τα πόδια", G.ev("INT.p >= 1 && PL.y > 11"), "ύψος " + G.ev("PL.y").toFixed(1));
+    G.ev("$('note').onclick&&$('note').onclick()");
+    await G.run(12);
+    const e = G.ev("[elfN.position.x, elfN.position.z, INT.p]");
+    ok("λόφος: ο εργάτης περιμένει στο μονοπάτι", e[2] === 1.5 && Math.abs(e[0]) < 6 && e[1] > 110, e.map((v) => v.toFixed(1)).join());
+    for (const t of [0.75, 0.5, 0.25]) await walkTo(`TRAIL(${t})[0]`, `TRAIL(${t})[1]`, 2, 30);
+    await walkTo("elfN.position.x", "elfN.position.z", 3.2, 30);
+    await G.run(0.5);
+    ok("λόφος: κατεβαίνει και του μιλά", G.ev("INT.p >= 2 && INT.dlgOn"), "βήμα " + G.ev("INT.p"));
+  }
+  {
     // σκάλα: μόνο καθαρά πάνω-κάτω· λοξό σπρώξιμο δεν τον πάει στο πλάι
     const G = await go("endIntro();lvl='down';jy=0;vy=0;PL.set(LAD.N?LAD.N[0]:0,0,ZN+0.9);camYaw=Math.PI;manualT=1e9;");
     G.ev("tryClimb()");
