@@ -31,8 +31,8 @@ function gDlg(n, t) {
     d.style.display = "none";
   }, 4200);
 }
-// Πόσα από τα έξι τέρατα έχουν μπει στην ιστορία ως τώρα: ένα στην αρχή, όλα όταν βρεις το εργαστήριο.
-const THREAT = () => 1 + [4, 7, 8, 11, 14].filter((s) => TK.s >= s).length;
+// Πόσα από τα έξι τέρατα έχουν μπει στην ιστορία ως τώρα: δύο στην αρχή, όλα όταν βρεις το εργαστήριο.
+const THREAT = () => 2 + [7, 8, 11, 14].filter((s) => TK.s >= s).length;
 // Ποτέ όλα μαζί: το πιο καινούργιο έρχεται πρώτο και τα άλλα ακολουθούν ένα ένα, όλο και πιο γρήγορα όσο προχωράς.
 const SUM = { q: [], t: 0, gd: false };
 function summon(n, gd) {
@@ -144,7 +144,7 @@ function evzStep(f, i, dt) {
       dd = Math.hypot(dx, dz);
     if (dd > 0.6) {
       f.g.rotation.y = Math.atan2(dx, dz);
-      evzMove(f, dx, dz, dd, 2.25 + 0.1 * THREAT(), dt); // 2,35 στην αρχή, 2,85 στο τέλος
+      evzMove(f, dx, dz, dd, 2.25 + 0.1 * THREAT(), dt); // 2,45 στην αρχή, 2,85 στο τέλος
     }
   }
   if (

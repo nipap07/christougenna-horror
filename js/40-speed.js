@@ -517,6 +517,7 @@ SPEED.warm = function () {
     }),
   );
   MON.KINDS.forEach((k) => jobs.push(() => VOICE.make(k))); // οι φωνές τους (js/08b)
+  SCORE.NAMES.forEach((k) => jobs.push(() => SCORE.make(k))); // τα όργανα της μουσικής (js/08c)
   jobs.push(() => PNAV.box || navInit()); // οι δρόμοι των φρουρών (js/17b)
   // οι φωτογραφίες των ενθυμίων για τις θήκες της οθόνης
   if (GUIDE.gift) gifts.forEach((g, i) => jobs.push(() => GUIDE.gift(i)));
