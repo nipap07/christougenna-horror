@@ -31,6 +31,41 @@ function gDlg(n, t) {
     d.style.display = "none";
   }, 4200);
 }
+// Πόσα από τα έξι τέρατα έχουν μπει στην ιστορία ως τώρα: ένα στην αρχή, όλα όταν βρεις το εργαστήριο.
+const THREAT = () => 1 + [4, 7, 8, 11, 14].filter((s) => TK.s >= s).length;
+// Ποτέ όλα μαζί: το πιο καινούργιο έρχεται πρώτο και τα άλλα ακολουθούν ένα ένα, όλο και πιο γρήγορα όσο προχωράς.
+const SUM = { q: [], t: 0, gd: false };
+function summon(n, gd) {
+  const T = THREAT();
+  SUM.q = [];
+  for (let k = T - 1; k >= 0 && SUM.q.length < n; k--) if (!AW.some((f) => f.k === k)) SUM.q.push(k);
+  SUM.gd = gd;
+  arrive();
+}
+function arrive() {
+  if (!SUM.q.length) return;
+  const c = SUM.gd ? santa.position : PL,
+    look = cam.getWorldDirection(new THREE.Vector3());
+  let x, z, far, front;
+  // γύρω από τον Στρατηγό (ή γύρω από σένα, αν ξύπνησαν μόνα τους), πίσω από την πλάτη σου ή μακριά
+  for (let i = 0; i < 40; i++) {
+    const a = Math.random() * 6.283,
+      r = SUM.gd ? 6 + Math.random() * 7 : 16;
+    x = clamp(c.x + Math.cos(a) * r, -13, 13);
+    z = clamp(c.z + Math.sin(a) * r, ZN + 2, 7);
+    far = Math.hypot(PL.x - x, PL.z - z);
+    front = ((x - PL.x) * look.x + (z - PL.z) * look.z) / (far || 1) > 0.4;
+    if (far > (front ? 11 : 6.5) && evzObs(x, z) < 0.1) break;
+  }
+  const f = HALL.mk(SUM.q.shift(), x, z);
+  f.gd = SUM.gd;
+  f.vt = 0.1;
+  AW.push(f);
+  SUM.t = 9 - THREAT();
+}
+function summonTick(dt) {
+  if (SUM.q.length && (SUM.t -= dt) <= 0) arrive();
+}
 function callEvz() {
   if (GN.cd > 0) return;
   GN.cd = 1;
@@ -38,22 +73,7 @@ function callEvz() {
     GN.cd = 0;
   }, 25000);
   gDlg("GENERAL", "Guards! An intruder in the house! To me, all of you!");
-  if (AW.filter((f) => f.gd).length < 10)
-    for (let i = 0; i < 10; i++) {
-      // γύρω από τον Στρατηγό, αλλά ποτέ πάνω στον παίκτη (τουλάχιστον 5 μ. μακριά του)
-      let x,
-        z,
-        k = 0;
-      do {
-        const a = Math.random() * 6.283,
-          rad = 6 + Math.random() * 7;
-        x = clamp(santa.position.x + Math.cos(a) * rad, -13, 13);
-        z = clamp(santa.position.z + Math.sin(a) * rad, ZN + 2, 7);
-      } while (Math.hypot(PL.x - x, PL.z - z) < 5 && ++k < 30);
-      const f = HALL.mk(i % 6, x, z);
-      f.gd = true;
-      AW.push(f);
-    }
+  summon(THREAT(), true);
   awT = Math.max(awT, 40);
   noise(0.8, 0.5);
   snd(60, 1, "sawtooth", 0.4, -30);
@@ -124,7 +144,7 @@ function evzStep(f, i, dt) {
       dd = Math.hypot(dx, dz);
     if (dd > 0.6) {
       f.g.rotation.y = Math.atan2(dx, dz);
-      evzMove(f, dx, dz, dd, 2.7, dt);
+      evzMove(f, dx, dz, dd, 2.25 + 0.1 * THREAT(), dt); // 2,35 στην αρχή, 2,85 στο τέλος
     }
   }
   if (

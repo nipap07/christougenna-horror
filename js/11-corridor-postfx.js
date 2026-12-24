@@ -40,7 +40,7 @@ skinMat("fWall", "factory_wall", 2.2, [0.8, 0.71, 0.64], 0x2a2c30);
 skinMat("fFloor", "factory_floor", 3, 1.3, 0x1a1a1c);
 skinMat("fCeil", "factory_floor", 3, 0.3, 0x101012);
 SKINQ.forEach((q) => skin(q[0], q[1]));
-const HALL = { on: false, o: 0, figs: [], ls: [], tc: 0, said: false, end: false };
+const HALL = { on: false, o: 0, figs: [], ls: [], tc: 0, said: false, end: false, n: 0, wt: 0, dk: 0 };
 {
   const W = 0x3a2a24;
   skin(box(60, 0.3, 8, 0x2a1a12, -45, -0.15, -8), "gFloor");
@@ -87,9 +87,35 @@ const HALL = { on: false, o: 0, figs: [], ls: [], tc: 0, said: false, end: false
     f.g.visible = true;
     return f;
   };
-  for (let k = 0; k < 10; k++)
-    HALL.figs.push(make(k, -24 - Math.floor(k / 2) * 11, k % 2 ? -4.9 : -11.1));
-}
+  // Ένα από κάθε τέρας, σε δικό του κλουβί: [x, z, ως πού πρέπει να προχωρήσεις για να βγει]. Ο Αρχιερέας φυλάει το
+  // κλειδί. Ο Χασάπης βγαίνει πίσω σου: μόλις πάρεις το κλειδί, στέκεται ανάμεσα σε σένα και στην έξοδο.
+  const CAGE = [[-24, -11.1, -17], [-35, -4.9, -28], [-46, -11.1, -38], [-35, -11.1, -42], [-57, -4.9, -50], [-68, -11.1, -60]];
+  MON.KINDS.forEach((_, k) => HALL.figs.push(make(k, 0, 0)));
+  HALL.place = () => {
+    HALL.n = HALL.wt = HALL.dk = 0;
+    HALL.figs.forEach((f, k) => {
+      f.g.position.set(CAGE[k][0], 0, CAGE[k][1]);
+      f.g.rotation.y = CAGE[k][1] > -8 ? Math.PI : 0;
+      f.g.visible = false;
+    });
+  };
+  HALL.place();
+  // Τα τέρατα βγαίνουν ένα ένα: τα φώτα σβήνουν για μισό δευτερόλεπτο και, όταν ανάβουν, στέκεται ένα ακόμη στο
+  // κλουβί μπροστά σου. Πόσα μπορούν να βγουν το λέει η πρόοδος στην ιστορία (THREAT, js/22-general.js).
+  HALL.next = (dt) => {
+    HALL.dk = Math.max(0, HALL.dk - dt);
+    HALL.wt -= dt;
+    const f = HALL.figs[HALL.n];
+    if (!f || HALL.n >= THREAT() || HALL.wt > 0 || PL.x > CAGE[HALL.n][2]) return;
+    if (Math.hypot(PL.x - f.g.position.x, PL.z - f.g.position.z) < 4.5) return; // ποτέ πάνω στον παίκτη
+    HALL.n++;
+    HALL.wt = 2.5;
+    HALL.dk = 0.5;
+    f.g.visible = true;
+    f.vt = 0.25;
+    noise(0.25, 0.16);
+    snd(72, 0.7, "sine", 0.3, -30);
+  };}
 const hdoor = new THREE.Group();
 hdoor.position.set(-14.9, 0, -8.95); // το φύλλο της στο js/12f-doors.js
 scene.add(hdoor);
