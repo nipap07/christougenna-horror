@@ -219,7 +219,8 @@ const KIT = (() => {
     mesh(g, new THREE.CylinderGeometry(0.075, 0.055, 0.2, 6), M.bulb, lx, 2.9, z).castShadow = false;
     mesh(g, new THREE.SphereGeometry(0.17, 10, 5, 0, 6.3, 0, 1.4).scale(1, 0.5, 1), M.snow, lx, 3.12, z).castShadow = false;
     glow(g, lx, 2.9, z, 2.6, 0xffa850);
-    const l = new THREE.PointLight(0xffb060, 1.5, 13, 1.4);
+    // πιο ήπιο και λιγότερο πορτοκαλί από τη φλόγα: αλλιώς το χιόνι στη σκιά έμοιαζε με άμμο
+    const l = new THREE.PointLight(0xffd3a0, 1.15, 10.5, 1.8);
     l.position.set(lx, 2.75, z);
     g.add(l);
   };

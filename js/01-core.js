@@ -205,6 +205,10 @@ const HDR_OK = (() => {
 })();
 // Με τον πίνακα HDR η εξομάλυνση γίνεται εκεί· ο καμβάς δεν χρειάζεται δική του (γλιτώνει ~100 MB).
 const rend = new THREE.WebGLRenderer({ antialias: !HDR_OK, powerPreference: "high-performance" });
+// Ο έλεγχος λαθών αναγκάζει κάθε πρόγραμμα σχεδίασης να περιμένει το προηγούμενο. Χωρίς αυτόν ετοιμάζονται όλα μαζί,
+// παράλληλα (js/40-speed.js). Για δοκιμές: ?shaders στη διεύθυνση τον ξανανοίγει.
+const SHADER_CHECK = /[?&]shaders\b/.test(location.search);
+if (rend.debug) rend.debug.checkShaderErrors = SHADER_CHECK;
 rend.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
 rend.setSize(VW(), VH());
 rend.outputEncoding = THREE.sRGBEncoding;
