@@ -23,6 +23,11 @@
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
+<!-- Οθόνη φόρτωσης: πρώτη στη σελίδα, ώστε να φαίνεται πριν κατέβει οτιδήποτε άλλο. Το ποσοστό το γράφει το js/40-speed.js. -->
+<div id="load" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+  <img src="assets/ui/loading.jpg" alt="" fetchpriority="high">
+  <b id="ldN">0%</b><div id="ldB"><i></i></div>
+</div>
 <!-- Μέσα στο παιχνίδι. data-i: όνομα εικονιδίου από το js/01b-icons.js, μπαίνει μπροστά από τη λέξη. -->
 <div id="shade"></div>
 <div id="vig"></div>

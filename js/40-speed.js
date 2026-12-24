@@ -561,12 +561,22 @@ SPEED.warm = function () {
 // Ως το 80% είναι τα αρχεία που κατεβαίνουν, το υπόλοιπο η προετοιμασία του κόσμου. Το κουμπί ανάβει και
 // πατιέται μόνο όταν όλα είναι έτοιμα, ώστε το παιχνίδι να ξεκινά χωρίς κολλήματα.
 {
-  const el = document.getElementById("bPlay");
+  const el = document.getElementById("bPlay"),
+    ld = document.getElementById("load"),
+    num = document.getElementById("ldN");
   let shown = 0;
   const iv = setInterval(() => {
     const p = SPEED.ready ? 1 : SPEED.begun ? 0.8 + 0.2 * (SPEED.done || 0) : LOAD.of ? 0.8 * (LOAD.n / LOAD.of) : 0;
     shown = Math.max(shown, p);
     if (el) el.style.setProperty("--p", (100 * shown).toFixed(1) + "%");
+    if (ld && num) {
+      // το 100% γράφεται μόνο όταν όλα είναι πραγματικά έτοιμα
+      const n = SPEED.ready ? 100 : Math.min(99, Math.floor(100 * shown));
+      ld.style.setProperty("--p", n + "%");
+      ld.setAttribute("aria-valuenow", n);
+      num.textContent = n + "%";
+      if (n === 100) setTimeout(() => ld.remove(), 1500);
+    }
     if (!SPEED.ready) return;
     clearInterval(iv);
     document.documentElement.classList.add("ready");
