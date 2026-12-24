@@ -3,7 +3,7 @@ from outfit import *
 
 NAME = "demios"
 EXTRA = {"upperarm_l": [("z", 9)], "upperarm_r": [("z", -9)], "spine_02": [("x", 6)], "spine_03": [("x", 8)], "Head": [("x", 2)]}  # χέρια ανοιχτά, ώμοι σκυφτοί
-INFO = dict(vis=1.48, wide=1.03, weapon=808, rim=[0.15, 0.014, 0.008], gait=dict(eyes=[0xFF2A08, 0.036, 0.096, 0.125, 0.1], tic=[0.08, 0.22, 0.12, 0.9, 2.6, 5]))  # weapon: τα τελευταία τρίγωνα, ο μπαλτάς
+INFO = dict(vis=1.48, wide=1.03, weapon=808, rim=[0.95, 0.36, 0.16], gait=dict(eyes=[0xFF2A08, 0.036, 0.096, 0.125, 0.1], tic=[0.08, 0.22, 0.12, 0.9, 2.6, 5]))  # weapon: τα τελευταία τρίγωνα, ο μπαλτάς
 
 
 def build():
