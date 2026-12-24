@@ -6,7 +6,7 @@ from thermastis import sleeves
 
 NAME = "giatros"
 EXTRA = {"upperarm_l": [("z", 6)], "upperarm_r": [("z", -6)], "spine_02": [("x", 6)], "spine_03": [("x", 10)], "neck_01": [("x", 6)], "Head": [("x", 0)]}
-INFO = dict(vis=1.4, wide=0.96, gait=dict(pace=1.2, eyes=[0x7CFFA0, 0.043, 0.108, 0.14, 0.12], tic=[0.12, 0.75, 0.6, 0.35, 1.5, 26]))  # tic: απότομα, σαν πουλί
+INFO = dict(vis=1.4, wide=0.96, rim=[0.014, 0.10, 0.05], gait=dict(pace=1.2, eyes=[0x7CFFA0, 0.043, 0.108, 0.14, 0.12], tic=[0.12, 0.75, 0.6, 0.35, 1.5, 26]))  # tic: απότομα, σαν πουλί
 
 
 def build():
@@ -176,7 +176,7 @@ def syringe(r, brass, glass, ironm):
 
 
 def grade(B, G):
-    darken(B, G, k=0.5, hem=(0.7, 0.1), hands=0.46, tears=[(0.041, 1.70, 0.1)], glow=1.5, metal=0.6)
+    darken(B, G, k=0.5, hem=(0.5, 0.1), hands=0.5, tears=[(0.041, 1.70, 0.1)], glow=1.5, metal=0.8, dye=(0.0062, 0.0165, 0.0125), light=(0.21, 0.20, 0.145), split=0.05, steel_=(0.8, 1.0, 0.7))
 
 
 if __name__ == "__main__":

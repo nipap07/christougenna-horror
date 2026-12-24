@@ -315,7 +315,7 @@ def lathe_x(prof, seg=12, sy=1.0, sz=1.0):
     return P[:, [1, 0, 2]] * (1, sy, sz), F, U
 
 
-def darken(B, G, k=0.5, hem=(0.75, 0.12), hands=None, eyes=None, tears=None, mouth=None, glow=1.0, cold=0.5, metal=0.7):
+def darken(B, G, k=0.5, hem=(0.75, 0.12), hands=None, eyes=None, tears=None, mouth=None, glow=1.0, cold=0.5, metal=0.7, dye=None, light=None, split=0.16, steel_=None, stains=True, only_grey=False):
     """μετά το ψήσιμο: ξεβάφει και σκοτεινιάζει, ανεβάζει υγρή πίσσα από το στρίφωμα και τα χέρια, και τη στάζει από τα μάτια.
     hands: από ποιο |x| αρχίζει· tears: (x, y, μήκος) κάτω από κάθε μάτι· mouth: (y, μήκος)· glow: πόσο πιο δυνατά φέγγει ό,τι φέγγει"""
     from scipy.ndimage import map_coordinates
@@ -348,7 +348,21 @@ def darken(B, G, k=0.5, hem=(0.75, 0.12), hands=None, eyes=None, tears=None, mou
     g = c[..., :3].mean(2, keepdims=True)
     met = r[..., 2:3]
     ash = (g * cold + c[..., :3] * (1 - cold)) * np.array([0.95, 0.98, 1.08], np.float32) * (k + (metal - k) * met)
-    ash = np.where(met > 0.5, c[..., :3] * metal, ash)
+    # δική του απόχρωση: dye για τα σκούρα υφάσματα και δέρματα, light για τα ανοιχτά, steel_ για τα μέταλλα (γραμμικά χρώματα)
+    fill = (c[..., 3:4] > 0.5) & (met < 0.5) & ~e
+    raw = c[..., :3]
+    blood = (raw[..., 0:1] > 3.4 * raw[..., 2:3]) & (raw[..., 0:1] > 2.6 * raw[..., 1:2]) & fill if stains else np.zeros_like(fill)
+    grey = raw[..., 0:1] < 1.7 * raw[..., 2:3]
+    for tone, zone in ((dye, g < split), (light, g >= split)):
+        z = fill & zone
+        if tone is not None and z.any():
+            v = np.clip(g / np.median(g[z]), 0.12, 3.2) ** 0.75
+            soft = smooth(split * 0.75, split * 1.25, g)
+            m = (soft if tone is light else 1 - soft).astype(np.float32)
+            m = m * ~blood * (grey if only_grey and tone is dye else 1)
+            ash = ash * (1 - m) + np.array(tone, np.float32) * v * m
+    ash = np.where(blood, raw * np.array([1.0, 0.35, 0.35], np.float32) * 0.5, ash)
+    ash = np.where(met > 0.5, c[..., :3] * metal * np.array(steel_ or (1, 1, 1), np.float32), ash)
     ash *= (0.75 + 0.5 * np.clip(n + 0.5, 0, 1))[..., None]
     c[..., :3] = np.where(e, c[..., :3], ash * (1 - t) + (0.005 + 0.05 * ash) * t)
     ok = r[..., 1:2] > 0.12

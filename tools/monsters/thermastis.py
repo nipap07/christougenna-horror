@@ -4,7 +4,7 @@ from outfit import *
 
 NAME = "thermastis"
 EXTRA = {"upperarm_l": [("z", 8)], "upperarm_r": [("z", -8)], "spine_02": [("x", 6)], "spine_03": [("x", 7)], "Head": [("x", 0)]}
-INFO = dict(vis=1.46, wide=1.02, gait=dict(eyes=[0xFF5A12, 0.045, 0.16, 0.175, 0.16], tic=[0.1, 0.18, 0.12, 0.05, 0.4, 20]))  # tic: τρέμει, σαν καπάκι που βράζει
+INFO = dict(vis=1.46, wide=1.02, rim=[0.21, 0.065, 0.008], gait=dict(eyes=[0xFF5A12, 0.045, 0.16, 0.175, 0.16], tic=[0.1, 0.18, 0.12, 0.05, 0.4, 20]))  # tic: τρέμει, σαν καπάκι που βράζει
 
 
 def sleeves(r, mat, off=0.026, upto=1.72, amp=0.02, frm=0.2, soft=22, seed=60, k=1.0):
@@ -189,7 +189,7 @@ def ball(r, chainm, m):
 
 
 def grade(B, G):
-    darken(B, G, k=0.33, hem=(0.9, 0.2), hands=0.44, glow=1.5, metal=0.6)
+    darken(B, G, k=0.33, hem=(0.6, 0.2), hands=0.44, glow=1.5, metal=0.9, dye=(0.0075, 0.0070, 0.0075), light=(0.021, 0.0175, 0.016), steel_=(1.7, 0.75, 0.38))
 
 
 if __name__ == "__main__":

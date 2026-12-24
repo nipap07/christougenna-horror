@@ -22,16 +22,19 @@ const MON = {
     clips = null;
 
   // Στην εικόνα της τραχύτητας το κόκκινο κανάλι λέει τι φέγγει (μάτια, κάρβουνα): καμία επιπλέον υφή.
-  const finish = (m) => {
+  const finish = (m, rim) => {
     m.skinning = true;
     m.side = THREE.DoubleSide;
+    const uRim = { value: new THREE.Vector3().fromArray(rim || [0.03, 0.055, 0.1]) };
     m.onBeforeCompile = (s) => {
+      s.uniforms.uRim = uRim;
+      s.fragmentShader = "uniform vec3 uRim;\n" + s.fragmentShader;
       s.fragmentShader = s.fragmentShader.replace(
         "#include <emissivemap_fragment>",
-        // και μια παγωμένη ακμή φωτός από ψηλά, ώστε η σιλουέτα τους να ξεχωρίζει στο σκοτάδι
+        // και μια ακμή φωτός από ψηλά στο χρώμα του καθενός (rim), ώστε να τον ξεχωρίζεις από μακριά στο σκοτάδι
         "totalEmissiveRadiance += diffuseColor.rgb * max( 0.0, texelRoughness.r - 0.08 ) * 5.0;\n" +
           "float rimF = pow( 1.0 - clamp( dot( normal, normalize( vViewPosition ) ), 0.0, 1.0 ), 3.5 );\n" +
-          "totalEmissiveRadiance += vec3( 0.03, 0.055, 0.1 ) * rimF * smoothstep( -0.3, 0.9, ( vec4( normal, 0.0 ) * viewMatrix ).y );",
+          "totalEmissiveRadiance += uRim * rimF * smoothstep( -0.3, 0.9, ( vec4( normal, 0.0 ) * viewMatrix ).y );",
       );
     };
     m.customProgramCacheKey = () => "mon";
@@ -59,7 +62,7 @@ const MON = {
       "assets/models/mon_" + k + ".glb",
       (f) => {
         f.scene.traverse((o) => {
-          if (o.isMesh) MON.G[k] = { geo: metres(o), mat: finish(o.material), x: o.userData };
+          if (o.isMesh) MON.G[k] = { geo: metres(o), mat: finish(o.material, o.userData.rim), x: o.userData };
         });
         end();
       },
