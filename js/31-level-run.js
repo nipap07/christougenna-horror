@@ -47,6 +47,22 @@ const LVL = (() => {
     return !(L.d.solids || []).some((s) => x > s.x0 - m && x < s.x1 + m && z > s.z0 - m && z < s.z1 + m);
   };
   L.walk = walk;
+  // Το ίδιο για το σώμα του παίκτη: οι τοίχοι έχουν πάχος και παράθυρα που προεξέχουν, οι φωτιές είναι στερεές.
+  const near = (r) => (r.outside && L.d.mechanic.type === "noise" ? 0.98 : 0.6), // στη σπηλιά προεξέχουν πάγοι
+    door = (x, z) =>
+      (L.d.doors || []).find((d) => {
+        if (d.locked && !L.open.has(d.locked)) return false;
+        const hw = (d.w || 1.4) / 2 - 0.34;
+        return d.v ? Math.abs(z - d.z) <= hw && Math.abs(x - d.x) <= 0.92 : Math.abs(x - d.x) <= hw && Math.abs(z - d.z) <= 0.92;
+      }),
+    body = (x, z) =>
+      walk(x, z, 0.3) &&
+      (L.d.rooms.some((r) => inR(r, x, z, near(r))) || !!door(x, z)) &&
+      !(L.d.solids || []).some((s) => x > s.x0 - 0.37 && x < s.x1 + 0.37 && z > s.z0 - 0.37 && z < s.z1 + 0.37) &&
+      !L.warm.some((w) => Math.hypot(x - w.w.x, z - w.w.z) < 0.85) &&
+      !(L.d.posts || []).some((q) => Math.hypot(x - q[0], z - q[1]) < 0.45) &&
+      !(L.d.doors || []).some((q) => q.locked === "ice-wall" && !L.open.has(q.locked) && Math.hypot(x - q.x, z - q.z) < 1.0);
+  L.body = body;
 
   // ---- Χτίσιμο ----
   function build(d) {
@@ -466,7 +482,10 @@ const LVL = (() => {
         for (let i = 0; i < Math.round(w / 15); i++) {
           const x = r.x0 + 6 + i * 15,
             z = i % 2 ? r.z1 - 1.6 : r.z0 + 2.2;
-          if (!d.warm || !d.warm.some((q) => Math.hypot(q.x - x, q.z - z) < 4)) KIT.post(g, x, z, x < cx ? 1 : -1);
+          if (!d.warm || !d.warm.some((q) => Math.hypot(q.x - x, q.z - z) < 4)) {
+            KIT.post(g, x, z, x < cx ? 1 : -1);
+            (d.posts = d.posts || []).push([x, z]);
+          }
         }
         return;
       }
@@ -627,9 +646,17 @@ const LVL = (() => {
         sp = runSpeed(mvi) * (1 - crouchAmt * 0.5) * (1 - hurt * 0.3),
         nx = px + (dx0 / dd) * sp * dt,
         nz = pz + (dz0 / dd) * sp * dt;
-      if (walk(nx, nz, BODY)) (px = nx), (pz = nz);
-      else if (walk(nx, pz, BODY)) px = nx;
-      else if (walk(px, nz, BODY)) pz = nz;
+      const ok = body(px, pz) ? body : (x, z) => walk(x, z, BODY); // αν βρεθεί ήδη πιο κοντά, βγαίνει χωρίς να κολλήσει
+      if (ok(nx, nz)) (px = nx), (pz = nz);
+      else {
+        // μπροστά σε ανοιχτή πόρτα γλιστρά προς τη μέση της, αντί να σκαλώνει στην κάσα
+        const d = (L.d.doors || []).find((q) => (!q.locked || L.open.has(q.locked)) && Math.abs(q.v ? pz - q.z : px - q.x) < (q.w || 1.4) / 2 + 0.1 && Math.abs(q.v ? px - q.x : pz - q.z) < 1.1 && Math.abs(q.v ? dx0 : dz0) > Math.abs(q.v ? dz0 : dx0)),
+          s = sp * dt * 0.8;
+        if (d && d.v && ok(px, pz + clamp(d.z - pz, -s, s))) pz += clamp(d.z - pz, -s, s);
+        else if (d && !d.v && ok(px + clamp(d.x - px, -s, s), pz)) px += clamp(d.x - px, -s, s);
+        else if (ok(nx, pz)) px = nx;
+        else if (ok(px, nz)) pz = nz;
+      }
       player.rotation.y += ad(player.rotation.y, Math.atan2(dx0, dz0)) * Math.min(1, dt * 10);
       mv = true;
     }

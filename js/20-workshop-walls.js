@@ -131,13 +131,13 @@ function gwLetGo() {
 }
 box(23.4, 0.3, 3.6, 0x1a120e, 26.5, IY + 3.3, DZ);
 [-13.6, 13.6].forEach((x) =>
-  [-30, -22, -14, -6, 2].forEach((z) => OB.push([x, z, 0.3, 0.3, 0, 9])),
+  [-30, -22, -14, -6, 2].forEach((z) => OB.push([x, z, 0.4, 0.4, 0, 9])),
 );
 ROOMS.forEach((r) => {
   const wz = r.s < 0 ? CZ0 : CZ1,
     cz2 = wz + r.s * 3.5;
-  OB.push([r.x, cz2 + r.s * 2.6, 0.9, 0.45, 1, 0.75]);
-  OB.push([r.x, cz2 + r.s * 1.7, 0.25, 0.25, 1, 0.5]);
+  OB.push([r.x, cz2 + r.s * 2.6, 1.24, 0.79, 1, 0.75]);
+  OB.push([r.x, cz2 + r.s * 1.7, 0.56, 0.56, 1, 0.5]);
 });
 [
   [-3.6, 75],
@@ -146,7 +146,7 @@ ROOMS.forEach((r) => {
   [3.6, 95],
   [-3.6, 112],
   [3.6, 112],
-].forEach((q) => TRE.push([q[0], q[1], 0.4]));
+].forEach((q) => TRE.push([q[0], q[1], 0.5]));
 let sjy = 0,
   sjv = 0,
   rCd = 0;
