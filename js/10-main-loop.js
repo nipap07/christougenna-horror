@@ -10,7 +10,7 @@ function hudLive() {
   // οι θήκες των ενθυμίων φαίνονται μόνο στα κεφάλαια που τα μαζεύεις
   const so = !INT.on && !PRI.on && TK.s >= 3 && TK.s <= 11 && TK.s !== 12;
   if (so !== slotsOn) $("hb").style.display = (slotsOn = so) ? "" : "none";
-  const vg = Math.round(100 * Math.min(0.6, seen * 0.45 + hurt * 0.4 + (st === "chase" ? 0.22 : 0))) / 100,
+  const vg = Math.round(100 * Math.min(0.5, seen * 0.45 + hurt * 0.4 + (st === "chase" ? 0.22 : 0))) / 100,
     hv = Math.round(100 - Math.min(1, hurt) * 100);
   if (vg !== vgLast) {
     vgLast = POST.danger = vg;

@@ -223,6 +223,7 @@ const HUMAN = {
     c.tracks.forEach((t) => {
       const m = /^((index|middle|ring|pinky|thumb)_0\d_([lr]))\.quaternion$/.exec(t.name);
       if (!m || !REST[m[1]]) return;
+      if (c.name === "Idle_Loop") b.fist[m[1]] = new THREE.Quaternion().fromArray(t.values, 0); // κλειστή, για τα σκαλιά
       track(m[1]);
       for (let i = 0; i < t.values.length; i += 4) p.fromArray(t.values, i).slerp(REST[m[1]].q, m[3] === "l" ? 0.68 : 0.3).toArray(t.values, i);
     });
@@ -334,7 +335,7 @@ const HUMAN = {
               );
               const pt = c.tracks.find((t) => t.name === "pelvis.position");
               if (pt) for (let i = 0; i < pt.values.length; i++) pt.values[i] *= k * (fem ? LEGS : 1);
-              if (fem) carry(c, bones);
+              if (fem) carry(c, Object.assign(Object.create(bones), { fist: (I.fist = I.fist || {}) }));
               I.clips[c.name] = I.mixer.clipAction(c);
             });
             HUMAN.list.push(I);
@@ -372,13 +373,16 @@ const HUMAN = {
       player.updateMatrixWorld(true);
       const inv = new THREE.Matrix4().copy(player.matrixWorld).invert(),
         v = new THREE.Vector3();
-      ["upperarm", "lowerarm", "hand", "thigh", "calf"].forEach((n) =>
+      ["upperarm", "lowerarm", "hand", "thigh", "calf", "foot"].forEach((n) =>
         ["_l", "_r"].forEach((s) => {
           const b = g.getObjectByName(n + s);
           v.setFromMatrixPosition(b.matrixWorld).applyMatrix4(inv);
           B[n + (v.x < 0 ? "L" : "R")] = b;
         }),
       );
+      B.spine = g.getObjectByName("spine_01");
+      B.neck = g.getObjectByName("neck_01");
+      B.head = g.getObjectByName("Head");
       // Ό,τι κρατά ο ήρωας περνά στο πραγματικά δεξί χέρι του μοντέλου (hand_r), γιατί με αυτό
       // χτυπά η έτοιμη κίνηση της επίθεσης.
       const hold = new THREE.Group();
@@ -506,19 +510,132 @@ const HUMAN = {
       bend(B.calfL, Math.max(0, sw) * 0.5);
       bend(B.calfR, Math.max(0, -sw) * 0.5);
     }
-    if (climb && !cPipe && !atkOn && !LADon()) {
-      // Για το σκαρφάλωμα δεν υπάρχει έτοιμη κίνηση: παίρνουμε τις γωνίες που ήδη υπολογίζει το παιχνίδι.
-      rebase(BASE.climb);
-      ax.set(1, 0, 0).applyQuaternion(player.getWorldQuaternion(q)).normalize();
-      bend(B.upperarmL, U.aL.rotation.x);
-      bend(B.lowerarmL, U.eL.rotation.x);
-      bend(B.upperarmR, U.aR.rotation.x);
-      bend(B.lowerarmR, U.eR.rotation.x);
-      bend(B.thighL, U.tL.rotation.x);
-      bend(B.calfL, U.kL.rotation.x);
-      bend(B.thighR, U.tR.rotation.x);
-      bend(B.calfR, U.kR.rotation.x);
-    }
+    // Ένα μόνο πράγμα στο χέρι: αν η μορφή έχει δικό της όπλο, δεν κρατά και μαχαίρι. Όταν σκαρφαλώνει τα χέρια
+    // είναι άδεια, γιατί πιάνουν τα σκαλιά.
+    const busy = (climb && !LADon()) || cPipe,
+      own = !!(H.mon && H.mon.arm);
+    U.blob.visible = !busy; // πάνω στη σκάλα δεν πέφτει σκιά στον αέρα
+    knife.visible = !busy && !own && !PRH.visible;
+    if (own) H.mon.arm(!busy && !PRH.visible);
+    if (climb && !cPipe && !atkOn && !LADon()) ladderPose(dt);
+    else grip = null;
   };
+
+  // ---- Ανέβασμα σε σκάλα ----
+  // Κάθε χέρι και κάθε πόδι κρατά ένα πραγματικό σκαλί και μένει ακίνητο πάνω του όσο το σώμα ανεβαίνει. Μόλις
+  // μείνει πίσω, αφήνει και πιάνει δύο σκαλιά πιο πάνω (ή πιο κάτω). Αριστερά και δεξιά πάνε εναλλάξ.
+  const RUNG = 0.34, // απόσταση σκαλιών, ίδια με του js/20b-ladders.js
+    REACH = 0.43, // από το κέντρο του σώματος ως τη σκάλα
+    LIMB = {
+      // o: πότε έρχεται η σειρά του, c: ποιο σκαλί, x: πόσο πλάι
+      handL: { o: 1.07, c: 4, x: -0.17, up: "upperarmL", lo: "lowerarmL", hand: 1 },
+      handR: { o: 0.57, c: 5, x: 0.17, up: "upperarmR", lo: "lowerarmR", hand: 1 },
+      footR: { o: 0.97, c: 0, x: 0.12, up: "thighR", lo: "calfR" },
+      footL: { o: 0.47, c: 1, x: -0.12, up: "thighL", lo: "calfL" },
+    },
+    a0 = new THREE.Vector3(),
+    b0 = new THREE.Vector3(),
+    c0 = new THREE.Vector3(),
+    T0 = new THREE.Vector3(),
+    toDir = new THREE.Vector3(),
+    pole = new THREE.Vector3(),
+    fwd = new THREE.Vector3(),
+    rgt = new THREE.Vector3(),
+    UP = new THREE.Vector3(0, 1, 0),
+    q2 = new THREE.Quaternion();
+  let grip = null;
+  // στρίβει ένα κόκαλο ώστε το διάνυσμα from να δείξει προς το to (σε άξονες του κόσμου)
+  function aim(bone, from, to) {
+    q.setFromUnitVectors(from.normalize(), to.normalize());
+    turn(bone);
+  }
+  function turn(bone) {
+    bone.parent.getWorldQuaternion(qp);
+    bone.getWorldQuaternion(qw);
+    bone.quaternion.copy(qp.invert().multiply(q.multiply(qw)));
+    bone.updateMatrixWorld(true);
+  }
+  // ώμος-αγκώνας-καρπός ή γοφός-γόνατο-αστράγαλος: βρίσκει τη γωνία ώστε η άκρη να φτάσει στο T0
+  function reach(up, lo, end) {
+    up.getWorldPosition(a0);
+    lo.getWorldPosition(b0);
+    end.getWorldPosition(c0);
+    const L1 = a0.distanceTo(b0),
+      L2 = b0.distanceTo(c0);
+    toDir.subVectors(T0, a0);
+    const d = clamp(toDir.length(), Math.abs(L1 - L2) + 0.02, (L1 + L2) * 0.995);
+    toDir.normalize();
+    pole.addScaledVector(toDir, -pole.dot(toDir)).normalize();
+    const cs = clamp((L1 * L1 + d * d - L2 * L2) / (2 * L1 * d), -1, 1),
+      el = toDir.clone().multiplyScalar(cs).addScaledVector(pole, Math.sqrt(1 - cs * cs));
+    aim(up, b0.sub(a0), el);
+    lo.getWorldPosition(b0);
+    end.getWorldPosition(c0);
+    aim(lo, c0.sub(b0), T0.clone().sub(b0));
+  }
+  function ladderPose(dt) {
+    const P = player.position,
+      y0 = (cWall && cw === "S" ? IY : 0) + 0.3;
+    if (!grip) grip = { y: P.y, v: 0, l: {} };
+    if (dt > 0) grip.v += ((P.y - grip.y) / dt - grip.v) * Math.min(1, dt * 10);
+    grip.y = P.y;
+    fwd.set(0, 0, 1).applyQuaternion(player.getWorldQuaternion(q));
+    rgt.set(1, 0, 0).applyQuaternion(q);
+    ax.copy(rgt);
+    const sp = Math.min(1, Math.abs(grip.v) / 1.2),
+      s0 = (P.y - y0) / (2 * RUNG),
+      sway = Math.sin(2 * Math.PI * (s0 + 0.1)) * 0.035;
+    wrap.position.set(sway, 0.02 * Math.cos(4 * Math.PI * s0) - 0.02, 0);
+    rebase(BASE.climb);
+    // ο κορμός γέρνει προς τη σκάλα και ακολουθεί το χέρι που ανεβαίνει· το κεφάλι κοιτά προς τα εκεί που πάει
+    bend(B.spine, 0.1);
+    q.setFromAxisAngle(fwd, -sway * 1.6);
+    turn(B.spine);
+    grip.look = (grip.look || 0) + ((grip.v < -0.3 ? 0.42 : -0.34) - (grip.look || 0)) * Math.min(1, dt * 5);
+    bend(B.neck, grip.look * 0.45);
+    bend(B.head, grip.look * 0.55);
+    for (const k in LIMB) {
+      const L = LIMB[k],
+        n = 2 * Math.floor(s0 + L.o) + L.c,
+        side = Math.sign(L.x);
+      let g = grip.l[k];
+      if (!g) g = grip.l[k] = { n, from: n, t: 1 };
+      if (g.n !== n) {
+        const e = g.t * g.t * (3 - 2 * g.t);
+        g.from = g.from + (g.n - g.from) * e;
+        g.n = n;
+        g.t = 0;
+      }
+      g.t = Math.min(1, g.t + dt / clamp(0.32 / Math.max(0.4, Math.abs(grip.v)), 0.12, 0.3));
+      const e = g.t * g.t * (3 - 2 * g.t),
+        arc = Math.sin(Math.PI * g.t) * (L.hand ? 0.1 : 0.13);
+      T0.copy(P)
+        .addScaledVector(rgt, L.x)
+        .addScaledVector(fwd, REACH - (L.hand ? 0.075 : 0.13) - arc);
+      T0.y = y0 + RUNG * (g.from + (g.n - g.from) * e) + (L.hand ? -0.035 : 0.115) + arc * 0.35;
+      if (L.hand) {
+        pole.copy(UP).multiplyScalar(-0.75).addScaledVector(rgt, side * 0.6).addScaledVector(fwd, -0.35);
+        reach(B[L.up], B[L.lo], B[k]);
+        // η παλάμη γυρίζει προς τη σκάλα: το μισό από τον πήχη, το μισό από τον καρπό
+        B[k].getWorldPosition(c0);
+        B[L.lo].getWorldPosition(b0);
+        toDir.subVectors(c0, b0).normalize();
+        q.setFromAxisAngle(toDir, side * HUMAN.palm * 0.5);
+        turn(B[L.lo]);
+        q.setFromAxisAngle(toDir, side * HUMAN.palm * 0.5);
+        turn(B[k]);
+      } else {
+        B[k].getWorldQuaternion(q2); // το πέλμα μένει οριζόντιο πάνω στο σκαλί
+        pole.copy(fwd).addScaledVector(rgt, side * 0.42).addScaledVector(UP, 0.15);
+        reach(B[L.up], B[L.lo], B[k]);
+        B[k].parent.getWorldQuaternion(qp);
+        B[k].quaternion.copy(qp.invert().multiply(q2));
+        B[k].updateMatrixWorld(true);
+        bend(B[k], 0.12 + 0.35 * Math.sin(Math.PI * g.t) * sp);
+      }
+    }
+    if (H.fist) for (const n in H.fist) H.bones[n].quaternion.copy(H.fist[n]);
+  }
+  HUMAN.palm = 1.5;
   HUMAN.dbg = { wrap, B, cur: () => H && H.cur && H.cur.getClip().name };
 })();

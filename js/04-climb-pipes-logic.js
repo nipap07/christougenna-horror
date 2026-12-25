@@ -50,7 +50,7 @@ function wallSet() {
     PL.set(14.35, cy, cx);
     player.rotation.y = Math.PI / 2;
   } else {
-    PL.set(cx, cy, 7.7);
+    PL.set(cx, cy, 7.19); // μπροστά από τη σκάλα του εξώστη (7,62), όπως και στις άλλες, όχι μέσα της
     player.rotation.y = 0;
   }
 }
