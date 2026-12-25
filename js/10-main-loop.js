@@ -1022,6 +1022,7 @@ function loop() {
   else if (PRI.on && !PRI.free)
     cam.lookAt(PL.x + fx * 1.2, PL.y + 1.2 + pitch * 2 - (2.2 - cellD) * 0.2, PL.z + fz * 1.2);
   else cam.lookAt(PL.x + fx * 4 + rx * 0.8, PL.y + 1.6 + pitch * 5, PL.z + fz * 4 + rz * 0.8);
+  SHOCK.tick(dt);
   ZONES.tick();
   SPEED.tick();
   QUAL.tick();

@@ -29,7 +29,7 @@ const NPC = { list: [], ready: false, on: !/[?&]oldnpc\b/.test(location.search) 
     if (!base || !clips || !mask || !srcData || !hairMesh || NPC.ready) return;
     if (!MON.done) return void setTimeout(ok, 60);
     MON.rig(base, clips);
-    if (HUMAN.form === "nutcracker") HUMAN.setForm(HUMAN.form); // η αποθηκευμένη μορφή του παίκτη περίμενε το μοντέλο
+    if (HUMAN.waits && HUMAN.waits()) HUMAN.setForm(HUMAN.form); // η αποθηκευμένη μορφή του παίκτη περίμενε το μοντέλο
     NPC.ready = true;
   };
   const mi = new Image();
