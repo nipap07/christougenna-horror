@@ -1019,7 +1019,7 @@ const LVL = (() => {
     if (typeof window.SG_START !== "function") return;
     if (cont && window.SG_HELD() === id) return window.SG_WAKE();
     const s = cont ? L.saved(id) : null;
-    if (!cont) L.forget(id);
+    if (!cont) L.forget(id), REW.fresh(id);
     window.SG_START(id);
     const t = setInterval(() => {
       if (state !== "play") return;

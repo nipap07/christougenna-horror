@@ -121,6 +121,7 @@ const LV = (() => {
               "<div class=\"dRow\"><span>" + ICONS.html("🏆") + "</span><b>" + r0.best + "</b></div>" +
               "<div class=\"dRow\"><span>" + ICONS.html("🕘") + "</span><b>" + (r0.games ? r0.last : "—") + "</b></div>" +
               "<div class=\"dRow\"><span></span><b>" + ICONS.html("⭐".repeat(r0.stars || 0) + "☆".repeat(3 - (r0.stars || 0))) + "</b></div>" +
+              REW.row(l.id) +
               "<div class=\"dBtns\">" + (sv ? "<button class=\"dGo\" id=\"dLvC\">" + ICONS.html("▶") + "Continue</button>" : "") +
               "<button class=\"" + (sv ? "dAlt" : "dGo") + "\" id=\"dLv\">" + ICONS.html(sv ? "↺" : "▶") + (sv ? "Start from the beginning" : "Start") + "</button></div>"
             : "<div class=\"dRow\"><span>" + ICONS.html(st === "locked" ? "🔒" : "🚧") + "</span><b>" + (st === "locked" ? ICONS.html(need.goal[0]) + need.name : "") + "</b></div>");
