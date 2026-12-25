@@ -130,7 +130,7 @@ const POST = (() => {
       c=pow(c,vec3(1.)/(1.+lift))*gain;
       float v=length((u-.5)*vec2(1.18,1.3)),edge=smoothstep(.36,.95,v);
       c*=1.-.46*edge;
-      c=mix(c,vec3(.3,.0,.01),danger*.9*smoothstep(.62,1.08,v));
+      c=mix(c,vec3(.3,.0,.01),danger*.9*smoothstep(.56,1.02,v));
       c=mix(c*12.92,1.055*pow(max(c,vec3(1e-5)),vec3(1./2.4))-.055,step(.0031308,c));
       float g=h(gl_FragCoord.xy+fract(time*vec2(7.13,3.77))*173.)+h(gl_FragCoord.yx*1.37+fract(time*5.31)*91.)-1.;
       c+=g*(.028-.018*max(c.r,max(c.g,c.b)));
