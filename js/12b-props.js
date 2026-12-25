@@ -82,7 +82,7 @@ const PROPS = (() => {
       if (r.s > 0) g.rotation.y = Math.PI;
       scene.add(g);
       // εμπόδιο: κέντρο (u, d), πλάτος, βάθος, ύψος
-      g.block = (u, d, w, dp, h) => OB.push([r.x + (r.s < 0 ? u : -u), (r.s < 0 ? CZ0 : CZ1) + r.s * d, w / 2 + 0.25, dp / 2 + 0.25, 1, h || 9]);
+      g.block = (u, d, w, dp, h) => OB.push([r.x + (r.s < 0 ? u : -u), (r.s < 0 ? CZ0 : CZ1) + r.s * d, w / 2 + 0.34, dp / 2 + 0.34, 1, h || 9]);
       return g;
     };
 

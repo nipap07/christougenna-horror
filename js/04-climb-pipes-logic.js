@@ -1,6 +1,6 @@
 // έπιπλα και ατμόσφαιρα
 const OB = [],
-  ob = (x, z, w, d, up, h) => OB.push([x, z, w / 2 + 0.3, d / 2 + 0.3, up ? 1 : 0, h || 9]);
+  ob = (x, z, w, d, up, h) => OB.push([x, z, w / 2 + 0.35, d / 2 + 0.35, up ? 1 : 0, h || 9]);
 function setW(w, l, y, abv) {
   climb = true;
   cWall = true;
@@ -21,7 +21,7 @@ function wallStart(P) {
     if (P.z > 13.4) setW("S", P.x, IY, true);
     else if (P.x < -13.2 && P.z > MZ0) setW("W", P.z, IY, true);
     else if (P.z < 9.2 && P.x > -12.6 && P.x < 13.4) setW("F", P.x, IY, false);
-    else if (P.x >= -13.2 && P.x < -12.3 && P.z > MZ0 - 0.6 && P.z < 8.2)
+    else if (P.x >= -13.4 && P.x < -12.3 && P.z > MZ0 - 0.6 && P.z < 8.2)
       setW("W", Math.max(P.z, MZ0), IY - 0.4, false);
     else if (P.x > 13.4 && P.x < 14.9 && P.z > 8.2 && !(P.z > 9.9 && P.z < 13.1))
       setW("E", P.z, IY, true);

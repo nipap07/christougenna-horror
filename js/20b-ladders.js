@@ -111,6 +111,7 @@ const LAD = {
     // κόβεται μπροστά σε κάθε σκάλα, ώστε ο παίκτης να ανεβαίνει μέσα από καταπακτή και όχι
     // μέσα από τα σανίδια. along(l, d) δίνει τη θέση: l κατά μήκος του τοίχου, d απόσταση από αυτόν.
     const side = (l0, l1, lads, along, isX) => {
+      const r0 = isX ? l0 : l0 + WID; // στη γωνία το κιγκλίδωμα δεν κόβει τον διάδρομο στη μέση
       const put = (a, b, d0, d1, h, m, y) => {
         const c = along((a + b) / 2, (d0 + d1) / 2),
           len = b - a,
@@ -134,10 +135,10 @@ const LAD = {
           }
         });
       // κιγκλίδωμα στην έξω άκρη: κουπαστή, μεσαία ράβδος, κολονάκια, και δοκάρια στήριξης από κάτω
-      put(l0, l1, WID - 0.06, WID, 0.06, iron, CAT + 0.98);
-      put(l0, l1, WID - 0.05, WID - 0.01, 0.04, iron, CAT + 0.5);
+      put(r0, l1, WID - 0.06, WID, 0.06, iron, CAT + 0.98);
+      put(r0, l1, WID - 0.05, WID - 0.01, 0.04, iron, CAT + 0.5);
       for (let l = l0 + 0.4; l < l1; l += 2.4) {
-        put(l - 0.03, l + 0.03, WID - 0.06, WID, 0.98, iron, CAT + 0.49);
+        if (l >= r0) put(l - 0.03, l + 0.03, WID - 0.06, WID, 0.98, iron, CAT + 0.49);
         put(l - 0.04, l + 0.04, 0.05, WID, 0.08, iron, CAT - 0.12);
       }
     };
@@ -151,12 +152,12 @@ const LAD = {
   let off = 0, // βήμα προς τα έξω αμέσως μετά το ανέβασμα από τη σκάλα
     jy2 = 0, // ύψος άλματος πάνω στην εξέδρα
     jv = 0;
-  const D0 = 0.42, // πιο κοντά στον τοίχο δεν πάει
-    D1 = WID - 0.3; // ούτε πιο κοντά στο κιγκλίδωμα
+  const D0 = 0.62, // πιο κοντά στον τοίχο δεν πάει
+    D1 = WID - 0.4; // ούτε πιο κοντά στο κιγκλίδωμα
   const HOLES = []; // [x0, x1, z0, z1] κάθε καταπακτής
-  LAD.N.forEach((l) => HOLES.push([l - 0.75, l + 0.75, ZN, ZN + HAT + 0.15]));
-  LAD.W.forEach((l) => HOLES.push([-15, -15 + HAT + 0.15, l - 0.75, l + 0.75]));
-  LAD.E.forEach((l) => HOLES.push([15 - HAT - 0.15, 15, l - 0.75, l + 0.75]));
+  LAD.N.forEach((l) => HOLES.push([l - 0.75, l + 0.75, ZN, ZN + HAT + 0.05]));
+  LAD.W.forEach((l) => HOLES.push([-15, -15 + HAT + 0.05, l - 0.75, l + 0.75]));
+  LAD.E.forEach((l) => HOLES.push([15 - HAT - 0.05, 15, l - 0.75, l + 0.75]));
   const onDeck = (x, z) => {
     const n = z >= ZN + D0 && z <= ZN + D1 && Math.abs(x) <= 15 - D0,
       w = x >= -15 + D0 && x <= -15 + D1 && z >= ZN + D0 && z <= ZE,
@@ -290,7 +291,7 @@ const LAD = {
       wallSet();
       LAD.on = true;
       LAD.air = 0;
-      off = 1.0;
+      off = 0.85;
       jy2 = jv = 0;
     }
   };

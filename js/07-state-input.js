@@ -281,7 +281,7 @@ function tryClimb() {
     falling = false;
     jy = vy = 0;
     cy = IY;
-  } else if (lvl === "down" && Math.hypot(P.x - TX, P.z - TZ) < 4.8) {
+  } else if (lvl === "down" && Math.hypot(P.x - TX, P.z - TZ) < 5.4) {
     climb = true;
     cWall = false;
     falling = false;

@@ -80,9 +80,9 @@ function loop() {
           if (cWall) PL.set(cx, 0, 7.2);
           else
             PL.set(
-              TX + Math.sin(ta) * (rcAt(0.15) + 0.7),
+              TX + Math.sin(ta) * Math.max(4.74, rcAt(0.15) + 0.7),
               0,
-              TZ + Math.cos(ta) * (rcAt(0.15) + 0.7),
+              TZ + Math.cos(ta) * Math.max(4.74, rcAt(0.15) + 0.7),
             );
         } else {
           cy = clamp(cy, 0.1, TREE_TOP);
@@ -113,13 +113,13 @@ function loop() {
           pz = PL.z + dz * sp * dt;
         if (lvl === "up") {
           if (PL.x > 14.4) {
-            const w = px < 15.4 ? 0.75 : CW / 2 - 0.55,
+            const w = px < 15.75 ? 0.6 : CW / 2 - 0.55,
               okc = (x, z) => Math.abs(z - DZ) <= w,
               okr = (x, z) =>
                 ROOMS.some(
                   (r) =>
                     r.open &&
-                    Math.abs(x - r.x) <= (Math.abs(z - DZ) > 1.85 ? 2.45 : 0.25) &&
+                    Math.abs(x - r.x) <= (Math.abs(z - DZ) > 2.15 ? 2.45 : 0.25) &&
                     (r.s < 0 ? z < DZ + w && z > 3.6 : z > DZ - w && z < 19.4),
                 );
             if (!(okc(px, pz) || okr(px, pz))) {
@@ -131,7 +131,7 @@ function loop() {
               }
             }
           } else {
-            if (px > 14.3 && Math.abs(pz - DZ) >= 0.75) px = 14.3;
+            if (px > 14.3 && Math.abs(pz - DZ) >= 0.6) px = 14.3;
             if (oz < 8.2 && PL.x < -12.6) {
               if (px > -12.75 && jy < 0.8) px = -12.75;
               px = Math.max(px, -14.3);
@@ -140,24 +140,24 @@ function loop() {
           }
           pz = clamp(
             pz,
-            PL.x < -12.6 || px < -12.6 ? (onR === 3 ? MZ0 - 0.9 : MZ0 + 0.3) : BE,
+            PL.x < -12.6 || px < -12.6 ? (onR === 3 ? MZ0 - 0.9 : MZ0 + 0.38) : BE,
             PL.x > 14.4 ? 20 : 14.3,
           );
           [px, pz] = pushOb([px, pz], true);
         } else {
-          if (px < -14.3) pz = px < -15.6 ? clamp(pz, -11.6, -4.4) : clamp(pz, -8.8, -7.2);
+          if (px < -14.3 && PL.z > ZN + 0.3) pz = px < -15.6 ? clamp(pz, -11.44, -4.58) : clamp(pz, -8.6, -7.5);
           const tx = px - TX,
             tz = pz - TZ,
             td = Math.hypot(tx, tz);
-          if (td < 3.7) {
-            px = TX + (tx / td) * 3.7;
-            pz = TZ + (tz / td) * 3.7;
+          if (td < 4.72) {
+            px = TX + (tx / td) * 4.72;
+            pz = TZ + (tz / td) * 4.72;
           }
           const zlo = WS.open && (PL.z < ZN + 0.4 || Math.abs(px - 9) < 0.5) ? -69.5 : ZN + 0.7;
-          pz = clamp(pz, zlo, 7.85);
-          if (pz < ZN + 0.69) px = pz < -35.6 ? clamp(px, -19.3, 19.3) : clamp(px, 8.6, 9.4);
+          pz = clamp(pz, zlo, Math.max(7.3, PL.z));
+          if (pz < ZN + 0.69) px = pz < -35.6 ? clamp(px, -19.3, 19.3) : clamp(px, 8.8, 9.2);
           [px, pz] = pushOb([px, pz], false);
-          pz = clamp(pz, zlo, 7.85);
+          pz = clamp(pz, zlo, Math.max(7.3, PL.z));
         }
         PL.x = px;
         PL.z = pz;
@@ -216,6 +216,7 @@ function loop() {
           }
         }
       }
+      if (typeof BODY !== "undefined") BODY.tick(dt);
       const base = lvl === "up" ? IY : 0;
       const S = Math.max(supportH(), onR ? 0.9 : 0);
       if (jy > S + 0.001 || vy > 0) {
@@ -243,7 +244,7 @@ function loop() {
       }
       PL.y = base + jy;
       const nearBr = lvl === "up" && PL.z < BE + 0.8 && Math.abs(PL.x - TX) < 0.8,
-        nearTree = lvl === "down" && done && Math.hypot(PL.x - TX, PL.z - TZ) < 4.8;
+        nearTree = lvl === "down" && done && Math.hypot(PL.x - TX, PL.z - TZ) < 5.4;
       const lad = (w, l) => LAD[w].some((q) => Math.abs(q - l) < 1.1); // υπόδειξη μόνο δίπλα σε σκάλα
       if (msgT <= 0 && lvl === "down" && PL.z > 7.1 && lad("F", PL.x))
         say("Press E to climb the wall. This is how you get up to the second floor.", 1500);
