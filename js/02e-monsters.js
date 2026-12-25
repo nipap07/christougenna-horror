@@ -160,16 +160,56 @@ const MON = {
     m.bind(sk, new THREE.Matrix4());
     return { root, B, fix, bow, mesh: m };
   };
+  // Βρίσκει μέσα στο σχήμα ό,τι κρατά το δεξί χέρι (σύριγγα, σκήπτρο, γάντζος, αλυσίδα): χωριστά κομμάτια που είναι
+  // δεμένα ολόκληρα στην παλάμη. Έτσι ο παίκτης μπορεί να ανεβαίνει στη σκάλα με άδεια χέρια.
+  function bareHands(M) {
+    const G = M.geo,
+      p = G.attributes.position,
+      si = G.attributes.skinIndex,
+      sw = G.attributes.skinWeight,
+      all = G.index.array.slice(0, G.index.count - (M.x.weapon || 0) * 3), // ο μπαλτάς του Δήμιου δεν χωρά σε παίκτη
+      hr = names.indexOf("hand_r"),
+      up = new Int32Array(p.count).map((_, i) => i),
+      root = (i) => {
+        while (up[i] !== i) i = up[i] = up[up[i]];
+        return i;
+      },
+      seen = new Map();
+    for (let i = 0; i < p.count; i++) {
+      const k = [p.getX(i), p.getY(i), p.getZ(i)].map((v) => Math.round(v * 5000)).join();
+      seen.has(k) ? (up[root(i)] = root(seen.get(k))) : seen.set(k, i);
+    }
+    for (let i = 0; i < all.length; i += 3) (up[root(all[i])] = root(all[i + 1])), (up[root(all[i + 1])] = root(all[i + 2]));
+    const C = new Map();
+    for (let i = 0; i < p.count; i++) {
+      const r = root(i),
+        c = C.get(r) || { hold: true, lo: [9, 9, 9], hi: [-9, -9, -9], n: 0 };
+      C.set(r, c);
+      c.n++;
+      let w = 0;
+      for (let j = 0; j < 4; j++) if (si.array[i * si.itemSize + j] === hr) w += sw.array[i * sw.itemSize + j];
+      if (w * (sw.normalized ? 1 / (sw.array instanceof Uint8Array ? 255 : 65535) : 1) < 0.97) c.hold = false;
+      [p.getX(i), p.getY(i), p.getZ(i)].forEach((v, a) => ((c.lo[a] = Math.min(c.lo[a], v)), (c.hi[a] = Math.max(c.hi[a], v))));
+    }
+    M.held = [...C.values()].filter((c) => c.hold);
+    const keep = [];
+    for (let i = 0; i < all.length; i += 3) if (!C.get(root(all[i])).hold) keep.push(all[i], all[i + 1], all[i + 2]);
+    const part = (idx) => {
+      const g = G.clone();
+      g.setIndex(new THREE.BufferAttribute(new G.index.array.constructor(idx), 1));
+      return g;
+    };
+    M.noAxe = part(all);
+    M.bare = part(keep);
+    M.armed = keep.length < all.length;
+  }
   // Ο ήρωας με τη μορφή ενός τέρατος (Appearance): το ίδιο σχήμα πάνω στα δικά του κόκαλα, χωρίς το όπλο.
   MON.wear = (kind, bones, body) => {
     const M = MON.G[kind];
     if (!M || !rig) return null;
-    if (!M.bare) {
-      M.bare = M.geo.clone();
-      M.bare.setIndex(new THREE.BufferAttribute(M.geo.index.array.slice(0, M.geo.index.count - (M.x.weapon || 0) * 3), 1));
-    }
+    if (!M.bare) bareHands(M);
     const P = MON.body(kind),
-      m = new THREE.SkinnedMesh(M.bare, M.mat);
+      m = new THREE.SkinnedMesh(M.armed ? M.noAxe : M.bare, M.mat);
     m.frustumCulled = false;
     m.castShadow = true;
     body.parent.add(m);
@@ -177,7 +217,8 @@ const MON = {
     // τα μάτια που φέγγουν, πάνω στο δικό του κεφάλι
     const eyes = P.B.Head.children.filter((o) => o.isSprite);
     eyes.forEach((e) => bones.Head.add(e));
-    return { mesh: m, prop: M.x.prop, eyes };
+    // arm(true/false): με το δικό του όπλο στο χέρι ή με άδεια χέρια. Υπάρχει μόνο αν κρατά κάτι.
+    return { mesh: m, prop: M.x.prop, eyes, arm: M.armed ? (on) => (m.geometry = on ? M.noAxe : M.bare) : null };
   };
   MON.build = (q) => {
     const kind = MON.kind(q.k);

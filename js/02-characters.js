@@ -374,7 +374,7 @@ function heroRig() {
   U.eL = N(U.aL, 0, -0.3);
   U.aR = N(U.up, 0.25, 1.45);
   U.eR = N(U.aR, 0, -0.3);
-  g.add(blob());
+  g.add((U.blob = blob()));
   g.userData = U;
   scene.add(g);
   return g;
