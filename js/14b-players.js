@@ -57,6 +57,7 @@ const PLAYERS = (function () {
 
   const api = {
     cur,
+    save,
     // γράφει ένα τελειωμένο παιχνίδι στο ιστορικό του ενεργού παίκτη
     // τα περισσότερα αστέρια που έχει μαζέψει ο παίκτης σε μια πίστα
     stars(id, n) {
@@ -301,6 +302,7 @@ const PLAYERS = (function () {
       ls("sg_ck", "");
       ls("sg_prog", 0);
       ls("sg_pts", 0);
+      if (typeof REW !== "undefined") REW.fresh("pole");
     };
     const closeCard = () => (card.style.display = "none");
     // το παιχνίδι περίμενε παγωμένο: συνέχεια στο ίδιο ακριβώς σημείο
@@ -355,6 +357,7 @@ const PLAYERS = (function () {
         "<div class=\"dRow\"><span>" + pr + "%</span>" + (can ? "<b>" + ICONS.html("💾 " + (wait ? "⏸" : CHAP[p.chap] || CHAP[0])) + " " + pts + "</b>" : "") + "</div>" +
         "<div class=\"dRow\"><span>" + ICONS.html("🏆") + "</span><b>" + p.best + "</b></div>" +
         "<div class=\"dRow\"><span>" + ICONS.html("🕘") + "</span><b>" + (p.games ? p.last : "—") + "</b></div>" +
+        (typeof REW !== "undefined" ? REW.row("pole") : "") +
         "<div class=\"dBtns\">" +
         (can ? "<button class=\"dGo\" id=\"dCont\">" + ICONS.html("▶") + "Continue</button>" : "") +
         "<button class=\"" + (can ? "dAlt" : "dGo") + "\" id=\"dNew\">" + ICONS.html(can ? "↺" : "▶") + (can ? "Start from the beginning" : "Start") + "</button></div>";

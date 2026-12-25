@@ -129,7 +129,7 @@
       b.className = "fm";
       b.dataset.f = k;
       b.innerHTML = ICONS.html(FORMS[k].i) + (HUMAN.girl && k === "reindeer" ? "Grandma" : FORMS[k].n);
-      b.onclick = () => setForm(k);
+      b.onclick = () => (window.SG_PICK || setForm)(k); // κλειδωμένες μορφές: js/32-rewards.js
       fg.appendChild(b);
     }
   }
@@ -161,6 +161,16 @@
   });
   if (HUMAN.setForm) HUMAN.setForm(FORM);
   apply();
+  window.SG_FORM = {
+    all: FORMS,
+    now: () => FORM,
+    set: setForm,
+    // μόνο στη βιτρίνα: δεν διαλέγεται και δεν αποθηκεύεται
+    show(k) {
+      HUMAN.setForm(k);
+      if (HUMAN.setLook) HUMAN.setLook(Object.assign({}, CUR, FORMS[k].c));
+    },
+  };
   // ---- Χάρτης της Αρκτικής ----
   // Η εικόνα βγαίνει από το tools/ui/build-map.js (ίδια προβολή, ίδιες σταθερές). Οι πινέζες μπαίνουν στα
   // πραγματικά γεωγραφικά τους σημεία: [όνομα, γεωγραφικό πλάτος, μήκος]. Τη σειρά, τους στόχους και το τι
