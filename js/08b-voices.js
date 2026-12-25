@@ -145,7 +145,7 @@ const VOICE = { SR: 22050, B: {}, on: 0, d: 99 }; // d: πόσο κοντά εί
       bd = FAR;
     const now = performance.now() / 1000;
     for (const n of NPC.list) {
-      if (!n.mon || n.g.scale.y < 0.9) continue; // τα μικρά ξύλινα του εργαστηρίου δεν έχουν φωνή
+      if (!n.mon || n.g.scale.y < 0.9 || (n.g === (SHOCK.f && SHOCK.f.g))) continue; // τα μικρά ξύλινα του εργαστηρίου δεν έχουν φωνή
       const p = n.g.position,
         d = Math.hypot(p.x - PL.x, p.z - PL.z) + (PRI.on || PL.y < 2.5 ? 0 : 6); // από τον πάνω όροφο φτάνουν πνιγμένα
       if (d > FAR || !shown(n.g)) continue;

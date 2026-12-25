@@ -95,6 +95,12 @@ const HUMAN = {
       elf: { kind: "clean", wear: { boots: 0x15120f, fabric: { coat: "wool" } }, dye: { coat: 1 } },
       santa: { kind: "gen", wear: { boots: 0x0a0707, noHead: true, fabric: { coat: "wool" } }, dye: { coat: 0.7, hung: 1 } },
       nutcracker: { mon: "demios", wear: { boots: 0x2a1a10 }, dye: {} },
+      giatros: { mon: "giatros", wear: { boots: 0x2a1a10 }, dye: {} },
+      archiereas: { mon: "archiereas", wear: { boots: 0x2a1a10 }, dye: {} },
+      chasapis: { mon: "chasapis", wear: { boots: 0x2a1a10 }, dye: {} },
+      thermastis: { mon: "thermastis", wear: { boots: 0x2a1a10 }, dye: {} },
+      plasma: { mon: "plasma", wear: { boots: 0x2a1a10 }, dye: {} },
+      shade: { kind: "shade", wear: { boots: 0x0a0707, noHead: true, fabric: { coat: "wool" } }, dye: {} },
       reindeer: { kind: "grandpa", wear: { boots: 0x241a14, beard: 0xcfcabf }, dye: { coat: 1 } },
     },
     HAIR = [0.105, 0.075, 0.055]; // σκούρο καστανό
@@ -107,6 +113,7 @@ const HUMAN = {
     for (const k in I.cloth) I.body.parent.remove(I.cloth[k]);
     if (I.mon) {
       I.body.parent.remove(I.mon.mesh);
+      I.mon.eyes.forEach((e) => e.parent.remove(e));
       for (const k in I.mon.prop) I.bones[k].position.divideScalar(I.mon.prop[k]);
       I.mon = null;
     }
@@ -165,6 +172,7 @@ const HUMAN = {
     if (F.wear.pants !== null) tint("pants", HUMAN.look.pants, 1);
   }
   HUMAN.form = "survivor";
+  HUMAN.waits = () => !!(FORM[HUMAN.form] || {}).mon; // η μορφή του θέλει μοντέλο που ίσως δεν έχει κατέβει ακόμη
   HUMAN.setForm = function (k) {
     HUMAN.form = k;
     HUMAN.list.forEach(wear);

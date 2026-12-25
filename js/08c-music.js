@@ -7,7 +7,7 @@
 // η μουσική, το κινητό παίζει έτοιμους ήχους και δεν υπολογίζει τίποτα.
 // Δεν χρησιμοποιεί μουσικό κουτί: αυτός ο ήχος σημαίνει κάτι στο παιχνίδι.
 const SCORE = { SR: 22050, I: {}, mode: "off", next: 0, log: null, force: false };
-SCORE.NAMES = ["hit", "rev", "strings", "bow", "under", "piano", "heart", "pulse", "stab"];
+SCORE.NAMES = ["hit", "rev", "strings", "bow", "under", "piano", "heart", "pulse", "stab", "shock"];
 (function () {
   const SR = SCORE.SR,
     TAU = Math.PI * 2,
@@ -115,6 +115,15 @@ SCORE.NAMES = ["hit", "rev", "strings", "bow", "under", "piano", "heart", "pulse
       const s = strings([110, 116.5], 8, 0.9, 0.12), g = band();
       return (t) => s() * 0.6 * Math.min(1, t / 0.002) + g(R(), 420, 3) * Math.exp(-t / 0.025) * 0.9;
     }],
+    // το απότομο τρόμαγμα: έγχορδα, μέταλλο και θόρυβος μαζί, στις μεσαίες συχνότητες που βγάζει και το ηχείο του κινητού
+    shock: [2.8, 0.28, 2.6, 0.36, false, () => {
+      const s = section([415, 440, 622, 659, 932, 988, 1397], 0.7), m = strings([233, 311, 493], 9, 0.45, 0.4), f = low(), g = band(), h = band();
+      return (t) => {
+        const e = Math.min(1, t / 0.004);
+        // το tanh το πυκνώνει: ακούγεται πολύ πιο δυνατό χωρίς ψηλότερες κορυφές
+        return Math.tanh(2.6 * (f(s(t, 2.8), 900 + 5200 * Math.exp(-t * 2.2)) * 1.5 * Math.exp(-t / 0.55) + m() * 0.22 + g(R(), 1700, 1.2) * Math.exp(-t / 0.09) * 1.3 + h(R(), 520, 2) * Math.exp(-t / 0.3) * 0.7)) * e;
+      };
+    }],
     stab: [2.2, 0.4, 2, 0.17, false, () => {
       const s = section([146.8, 155.6, 207.7, 220, 233.1], 0.2), f = low();
       return (t) => f(s(t, 2.2), 1500 * Math.exp(-t * 1.6) + 260) * Math.min(1, t / 0.012) * Math.exp(-t / 0.42);
@@ -218,6 +227,10 @@ SCORE.NAMES = ["hit", "rev", "strings", "bow", "under", "piano", "heart", "pulse
       bus = null;
       live = [];
     };
+  const bang = (t) => {
+    note("shock", t, 1.15, U(0.94, 1.05));
+    return note("hit", t, 0.9, U(0.92, 1.06));
+  };
   // Οι σκηνές. Καθεμιά επιστρέφει πόσο κρατά.
   const CUE = {
     strings: (t) => note("strings", t, 0.85, U(0.9, 1.08)),
@@ -241,15 +254,16 @@ SCORE.NAMES = ["hit", "rev", "strings", "bow", "under", "piano", "heart", "pulse
     // απότομο χτύπημα μέσα στη σιωπή
     strike: (t) => {
       struck = t;
-      note("stab", t, 0.7, U(0.9, 1.05));
-      return note("hit", t, 1, U(0.92, 1.06));
+      const w = SHOCK.go();
+      if (w < 0) return 2; // ψεύτικος συναγερμός: μόνο σκοτάδι
+      return w + bang(t + w);
     },
     // ο ήχος που ρουφά προς τα μέσα: άλλοτε καταλήγει σε χτύπημα, άλλοτε στο τίποτα
     lure: (t) => {
       const d = note("rev", t, 0.9, 1);
       if (t - struck < 60 || Math.random() < 0.55) return d;
       struck = t + d;
-      return d + note("hit", t + d + 0.02, 0.9, U(0.9, 1));
+      return d + bang(t + d + 0.02);
     },
     heart: (t) => {
       const n = 6 + Math.floor(Math.random() * 6);
@@ -263,6 +277,7 @@ SCORE.NAMES = ["hit", "rev", "strings", "bow", "under", "piano", "heart", "pulse
     },
   };
   const pick = (W, t) => {
+    if (W.strike && t - struck > 90) return (last = "strike"); // ποτέ πάνω από ενάμισι λεπτό ησυχίας χωρίς τρόμαγμα
     const K = Object.keys(W).filter((k) => k !== last && (k !== "strike" || t - struck > 45));
     let r = Math.random() * K.reduce((s, k) => s + W[k], 0);
     return (last = K.find((k) => (r -= W[k]) <= 0) || K[0]);

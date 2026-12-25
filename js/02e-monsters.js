@@ -28,13 +28,15 @@ const MON = {
     const uRim = { value: new THREE.Vector3().fromArray(rim || [0.03, 0.055, 0.1]) };
     m.onBeforeCompile = (s) => {
       s.uniforms.uRim = uRim;
-      s.fragmentShader = "uniform vec3 uRim;\n" + s.fragmentShader;
+      s.uniforms.uShock = SHOCK.light; // φως από χαμηλά, μόνο στο απότομο τρόμαγμα (js/08d-shock.js)
+      s.fragmentShader = "uniform vec3 uRim;\nuniform float uShock;\n" + s.fragmentShader;
       s.fragmentShader = s.fragmentShader.replace(
         "#include <emissivemap_fragment>",
         // και μια ακμή φωτός από ψηλά στο χρώμα του καθενός (rim), ώστε να τον ξεχωρίζεις από μακριά στο σκοτάδι
         "totalEmissiveRadiance += diffuseColor.rgb * max( 0.0, texelRoughness.r - 0.08 ) * 5.0;\n" +
           "float rimF = pow( 1.0 - clamp( dot( normal, normalize( vViewPosition ) ), 0.0, 1.0 ), 3.5 );\n" +
-          "totalEmissiveRadiance += uRim * rimF * smoothstep( -0.3, 0.9, ( vec4( normal, 0.0 ) * viewMatrix ).y );",
+          "totalEmissiveRadiance += uRim * rimF * smoothstep( -0.3, 0.9, ( vec4( normal, 0.0 ) * viewMatrix ).y );\n" +
+          "totalEmissiveRadiance += uShock * diffuseColor.rgb * vec3( 2.0, 1.55, 1.25 ) * pow( max( 0.0, dot( normal, normalize( vec3( 0.25, -0.5, 0.75 ) ) ) ), 1.6 );",
       );
     };
     m.customProgramCacheKey = () => "mon";
@@ -145,7 +147,7 @@ const MON = {
       [-1, 1].forEach((s) => {
         const e = new THREE.Sprite(EYE[c]);
         e.scale.set(w, w * 0.7, 1);
-        e.position.set(h.x + s * x, h.y + y, h.z + z);
+        e.position.set(h.x + s * x, h.y + y, h.z + z * (kind === "plasma" ? 0.72 : 1)); // στο Πλάσμα έπεφταν έξω από το πρόσωπο
         B.Head.worldToLocal(e.position);
         B.Head.add(e);
       });
@@ -172,7 +174,10 @@ const MON = {
     m.castShadow = true;
     body.parent.add(m);
     m.bind(new THREE.Skeleton(names.map((n) => bones[n]), P.mesh.skeleton.boneInverses), body.bindMatrix);
-    return { mesh: m, prop: M.x.prop };
+    // τα μάτια που φέγγουν, πάνω στο δικό του κεφάλι
+    const eyes = P.B.Head.children.filter((o) => o.isSprite);
+    eyes.forEach((e) => bones.Head.add(e));
+    return { mesh: m, prop: M.x.prop, eyes };
   };
   MON.build = (q) => {
     const kind = MON.kind(q.k);

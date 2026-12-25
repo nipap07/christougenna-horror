@@ -43,6 +43,13 @@
     santa: { n: "General", i: "🎖️", c: { coat: 0x3e0a12, pants: 0x1c1c1f } },
     nutcracker: { n: "Executioner", i: "💂", c: { coat: 0x3a2a22, pants: 0x33261f } },
     reindeer: { n: "Grandpa", i: "🧍", c: { coat: 0x7a5a3b, pants: 0x4b4036 } },
+    // οι άλλοι κακοί
+    giatros: { n: "Doctor", i: "🏥", c: { coat: 0x24332c, pants: 0x1c1c1f } },
+    archiereas: { n: "Priest", i: "🙏", c: { coat: 0x2a1838, pants: 0x1c1c1f } },
+    chasapis: { n: "Butcher", i: "🗡", c: { coat: 0x5a452a, pants: 0x1c1c1f } },
+    thermastis: { n: "Stoker", i: "🔥", c: { coat: 0x2a211c, pants: 0x1c1c1f } },
+    plasma: { n: "Creature", i: "😈", c: { coat: 0x3a4048, pants: 0x1c1c1f } },
+    shade: { n: "Shadow", i: "👻", c: { coat: 0x101014, pants: 0x101014 } },
   };
   let FORM = "survivor";
   try {
