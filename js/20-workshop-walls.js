@@ -136,8 +136,8 @@ box(23.4, 0.3, 3.6, 0x1a120e, 26.5, IY + 3.3, DZ);
 ROOMS.forEach((r) => {
   const wz = r.s < 0 ? CZ0 : CZ1,
     cz2 = wz + r.s * 3.5;
-  OB.push([r.x, cz2 + r.s * 2.6, 1.24, 0.79, 1, 0.75]);
-  OB.push([r.x, cz2 + r.s * 1.7, 0.56, 0.56, 1, 0.5]);
+  OB.push([r.x, cz2 + r.s * 3.6, 1.24, 1.79, 1, 0.75]);
+  OB.push([r.x, cz2 + r.s * 1.7, 0.56, 0.56, 1, 1.3]);
 });
 [
   [-3.6, 75],
@@ -146,7 +146,9 @@ ROOMS.forEach((r) => {
   [3.6, 95],
   [-3.6, 112],
   [3.6, 112],
-].forEach((q) => TRE.push([q[0], q[1], 0.5]));
+].forEach((q) => TRE.push([q[0], q[1], 0.58]));
+// ταφόπλακες, σταυροί, γυμνά δέντρα και τα κάγκελα της βεράντας (js/15a-house.js)
+HOUSE.solid.forEach((q) => TRE.push(q));
 let sjy = 0,
   sjv = 0,
   rCd = 0;

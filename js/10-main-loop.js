@@ -86,7 +86,8 @@ function loop() {
             );
         } else {
           cy = clamp(cy, 0.1, TREE_TOP);
-          PL.set(TX + Math.sin(ta) * rcAt(cy), cy, TZ + Math.cos(ta) * rcAt(cy));
+          const cr = STK.at(dt);
+          PL.set(TX + Math.sin(ta) * cr, cy, TZ + Math.cos(ta) * cr);
           player.rotation.y = ta + Math.PI;
         }
       }
@@ -612,8 +613,8 @@ function loop() {
           say("You are standing on the railing. Walk along it, or step off to drop down.", 2600);
         }
       }
-      if (lvl === "up" && !climb && PL.z < 9.2 && PL.x > -12 && msgT <= 0)
-        say("Space: jump onto the railing, or press E to climb down the wall.", 2200);
+      if (lvl === "up" && !climb && PL.z < 9.2 && PL.x > -12 && PL.x < 14.4 && msgT <= 0)
+        say("Space: jump onto the railing.", 2200);
       KEYS.ms.forEach((g, i) => {
         const q = KEYS.pos[i];
         const act = (i === 0 && TK.s === 0) || (i === 1 && TK.s === 4) || (i === 2 && TK.s === 7) || (i === 3 && TK.s >= 3 && TK.s < 21);

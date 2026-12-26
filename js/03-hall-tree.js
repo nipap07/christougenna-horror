@@ -102,6 +102,46 @@ function rcAt(y) {
   });
   return r + 0.55;
 }
+// Η πραγματική επιφάνεια της στοίβας: οι γωνίες των κουτιών προεξέχουν, και ο παίκτης που τη σκαρφαλώνει μένει έξω από
+// αυτές. STK.b = [x, z, μισό πλάτος, μισό βάθος, cos, sin, κάτω, πάνω] για κάθε εξωτερικό κουτί.
+const STK = {
+  b: [],
+  r: 0,
+  t: 0,
+  out(a, y) {
+    let R = 0;
+    const s = Math.sin(a),
+      c = Math.cos(a);
+    for (const q of STK.b) {
+      if (q[7] < y + 0.12 || q[6] > y + 1.45) continue;
+      for (const o of [-0.24, 0, 0.24]) {
+        // ευθεία από τον άξονα προς τα έξω, στο σύστημα του κουτιού: πού βγαίνει από αυτό
+        const px = c * o - q[0],
+          pz = -s * o - q[1],
+          ox = px * q[4] - pz * q[5],
+          oz = px * q[5] + pz * q[4],
+          dx = s * q[4] - c * q[5],
+          dz = s * q[5] + c * q[4],
+          x0 = (-Math.sign(dx || 1) * q[2] - ox) / (dx || 1e-9),
+          x1 = (Math.sign(dx || 1) * q[2] - ox) / (dx || 1e-9),
+          z0 = (-Math.sign(dz || 1) * q[3] - oz) / (dz || 1e-9),
+          z1 = (Math.sign(dz || 1) * q[3] - oz) / (dz || 1e-9),
+          e = Math.min(x1, z1);
+        if (e > Math.max(x0, z0) && e > R) R = e;
+      }
+    }
+    return R;
+  },
+  at(dt) {
+    const n = performance.now(),
+      to = Math.max(rcAt(cy), STK.out(ta, cy) + 0.36);
+    if (n - STK.t > 200) STK.r = Math.max(to, Math.min(6, Math.hypot(PL.x - TX, PL.z - TZ)));
+    STK.t = n;
+    // βγαίνει γρήγορα έξω από ένα κουτί, πλησιάζει ξανά πιο αργά
+    STK.r += clamp(to - STK.r, -2.2 * dt, 5 * dt);
+    return STK.r;
+  },
+};
 const BE = TZ + rcAt(IY) + 0.4;
 sbox("hFloor", 30, 0.3, 7, 0x5a3a26, 0, IY - 0.15, 11.5);
 sbox("hWall", 30, IY - 0.3, 0.3, 0x3a2216, 0, (IY - 0.3) / 2, 8);
@@ -275,6 +315,7 @@ const gifts = [0, 1, 2, 3, 4].map((i) => {
         b.rotation.y = -a + (Math.random() - 0.5) * 0.35;
         b.rotation.z = (Math.random() - 0.5) * 0.06;
         tree.add(b);
+        if (RF === 1) STK.b.push([b.position.x, b.position.z, w / 2, d / 2, Math.cos(b.rotation.y), Math.sin(b.rotation.y), b.position.y - h / 2, b.position.y + h / 2]);
         if (RF === 1 && Math.random() < 0.4) {
           const it = Math.floor(Math.random() * 4),
             px = Math.cos(a) * r * 1.0,

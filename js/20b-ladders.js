@@ -65,10 +65,16 @@ const LAD = {
   let hintT = 0;
   const P0 = new THREE.Vector3();
   let R0 = 0;
+  let J0 = 0,
+    V0 = 0,
+    F0 = false;
   const refuse = () => {
     climb = false;
     cWall = false;
-    PL.copy(P0); // η άρνηση δεν μετακινεί τον παίκτη
+    PL.copy(P0); // η άρνηση δεν μετακινεί τον παίκτη· ούτε τον κατεβάζει από το έπιπλο όπου πατά, γιατί θα έμενε μέσα του
+    jy = J0;
+    vy = V0;
+    falling = F0;
     player.rotation.y = R0;
     const n = performance.now();
     if (n - hintT > 1500) {
@@ -83,6 +89,9 @@ const LAD = {
     const was = climb;
     P0.copy(PL);
     R0 = player.rotation.y;
+    J0 = jy;
+    V0 = vy;
+    F0 = falling;
     try0();
     if (was || !climb || !cWall) return;
     if (cw === "G") {
@@ -99,6 +108,21 @@ const LAD = {
     cx = b;
     wallSet();
   };
+  // Υπάρχει εδώ κάτι για σκαρφάλωμα; Από αυτό ανάβει ή σβήνει το κουμπί Climb.
+  const by = (w, q) => LAD[w].some((x) => Math.abs(q - x) < 1.1);
+  LAD.can = () => {
+    if (climb || INT.on || PRI.on || TLK.on || TK.s >= 22) return true; // εκεί το ίδιο κουμπί κάνει και άλλες δουλειές
+    const x = PL.x,
+      z = PL.z;
+    if (lvl === "up") return (z > 13.2 && x < 14.4 && by("S", x)) || (x < -13 && by("W", z)) || (z < BE + 0.8 && Math.abs(x - TX) < 0.8);
+    if (Math.hypot(x - TX, z - TZ) < 5.4) return true;
+    if (z < ZN - 0.4 || x < -15.1) return GWL.some((w) => Math.hypot(x - (w.x0 + w.x1) / 2, z - (w.z0 + w.z1) / 2) < 1.7);
+    return (z > 7.1 && by("F", x)) || (z < ZN + 1.6 && by("N", x)) || (x < -13.4 && by("W", z)) || (x > 13.4 && by("E", z));
+  };
+  setInterval(() => {
+    const b = document.getElementById("bCl");
+    if (b && state === "play") b.classList.toggle("off", !LAD.can());
+  }, 200);
   // ---- Εξέδρα (ράμπα) ψηλά στους τοίχους του χολ ----
   // Ένας στενός ξύλινος διάδρομος τρέχει κατά μήκος του βόρειου, του δυτικού και του ανατολικού
   // τοίχου, λίγο κάτω από τους σωλήνες. Οι σκάλες σταματούν πάνω του: από εκεί ο παίκτης περπατά
