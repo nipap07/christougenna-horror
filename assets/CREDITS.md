@@ -23,7 +23,8 @@
 | `textures/factory_wall_*.jpg` | Factory Brick | Rob Tuytel | https://polyhaven.com/a/factory_brick | CC0 |
 | `textures/factory_floor_*.jpg` | Hangar Concrete Floor | Dimitrios Savva | https://polyhaven.com/a/hangar_concrete_floor | CC0 |
 | `textures/pipe_*.jpg` | Rusty Metal Sheet | Amal Kumar | https://polyhaven.com/a/rusty_metal_sheet | CC0 |
-| `models/hero.glb`, `models/hero_f.glb`, `models/hero_hair.glb`, `models/hero_f_hair.glb`, `models/hero_mask.png`, `models/hero_f_mask.png` | Universal Base Characters (Standard): Superhero Male / Female, Hair_SimpleParted, Hair_Long | Quaternius | https://quaternius.com/packs/universalbasecharacters.html | CC0 |
+| `models/lady.glb`, `models/lady_hair.glb` | Βασικό σώμα, δέρμα young_caucasian_female2, μαλλιά long01, eyebrow010, eyelashes02, μάτια | MakeHuman Community (Data Collection AB, Joel Palmius, Jonas Hauquier) | https://github.com/makehumancommunity/makehuman και https://github.com/Makehuman-2/MH2_Asset_Repository_CCO | CC0 |
+| `models/hero.glb`, `models/hero_hair.glb`, `models/hero_mask.png` | Universal Base Characters (Standard): Superhero Male, Hair_SimpleParted | Quaternius | https://quaternius.com/packs/universalbasecharacters.html | CC0 |
 | `models/hero_anims.glb` | Universal Animation Library (Standard), 18 κινήσεις | Quaternius | https://quaternius.com/packs/universalanimationlibrary.html | CC0 |
 | `../js/01b-icons.js` | Εικονίδια, απλοποιημένα και με δικά μας χρώματα· λίγα είναι εξ ολοκλήρου δικά μας | Lorc, Delapouite και συνεργάτες | https://game-icons.net | CC BY 3.0 (θέλει αναφορά: `credits.html`) |
 | `ui/arctic-map.webp` | Ακτογραμμές του χάρτη | Natural Earth | https://www.naturalearthdata.com | Κοινό κτήμα |
@@ -46,6 +47,8 @@
 Τα έλατα (`fir_*.webp`) δεν είναι το ίδιο το μοντέλο, που έχει πάνω από 2 εκατομμύρια τρίγωνα. Είναι τρεις εικόνες με διαφάνεια που βγήκαν από πλάγια απόδοση του μοντέλου, και το χιόνι στα κλαδιά προστέθηκε με επεξεργασία εικόνας.
 
 Τα σώματα μίκρυναν με `gltf-transform` (εικόνες 1024, JPEG). Η βασική εικόνα του ρούχου βάφτηκε πάνω στις εικόνες του δέρματος με το `tools/dress.py`, και τα πραγματικά ρούχα κόβονται από το ίδιο το σώμα την ώρα που φορτώνει το παιχνίδι (`js/02a-cloth.js`)· η άδεια CC0 επιτρέπει και τα δύο. Το `models/hero_anims.glb` έχει μέρος της βιβλιοθήκης κινήσεων, από την έκδοση για Unreal Engine που έχει τα ίδια ονόματα κοκάλων με τα σώματα.
+
+Η ηρωίδα (`models/lady*`): πρόσωπο, αναλογίες, μακιγιάζ, χτένισμα και μπότες είναι δικά μας, φτιαγμένα με κώδικα πάνω στη βάση του MakeHuman (`tools/lady`). Ο σκελετός είναι του Quaternius (CC0). Δεν απεικονίζει πραγματικό πρόσωπο.
 
 ## Τα έξι τέρατα
 
