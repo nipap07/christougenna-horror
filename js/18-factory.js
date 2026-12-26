@@ -10,7 +10,7 @@ const PROUTE = PRI.route.slice(),
     [13.3, -160],
     [-13.3, -160],
   ];
-const FAC = { it: [], belt: [], gear: [], pis: [], w: [], bots: [], row: null, stop: false, lv: null };
+const FAC = { it: [], belt: [], gear: [], pis: [], w: [], bots: [], row: null, stop: false, lv: null, ride: 0, dx: 0 };
 {
   const HP = 6.5,
     wl = 0x2a2c30,
@@ -39,7 +39,7 @@ const FAC = { it: [], belt: [], gear: [], pis: [], w: [], bots: [], row: null, s
   const PIECE = [WORKS.head, WORKS.torso, WORKS.arm];
   [-155, -147, -139].forEach((z, bi) => {
     const v = 1 + bi * 0.15;
-    FAC.belt.push({ t: WORKS.belt(scene, 24, 1.6, 0.75, 0, z, true), v });
+    FAC.belt.push({ t: WORKS.belt(scene, 24, 1.6, 0.75, 0, z, true), v, z });
     ob(0, z, 12, 0.8, 0.75);
     [-1, 1].forEach((q) => (boxUV(PROPS.bx(scene, 24, 0.012, 0.16, WORKS.hazard, 0, 0.004, z + q * 1.0), 0.64).castShadow = false));
     for (let i = 0; i < 6; i++) {
@@ -196,9 +196,24 @@ function pullLever() {
   say("The machines groan and stop. Red lights flash!", 3500);
   facAlarm();
 }
+// Ο ιμάντας παίρνει μαζί του όποιον στέκεται πάνω του, με την ίδια ταχύτητα που κυλά το λάστιχο. Όποιος πηδήξει ή
+// πέσει από την άκρη κρατά τη φόρα του ώσπου να πατήσει κάτω.
+function facRide(dt) {
+  if (vy === 0) {
+    const b = !FAC.stop && jy > 0.7 && jy < 0.8 && Math.abs(PL.x) < 12.3 && FAC.belt.find((o) => Math.abs(PL.z - o.z) < 1.1);
+    FAC.ride = b ? b.v : 0;
+  }
+  if (!FAC.ride || PRI.done || PRI.kp || PRI.vph === 2) return;
+  const x = PL.x + FAC.ride * dt;
+  if (prOK(x, PL.z, 0.3) && !prBlk(x, PL.z)) {
+    PL.x = x;
+    FAC.dx += FAC.ride * dt;
+  }
+}
 function facStep(dt) {
   if (!PRI.fac) return;
   const g = FAC;
+  facRide(dt);
   cone.visible = tOn; // μπαταρία και ένταση του φακού: tickX (js/12) και loop (js/10), όπως παντού
   if (!g.stop) {
     g.it.forEach((o) => {
