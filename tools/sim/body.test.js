@@ -32,6 +32,7 @@ const at = (p, q, r) => Math.hypot(p[0] - q[0], p[1] - q[1]) < (r || 0.6);
   p = await walk(G, [[24, 14.9], [24, 11.5], [13, 11.3]], "up"); ok("δωμάτιο: βγαίνει ξανά στον εξώστη", at(p, [13, 11.3]), p);
   // δωμάτιο με τραπέζι: πάνω του δεν σκαρφαλώνει στον τοίχο, δεν βυθίζεται και μπορεί να φύγει
   G.ev("lvl='up';climb=false;PL.set(19,IY,3.9);jy=0.8;vy=0"); await G.run(0.3); const j0 = G.ev("jy");
+  { G.ev("var CLN=0;{const s0=GUIDE.say;GUIDE.say=function(t){if(/climb|ladder/i.test(t))CLN++;return s0.apply(this,arguments)}}"); for (let i = 0; i < 5; i++) { G.ev("tryClimb()"); await G.run(0.3); } ok("σβηστό Climb: δεν δείχνει τίποτα", G.ev("CLN") === 0, G.ev("CLN")); }
   G.ev("tryClimb()"); await G.run(0.5); ok("τραπέζι δωματίου: η άρνηση δεν τον βάζει μέσα", !G.ev("climb") && Math.abs(G.ev("jy") - j0) < 0.05 && j0 > 0.7, [j0, G.ev("jy")]);
   ok("εκεί το Climb είναι σβηστό", !G.ev("LAD.can()"), "");
   p = await walk(G, [[19, 4], [17.2, 4.6], [17.2, 8]], "up"); ok("και φεύγει από το τραπέζι", p[1] > 7.5, p);
