@@ -14,7 +14,7 @@ const REW = (() => {
   const FREE = ["survivor", "elf", "reindeer"],
     MONS = ["nutcracker", "giatros", "archiereas", "chasapis", "thermastis", "plasma"], // ίδια σειρά με το MON.KINDS
     BY = { santa: "pole", shade: "lapland" }, // μορφή που ανοίγει όταν κατακτηθεί μια πίστα
-    PAR = { pole: 1800, lapland: 360, iceland: 420 }, // δευτερόλεπτα· αρχική εκτίμηση, διορθώνεται με δοκιμές
+    PAR = { pole: 1800, lapland: 270, iceland: 420 }, // δευτερόλεπτα· Λαπωνία: ο Πέτρος, που την ήξερε, έκανε περίπου 5:00. Οι άλλες δύο είναι εκτίμηση
     MD = ["👁", "❤", "⏱"],
     PTS = 250,
     NEAR = 7; // τόσο κοντά πρέπει να σε φτάσει ένα τέρας για να μετρήσει ότι του ξέφυγες

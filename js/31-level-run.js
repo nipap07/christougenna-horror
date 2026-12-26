@@ -527,6 +527,40 @@ const LVL = (() => {
   const frost = document.createElement("div");
   frost.id = "lvFrost";
   document.body.appendChild(frost);
+  // Το κρύο μαθαίνεται με εικόνα: όσο παγώνεις, μια φωτιά δείχνει προς την κοντινότερη αναμμένη· δίπλα της, 🔥 ➜ ❤.
+  const fireEl = document.createElement("div");
+  fireEl.id = "lvFire";
+  fireEl.innerHTML = "<i></i><b>" + ICONS.html("🔥") + "</b><s>" + ICONS.html("➜❤") + "</s>";
+  document.body.appendChild(fireEl);
+  const fv = new THREE.Vector3();
+  function fireGuide(warm) {
+    const near = L.warm.filter((w) => w.on).sort((a, b) => Math.hypot(PL.x - a.w.x, PL.z - OZ - a.w.z) - Math.hypot(PL.x - b.w.x, PL.z - OZ - b.w.z))[0],
+      on = state === "play" && L.d.mechanic.type === "cold" && near && hurt > (warm ? 0.05 : 0.15);
+    fireEl.style.display = on ? "block" : "none";
+    if (!on) return;
+    fireEl.classList.toggle("in", warm);
+    fireEl.classList.toggle("bad", !warm && hurt > 0.55);
+    let ax = 0.5,
+      ay = 0.3;
+    if (!warm) {
+      fv.set(near.w.x, 1.2, near.w.z + OZ).project(cam);
+      const back = fv.z > 1,
+        off = back || Math.abs(fv.x) > 0.85 || Math.abs(fv.y) > 0.75;
+      let x = back ? -fv.x : fv.x,
+        y = back ? -fv.y : fv.y;
+      const m = Math.max(Math.abs(x) / 0.62, Math.abs(y) / 0.5, 1e-3); // πιο μέσα από το βέλος του στόχου, για να μη συμπίπτουν
+      if (off) (x /= m), (y /= m);
+      ax = clamp(0.5 + x * 0.5, 0.2, 0.78);
+      ay = clamp(0.5 - y * 0.5, 0.24, 0.7);
+      if (ay > 0.46) ax = clamp(ax, 0.34, 0.6); // μακριά από τον μοχλό και τα κουμπιά
+      const g = document.getElementById("gArrow");
+      if (g && g.style.display !== "none" && Math.abs(parseFloat(g.style.left) / 100 - ax) < 0.08 && Math.abs(parseFloat(g.style.top) / 100 - ay) < 0.16) ay = ay > 0.4 ? ay - 0.18 : ay + 0.18;
+      fireEl.children[0].style.transform = "rotate(" + Math.atan2(x, y) + "rad)";
+      fireEl.children[0].style.visibility = off ? "visible" : "hidden";
+    }
+    fireEl.style.left = ax * 100 + "%";
+    fireEl.style.top = ay * 100 + "%";
+  }
   const paintChip = () => {
     const d = L.d,
       cur = L.objs[L.i];
@@ -615,6 +649,7 @@ const LVL = (() => {
       saved = null;
     }
     frost.style.opacity = 0;
+    fireEl.style.display = "none";
     document.documentElement.classList.remove("inLevel");
     if (typeof LV !== "undefined") LV.cur = "pole";
   };
@@ -786,6 +821,7 @@ const LVL = (() => {
       L.cold += ((warm ? 0 : 1) - L.cold) * Math.min(1, dt * 1.5);
       frost.style.opacity = Math.min(0.85, L.cold * (0.25 + hurt * 0.75));
       chip.classList.toggle("warm", warm);
+      fireGuide(warm);
     }
 
     // ο εχθρός: κάνει περιπολία, κυνηγά όποιον δει κοντά του, παίρνει ζωή αν τον φτάσει
@@ -964,6 +1000,7 @@ const LVL = (() => {
   finish = function (win) {
     const lv = L.on && typeof LV !== "undefined" ? LV.get(L.id) : null,
       r = f0.apply(this, arguments);
+    fireEl.style.display = "none";
     if (!lv) return r;
     const nx = LV.list[lv.order + 1],
       got = L.stars.filter((q) => q.got).length;
