@@ -670,9 +670,9 @@ const SCL = [];
 shelf(-8, IY, 14.6, Math.PI, true);
 shelf(8, IY, 14.6, Math.PI, true);
 table(1.6, 0.8, 0.9, -10, IY, 12);
-ob(-10, 12, 1.6, 0.9, true, 0.8);
+ob(-10, 12, 1.6, 0.9, true, 1.4);
 table(1.2, 0.8, 1.2, 8, IY, 12.6);
-ob(8, 12.6, 1.2, 1.2, true, 0.8);
+ob(8, 12.6, 1.2, 1.2, true, 1.4); // έχει λάμπα πάνω: δεν πατιέται
 {
   // επιτραπέζια λάμπα: μπρούντζινο πόδι και υφασμάτινο καπέλο που φέγγει από μέσα
   const br = new THREE.MeshStandardMaterial({ color: 0x8a6a2a, metalness: 0.85, roughness: 0.35 }),

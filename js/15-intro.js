@@ -241,7 +241,7 @@ const TRE = [],
       z = up ? 5 + Math.random() * 215 : 55 + Math.random() * 95;
     } while (Math.abs(x) < 8 || (Math.abs(x) < 14 && z > 118) || (i % 2 && hills(x, z) < 3) || onTrail(x, z));
     const sc = 0.8 + Math.random() * 0.6;
-    TRE.push([x, z, 2 * sc]);
+    TRE.push([x, z, 2.4 * sc]);
     FIRS.push([x, SNH(x, z) - 0.2, z, 9.5 * sc]);
     tg.forEach((a, k) => {
       d.position.set(x, (a[2] + a[1] / 2) * sc + SNH(x, z), z);

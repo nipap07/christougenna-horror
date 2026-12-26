@@ -9,9 +9,12 @@ const BODY = (() => {
   LAD.F.forEach((x) => ob(x, 7.62, 0.64, 0.1));
   // καρέκλες της τραπεζαρίας (js/05-hall-furniture.js)
   [6, 8, 10].forEach((x, i) => {
-    ob(x, -4.4 - (i === 1 ? 0.25 : 0), 0.46, 0.46, false, 0.5);
-    ob(x, -1.6 + (i === 2 ? 0.2 : 0), 0.46, 0.46, false, 0.5);
+    ob(x, -4.4 - (i === 1 ? 0.25 : 0), 0.46, 0.46, false, 1.3);
+    ob(x, -1.6 + (i === 2 ? 0.2 : 0), 0.46, 0.46, false, 1.3); // η πλάτη της καρέκλας δεν αφήνει να ανέβεις
   });
+  // οι σκάλες του ορόφου
+  LAD.S.forEach((x) => ob(x, 14.75, 0.6, 0.5, true));
+  ob(-14.75, 5.85, 0.5, 0.6, true);
   // οι βάσεις δίπλα στην εξώπορτα, στον όροφο
   [-1.2, 1.15].forEach((x) => ob(x, 14.5, 0.46, 0.3, true));
 
@@ -27,7 +30,7 @@ const BODY = (() => {
   const LEAF = [
     [0, hdoor.position.x, hdoor.position.z, 1.8, () => hdoor.rotation.y - Math.PI / 2, 0.33],
     [0, wdoor.position.x, wdoor.position.z, 1, () => wdoor.rotation.y, 0.25],
-    [1, 15, 12.28, 2.02, () => 3.01, 0.33], // η πόρτα του πάνω διαδρόμου, ανοιχτή στον τοίχο
+    [1, 14.95, 12.46, 1.8, () => 3.0, 0.4], // η πόρτα του πάνω διαδρόμου, ανοιχτή στον τοίχο
   ];
   ROOMS.forEach((r) => LEAF.push([1, r.g.position.x, r.g.position.z, 1, () => r.g.rotation.y, 0.25]));
   CAGES.forEach((d) => LEAF.push([0, d.position.x, d.position.z, d.userData.len, () => d.rotation.y, 0.33]));
@@ -56,8 +59,21 @@ const BODY = (() => {
   }
   const ease = (v, to, m) => v + clamp(to - v, -m, m);
   // Κάθε καρέ στο σπίτι, όταν ο παίκτης πατά στο πάτωμα: και ακίνητος, γιατί μια πόρτα μπορεί να ανοίξει πάνω του.
+  let stuck = 0;
   function tick(dt) {
     leafs(lvl === "up" ? 1 : 0);
+    // Δίχτυ ασφαλείας: αν βρεθεί μέσα σε έπιπλο και δεν βγαίνει (π.χ. ανάμεσα σε τραπέζι και τοίχο), ανεβαίνει πάνω του.
+    const o = OB.find((q) => !!q[4] === (lvl === "up") && jy < q[5] - 0.05 && Math.abs(PL.x - q[0]) < q[2] - 0.06 && Math.abs(PL.z - q[1]) < q[3] - 0.06);
+    stuck = o ? stuck + dt : 0;
+    if (stuck > 0.35) {
+      stuck = 0;
+      if (o[5] < 2) (jy = o[5] + 0.01), (vy = 0);
+      else {
+        const p = pushOb([PL.x, PL.z], lvl === "up");
+        PL.x = p[0];
+        PL.z = p[1];
+      }
+    }
     const m = 5 * dt;
     if (lvl === "down") {
       if (PL.z > 7.3 && jy < 2.5) PL.z = ease(PL.z, 7.3, m);

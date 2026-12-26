@@ -6,7 +6,7 @@
 // πέτρα). Η πρόσοψη μένει στο z = 125 και η πόρτα στο κέντρο, όπως τα περιμένει το js/15-intro.js.
 //   introHouse(NP, lcv)  χτίζει το σπίτι μέσα στην ομάδα NP
 //   houseTick(t)         τρεμοπαίζει τα φώτα (καλείται σε κάθε καρέ της εισαγωγής)
-const HOUSE = { flick: [], red: null, floor: 0.35, a: 0, gy: 0, leaf: [] };
+const HOUSE = { flick: [], red: null, floor: 0.35, a: 0, gy: 0, leaf: [], solid: [] };
 // Ύψος του δαπέδου κάτω από τον παίκτη κοντά στο σπίτι: σκαλί, βεράντα, κατώφλι.
 function porchH(x, z) {
   if (Math.abs(x) < 3.2 && z > 122.4 && z < 129) return HOUSE.floor;
@@ -368,6 +368,7 @@ function introHouse(NP, lcv) {
     [17, 133, 4.8, 3.9],
     [-43.4, 79.2, 5.2, 1.3], // μοναχικό ξερό δέντρο στην κορυφή, πίσω από το κλειδί
   ].forEach((t) => {
+    HOUSE.solid.push([t[0], t[1], 0.68]);
     const g = branch(NP, t[2], 0.32, 4, t[3]);
     g.position.set(t[0], typeof SNH === "function" ? SNH(t[0], t[1]) - 0.2 : 0, t[1]);
     g.rotation.y = t[3];
@@ -383,6 +384,7 @@ function introHouse(NP, lcv) {
     [10.6, 119, 0.16, 1],
     [-40.6, 81.4, 0.13, 1], // ο σταυρός του κλειδιού
   ].forEach((s) => {
+    HOUSE.solid.push([s[0], s[1], 0.66]);
     const y = typeof SNH === "function" ? SNH(s[0], s[1]) : 0,
       g = new THREE.Group();
     g.position.set(s[0], y, s[1]);

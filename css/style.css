@@ -886,6 +886,10 @@ body.touch #touch {
   border-color: var(--gold-hi);
   text-shadow: none;
 }
+/* δεν υπάρχει σκάλα εδώ */
+.tb.off {
+  opacity: 0.32;
+}
 /* κάτι γίνεται εδώ και τώρα με αυτό το κουμπί */
 .tb.hot {
   color: var(--gold-hi);

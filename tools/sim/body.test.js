@@ -30,6 +30,15 @@ const at = (p, q, r) => Math.hypot(p[0] - q[0], p[1] - q[1]) < (r || 0.6);
   p = await walk(G, [[0, 12], [0, 6]], "up"); ok("κουπαστή: μισό μέτρο απόσταση", p[1] > 8.4, p);
   for (const [i, r] of [[19, -1], [28, -1], [24, 1], [33, 1]].entries()) { p = await walk(G, [[13, 11.3], [16, 11.3], [r[0], 11.5], [r[0], 11.5 + r[1] * 3.4]], "up"); ok("δωμάτιο " + (i + 1) + ": μπαίνει", at(p, [r[0], 11.5 + r[1] * 3.4]), p); }
   p = await walk(G, [[24, 14.9], [24, 11.5], [13, 11.3]], "up"); ok("δωμάτιο: βγαίνει ξανά στον εξώστη", at(p, [13, 11.3]), p);
+  // δωμάτιο με τραπέζι: πάνω του δεν σκαρφαλώνει στον τοίχο, δεν βυθίζεται και μπορεί να φύγει
+  G.ev("lvl='up';climb=false;PL.set(19,IY,3.9);jy=0.8;vy=0"); await G.run(0.3); const j0 = G.ev("jy");
+  G.ev("tryClimb()"); await G.run(0.5); ok("τραπέζι δωματίου: η άρνηση δεν τον βάζει μέσα", !G.ev("climb") && Math.abs(G.ev("jy") - j0) < 0.05 && j0 > 0.7, [j0, G.ev("jy")]);
+  ok("εκεί το Climb είναι σβηστό", !G.ev("LAD.can()"), "");
+  p = await walk(G, [[19, 4], [17.2, 4.6], [17.2, 8]], "up"); ok("και φεύγει από το τραπέζι", p[1] > 7.5, p);
+  G.ev("lvl='up';PL.set(19,IY,3.7);jy=0;vy=0"); for (let i = 0; i < 8; i++) { G.ev(calm); await G.run(0.1); } ok("αν βρεθεί μέσα σε τραπέζι, βγαίνει μόνος του", G.ev("jy > 0.7 || !OB.some((q)=>q[4]&&Math.abs(PL.x-q[0])<q[2]-0.06&&Math.abs(PL.z-q[1])<q[3]-0.06)"), [G.ev("jy"), G.ev("PL.z")]); ok("και βγαίνει προς το δωμάτιο, όχι προς τον τοίχο", G.ev("jy > 0.7 || PL.z > 4.5"), G.ev("PL.z"));
+  G.ev("lvl='down';PL.set(9,0,7.25);jy=0"); ok("δίπλα σε σκάλα το Climb είναι αναμμένο", G.ev("LAD.can()"), "");
+  // στοίβα: σε όλη την ανάβαση το σώμα μένει έξω από τα κουτιά
+  { let mn = 9; for (let a = 0; a < 6.28; a += 0.35) { G.ev(`lvl='down';climb=true;cWall=false;cPipe=false;ta=${a};cy=0.2;STK.t=0;PL.set(TX+Math.sin(ta)*5,0.2,TZ+Math.cos(ta)*5)`); G.ev("STICK.on=true;STICK.x=0;STICK.y=1"); for (let i = 0; i < 16; i++) { G.ev(calm); await G.run(0.2); if (!G.ev("climb") || G.ev("cPipe") || G.ev("cy") > 6) break; mn = Math.min(mn, G.ev("Math.hypot(PL.x-TX,PL.z-TZ)-STK.out(ta,cy)")); } } G.ev("STICK.on=false;climb=false;cPipe=false"); ok("στοίβα με κουτιά: ποτέ μέσα τους", mn > 0.2, mn.toFixed(2)); }
   // σωλήνας πάνω από την εξώπορτα: βγαίνει στη σκάλα δίπλα της, όχι μπροστά στην πόρτα
   G.ev("lvl='up';startPipe(1,14.2,-1,1)"); await G.run(0.2); G.ev(calm + "pipeToWall()"); await G.run(1.2);
   p = [G.ev("cx"), G.ev("LAD.S[0]")]; ok("από τον σωλήνα στη σκάλα", Math.abs(p[0] - p[1]) < 0.02 && G.ev("cWall && cw === 'S'"), p);
