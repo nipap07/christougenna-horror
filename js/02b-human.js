@@ -462,9 +462,10 @@ const HUMAN = {
   HUMAN.tick = function (dt, moving) {
     if (!H) return;
     const C = H.clips,
-      dx = player.position.x - lastX,
+      dx = player.position.x - lastX - (typeof FAC !== "undefined" ? FAC.dx : 0), // ό,τι τον πάει ο ιμάντας δεν είναι βήμα
       dz = player.position.z - lastZ;
     lastX = player.position.x;
+    if (typeof FAC !== "undefined") FAC.dx = 0;
     lastZ = player.position.z;
     if (dt > 0) speed += (Math.min(9, Math.hypot(dx, dz) / dt) - speed) * Math.min(1, dt * 8);
     const air = !climb && (vy !== 0 || jy > (PRI.on ? prGround(PL.x, PL.z) : Math.max(supportH(), onR ? 0.9 : 0)) + 0.01);

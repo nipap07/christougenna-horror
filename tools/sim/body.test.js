@@ -57,5 +57,21 @@ const at = (p, q, r) => Math.hypot(p[0] - q[0], p[1] - q[1]) < (r || 0.6);
   G = await start(); G.ev("startPrison();PRI.vt=PRI.gt=1e9;TLK.on=false;PRI.free=PRI.key=true"); await G.run(1);
   const pr = "PRI.vt=PRI.gt=1e9;TLK.on=false;PRI.vph=0;";
   for (const [n, P] of [["κελί → διάδρομος → αίθουσα", [[-3.5, -201], [0, -201], [0, -188]]], ["αναρρωτήριο", [[-10, -184.6], [-17.5, -184.6], [-10, -184.6]]], ["γραφείο", [[10, -184.6], [16.5, -184.6], [10, -184.6]]], ["εργοστάσιο", [[0, -174], [0, -162], [0, -174]]]]) { p = await walk(G, P, "down", pr); ok("φυλακή: " + n, at(p, P[P.length - 1]), p); }
+  // ιμάντες του εργοστασίου: παίρνουν μαζί τους όποιον στέκεται πάνω, ίδια ταχύτητα με τα κομμάτια
+  {
+    const wk = pr + calm + "PRI.gp=1e9;";
+    p = await walk(G, [[0, -174], [0, -162]], "down", wk); ok("μπαίνει στο εργοστάσιο", G.ev("PRI.fac"), p);
+    for (const i of [0, 1, 2]) {
+      G.ev(`STICK.on=false;FAC.stop=false;PL.set(-6,0.75,FAC.belt[${i}].z);jy=0.75;vy=0;` + wk); await G.run(0.1);
+      const a = G.ev("PL.x"), m = G.ev(`FAC.it[${i}*6].m.position.x`); for (let k = 0; k < 10; k++) { G.ev(wk); await G.run(0.2); }
+      const d = G.ev("PL.x") - a, e = (G.ev(`FAC.it[${i}*6].m.position.x`) - m + 24) % 24; ok("ιμάντας " + (i + 1) + ": τον παίρνει μαζί, όσο και τα κομμάτια", d > 1.5 && Math.abs(d - e) < 0.05 && G.ev("jy") === 0.75, [d.toFixed(2), e.toFixed(2)]);
+    }
+    G.ev("PL.set(0,0.75,-147);jy=0.75;vy=0;camYaw=-Math.PI/2;STICK.on=true;STICK.x=0;STICK.y=1"); for (let k = 0; k < 10; k++) { G.ev(wk + "camYaw=-Math.PI/2"); await G.run(0.1); }
+    ok("περπατώντας αντίθετα, προχωρά", G.ev("PL.x") < -0.8, G.ev("PL.x")); G.ev("STICK.on=false");
+    G.ev("PL.set(11,0.75,-147);jy=0.75;vy=0"); for (let k = 0; k < 20; k++) { G.ev(wk); await G.run(0.2); }
+    p = [G.ev("PL.x"), G.ev("jy")]; ok("στην άκρη πέφτει στο πάτωμα και σταματά", p[1] === 0 && p[0] > 12.25 && p[0] < 13.5, p);
+    p = await walk(G, [p[0] > 12.25 ? [p[0], -147] : [13, -147], [13.3, -151]], "down", wk); ok("και φεύγει από εκεί", at(p, [13.3, -151]), p);
+    G.ev("FAC.stop=true;PL.set(0,0.75,-147);jy=0.75;vy=0;" + wk); await G.run(1); ok("σταματημένος ιμάντας: μένει στη θέση του", Math.abs(G.ev("PL.x")) < 0.05, G.ev("PL.x"));
+  }
   console.log(bad ? bad + " FAILED" : "ALL PASS"); process.exit(bad ? 1 : 0);
 })();
