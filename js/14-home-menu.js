@@ -211,26 +211,25 @@
           '<button class="pin' + (i ? " lk" : "") + '"' + (i ? "" : ' id="pole"') + ' data-n="' + s.n + '" style="left:' + ((s.p[0] / MAP.W) * 100).toFixed(2) + "%;top:" + ((s.p[1] / MAP.H) * 100).toFixed(2) + '%"><i></i><span>' + s.n + "</span></button>",
       )
       .join("");
-  // Ο Βόρειος Πόλος: ποσοστό της πίστας (δακτύλιος) και πόντοι. Ξαναβάφεται όποτε αλλάζουν.
-  window.SG_POLE = (n, pts) => {
-    n = Math.max(0, Math.min(100, +n || 0));
+  // Ο Βόρειος Πόλος: ποσοστό της πίστας (δακτύλιος). Ξαναβάφεται όποτε αλλάζουν.
+  // Δείχνει το καλύτερο ποσοστό του παίκτη, όχι της τελευταίας προσπάθειας (LV.best, js/30-levels.js).
+  window.SG_POLE = (n) => {
+    n = Math.max(0, Math.min(100, +n || 0), typeof LV !== "undefined" ? LV.best("pole") : 0);
     const pl = $("pole");
     pl.style.setProperty("--pg", n);
     let sm = pl.querySelector("small");
     if (!sm) pl.appendChild((sm = document.createElement("small")));
-    sm.textContent = n + "%" + (pts ? " · " + pts : "");
+    sm.textContent = n + "%";
   };
   {
-    let pg = null,
-      pts = 0;
+    let pg = null;
     try {
       pg = localStorage.getItem("sg_prog");
-      pts = +localStorage.getItem("sg_pts") || 0;
     } catch (e) {}
     if (pg !== null && pg !== "") {
       DEST = "North Pole";
       dest();
-      window.SG_POLE(pg, pts);
+      window.SG_POLE(pg);
     }
   }
   function show(el, on) {

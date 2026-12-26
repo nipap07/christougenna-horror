@@ -23,6 +23,8 @@ const LV = (() => {
     return (p && p.lv && p.lv[id]) || { best: 0, last: 0, games: 0, done: false };
   };
   L.rec = rec;
+  // το καλύτερο ποσοστό που έχει φτάσει ο παίκτης στην πίστα· κατακτημένη = 100
+  L.best = (id) => (rec(id).done ? 100 : rec(id).pc || 0);
   // open: παίζεται τώρα · locked: θέλει πρώτα την προηγούμενη · soon: ξεκλείδωτη αλλά δεν έχει χτιστεί
   // Κλειδί δοκιμών: πέντε γρήγορα πατήματα στο λογότυπο της αρχικής ανοίγουν όλες τις πίστες, για να
   // δοκιμάζονται χωρίς να τελειώνει κάθε φορά ο Πόλος. Άλλα πέντε το κλείνουν. Μένει στη συσκευή.
@@ -71,10 +73,18 @@ const LV = (() => {
         if (g.id === "pole") return; // το ποσοστό του Πόλου το γράφει το SG_POLE (js/14-home-menu.js)
         let sm = g.querySelector("small");
         if (!sm) g.appendChild((sm = document.createElement("small")));
-        sm.innerHTML = st === "open" && r.games ? ICONS.html("⭐".repeat(r.stars || 0) + "☆".repeat(3 - (r.stars || 0))) : "";
+        sm.innerHTML = st === "open" && (r.games || L.best(l.id)) ? "<em>" + L.best(l.id) + "%</em>" + ICONS.html("⭐".repeat(r.stars || 0) + "☆".repeat(3 - (r.stars || 0))) : "";
       });
     };
+    // όσα είχαν γραφτεί πριν υπάρξει το «καλύτερο ποσοστό»
+    try {
+      if (typeof PLAYERS !== "undefined") {
+        PLAYERS.pct("pole", localStorage.getItem("sg_prog"));
+        LIST.forEach((q) => q.id !== "pole" && LVL.saved(q.id) && PLAYERS.pct(q.id, LVL.saved(q.id).pc));
+      }
+    } catch (e) {}
     paint();
+    if (L.best("pole") && window.SG_POLE) window.SG_POLE();
     L.paint = paint;
     L.openNext = () => {
       const g = wm.querySelector(".pin.next");
@@ -110,19 +120,18 @@ const LV = (() => {
           r0 = rec(l.id),
           need = l.requires ? L.get(l.requires) : null,
           sv = st === "open" ? LVL.saved(l.id) : null, // την άφησε στη μέση: ποσοστό, πόντοι, «συνέχεια» ή «από την αρχή»
-          pc = sv ? sv.pc : r0.done ? 100 : 0;
+          pc = L.best(l.id);
         // καρτέλα: ο μηχανισμός της πίστας ➜ ο στόχος της. Κλειδωμένη: ποια πρέπει να τελειώσει πρώτα.
         card.innerHTML =
           "<button class=\"cls\" aria-label=\"Close\">" + ICONS.html("✕") + "</button><div class=\"dT\">" + l.name + "</div>" +
           "<div class=\"dGoal\" title=\"" + l.goal[1] + "\">" + ICONS.html(l.mech + " ➜ " + l.goal[0]) + "</div>" +
           (st === "open"
             ? "<div class=\"dBar\"><i style=\"width:" + pc + "%\"></i></div>" +
-              "<div class=\"dRow\"><span>" + pc + "%</span>" + (sv ? "<b>" + ICONS.html("💾") + sv.score + "</b>" : "") + "</div>" +
+              "<div class=\"dRow\"><span class=\"dTop\">" + pc + "%</span>" + (sv ? "<b>" + ICONS.html("💾") + sv.score + "</b>" : "") + "</div>" +
               "<div class=\"dRow\"><span>" + ICONS.html("🏆") + "</span><b>" + r0.best + "</b></div>" +
-              "<div class=\"dRow\"><span>" + ICONS.html("🕘") + "</span><b>" + (r0.games ? r0.last : "—") + "</b></div>" +
               "<div class=\"dRow\"><span></span><b>" + ICONS.html("⭐".repeat(r0.stars || 0) + "☆".repeat(3 - (r0.stars || 0))) + "</b></div>" +
               REW.row(l.id) +
-              "<div class=\"dBtns\">" + (sv ? "<button class=\"dGo\" id=\"dLvC\">" + ICONS.html("▶") + "Continue</button>" : "") +
+              "<div class=\"dBtns\">" + (sv ? "<button class=\"dGo\" id=\"dLvC\">" + ICONS.html("▶") + "Continue<em>" + sv.pc + "%</em></button>" : "") +
               "<button class=\"" + (sv ? "dAlt" : "dGo") + "\" id=\"dLv\">" + ICONS.html(sv ? "↺" : "▶") + (sv ? "Start from the beginning" : "Start") + "</button></div>"
             : "<div class=\"dRow\"><span>" + ICONS.html(st === "locked" ? "🔒" : "🚧") + "</span><b>" + (st === "locked" ? ICONS.html(need.goal[0]) + need.name : "") + "</b></div>");
         card.style.display = "block";
