@@ -67,6 +67,19 @@ const PLAYERS = (function () {
       r.stars = Math.max(r.stars || 0, n);
       save();
     },
+    // Το καλύτερο ποσοστό του παίκτη σε μια πίστα: μόνο ανεβαίνει, δεν το μηδενίζει ούτε η ήττα ούτε το «από την αρχή».
+    pct(id, n) {
+      const p = cur(),
+        lv = (p.lv = p.lv || {}),
+        r0 = lv[id],
+        // παλιός παίκτης χωρίς καρτέλα Πόλου: κρατά τα συνολικά του νούμερα
+        r = r0 || (id === "pole" && !Object.keys(lv).length ? { best: p.best, last: p.last, games: p.games, done: false } : { best: 0, last: 0, games: 0, done: false });
+      n = Math.max(0, Math.min(100, Math.round(+n || 0)));
+      if (n <= (r.pc || 0)) return;
+      r.pc = n;
+      lv[id] = r;
+      save();
+    },
     record(score, win) {
       const p = cur();
       p.last = score;
@@ -260,7 +273,8 @@ const PLAYERS = (function () {
       ls("sg_prog", prog());
       ls("sg_pts", score);
       if (INT.done && TK.s > 0 && TK.s < 21) ls("sg_ck", houseSave());
-      if (window.SG_POLE) window.SG_POLE(prog(), score);
+      api.pct("pole", prog());
+      if (window.SG_POLE) window.SG_POLE();
     };
     window.SG_HOLD_GAME = () => {
       held = true;
@@ -280,16 +294,17 @@ const PLAYERS = (function () {
         if (!win && onPole()) {
           // Έχασε: οι πόντοι μηδενίζονται, το κεφάλαιο μένει. Στο επόμενο PLAY διαλέγει ο ίδιος αν θα
           // ξαναρχίσει από την αρχή του κεφαλαίου (0% / 60% / 80%) ή από την αρχή του παιχνιδιού.
+          if (window.SG_PROG) api.pct("pole", window.SG_PROG());
           const base = [0, 60, 80][cur().chap] || 0;
           ls("sg_prog", base);
           ls("sg_pts", 0);
-          if (window.SG_POLE) window.SG_POLE(base, 0);
+          if (window.SG_POLE) window.SG_POLE();
         }
         return r;
       };
     }
     // ---- Καρτέλα προορισμού στον χάρτη ----
-    // Πατώντας έναν προορισμό ανοίγει δίπλα του μια καρτέλα: ρεκόρ, πόντοι του προηγούμενου
+    // Πατώντας έναν προορισμό ανοίγει δίπλα του μια καρτέλα: ρεκόρ, καλύτερο ποσοστό (όχι του τελευταίου
     // παιχνιδιού, πρόοδος, και δύο κουμπιά — από την αρχή ή συνέχεια από εκεί που είχε μείνει.
     const wm = document.getElementById("wmap"),
       pole = document.getElementById("pole"),
@@ -347,19 +362,19 @@ const PLAYERS = (function () {
         goal = typeof LV !== "undefined" ? LV.get("pole").goal : null,
         wait = held && onPole(),
         can = wait || p.chap > 0 || !!ls("sg_ck"),
-        pr = prog(),
+        pr = prog(), // ως πού έχει φτάσει το παιχνίδι που περιμένει
+        top = LV.best("pole"), // το καλύτερό του
         pts = wait ? score : +ls("sg_pts") || 0;
       card.innerHTML =
         "<button class=\"cls\" aria-label=\"Close\">" + ICONS.html("✕") + "</button>" +
         "<div class=\"dT\">North Pole</div><div class=\"dS\">" + esc(p.name) + "</div>" +
         (goal ? "<div class=\"dGoal\" title=\"" + goal[1] + "\">" + ICONS.html("🏠 ➜ " + goal[0]) + "</div>" : "") +
-        "<div class=\"dBar\"><i style=\"width:" + pr + "%\"></i></div>" +
-        "<div class=\"dRow\"><span>" + pr + "%</span>" + (can ? "<b>" + ICONS.html("💾 " + (wait ? "⏸" : CHAP[p.chap] || CHAP[0])) + " " + pts + "</b>" : "") + "</div>" +
+        "<div class=\"dBar\"><i style=\"width:" + top + "%\"></i></div>" +
+        "<div class=\"dRow\"><span class=\"dTop\">" + top + "%</span>" + (can ? "<b>" + ICONS.html("💾 " + (wait ? "⏸" : CHAP[p.chap] || CHAP[0])) + " " + pts + "</b>" : "") + "</div>" +
         "<div class=\"dRow\"><span>" + ICONS.html("🏆") + "</span><b>" + p.best + "</b></div>" +
-        "<div class=\"dRow\"><span>" + ICONS.html("🕘") + "</span><b>" + (p.games ? p.last : "—") + "</b></div>" +
         (typeof REW !== "undefined" ? REW.row("pole") : "") +
         "<div class=\"dBtns\">" +
-        (can ? "<button class=\"dGo\" id=\"dCont\">" + ICONS.html("▶") + "Continue</button>" : "") +
+        (can ? "<button class=\"dGo\" id=\"dCont\">" + ICONS.html("▶") + "Continue<em>" + pr + "%</em></button>" : "") +
         "<button class=\"" + (can ? "dAlt" : "dGo") + "\" id=\"dNew\">" + ICONS.html(can ? "↺" : "▶") + (can ? "Start from the beginning" : "Start") + "</button></div>";
       card.style.display = "block";
       // δίπλα στον προορισμό: δεξιά του αν χωράει, αλλιώς αριστερά· πάντα μέσα στην οθόνη

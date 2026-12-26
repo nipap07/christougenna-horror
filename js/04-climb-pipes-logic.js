@@ -89,7 +89,8 @@ function wallStep(dt, fw, sd) {
   if (cy >= WTOP - 0.6 && cw === "S" && Math.abs(nl - TX) < 2.3 && msgT <= 0 && TK.s !== 22)
     say("Pipe! Press W to enter.", 1500);
   if (fw > 0 && cy >= WTOP - 0.1 && cw === "S" && Math.abs(nl - TX) < 2.3) {
-    startPipe(1, 14.2, -1, 1);
+    // από τη σκάλα πιάνει τις μπάρες και πάει πλάγια ως το στόμιο
+    LAD.slide = { to: TX, then: () => startPipe(1, 14.2, -1, 1) };
     return;
   }
   if (
@@ -238,6 +239,7 @@ function pipeToWall() {
   cPipe = false;
   setW(w, l, WTOP - 0.4, abv);
   lvl = abv ? "up" : "down";
+  LAD.slide = w === "S" ? { to: LAD.S[0] } : null; // κατεβαίνει από τη σκάλα, όχι μπροστά στην πόρτα
   wallSet();
   say("Back on the wall. S: climb down.", 2200);
   return true;

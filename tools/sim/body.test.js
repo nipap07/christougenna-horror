@@ -30,6 +30,11 @@ const at = (p, q, r) => Math.hypot(p[0] - q[0], p[1] - q[1]) < (r || 0.6);
   p = await walk(G, [[0, 12], [0, 6]], "up"); ok("κουπαστή: μισό μέτρο απόσταση", p[1] > 8.4, p);
   for (const [i, r] of [[19, -1], [28, -1], [24, 1], [33, 1]].entries()) { p = await walk(G, [[13, 11.3], [16, 11.3], [r[0], 11.5], [r[0], 11.5 + r[1] * 3.4]], "up"); ok("δωμάτιο " + (i + 1) + ": μπαίνει", at(p, [r[0], 11.5 + r[1] * 3.4]), p); }
   p = await walk(G, [[24, 14.9], [24, 11.5], [13, 11.3]], "up"); ok("δωμάτιο: βγαίνει ξανά στον εξώστη", at(p, [13, 11.3]), p);
+  // σωλήνας πάνω από την εξώπορτα: βγαίνει στη σκάλα δίπλα της, όχι μπροστά στην πόρτα
+  G.ev("lvl='up';startPipe(1,14.2,-1,1)"); await G.run(0.2); G.ev(calm + "pipeToWall()"); await G.run(1.2);
+  p = [G.ev("cx"), G.ev("LAD.S[0]")]; ok("από τον σωλήνα στη σκάλα", Math.abs(p[0] - p[1]) < 0.02 && G.ev("cWall && cw === 'S'"), p);
+  G.ev("cy=WTOP;STICK.on=true;STICK.x=0;STICK.y=1"); for (let i = 0; i < 15 && !G.ev("cPipe"); i++) { G.ev(calm); await G.run(0.1); }
+  p = G.ev("cPipe"); G.ev("STICK.on=false"); ok("και από τη σκάλα ξανά στον σωλήνα", p, p);
   G = await start(); G.ev("startPrison();PRI.vt=PRI.gt=1e9;TLK.on=false;PRI.free=PRI.key=true"); await G.run(1);
   const pr = "PRI.vt=PRI.gt=1e9;TLK.on=false;PRI.vph=0;";
   for (const [n, P] of [["κελί → διάδρομος → αίθουσα", [[-3.5, -201], [0, -201], [0, -188]]], ["αναρρωτήριο", [[-10, -184.6], [-17.5, -184.6], [-10, -184.6]]], ["γραφείο", [[10, -184.6], [16.5, -184.6], [10, -184.6]]], ["εργοστάσιο", [[0, -174], [0, -162], [0, -174]]]]) { p = await walk(G, P, "down", pr); ok("φυλακή: " + n, at(p, P[P.length - 1]), p); }

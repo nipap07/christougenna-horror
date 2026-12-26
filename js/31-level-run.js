@@ -901,9 +901,12 @@ const LVL = (() => {
     pct = (n) => Math.round((100 * n) / L.objs.reduce((k, q) => k + q.pts.length, 1)); // το ένα είναι η έξοδος
   L.saved = (id) => all()[id] || null;
   L.forget = (id) => write(id, null);
+  // το ποσοστό αυτής της στιγμής, αν είναι το καλύτερο ως τώρα
+  const top = () => PLAYERS.pct(L.id, pct(L.objs.reduce((k, q) => k + q.pts.filter((p) => p.got).length, 0)));
   L.save = () => {
     if (!L.on || L.won || hurt >= 0.999) return;
     const cur = L.objs[L.i];
+    top();
     write(L.id, {
       n: L.objs.length,
       i: L.i,
@@ -1006,7 +1009,7 @@ const LVL = (() => {
       got = L.stars.filter((q) => q.got).length;
     if (win && typeof PLAYERS !== "undefined" && PLAYERS.stars) PLAYERS.stars(lv.id, got);
     if (win) L.forget(lv.id);
-    else checkpoint();
+    else top(), checkpoint();
     $("ov").classList.toggle("lost", !win);
     $("ot").innerHTML = ICONS.html(win ? lv.goal[0] + " ✓" : hurt >= 0.999 && L.d.mechanic.type === "cold" ? "❄️" : "💀");
     $("op").innerHTML = ICONS.html(

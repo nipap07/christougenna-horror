@@ -40,6 +40,17 @@ const LAD = {
   LAD.W.forEach((l) => ladder(-14.78, l, 0, WTOP, Math.PI / 2));
   LAD.E.forEach((l) => ladder(14.78, l, 0, WTOP, -Math.PI / 2));
   LAD.F.forEach((l) => ladder(l, 7.62, 0, IY + 0.9, Math.PI));
+  // Ο νότιος σωλήνας βγαίνει πάνω από την εξώπορτα και η σκάλα είναι δίπλα της. Δύο σιδερένιες μπάρες στον τοίχο τα
+  // ενώνουν: μία για τα χέρια και μία για τα πόδια.
+  LAD.S.forEach((l) =>
+    [3, 6].forEach((k) => {
+      const y = IY + 0.3 + 0.34 * (Math.floor((WTOP - 0.4 - IY - 0.3) / 0.34) + k - 3 + 1),
+        b = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, Math.abs(l - TX) + 0.35, 8), iron);
+      b.rotation.z = Math.PI / 2;
+      b.position.set((l + TX) / 2 - Math.sign(l - TX) * 0.17, y, 14.76);
+      scene.add(b);
+    }),
+  );
   // Στις άλλες αίθουσες του ισογείου (αίθουσα των τεράτων, εργαστήριο) υπάρχει μία σιδερένια σκάλα
   // στη μέση κάθε μεγάλου τοίχου. Στον διάδρομο και στα δωμάτια του ορόφου δεν υπάρχει καμία.
   const save = lvl;
@@ -211,6 +222,19 @@ const LAD = {
   };
   const step0 = wallStep;
   wallStep = function (dt, fw, sd) {
+    // πλάγια, από την άκρη του σωλήνα ως τη σκάλα (ή αντίστροφα)· μόνο όταν φτάσει ανεβοκατεβαίνει
+    if (LAD.slide && cw === "S") {
+      const q = LAD.slide,
+        m = 3 * dt;
+      cx += clamp(q.to - cx, -m, m);
+      wallSet();
+      if (Math.abs(q.to - cx) < 0.01) {
+        LAD.slide = null;
+        if (q.then) q.then();
+      }
+      return;
+    }
+    LAD.slide = null;
     const hall = cw === "N" || cw === "W" || cw === "E",
       inSpan = cw === "N" || cx < ZE + 0.2;
     if (!hall || !inSpan) {

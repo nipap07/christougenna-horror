@@ -2038,6 +2038,15 @@ html:not(.ready) #dCard .dBtns {
   letter-spacing: 0.06em;
   color: var(--gold);
 }
+.pin small em {
+  display: block;
+  margin-bottom: 1px;
+  font-style: normal;
+}
+.pin small .ic {
+  width: 13px;
+  height: 13px;
+}
 .pin.open i {
   box-shadow:
     0 0 0 1.5px var(--gold),
@@ -2172,6 +2181,15 @@ html:not(.ready) #dCard .dBtns {
   width: 17px;
   height: 17px;
   color: var(--gold);
+}
+#dCard .dRow .dTop {
+  font-size: 1.35rem;
+  color: var(--gold-hi);
+}
+#dCard .dBtns em {
+  margin-left: 9px;
+  font-style: normal;
+  opacity: 0.72;
 }
 #dCard .dBtns {
   display: flex;
