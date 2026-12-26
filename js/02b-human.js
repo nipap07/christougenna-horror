@@ -24,7 +24,7 @@ const HUMAN = {
         return false;
       }
     })(),
-    dir = "assets/models/" + (fem ? "lady" : "hero"),
+    dir = "assets/models/" + (fem ? "lady" : "man"),
     SKIN0 = 0xc68d62, // ο τόνος δέρματος που έχει ήδη η εικόνα
     GREY = 205;
   HUMAN.girl = fem;
@@ -103,7 +103,7 @@ const HUMAN = {
       shade: { kind: "shade", wear: { coat: 0x0b0b0e, pants: 0x0b0b0e, boots: 0x0a0707, noHead: true, fabric: { coat: "wool" } }, dye: {} },
       reindeer: { kind: "grandpa", wear: { boots: 0x241a14, beard: 0xcfcabf }, dye: { coat: 1 } },
     },
-    HAIR = fem ? [0.2, 0.112, 0.066] : [0.105, 0.075, 0.055]; // ζεστό καστανό · σκούρο καστανό
+    HAIR = fem ? [0.2, 0.112, 0.066] : [0.1, 0.066, 0.046]; // ζεστό καστανό · σκούρο καστανό
   function wear(I) {
     if (!I.at) return;
     I.on.splice(0).forEach((a) => {
@@ -148,7 +148,7 @@ const HUMAN = {
       const hands = [I.bones.hand_l, I.bones.hand_r],
         had = hands.map((b) => b.children.slice());
       NPC.dress(n, (name) => {
-        const a = I.at[name].clone(false);
+        const a = I.at[name === "Head" && n.wear.noHead ? "hood" : name].clone(false);
         I.bones[name].add(a);
         I.on.push(a);
         return a;
@@ -182,9 +182,9 @@ const HUMAN = {
     HUMAN.list.forEach(wear);
   };
 
-  // ---- Η γυναίκα ----
-  // Δικό της σώμα, πρόσωπο και μαλλιά (tools/lady, βάση MakeHuman, CC0) πάνω στον ίδιο σκελετό κινήσεων. Οι κινήσεις
-  // φτιάχτηκαν για μυώδη υπερήρωα (ανοιχτά πόδια, χέρια μακριά, γροθιές): εδώ παίρνουν το δικό της παράστημα. Οι αλλαγές
+  // ---- Σώμα και παράστημα των δύο ηρώων ----
+  // Δικό τους σώμα, πρόσωπο και μαλλιά (tools/lady, βάση MakeHuman, CC0) πάνω στον ίδιο σκελετό κινήσεων. Οι κινήσεις
+  // φτιάχτηκαν για μυώδη υπερήρωα (ανοιχτά πόδια, χέρια μακριά, γροθιές): εδώ παίρνουν φυσικό παράστημα. Οι αλλαγές
   // γράφονται μία φορά πάνω στις ίδιες τις κινήσεις, άρα στο παιχνίδι δεν κοστίζουν τίποτα.
   const REST = {};
   function poise(b, scene) {
@@ -197,6 +197,7 @@ const HUMAN = {
     Walk_Loop: [["thigh", "z", -4.5], ["foot", "z", 4], ["upperarm", "z", -9], ["spine_01", "x", -3]],
     Jog_Fwd_Loop: [["thigh", "z", -4], ["foot", "z", 3.5], ["upperarm", "z", -9], ["spine_01", "x", -2]],
   };
+  const EASE = fem ? 1 : 0.6; // ο άντρας κρατά λίγο πιο ανοιχτή στάση
   function carry(c, b) {
     const L = CARRY[c.name];
     if (!L) return;
@@ -214,7 +215,7 @@ const HUMAN = {
         if (!t) return;
         // η στροφή ορίζεται στους άξονες του σώματος και μεταφέρεται στους άξονες του κόκαλου που κρατά αυτό
         v.set(axis === "x" ? 1 : 0, 0, axis === "z" ? 1 : 0).applyQuaternion(p.copy(REST[n].w).invert());
-        r.setFromAxisAngle(v, (s * deg * Math.PI) / 180);
+        r.setFromAxisAngle(v, (s * deg * EASE * Math.PI) / 180);
         for (let i = 0; i < t.values.length; i += 4) p.fromArray(t.values, i).premultiply(r).normalize().toArray(t.values, i);
       }),
     );
@@ -224,7 +225,7 @@ const HUMAN = {
       if (!m || !REST[m[1]]) return;
       if (c.name === "Idle_Loop") b.fist[m[1]] = new THREE.Quaternion().fromArray(t.values, 0); // κλειστή, για τα σκαλιά
       track(m[1]);
-      for (let i = 0; i < t.values.length; i += 4) p.fromArray(t.values, i).slerp(REST[m[1]].q, m[3] === "l" ? 0.68 : 0.3).toArray(t.values, i);
+      for (let i = 0; i < t.values.length; i += 4) p.fromArray(t.values, i).slerp(REST[m[1]].q, (m[3] === "l" ? 0.68 : 0.3) * EASE).toArray(t.values, i);
     });
   }
 
@@ -297,21 +298,22 @@ const HUMAN = {
         g.scene.updateMatrixWorld(true);
         const at = {},
           bones = {};
-        I.T = CLOTH.tailor(I.body, fem ? "lady" : "hero");
+        I.T = CLOTH.tailor(I.body, fem ? "lady" : "man");
         const size = new THREE.Matrix4().makeScale(I.T.tall, I.T.tall, I.T.tall); // οι στολές σχεδιάστηκαν στο ύψος του άντρα
         g.scene.traverse((o) => o.isBone && (bones[o.name] = o));
         ["Head", "spine_03", "pelvis", "ball_l", "ball_r"].forEach((n) => {
           const a = (at[n] = new THREE.Group());
           new THREE.Matrix4().copy(bones[n].matrixWorld).invert().multiply(g.scene.matrixWorld).multiply(size).decompose(a.position, a.quaternion, a.scale);
-          if (fem && n === "Head") {
-            // τα καπέλα χωρούν και τα μαλλιά της: μεγαλώνουν, με σταθερό σημείο τα μάτια
-            a.position.add(new THREE.Vector3(0, -0.226, 0.042).multiply(a.scale).applyQuaternion(a.quaternion));
-            a.scale.multiplyScalar(1.15);
+          if (n === "Head") {
+            at.hood = a.clone(false); // μέσα στην κουκούλα, που δεν μεγαλώνει, το σκοτάδι και τα μάτια μένουν στη θέση τους
+            // τα καπέλα και τα γυαλιά σχεδιάστηκαν για άλλο κεφάλι: μεγαλώνουν λίγο, με σταθερό σημείο τα μάτια
+            a.position.add((fem ? new THREE.Vector3(0, -0.226, 0.042) : new THREE.Vector3(0, -0.088, 0.059)).multiply(a.scale).applyQuaternion(a.quaternion));
+            a.scale.multiplyScalar(fem ? 1.15 : 1.06);
           }
         });
         I.bones = bones;
         I.on = [];
-        if (fem) poise(bones, g.scene);
+        poise(bones, g.scene);
         GL.load(
           "assets/models/hero_anims.glb",
           (a) => {
@@ -323,7 +325,7 @@ const HUMAN = {
               );
               const pt = c.tracks.find((t) => t.name === "pelvis.position");
               if (pt) for (let i = 0; i < pt.values.length; i++) pt.values[i] *= k;
-              if (fem) carry(c, Object.assign(Object.create(bones), { fist: (I.fist = I.fist || {}) }));
+              carry(c, Object.assign(Object.create(bones), { fist: (I.fist = I.fist || {}) }));
               I.clips[c.name] = I.mixer.clipAction(c);
             });
             HUMAN.list.push(I);

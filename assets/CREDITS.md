@@ -23,7 +23,7 @@
 | `textures/factory_wall_*.jpg` | Factory Brick | Rob Tuytel | https://polyhaven.com/a/factory_brick | CC0 |
 | `textures/factory_floor_*.jpg` | Hangar Concrete Floor | Dimitrios Savva | https://polyhaven.com/a/hangar_concrete_floor | CC0 |
 | `textures/pipe_*.jpg` | Rusty Metal Sheet | Amal Kumar | https://polyhaven.com/a/rusty_metal_sheet | CC0 |
-| `models/lady.glb`, `models/lady_hair.glb` | Βασικό σώμα, δέρμα young_caucasian_female2, μαλλιά long01, eyebrow010, eyelashes02, μάτια | MakeHuman Community (Data Collection AB, Joel Palmius, Jonas Hauquier) | https://github.com/makehumancommunity/makehuman και https://github.com/Makehuman-2/MH2_Asset_Repository_CCO | CC0 |
+| `models/lady.glb`, `models/lady_hair.glb`, `models/man.glb`, `models/man_hair.glb` | Βασικό σώμα, δέρματα young_caucasian_female2 και young_caucasian_male2, μαλλιά long01 και short01, eyebrow009/010, eyelashes01/02, μάτια | MakeHuman Community (Data Collection AB, Joel Palmius, Jonas Hauquier) | https://github.com/makehumancommunity/makehuman και https://github.com/Makehuman-2/MH2_Asset_Repository_CCO | CC0 |
 | `models/hero.glb`, `models/hero_hair.glb`, `models/hero_mask.png` | Universal Base Characters (Standard): Superhero Male, Hair_SimpleParted | Quaternius | https://quaternius.com/packs/universalbasecharacters.html | CC0 |
 | `models/hero_anims.glb` | Universal Animation Library (Standard), 18 κινήσεις | Quaternius | https://quaternius.com/packs/universalanimationlibrary.html | CC0 |
 | `../js/01b-icons.js` | Εικονίδια, απλοποιημένα και με δικά μας χρώματα· λίγα είναι εξ ολοκλήρου δικά μας | Lorc, Delapouite και συνεργάτες | https://game-icons.net | CC BY 3.0 (θέλει αναφορά: `credits.html`) |
@@ -48,7 +48,7 @@
 
 Τα σώματα μίκρυναν με `gltf-transform` (εικόνες 1024, JPEG). Η βασική εικόνα του ρούχου βάφτηκε πάνω στις εικόνες του δέρματος με το `tools/dress.py`, και τα πραγματικά ρούχα κόβονται από το ίδιο το σώμα την ώρα που φορτώνει το παιχνίδι (`js/02a-cloth.js`)· η άδεια CC0 επιτρέπει και τα δύο. Το `models/hero_anims.glb` έχει μέρος της βιβλιοθήκης κινήσεων, από την έκδοση για Unreal Engine που έχει τα ίδια ονόματα κοκάλων με τα σώματα.
 
-Η ηρωίδα (`models/lady*`): πρόσωπο, αναλογίες, μακιγιάζ, χτένισμα και μπότες είναι δικά μας, φτιαγμένα με κώδικα πάνω στη βάση του MakeHuman (`tools/lady`). Ο σκελετός είναι του Quaternius (CC0). Δεν απεικονίζει πραγματικό πρόσωπο.
+Οι δύο ήρωες (`models/lady*`, `models/man*`): πρόσωπο, αναλογίες, μακιγιάζ, χτένισμα και μπότες είναι δικά μας, φτιαγμένα με κώδικα πάνω στη βάση του MakeHuman (`tools/lady`). Ο σκελετός είναι του Quaternius (CC0). Δεν απεικονίζουν πραγματικά πρόσωπα.
 
 ## Τα έξι τέρατα
 
@@ -60,7 +60,7 @@
 
 Προέλευση: ο Νίκος δήλωσε στις 19/12/2026 ότι η αρχική εικόνα και το πρότυπο της φιγούρας με την κουκούλα προέρχονται από το ίντερνετ, ότι το πρόσωπο είναι το δικό του, και ότι αναλαμβάνει ο ίδιος την ευθύνη για τη χρήση του λόγκου. Άδεια χρήσης της αρχικής εικόνας δεν έχει καταγραφεί.
 
-Οι άλλοι χαρακτήρες (Στρατηγός, εργάτες, κρατούμενοι) χρησιμοποιούν το ίδιο σώμα και τις ίδιες κινήσεις Quaternius (CC0) με τον ήρωα· δεν προστέθηκε νέο ξένο αρχείο. Τα εξαρτήματά τους φτιάχνονται από τον κώδικα. Η αντιγραφή του σκελετού γίνεται με το `SkeletonUtils.js` της three.js (άδεια MIT).
+Οι άλλοι χαρακτήρες (Στρατηγός, εργάτες, κρατούμενοι) χρησιμοποιούν το σώμα Quaternius (CC0) `models/hero.glb` και τις ίδιες κινήσεις με τους ήρωες· δεν προστέθηκε νέο ξένο αρχείο. Τα εξαρτήματά τους φτιάχνονται από τον κώδικα. Η αντιγραφή του σκελετού γίνεται με το `SkeletonUtils.js` της three.js (άδεια MIT).
 
 `assets/ui/loading.jpg` — εικόνα της οθόνης φόρτωσης. Την έφτιαξε ο Πέτρος με το ChatGPT για το παιχνίδι (το επιβεβαίωσε ο Νίκος στις 25/12/2026).
 

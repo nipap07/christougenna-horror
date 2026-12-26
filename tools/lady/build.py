@@ -4,8 +4,9 @@ from scipy.spatial import cKDTree
 from scipy.interpolate import LinearNDInterpolator
 from shape import *; from glb import Glb; from PIL import Image, ImageFilter
 OUT = sys.argv[1] if len(sys.argv) > 1 else "out"
-OLD = "old_hero_f.glb"
-S = 1.065  # ύψος
+MAN = WHO == "man"; NAME = WHO
+OLD = "old_hero.glb" if MAN else "old_hero_f.glb"
+S = 1.025 if MAN else 1.065  # ύψος
 unit = lambda v: v / np.linalg.norm(v)
 sm = lambda a, b, v: (lambda t: t * t * (3 - 2 * t))(np.clip((v - a) / (b - a), 0, 1))
 V = lady() * S
@@ -14,10 +15,11 @@ _F = [[c[0] for c in f] for f, q in zip(BASE[2], BASE[3]) if q == "body"]; _nb =
 for f in _F:
     for i in range(len(f)): _nb.setdefault(f[i], set()).update((f[i - 1], f[(i + 1) % len(f)]))
 _b = np.array(sorted(_nb))
+YB = .18 if MAN else 0 # το στήθος του άντρα είναι ψηλότερα από την αρχή των αξόνων
 for sg in (1, -1):
-    m_ = _b[(V[_b][:, 0] * sg > 0) & (V[_b][:, 2] > .02)]; zz = m_[(np.abs(V[m_][:, 0] * sg - .075) < .04) & (V[m_][:, 1] > .2) & (V[m_][:, 1] < .36)]; tip_ = V[zz[V[zz][:, 2].argmax()]]; print("στήθος", tip_.round(3))
-    r_ = np.linalg.norm(V[m_][:, :2] - tip_[:2], axis=1); L_n = m_[r_ < .085]; wt = 1 - (r_[r_ < .085] / .085) ** 4
-    for _ in range(260): V[L_n] += .5 * wt[:, None] * (np.array([V[list(_nb[v])].mean(0) for v in L_n]) - V[L_n])
+    m_ = _b[(V[_b][:, 0] * sg > 0) & (V[_b][:, 2] > .02)]; zz = m_[(np.abs(V[m_][:, 0] * sg - (.105 if MAN else .075)) < .04) & (V[m_][:, 1] > .2 + YB) & (V[m_][:, 1] < .36 + YB)]; tip_ = V[zz[V[zz][:, 2].argmax()]]; print("στήθος", tip_.round(3))
+    r_ = np.linalg.norm(V[m_][:, :2] - tip_[:2], axis=1); RD = .05 if MAN else .085; L_n = m_[r_ < RD]; wt = 1 - (r_[r_ < RD] / RD) ** 4
+    for _ in range(40 if MAN else 260): V[L_n] += .5 * wt[:, None] * (np.array([V[list(_nb[v])].mean(0) for v in L_n]) - V[L_n])
 # ---------------------------------------------------------------- σκελετός του παιχνιδιού
 b = open(OLD, "rb").read(); n = struct.unpack("<I", b[12:16])[0]; HJ = json.loads(b[20:20 + n]); HB = b[28 + n:]
 sk = HJ["skins"][0]; a = HJ["accessors"][sk["inverseBindMatrices"]]; bv = HJ["bufferViews"][a["bufferView"]]
@@ -86,7 +88,7 @@ def top4(w):
     i = np.argsort(-w, 1)[:, :4]; x = np.take_along_axis(w, i, 1); return i, x / x.sum(1, keepdims=True)
 # ---------------------------------------------------------------- σώμα: νησίδες, ελάφρυνση
 T = BASE[1]; F = [f for f, q in zip(BASE[2], BASE[3]) if q == "body"]
-CUT = .285 # χαμηλότερα το πόδι έρχεται από το παλιό σώμα (μέσα στις μπότες, δεν φαίνεται ποτέ)· εκεί ράβονται σωστά οι μπότες
+CUT = .05 if MAN else .285 # χαμηλότερα το πόδι έρχεται από το παλιό σώμα (μέσα στις μπότες, δεν φαίνεται ποτέ)· εκεί ράβονται σωστά οι μπότες
 LEGY = lambda f: np.mean([V[c[0]][1] for c in f]) - (mj("foot.L")[1] - .072)
 def isl(f):
     if LEGY(f) < CUT and abs(V[f[0][0]][0]) < .35 and V[f[0][0]][1] < 0: return "drop"
@@ -122,7 +124,7 @@ for f, k in FF:
         uvl.data[li].uv = u; li += 1
         keep[new[c[0]]] = max(keep[new[c[0]]], {"head": 0, "hand": 1, "foot": 1, "body": 0}[k]) if k != "head" else 0
 for i, v in enumerate(used):
-    if abs(abs(V[v][0]) - .065) < .055 and .19 < V[v][1] < .37 and V[v][2] > .05: keep[i] = 1  # πυκνό πλέγμα που το πουλόβερ δεν χρειάζεται
+    if abs(abs(V[v][0]) - (.10 if MAN else .065)) < .06 and .19 + YB < V[v][1] < .37 + YB and V[v][2] > .05: keep[i] = 1  # πυκνό πλέγμα που το πουλόβερ δεν χρειάζεται
 o = bpy.data.objects.new("b", me); bpy.context.scene.collection.objects.link(o); g = o.vertex_groups.new(name="k")
 for i, x in enumerate(keep): g.add([i], float(x), "REPLACE")
 bpy.context.view_layer.objects.active = o
@@ -164,7 +166,7 @@ def wrap(g, ms):
     for m in ms: g.j["nodes"].append(dict(name=g.j["meshes"][m]["name"], mesh=m, skin=0)); ids.append(len(g.j["nodes"]) - 1)
     g.j["nodes"].append(dict(name="Armature", children=ids + [64])); g.j["scenes"] = [dict(name="Scene", nodes=[len(g.j["nodes"]) - 1])]
 # ---------------------------------------------------------------- εικόνα δέρματος
-N = 1536; src = Image.open(P_ + "sys/skins/young_caucasian_female2/young_lightskinned_female_diffuse2.png").convert("RGB") if (P_ := "mh/pk/") else 0
+N = 1536; src = Image.open(P_ + "sys/skins/%s.png" % ("young_caucasian_male2/young_lightskinned_male_diffuse2" if MAN else "young_caucasian_female2/young_lightskinned_female_diffuse2")).convert("RGB") if (P_ := "mh/pk/") else 0
 K = src.size[0]; atl = np.full((N, N, 3), 0, "f4"); base = np.array([198, 148, 118], "f4")
 for k in SRC:
     a0, b0, c0, d0 = SRC[k]; x, y, w, h = [int(round(q * N)) for q in DST[k]]; p = src.crop((int(a0 * K), int((1 - d0) * K), int(b0 * K), int((1 - c0) * K)))
@@ -181,12 +183,12 @@ lab = cv2.cvtColor((head / 255).astype("f4"), cv2.COLOR_RGB2LAB)
 mouth = joint(V, "mouth____head") if "mouth____head" in SK["joints"] else V[[5]].mean(0)
 lipv = np.array([v for v in bodyv if abs(V[v][0]) < .03 * S]);
 np.save("out/pos.npy", POS)
-exec(open("paint.py").read())
+exec(open("paint_man.py" if MAN else "paint.py").read())
 atl[:hy, :hx] = head
 # έξω από τις νησίδες: ουδέτερο. κηλίδες για ό,τι σκεπάζουν ρούχα
 yy = int(.82 * N); atl[yy:, int(.535 * N):] = 205
 Image.fromarray(np.clip(atl, 0, 255).astype("u1")).save("out/body.jpg", quality=93, subsampling=0)
-MK = np.zeros((256, 256), "u1"); y = int(.83 * 256); MK[y:, int(.545 * 256):int(.69 * 256)] = 85; MK[y:, int(.69 * 256):int(.85 * 256)] = 170; MK[y:, int(.85 * 256):] = 255; Image.fromarray(MK).save(OUT + "/lady_mask.png")
+MK = np.zeros((256, 256), "u1"); y = int(.83 * 256); MK[y:, int(.545 * 256):int(.69 * 256)] = 85; MK[y:, int(.69 * 256):int(.85 * 256)] = 170; MK[y:, int(.85 * 256):] = 255; Image.fromarray(MK).save(OUT + "/%s_mask.png" % NAME)
 # ---------------------------------------------------------------- αρχείο σώματος
 def proxy(path): v, t, f = clo("mh/pk/" + path, V / S * 10); return v * S / 10, t, f
 def head_only(p): w = np.zeros((len(p), len(NAMES))); w[:, ID["Head"]] = 1; return w
@@ -198,12 +200,12 @@ def parts(L):
         v, t, f = proxy(path); s, uv, tr = corners(v, t, f); Ps.append(v[s]); Ns.append(normals(v, f)[s]); Us.append(np.stack([ox + uv[:, 0] * sx, oy + (1 - uv[:, 1]) * sy], 1)); Ts.append(tr + n0); n0 += len(s)
     return [np.concatenate(q) for q in (Ps, Ns, Us, Ts)]
 # φρύδια και βλεφαρίδες σε μία εικόνα
-BR, LA = "eyebrow010", "eyelashes02"
+BR, LA = ("eyebrow009", "eyelashes01") if MAN else ("eyebrow010", "eyelashes02")
 c = Image.new("RGBA", (1024, 512))
 for i, q in enumerate(("sys/eyebrows/%s/%s.png" % (BR, BR), "sys/eyelashes/%s/%s.png" % (LA, LA))):
-    a = np.asarray(Image.open("mh/pk/" + q).convert("RGBA").resize((512, 512), Image.LANCZOS)).copy(); a[..., :3] = [135, 125, 118] if i == 0 else [38, 34, 34]; a[..., 3] = np.clip(a[..., 3] * (.72 if i == 0 else 1.0), 0, 255); c.paste(Image.fromarray(a), (i * 512, 0))
+    a = np.asarray(Image.open("mh/pk/" + q).convert("RGBA").resize((512, 512), Image.LANCZOS)).copy(); a[..., :3] = ([70, 64, 60] if MAN else [135, 125, 118]) if i == 0 else [38, 34, 34]; a[..., 3] = np.clip(a[..., 3] * ((1.25 if MAN else .72) if i == 0 else (.7 if MAN else 1.0)), 0, 255); c.paste(Image.fromarray(a), (i * 512, 0))
 c.save("out/brow.png")
-Image.open("mh/pk/sys/eyes/materials/brownlight_eye.png").convert("RGB").resize((512, 512), Image.LANCZOS).point(lambda v: int(v * .92)).save("out/eye.jpg", quality=92)
+Image.open("mh/pk/sys/eyes/materials/brownlight_eye.png").convert("RGB").resize((512, 512), Image.LANCZOS).point(lambda v: int(v * (.74 if MAN else .92))).save("out/eye.jpg", quality=92)
 g = Glb(); rig(g)
 mb = g.mat("MI_Hair_F", doubleSided=True, alphaMode="BLEND", pbrMetallicRoughness=dict(roughnessFactor=.8, metallicFactor=0, baseColorTexture=g.tex("out/brow.png", "T_Brow")))
 mey = g.mat("MI_Eyes", pbrMetallicRoughness=dict(roughnessFactor=.18, metallicFactor=0, baseColorTexture=g.tex("out/eye.jpg", "T_Eye")))
@@ -214,7 +216,10 @@ p, q, u, t = parts([("sys/eyes/low-poly/low-poly.mhclo", (0, 0, 1, 1))]); m2 = a
 from scipy.interpolate import PchipInterpolator
 RING = np.array([[.053, .405, -.066, .405, .057], [.052, .34, -.068, .34, .056], [.046, .265, -.060, .265, .049], [.041, .195, -.048, .195, .041], [.043, .145, -.043, .132, .037], [.052, .117, -.047, .085, .0355],
  [.064, .101, -.052, .046, .035], [.079, .088, -.051, .010, .0345], [.096, .077, -.012, .003, .034], [.118, .065, .045, .009, .035], [.141, .053, .094, .003, .0405], [.166, .042, .134, -.004, .0425], [.189, .033, .170, -.004, .037], [.206, .025, .196, -.002, .027], [.2145, .016, .2125, .004, .013]])
-RING[:, 4] *= .97; rs = PchipInterpolator(np.arange(len(RING)), RING)(np.linspace(0, len(RING) - 1, 34)); m = 24
+RING[:, 4] *= .97
+if MAN: # χαμηλή, γερή μπότα
+    RING = RING[3:]; RING[:, [0, 2]] *= (JR["ball_l"][2] - JR["foot_l"][2]) / .122 * 1.02; RING[:, 4] *= 1.17; RING[:4, 0] += .006; RING[:4, 2] -= .006; RING[4:, 1] *= 1.12
+rs = PchipInterpolator(np.arange(len(RING)), RING)(np.linspace(0, len(RING) - 1, 34)); m = 24
 fp, ow_, ot = [], [], []
 for sd, s_ in ((1, "_l"), (-1, "_r")):
     b0 = len(fp); an = JR["foot_l"]; to = math.radians(5)
@@ -235,7 +240,7 @@ for sd, s_ in ((1, "_l"), (-1, "_r")):
 fp = np.array(fp); ot = np.vstack(ot); oj, ow = top4(np.array(ow_)); ku = np.arange(len(fp)); re = ku; on_ = normals(fp, [[(a, 0) for a in t] for t in ot])
 i, x = top4(bw); n0 = len(vi)
 m3 = g.mesh("Superhero_Female", np.vstack([RP[vi] + UP, fp]), np.vstack([RN[vi], on_[ku]]), np.vstack([vu, np.tile(SPOT["shoe"], (len(ku), 1))]), np.vstack([tri, re[ot] + n0]), msk, np.vstack([i[vi], oj[ku]]), np.vstack([x[vi], ow[ku]])); print("σύνολο τρίγωνα", len(tri) + len(ot))
-wrap(g, [m1, m2, m3]); g.save(OUT + "/lady.glb")
-exec(open("hair.py").read())
+wrap(g, [m1, m2, m3]); g.save(OUT + "/%s.glb" % NAME)
+exec(open("hair_man.py" if MAN else "hair.py").read())
 print({q: (JR[q] + UP).round(3).tolist() for q in ("pelvis", "spine_03", "neck_01", "Head", "upperarm_l", "lowerarm_l", "hand_l", "thigh_l", "calf_l", "foot_l", "ball_l")})
 print("ΜΑΤΙΑ", hero_eye, (eye), "πάτωμα", FLOOR)
