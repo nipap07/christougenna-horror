@@ -547,6 +547,85 @@ html.inLevel #bAtk {
   color: var(--gold-hi);
   filter: drop-shadow(0 0 3px #000);
 }
+/* η κοντινότερη φωτιά, όσο παγώνεις (js/31-level-run.js) */
+#lvFire {
+  display: none;
+  position: fixed;
+  z-index: 6;
+  width: 50px;
+  height: 50px;
+  margin: -25px 0 0 -25px;
+  pointer-events: none;
+}
+#lvFire b {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(circle at 50% 38%, rgba(92, 34, 8, 0.95), rgba(20, 8, 4, 0.93));
+  border: 1.5px solid #ff9a3c;
+  border-radius: 50%;
+  box-shadow: 0 0 18px rgba(255, 130, 40, 0.55);
+}
+#lvFire b .ic {
+  width: 29px;
+  height: 29px;
+  color: #ffb45c;
+}
+#lvFire i {
+  position: absolute;
+  inset: -17px;
+}
+#lvFire i::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: 22px;
+  height: 13px;
+  margin-left: -11px;
+  background: #ff9a3c;
+  clip-path: polygon(50% 0, 100% 100%, 50% 66%, 0 100%);
+}
+#lvFire s {
+  display: none;
+  position: absolute;
+  left: 60px;
+  top: 0;
+  height: 50px;
+  align-items: center;
+  gap: 8px;
+  text-decoration: none;
+}
+#lvFire s .ic {
+  width: 28px;
+  height: 28px;
+  color: var(--blood-hi);
+  filter: drop-shadow(0 0 4px #000);
+}
+#lvFire s .i-next {
+  width: 15px;
+  height: 15px;
+  color: #ffb45c;
+}
+#lvFire.in {
+  margin-left: -66px;
+}
+#lvFire.in s {
+  display: flex;
+}
+#lvFire.in i {
+  display: none;
+}
+#lvFire.bad {
+  animation: fireBad 0.55s ease-in-out infinite alternate;
+}
+@keyframes fireBad {
+  to {
+    transform: scale(1.28);
+  }
+}
 /* μήνυμα: ένα εικονίδιο που εμφανίζεται για λίγο */
 #gToast {
   position: fixed;
