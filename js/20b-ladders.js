@@ -219,6 +219,7 @@ const LAD = {
   };
   const tryC = tryClimb;
   tryClimb = function () {
+    if (!LAD.can()) return; // το κουμπί είναι σβηστό: δεν κάνει και δεν δείχνει τίποτα
     if (LAD.on && climb && cWall) {
       const b = nearLad();
       if (!b) return;
