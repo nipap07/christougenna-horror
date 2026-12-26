@@ -187,7 +187,7 @@ const CLOTH = (() => {
         side,
         arm: sum(/^(upperarm|lowerarm|hand|thumb|index|middle|ring|pinky)/),
         leg: sum(/^(thigh|calf|foot|ball)/),
-        low: A.uv && A.uv.getX(i) > 0.9 && A.uv.getY(i) > 0.85, // μόνο στη γυναίκα: οι μπότες της, έτοιμο σχήμα μέσα στο μοντέλο
+        low: A.uv && A.uv.getX(i) > 0.9 && A.uv.getY(i) > 0.85, // στους δύο ήρωες οι μπότες είναι έτοιμο σχήμα μέσα στο μοντέλο
       });
     }
     const ix = geo.index ? Array.from(geo.index.array) : V.map((v, i) => i),
@@ -195,7 +195,7 @@ const CLOTH = (() => {
       own = V.some((v) => v.low),
       lady = tall < 0.99, // η γυναίκα: ρούχα στα μέτρα της, στενή μέση, ίσιο παντελόνι μέσα σε ψηλές μπότες
       Y = {
-        hem: J.pelvis.y + (own ? -0.05 : lady ? 0.035 : -0.032) * tall, // ως πού κατεβαίνει το πουλόβερ
+        hem: J.pelvis.y + (own && lady ? -0.05 : lady ? 0.035 : -0.032) * tall, // ως πού κατεβαίνει το πουλόβερ
         waist: J.pelvis.y + (lady ? 0.13 : 0.1) * tall,
         cuff: lady ? 0.3 : 0.075,
         boot: lady ? 0.36 : 0.19,
@@ -578,7 +578,7 @@ const CLOTH = (() => {
         const top = 1.44 * tall;
         span(P, (q) => body(q) && q.p[1] < top + 0.07, {
           k: (y) => 0.94 * smooth(top, top - 0.08, y),
-          add: (y) => (own ? 0.016 : girl ? 0.004 : 0.015) * smooth(Y.waist + 0.06, Y.waist - 0.03, y),
+          add: (y) => (own && girl ? 0.016 : girl ? 0.004 : 0.015) * smooth(Y.waist + 0.06, Y.waist - 0.03, y),
           hang: [Y.hem - 0.02, (girl ? 1.34 : 1.3) * tall, own ? 0.5 : girl ? 0.12 : 0.9],
         });
         P.forEach((q) => {
@@ -596,12 +596,12 @@ const CLOTH = (() => {
           }
         });
         // χοντρό πουλόβερ: πέφτει ομαλά πάνω από το στήθος
-        relax(own ? 90 : girl ? 60 : 24, 0.6, (q) => body(q) && !q.rim.size && q.p[2] > 0.02 && q.p[1] > (own ? 1.1 : 1.16) * tall && q.p[1] < 1.47 * tall);
+        relax(own ? (girl ? 90 : 40) : girl ? 60 : 24, 0.6, (q) => body(q) && !q.rim.size && q.p[2] > 0.02 && q.p[1] > (own && girl ? 1.1 : 1.16) * tall && q.p[1] < 1.47 * tall);
       },
       // κάτω από τη μέση το πουλόβερ κρέμεται: ακολουθεί τα πόδια μόνο εν μέρει, ώστε το στρίφωμα να μένει ίσιο
       weigh: (v) => {
         if (v.leg < 0.05) return v.w;
-        const L = v.w.map((w) => (/^(thigh|calf)/.test(bones[w[0]].name) ? [w[0], w[1] * (own ? 0.55 : 0.3)] : w)),
+        const L = v.w.map((w) => (/^(thigh|calf)/.test(bones[w[0]].name) ? [w[0], w[1] * (own && lady ? 0.55 : 0.3)] : w)),
           i = L.findIndex((w) => bones[w[0]].name === "pelvis"),
           rest = 1 - L.reduce((s, w) => s + w[1], 0);
         if (i >= 0) L[i] = [L[i][0], L[i][1] + rest];
@@ -636,7 +636,7 @@ const CLOTH = (() => {
     });
     // Παντελόνι: από τη μέση ως πάνω από το παπούτσι.
     let pants = all.filter((t) => !t.some(isArm) && !t[0].low);
-    const belt = Y.hem + (own ? 0.022 : 0.05); // το πάνω μέρος του κρύβεται μέσα στο πουλόβερ: δεν ράβεται καθόλου
+    const belt = Y.hem + (own && lady ? 0.022 : 0.05); // το πάνω μέρος του κρύβεται μέσα στο πουλόβερ: δεν ράβεται καθόλου
     pants = clip(pants, (v) => v.p[1] - belt);
     pants = clip(pants, (v) => Y.cuff - v.p[1]);
     T.pants = sew(pants, {
@@ -646,9 +646,9 @@ const CLOTH = (() => {
       shape: (P) => {
         girl
           ? tube(P, "leg", (t) => lerp(0.066, 0.04, smooth(0.1, 0.75, t)) * tall, 0.94, (t) => lerp(0.9, 0.82, smooth(0.35, 0.7, t)))
-          : tube(P, "leg", (t) => lerp(0.08, 0.071, smooth(0.45, 1, t)) * tall, 0.9, (t) => lerp(0.93, 1, smooth(0.3, 0.6, t)));
+          : tube(P, "leg", (t) => lerp(own ? 0.077 : 0.08, own ? 0.06 : 0.071, smooth(own ? 0.2 : 0.45, 1, t)) * tall, 0.9, (t) => lerp(0.93, 1, smooth(0.3, 0.6, t)));
         const top = J.thigh_l.y;
-        span(P, (q) => q.p[1] > top - 0.09, { k: (y) => 0.85 * smooth(top - 0.09, top - 0.05, y), add: (y) => (girl && !own ? 0.006 : -0.022) * smooth(Y.hem - (own ? 0.03 : 0.012), Y.hem + (own ? 0.005 : 0.03), y) });
+        span(P, (q) => q.p[1] > top - 0.09, { k: (y) => 0.85 * smooth(top - 0.09, top - 0.05, y), add: (y) => (girl && !own ? 0.006 : -0.022) * smooth(Y.hem - (own && lady ? 0.03 : 0.012), Y.hem + (own && lady ? 0.005 : 0.03), y) });
       },
       fold: (q) => {
         const [x, y, z] = q.p,
