@@ -83,5 +83,68 @@ const BODY = (() => {
       else if (PL.x > -12.9 && PL.x < 14.4) PL.z = ease(PL.z, Math.max(PL.z, 8.5), m);
     }
   }
-  return { tick, LEAF };
+  // ---- Άνθρωποι και τέρατα ----
+  // Κανείς δεν περνά μέσα από άλλον. Στους ανθρώπους ο παίκτης σταματά ή γλιστρά γύρω τους· όσοι μπορούν να κινηθούν
+  // κάνουν λίγο στην άκρη, για να μην κλείνουν μια πόρτα. Τα τέρατα και οι φρουροί δεν τον εγκλωβίζουν: μένουν αυτοί
+  // σε απόσταση ενός σώματος. Όλοι οι χαρακτήρες περνούν από το NPCQ (js/02-characters.js).
+  const R = 0.66,
+    was = new THREE.Vector3(),
+    w = new THREE.Vector3();
+  let had = false;
+  const shown = (g) => {
+    for (let p = g; p; p = p.parent) if (!p.visible) return false;
+    return true;
+  };
+  // μπορεί να σταθεί κάποιος εδώ;
+  const free = (x, z) => {
+    if (typeof LVL !== "undefined" && LVL.on) return LVL.walk(x, z - 400, 0.3);
+    if (PRI.on) return prOK(x, z, 0.3) && !prBlk(x, z);
+    if (INT.on) return true;
+    if (lvl !== "down" || evzObs(x, z)) return false;
+    if (z < ZN - 0.6) return x > -19.3 && x < 19.3 && z > -69.5; // εργαστήριο
+    if (z < ZN + 0.7) return Math.abs(x - 9) < 0.2; // η πόρτα του
+    if (x < -14.3) return x < -15.6 ? z > -11.4 && z < -4.6 : z > -8.6 && z < -7.5; // αίθουσα των τεράτων
+    return x < 14.3 && z < 7.3;
+  };
+  function people(dt) {
+    const step = had ? Math.hypot(PL.x - was.x, PL.z - was.z) : 9;
+    if (!climb && !cPipe && !TLK.on && !INT.enter && step < 0.6) {
+      for (const q of NPCQ) {
+        const g = q.g;
+        if (g === player || !g.parent || !g.visible || Math.abs(g.rotation.x) > 0.6) continue;
+        const P = g.parent === scene ? g.position : g.getWorldPosition(w),
+          px = P.x,
+          pz = P.z;
+        let dx = PL.x - px,
+          dz = PL.z - pz,
+          d = Math.hypot(dx, dz);
+        if (d >= R || d < 1e-3 || Math.abs(PL.y - P.y) > 1.2 || !shown(g)) continue;
+        const foe = !!q.nc || g === santa,
+          e = elves.find((o) => o.g === g);
+        if (foe || (e && !e.dead)) {
+          // τραβιέται πίσω: το τέρας αμέσως, ο εργάτης ήρεμα
+          const m = foe ? R - d : Math.min(R - d, 2.2 * dt),
+            x = px - (dx / d) * m,
+            z = pz - (dz / d) * m;
+          if (g.parent === scene && free(x, z)) {
+            g.position.x = x;
+            g.position.z = z;
+          }
+          if (foe) continue;
+        }
+        // δεν πλησιάζει περισσότερο απ' όσο ήταν στο προηγούμενο καρέ
+        const d0 = Math.min(R, Math.hypot(was.x - px, was.z - pz));
+        if (d < d0) {
+          const x = px + (dx / d) * d0,
+            z = pz + (dz / d) * d0;
+          // στους ορόφους και στα στενά, όπου ο τοίχος είναι δίπλα, μένει απλώς εκεί που ήταν
+          if (free(x, z)) (PL.x = x), (PL.z = z);
+          else (PL.x = was.x), (PL.z = was.z);
+        }
+      }
+    }
+    was.copy(PL);
+    had = true;
+  }
+  return { tick, people, LEAF };
 })();
