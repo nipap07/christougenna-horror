@@ -894,6 +894,7 @@ function loop() {
     camYaw += ad(camYaw, player.rotation.y) * Math.min(1, dt * (wallCam ? 7 : 2.4 * follow));
     pitch += (0.1 - pitch) * Math.min(1, dt * 2.5);
   }
+  if (state === "play" && typeof BODY !== "undefined") BODY.people(dt);
   const Y = camYaw,
     fx = Math.sin(Y),
     fz = Math.cos(Y),

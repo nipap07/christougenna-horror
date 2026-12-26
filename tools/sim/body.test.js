@@ -45,6 +45,15 @@ const at = (p, q, r) => Math.hypot(p[0] - q[0], p[1] - q[1]) < (r || 0.6);
   p = [G.ev("cx"), G.ev("LAD.S[0]")]; ok("από τον σωλήνα στη σκάλα", Math.abs(p[0] - p[1]) < 0.02 && G.ev("cWall && cw === 'S'"), p);
   G.ev("cy=WTOP;STICK.on=true;STICK.x=0;STICK.y=1"); for (let i = 0; i < 15 && !G.ev("cPipe"); i++) { G.ev(calm); await G.run(0.1); }
   p = G.ev("cPipe"); G.ev("STICK.on=false"); ok("και από τη σκάλα ξανά στον σωλήνα", p, p);
+  // άνθρωποι: δεν τους διαπερνά, γλιστρά γύρω τους, και δεν μένει εγκλωβισμένος
+  {
+    G.ev("climb=cPipe=cWall=false;jy=vy=0;TK.s=9;WS.open=true;elves.forEach((e,i)=>{e.dead=false;e.carried=false;e.wait=1e9;e.g.visible=true;e.g.rotation.x=0;e.g.position.set(-12+i*0.01,0,6)})");
+    const gap = "Math.min(...NPCQ.filter((q)=>q.g.visible&&q.g!==player&&Math.abs(q.g.position.y-PL.y)<1).map((q)=>Math.hypot(q.g.position.x-PL.x,q.g.position.z-PL.z)))";
+    const through = async (from, to, put) => { let mn = 9; G.ev(`lvl='down';PL.set(${from[0]},0,${from[1]})`); await G.run(0.1); G.ev(put); G.ev("STICK.on=true;STICK.x=0;STICK.y=1"); let done = false; for (let i = 0; i < 160 && !done; i++) { G.ev(calm + `elves[0].wait=1e9;camYaw=Math.atan2(${to[0]}-PL.x,${to[1]}-PL.z)`); await G.run(0.05); mn = Math.min(mn, G.ev(gap)); done = G.ev(`Math.hypot(PL.x-(${to[0]}),PL.z-(${to[1]}))`) < 0.5; } G.ev("STICK.on=false"); return [done, +mn.toFixed(2)]; };
+    p = await through([6, -9], [6, -15], "elves[0].g.position.set(6.02,0,-12)"); ok("εργάτης στον δρόμο: δεν τον διαπερνά και προχωρά", p[0] && p[1] > 0.55, p);
+    p = await through([0, -40], [0, -47], "elves[0].g.position.set(0,0,-43.5)"); ok("το ίδιο μέσα στο εργαστήριο", p[0] && p[1] > 0.55, p);
+    p = await through([9, -32.5], [9, -38], "elves[0].g.position.set(9,0,-35)"); ok("εργάτης μέσα στην πόρτα του εργαστηρίου: δεν την κλείνει", p[0], p);
+  }
   G = await start(); G.ev("startPrison();PRI.vt=PRI.gt=1e9;TLK.on=false;PRI.free=PRI.key=true"); await G.run(1);
   const pr = "PRI.vt=PRI.gt=1e9;TLK.on=false;PRI.vph=0;";
   for (const [n, P] of [["κελί → διάδρομος → αίθουσα", [[-3.5, -201], [0, -201], [0, -188]]], ["αναρρωτήριο", [[-10, -184.6], [-17.5, -184.6], [-10, -184.6]]], ["γραφείο", [[10, -184.6], [16.5, -184.6], [10, -184.6]]], ["εργοστάσιο", [[0, -174], [0, -162], [0, -174]]]]) { p = await walk(G, P, "down", pr); ok("φυλακή: " + n, at(p, P[P.length - 1]), p); }
