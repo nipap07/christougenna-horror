@@ -66,6 +66,7 @@
 <!-- Αρχική οθόνη -->
 <div id="home">
   <div id="hBg"></div>
+  <div id="hMood"></div>
   <div id="hSn"></div>
   <canvas id="hCv"></canvas>
   <h1 id="hT">Afterlight</h1>
@@ -73,7 +74,7 @@
   <button id="bFull" data-i="expand">Full screen</button>
   <img id="hLogo" src="assets/ui/logo.jpg" alt="Afterlight" decoding="async">
   <button id="bMap" data-i="treasure-map">Map</button>
-  <div id="hL"><button id="bPlayers" data-i="three-friends">Players</button><button id="bApp" data-i="clothes">Appearance</button></div>
+  <div id="hL"><button id="bRoad" data-i="footsteps">Road</button><button id="bPlayers" data-i="three-friends">Players</button><button id="bApp" data-i="clothes">Appearance</button></div>
   <div id="hBadge"><button id="bMan">Man</button><button id="bLady">Lady</button></div>
   <button id="bPlay">Play</button>
   <div id="hD"></div>
@@ -84,6 +85,7 @@
     <div id="aTabs"><button class="on" data-t="c" data-i="palette">Colors</button><button data-t="f" data-i="drama-masks">Form</button><button id="aBack" class="pri" data-i="check">Done</button></div>
     <div id="aPanel"><h2 id="aTit">Colors</h2><div id="aRows"></div><div id="aForms" style="display:none"></div></div>
   </div>
+  <div id="road" role="dialog" aria-label="Reward road"></div>
   <div id="wmap"><div id="mMap"></div><button id="mBack" data-i="left">Back</button><div id="mTip"></div></div>
 </div>
 <script src="vendor/three/three.min.js"></script>
@@ -140,6 +142,8 @@
 <script src="js/30-levels.js"></script>
 <script src="js/31-level-run.js"></script>
 <script src="js/32-rewards.js"></script>
+<script src="js/33-road.js"></script>
+<script src="js/33b-road-view.js"></script>
 <script src="js/40-speed.js"></script>
 <script src="js/99-start.js"></script>
 <script src="js/99b-install.js"></script>

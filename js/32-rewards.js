@@ -187,5 +187,5 @@ const REW = (() => {
     }
     paint();
   };
-  return { has, give, fresh, row, paint, tick, back, PAR, MONS, get peek() { return peek; } };
+  return { has, give, fresh, row, paint, tick, back, mask, run, PAR, MONS, get peek() { return peek; } };
 })();
