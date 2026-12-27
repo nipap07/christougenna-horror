@@ -97,7 +97,7 @@ node tools/level-check.test.js    # τα σχέδια των πιστών
 | `js/04-climb-pipes-logic.js`, `js/06-pipes-atmosphere.js`, `js/20b-ladders.js` | Σκαρφάλωμα, αεραγωγοί, σκάλες και εξέδρα |
 | `js/11-corridor-postfx.js`, `js/12e-gallery.js` | Αίθουσα των τεράτων, σημειώματα |
 | `js/12-rooms-items.js`, `js/12b-props.js` | Τα τέσσερα δωμάτια, κλειδιά, ρεύμα, μουσικό κουτί |
-| `js/12d-workshop.js`, `js/20-workshop-walls.js` | Εργαστήριο παιχνιδιών |
+| `js/12d-workshop.js`, `js/12g-workshop-zones.js`, `js/20-workshop-walls.js` | Εργαστήριο παιχνιδιών |
 | `js/17-prison-build.js`, `js/17b-prison-paths.js`, `js/19-prison-logic.js` | Φυλακή: κτίριο, δρόμοι των φρουρών, λογική |
 | `js/18-factory.js` | Εργοστάσιο |
 | `js/21-phase8-home.js` | Τελευταία νύχτα: καλώδια και βόμβα |

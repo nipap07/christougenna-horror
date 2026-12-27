@@ -194,15 +194,19 @@ const WORKS = (() => {
   W.toys = (L) => {
     const d = new THREE.Object3D(),
       c = new THREE.Color(),
+      b = new THREE.Box3(),
+      p = new THREE.Vector3(),
       by = TOY.map(() => []);
-    L.forEach((q, i) => by[q[5] == null ? Math.floor(R() * 7.99) : q[5]].push(q));
+    L.forEach((q) => by[q[5] == null ? Math.floor(R() * 7.99) : q[5]].push(q));
     TOY.forEach((f, k) => {
       if (!by[k].length) return;
       const g = new THREE.Group();
       f(g);
       const m = new THREE.InstancedMesh(W.bakeGeo(g), W.vmat(0.62, 0), by[k].length);
+      b.makeEmpty();
       by[k].forEach((q, i) => {
         d.position.set(q[0], q[1], q[2]);
+        b.expandByPoint(p.copy(d.position));
         d.rotation.set(0, q[3], 0);
         d.scale.setScalar(q[4]);
         d.updateMatrix();
@@ -210,7 +214,7 @@ const WORKS = (() => {
         m.setColorAt(i, c.setScalar(0.62 + R() * 0.45));
       });
       m.castShadow = m.receiveShadow = true;
-      m.frustumCulled = false; // τα όριά του είναι του ενός αντιγράφου, όχι όλων
+      m.geometry.boundingSphere = b.expandByScalar(1).getBoundingSphere(new THREE.Sphere()); // τα όρια όλων των αντιγράφων
       scene.add(m);
     });
   };
