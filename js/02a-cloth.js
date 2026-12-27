@@ -195,7 +195,7 @@ const CLOTH = (() => {
       own = V.some((v) => v.low),
       lady = tall < 0.99, // η γυναίκα: ρούχα στα μέτρα της, στενή μέση, ίσιο παντελόνι μέσα σε ψηλές μπότες
       Y = {
-        hem: J.pelvis.y + (own && lady ? -0.05 : lady ? 0.035 : -0.032) * tall, // ως πού κατεβαίνει το πουλόβερ
+        hem: J.pelvis.y + (own && lady ? -0.025 : lady ? 0.035 : -0.032) * tall, // ως πού κατεβαίνει το πουλόβερ
         waist: J.pelvis.y + (lady ? 0.13 : 0.1) * tall,
         cuff: lady ? 0.3 : 0.075,
         boot: lady ? 0.36 : 0.19,
@@ -579,7 +579,7 @@ const CLOTH = (() => {
         span(P, (q) => body(q) && q.p[1] < top + 0.07, {
           k: (y) => 0.94 * smooth(top, top - 0.08, y),
           add: (y) => (own && girl ? 0.016 : girl ? 0.004 : 0.015) * smooth(Y.waist + 0.06, Y.waist - 0.03, y),
-          hang: [Y.hem - 0.02, (girl ? 1.34 : 1.3) * tall, own ? 0.5 : girl ? 0.12 : 0.9],
+          hang: [Y.hem - 0.02, (girl ? 1.34 : 1.3) * tall, own ? (girl ? 0.22 : 0.5) : girl ? 0.12 : 0.9],
         });
         P.forEach((q) => {
           if (!body(q)) return;

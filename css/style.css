@@ -2428,3 +2428,19 @@ html.ready #load {
   opacity: 0;
   pointer-events: none;
 }
+
+/* χαμηλή οθόνη (Safari με γραμμή διευθύνσεων και καρτέλες): τίποτα δεν σκεπάζει το MAN / LADY */
+@media (orientation: landscape) and (max-height: 340px), (orientation: portrait) and (max-width: 340px) {
+  #hBadge {
+    top: calc(70px + var(--sat));
+  }
+  #hLogo {
+    min-height: 0;
+    height: calc(100 * var(--vh) - 172px);
+  }
+  #bPlay {
+    min-height: 54px;
+    min-width: 180px;
+    font-size: 1.8rem;
+  }
+}
