@@ -2917,7 +2917,11 @@ html.ready #load {
   width: 22px;
   height: 22px;
 }
-.rdE .n b .ic {
+.rdE .n b {
+  display: inline-flex;
+  align-items: center;
+}
+#ov p .rdE .n b .ic {
   width: 13px;
   height: 13px;
   margin-left: 4px;
@@ -3121,5 +3125,77 @@ html.ready #load {
   #hMood::after,
   .rdS.pop > .rdP {
     animation: none !important;
+  }
+}
+/* χαμηλή οθόνη: όλα της οθόνης τέλους χωρούν χωρίς να κόβονται τα κουμπιά */
+@media (orientation: landscape) and (max-height: 440px), (orientation: portrait) and (max-width: 440px) {
+  #ov {
+    gap: 11px;
+  }
+  #ov h1 .ic {
+    width: 62px;
+    height: 62px;
+  }
+  #ov p {
+    max-width: 44em;
+  }
+  #ov p .lvEnd,
+  #ov p .mdE {
+    flex-basis: auto;
+  }
+  #ov p .wonE {
+    padding: 4px 16px;
+  }
+}
+.rdE b {
+  white-space: nowrap;
+}
+.rdE .t {
+  flex: 0 1 calc(24 * var(--vw));
+  min-width: 60px;
+}
+@media (orientation: landscape) and (max-height: 340px), (orientation: portrait) and (max-width: 340px) {
+  #ov {
+    gap: 7px;
+    padding: 6px 16px;
+  }
+  #ov h1 .ic {
+    width: 46px;
+    height: 46px;
+  }
+  #ov h1 .i-check {
+    width: 24px;
+    height: 24px;
+  }
+  #ov p {
+    gap: 4px 20px;
+    margin: 0;
+    font-size: 1.1rem;
+  }
+  #ov p .mdE {
+    flex-basis: auto;
+    gap: 12px;
+  }
+  #ov p .mdE .ic {
+    width: 28px;
+    height: 28px;
+  }
+  #ov p .wonE {
+    padding: 3px 14px;
+  }
+  #ov p .wonE .ic {
+    width: 26px;
+    height: 26px;
+  }
+  #ov p .lvEnd {
+    font-size: 1.15rem;
+  }
+  .rdE .rdP {
+    width: 36px;
+    height: 36px;
+  }
+  #ov #go,
+  #ov #hm {
+    min-height: 46px;
   }
 }
