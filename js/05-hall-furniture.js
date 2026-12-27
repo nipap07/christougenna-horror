@@ -550,14 +550,15 @@ SH.push(["N", -2.8, 2.8, 0, 3.3]);
   [-1, 2, 0.6],
 ].forEach((a) => blood(a[0], a[1], a[2]));
 // κουπαστή με παλιά φωτάκια (τα μισά καμένα), δοκάρια, πολυέλαιος
-box(27.5, 0.1, 0.2, 0x2b190f, 1.25, IY + 0.97, 8.03);
+railRun((x, l) => box(l, 0.1, 0.2, 0x2b190f, x, IY + 0.97, 8.03));
 {
   const g = new THREE.SphereGeometry(0.045, 8, 6),
     on = new THREE.MeshBasicMaterial({ color: 0xffa040 }),
     off = new THREE.MeshStandardMaterial({ color: 0x1c1410, roughness: 0.25 });
   for (let i = 0; i < 54; i++) {
-    const x = -12.2 + i * 0.5,
-      b = new THREE.Mesh(g, (i * 7) % 5 < 2 ? on : off);
+    const x = -12.2 + i * 0.5;
+    if (RAILX.some((q) => Math.abs(x - q) < RAILW + 0.06)) continue;
+    const b = new THREE.Mesh(g, (i * 7) % 5 < 2 ? on : off);
     b.position.set(x, IY + 0.84 - Math.abs(Math.sin(i * 0.785)) * 0.07, 8.12);
     scene.add(b);
   }

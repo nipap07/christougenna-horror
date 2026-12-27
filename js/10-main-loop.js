@@ -614,7 +614,7 @@ function loop() {
         }
       }
       if (lvl === "up" && !climb && PL.z < 9.2 && PL.x > -12 && PL.x < 14.4 && msgT <= 0)
-        say("Space: jump onto the railing.", 2200);
+        say(LAD.can() ? "The ladder. Press E to go down." : "Space: jump onto the railing.", 2200);
       KEYS.ms.forEach((g, i) => {
         const q = KEYS.pos[i];
         const act = (i === 0 && TK.s === 0) || (i === 1 && TK.s === 4) || (i === 2 && TK.s === 7) || (i === 3 && TK.s >= 3 && TK.s < 21);

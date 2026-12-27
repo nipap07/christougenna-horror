@@ -10,13 +10,14 @@ const LAD = {
   S: [TX + 1.9], // δίπλα στην εξώπορτα, όχι μπροστά της
   W: [TZ, 5.85],
   E: [TZ, 5.85],
-  F: [-9, 9],
+  F: RAILX,
 };
 (function () {
   const wood = new THREE.MeshStandardMaterial({ color: dim(0x3a2414), roughness: 0.85 }),
     iron = new THREE.MeshStandardMaterial({ color: 0x1c1c1e, roughness: 0.5, metalness: 0.7 });
   // Μια σκάλα από ύψος y0 ως y1, στο σημείο (x, z), που «κοιτάζει» προς την κατεύθυνση ry.
-  function ladder(x, z, y0, y1, ry, metal) {
+  // top: πάνω από αυτό το ύψος έχει μόνο τους δύο ορθοστάτες, για να περνά κανείς ανάμεσά τους
+  function ladder(x, z, y0, y1, ry, metal, top = 1e9) {
     const g = new THREE.Group(),
       m = metal ? iron : wood,
       h = y1 - y0;
@@ -25,7 +26,7 @@ const LAD = {
       r.position.set(s, h / 2, 0);
       g.add(r);
     });
-    for (let y = 0.3; y < h - 0.1; y += 0.34) {
+    for (let y = 0.3; y < Math.min(h - 0.1, top); y += 0.34) {
       const r = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.05, 0.05), m);
       r.position.set(0, y, 0);
       g.add(r);
@@ -39,7 +40,7 @@ const LAD = {
   LAD.S.forEach((l) => ladder(l, 14.78, IY, WTOP, Math.PI));
   LAD.W.forEach((l) => ladder(-14.78, l, 0, WTOP, Math.PI / 2));
   LAD.E.forEach((l) => ladder(14.78, l, 0, WTOP, -Math.PI / 2));
-  LAD.F.forEach((l) => ladder(l, 7.62, 0, IY + 0.9, Math.PI));
+  LAD.F.forEach((l) => ladder(l, 7.62, 0, IY + 0.9, Math.PI, false, IY));
   // Ο νότιος σωλήνας βγαίνει πάνω από την εξώπορτα και η σκάλα είναι δίπλα της. Δύο σιδερένιες μπάρες στον τοίχο τα
   // ενώνουν: μία για τα χέρια και μία για τα πόδια.
   LAD.S.forEach((l) =>
@@ -110,11 +111,16 @@ const LAD = {
   };
   // Υπάρχει εδώ κάτι για σκαρφάλωμα; Από αυτό ανάβει ή σβήνει το κουμπί Climb.
   const by = (w, q) => LAD[w].some((x) => Math.abs(q - x) < 1.1);
+  // στον εξώστη, μπροστά στο άνοιγμα της κουπαστής: η σκάλα απ' όπου ανέβηκε
+  const balc = () => {
+    const l = lvl === "up" && !climb && PL.z > 7.6 && PL.z < 9.5 ? LAD.F.find((x) => Math.abs(PL.x - x) < 1.1) : undefined;
+    return l === undefined ? null : l;
+  };
   LAD.can = () => {
     if (climb || INT.on || PRI.on || TLK.on || TK.s >= 22) return true; // εκεί το ίδιο κουμπί κάνει και άλλες δουλειές
     const x = PL.x,
       z = PL.z;
-    if (lvl === "up") return (z > 13.2 && x < 14.4 && by("S", x)) || (x < -13 && by("W", z)) || (z < BE + 0.8 && Math.abs(x - TX) < 0.8);
+    if (lvl === "up") return balc() !== null || (z > 13.2 && x < 14.4 && by("S", x)) || (x < -13 && by("W", z)) || (z < BE + 0.8 && Math.abs(x - TX) < 0.8);
     if (Math.hypot(x - TX, z - TZ) < 5.4) return true;
     if (z < ZN - 0.4 || x < -15.1) return GWL.some((w) => Math.hypot(x - (w.x0 + w.x1) / 2, z - (w.z0 + w.z1) / 2) < 1.7);
     return (z > 7.1 && by("F", x)) || (z < ZN + 1.6 && by("N", x)) || (x < -13.4 && by("W", z)) || (x > 13.4 && by("E", z));
@@ -220,6 +226,13 @@ const LAD = {
   const tryC = tryClimb;
   tryClimb = function () {
     if (!LAD.can()) return; // το κουμπί είναι σβηστό: δεν κάνει και δεν δείχνει τίποτα
+    if (climb && LAD.over) return;
+    LAD.over = null;
+    LAD.dn = false;
+    if (!INT.on && !PRI.on && !TLK.on && state === "play") {
+      const l = balc();
+      if (l !== null) return void stepDown(l);
+    }
     if (LAD.on && climb && cWall) {
       const b = nearLad();
       if (!b) return;
@@ -239,14 +252,69 @@ const LAD = {
   // το κουμπί του άλματος πάνω στην εξέδρα κάνει άλμα, δεν αφήνει τον τοίχο
   const let0 = letGo;
   letGo = function () {
+    if (climb && LAD.over) return; // μισό δευτερόλεπτο, πάνω στο κεφαλόσκαλο
     if (LAD.on && climb && cWall) {
       if (jy2 <= 0) jv = crouchAmt > 0.5 ? 6 : 7.2;
       return;
     }
     return let0.apply(this, arguments);
   };
+  // ---- Η σκάλα του εξώστη, πάνω άκρη ----
+  // Ο παίκτης περνά περπατώντας ανάμεσα στους ορθοστάτες, από το άνοιγμα της κουπαστής: ανεβαίνοντας μπροστά,
+  // κατεβαίνοντας με την πλάτη, όπως σε κάθε σκάλα. LAD.over: τα σημεία που του μένουν να περάσει.
+  const FZ = 7.19; // εκεί στέκεται όποιος κρατά τη σκάλα (wallSet, js/04)
+  LAD.over = null;
+  LAD.dn = false;
+  function stepDown(l) {
+    climb = cWall = true;
+    cPipe = falling = false;
+    cAbv = cUp = false;
+    onR = 0;
+    lvl = "down";
+    cw = "F";
+    cx = l;
+    cy = IY;
+    jy = vy = 0;
+    manualT = 0; // η κάμερα γυρίζει πίσω του, ακόμη κι αν μόλις κοίταξε αλλού με το δάχτυλο
+    LAD.dn = true;
+    LAD.over = { dn: true, p: [[l, 8.55], [l, FZ]] };
+  }
+  function stepOver(dt) {
+    const o = LAD.over,
+      q = o.p[0],
+      dx = q[0] - PL.x,
+      dz = q[1] - PL.z,
+      d = Math.hypot(dx, dz),
+      m = 2.9 * dt;
+    PL.y = Math.max(IY, PL.y - 5 * dt);
+    player.rotation.y += ad(player.rotation.y, 0) * Math.min(1, dt * 12);
+    if (d > m) {
+      PL.x += (dx / d) * m;
+      PL.z += (dz / d) * m;
+      return;
+    }
+    PL.x = q[0];
+    PL.z = q[1];
+    o.p.shift();
+    if (o.p.length) return;
+    LAD.over = null;
+    if (o.dn) return wallSet();
+    climb = cWall = false;
+    lvl = "up";
+    PL.y = IY;
+  }
   const step0 = wallStep;
   wallStep = function (dt, fw, sd) {
+    if (cw === "F") {
+      // Όσο κρατά τον μοχλό όπως τον είχε στον εξώστη, κατεβαίνει· αλλιώς όποιος έτρεχε προς τη σκάλα θα ξανανέβαινε αμέσως.
+      if (fw <= 0) LAD.dn = false;
+      else if (LAD.dn) fw = -fw;
+      if (!LAD.over && fw > 0 && cy + fw * 2.2 * dt > IY) {
+        cy = IY;
+        LAD.over = { p: [[cx, 8.7]] };
+      }
+      if (LAD.over) return stepOver(dt);
+    }
     // πλάγια, από την άκρη του σωλήνα ως τη σκάλα (ή αντίστροφα)· μόνο όταν φτάσει ανεβοκατεβαίνει
     if (LAD.slide && cw === "S") {
       const q = LAD.slide,
