@@ -1,7 +1,7 @@
 // εικόνες και κινήσεις από τα glb του ήρωα, για το εργαστήριο
 const fs = require('fs');
 const rd = (f) => { const b = fs.readFileSync(f), jl = b.readUInt32LE(12); return { J: JSON.parse(b.slice(20, 20 + jl).toString()), bin: b.slice(20 + jl + 8) }; };
-const h = rd(__dirname + '/../../assets/models/hero.glb'); fs.mkdirSync(__dirname + '/src', { recursive: true });
+const h = rd(__dirname + '/hero.glb'); fs.mkdirSync(__dirname + '/src', { recursive: true });
 h.J.images.forEach((im) => { const v = h.J.bufferViews[im.bufferView]; fs.writeFileSync(__dirname + '/src/' + im.name.replace('.png', '') + (im.mimeType === 'image/png' ? '.png' : '.jpg'), h.bin.slice(v.byteOffset || 0, (v.byteOffset || 0) + v.byteLength)); });
 const a = rd(__dirname + '/../../assets/models/hero_anims.glb'), J = a.J, bin = a.bin;
 const N = { SCALAR: 1, VEC3: 3, VEC4: 4 };

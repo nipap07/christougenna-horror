@@ -313,6 +313,7 @@ const elfN = person({
   hair: 0x6a3a1a,
   elf: 1,
   s: 1.1,
+  who: "dave",
 });
 elfN.visible = false;
 elfN.position.set(4, 0, 121);
