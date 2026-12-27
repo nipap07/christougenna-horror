@@ -3136,6 +3136,10 @@ html.ready #load {
     width: 62px;
     height: 62px;
   }
+  #ov h1 .i-check {
+    width: 32px;
+    height: 32px;
+  }
   #ov p {
     max-width: 44em;
   }
