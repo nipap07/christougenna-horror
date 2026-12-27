@@ -318,7 +318,7 @@
     hInst = null,
     hT0 = 0,
     hdrag = false,
-    pod = null, // κομμάτια του βάθρου που αλλάζουν χρώμα (js/33-road.js)
+    pdm = null, // κομμάτια του βάθρου που αλλάζουν χρώμα (js/33-road.js)
     hlx = 0,
     hly = 0,
     hph = 0,
@@ -487,7 +487,7 @@
       hl.rotation.x = -Math.PI / 2;
       hl.position.y = ht * 0.006;
       hsc.add(hl);
-      pod = { ring: rg.material, halo: hl.material, light: glow };
+      pdm = { ring: rg.material, halo: hl.material, light: glow };
     }
     rg.rotation.x = Math.PI / 2;
     rg.position.y = ht * 0.004;
@@ -503,7 +503,7 @@
       eye.position.set(0, -ph_ * 0.47, pr * 1.1);
       ring.position.copy(eye.position);
       hsc.add(eye, ring);
-      pod.eye = eye.material;
+      pdm.eye = eye.material;
     }
     hH = ht;
     hcam.lookAt(0, ht * 0.36, 0);
@@ -512,11 +512,11 @@
   }
   // χρώμα του στεφανιού και του ματιού στο βάθρο· χωρίς τιμή, το αρχικό κόκκινο
   window.SG_PODIUM = (c, eye) => {
-    if (!pod) return;
-    pod.ring.color.setHex(c || 0xff0a06);
-    pod.halo.color.setHex(c || 0xff1e14);
-    pod.light.color.setHex(c || 0xff2418);
-    pod.eye.color.setHex(eye || 0xffffff);
+    if (!pdm) return;
+    pdm.ring.color.setHex(c || 0xff0a06);
+    pdm.halo.color.setHex(c || 0xff1e14);
+    pdm.light.color.setHex(c || 0xff2418);
+    pdm.eye.color.setHex(eye || 0xffffff);
   };
   window.HOME_FRAME = () => homeLoop("once");
   function homeLoop(t) {

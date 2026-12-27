@@ -319,12 +319,12 @@ const ROAD = (() => {
     patch:
       "vec2 q=vec2(p.x*7.+z,p.y*7.5),i=floor(q),f=fract(q);float h=rdH(i);c*=.42+1.1*h;c=mix(c,c.gbr,step(.66,rdH(i+7.))*.55);float d=min(min(f.x,1.-f.x),min(f.y,1.-f.y));float s=step(.5,fract((min(f.x,1.-f.x)<min(f.y,1.-f.y)?f.y:f.x)*7.));c=mix(c,vec3(.72,.66,.52),(1.-smoothstep(.05,.075,abs(d-.09)))*s*.9);c*=.35+.65*smoothstep(0.,.03,d);",
     rune:
-      "vec2 q=vec2(p.x*12.+z*4.,p.y*9.),i=floor(q),f=fract(q)-.5;float h=rdH(i),g=rdH(i+3.);float d=abs(f.x);d=min(d,abs(f.y-(h-.5)*.5-f.x*(g>.5?.9:-.9)));d=min(d,h>.5?abs(length(f-vec2(0.,.12))-.16):abs(f.y+.2+abs(f.x)*.8));float in_=step(max(abs(f.x)*1.35,abs(f.y)),.36)*step(.42,rdH(i+11.));c*=.3;float l=(1.-smoothstep(.02,.055,d))*in_;e+=vec3(.05,.75,.85)*l*1.1+vec3(.01,.1,.13)*(1.-smoothstep(.0,.2,d))*in_;",
+      "vec2 q=vec2(p.x*12.+z*4.,p.y*9.),i=floor(q),f=fract(q)-.5;float h=rdH(i),g=rdH(i+3.);float d=abs(f.x);d=min(d,abs(f.y-(h-.5)*.5-f.x*(g>.5?.9:-.9)));d=min(d,h>.5?abs(length(f-vec2(0.,.12))-.16):abs(f.y+.2+abs(f.x)*.8));float in_=step(max(abs(f.x)*1.35,abs(f.y)),.36)*step(.24,rdH(i+11.));c*=.3;float l=(1.-smoothstep(.02,.055,d))*in_;e+=vec3(.05,.75,.85)*l*1.1+vec3(.01,.1,.13)*(1.-smoothstep(.0,.2,d))*in_;",
     camo: "float n=rdN(p*9.+3.)*.65+rdN(p*21.)*.35;c=n<.4?vec3(.5,.53,.56):n<.52?vec3(.2,.23,.27):n<.66?vec3(.72,.75,.78):vec3(.07,.09,.12);",
     aurora: "float w=sin(p.x*9.+sin(p.y*7.)*1.6+z*5.)*.5+.5,v=smoothstep(.75,1.45,p.y);vec3 g=mix(vec3(.02,.75,.42),vec3(.42,.12,.85),v);c=c*.22+g*.12;e+=g*pow(w,3.)*.62;",
     scale: "vec2 q=vec2(p.x*16.+z*8.,p.y*17.);q.x+=mod(floor(q.y),2.)*.5;vec2 f=vec2(fract(q.x)-.5,fract(q.y));float d=length(vec2(f.x,f.y-1.)*vec2(1.,.62));float h=rdH(floor(q));c=c*(.28+.5*h)*(.35+1.15*f.y);c+=vec3(.16,.2,.24)*(1.-smoothstep(.03,.09,abs(d-.56)))*.55;",
     magma:
-      "float n=abs(rdN(p*8.+1.7)-.5)+abs(rdN(p*17.+5.)-.5)*.45;float l=1.-smoothstep(.02,.11,n);c=vec3(.035,.026,.024)*(.6+rdN(p*40.));e+=mix(vec3(.85,.1,.01),vec3(1.5,.75,.16),l*l)*l*1.05;",
+      "float n=abs(rdN(p*8.+1.7)-.5)+abs(rdN(p*17.+5.)-.5)*.45;float l=1.-smoothstep(.03,.17,n);c=vec3(.035,.026,.024)*(.6+rdN(p*40.));e+=mix(vec3(.85,.1,.01),vec3(1.5,.75,.16),l*l)*l*1.05;",
   };
   const HEAD =
     "varying vec3 vRd;float rdH(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}" +
