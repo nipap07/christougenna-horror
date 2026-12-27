@@ -108,7 +108,8 @@
       "z0": -20,
       "x1": 32,
       "z1": 10,
-      "outside": true
+      "outside": true,
+      "late": true
     },
     {
       "id": "road",
@@ -117,7 +118,8 @@
       "z0": 12,
       "x1": -30,
       "z1": 24,
-      "outside": true
+      "outside": true,
+      "late": true
     }
   ],
   "doors": [

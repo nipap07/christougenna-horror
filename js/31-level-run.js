@@ -69,6 +69,12 @@ const LVL = (() => {
   function build(d) {
     const g = new THREE.Group();
     g.position.z = OZ;
+    // Χώροι του τέλους (late στο σχέδιο): δική τους ομάδα, που ζωγραφίζεται μόνο όταν ανοίξουν (js/31b-scares.js)
+    const main = g,
+      late = (L.late = new THREE.Group());
+    late.userData.zone = true;
+    late.visible = false;
+    g.add(late);
     const wood = M(0x3a2a1e),
       plank = M(0x2e2118),
       snow = M(0xb9c4d0, 1),
@@ -108,7 +114,8 @@ const LVL = (() => {
     });
     // πατώματα και ταβάνια
     d.rooms.forEach((r) => {
-      const w = r.x1 - r.x0,
+      const g = r.late ? late : main,
+        w = r.x1 - r.x0,
         h = r.z1 - r.z0,
         f = box(g, w, 0.1, h, r.outside ? snow : plank, (r.x0 + r.x1) / 2, -0.05, (r.z0 + r.z1) / 2);
       f.receiveShadow = true;
@@ -122,20 +129,19 @@ const LVL = (() => {
     });
     if (d.rooms.some((r) => r.outside)) {
       KIT.ground(g, d.bounds, snow);
-      KIT.forest(g, d.bounds, 41, 90);
       // και στα κενά ανάμεσα στους χώρους, ώστε οι δρόμοι να περνούν μέσα από δάσος
-      if (cold) KIT.forest(g, d.bounds, 57, 70, (x, z) => !d.rooms.some((r) => x > r.x0 - 1.9 && x < r.x1 + 1.9 && z > r.z0 - 1.9 && z < r.z1 + 1.9), true);
+      KIT.forest(g, d.bounds, 41, 90, null, cold && ((x, z) => !d.rooms.some((r) => x > r.x0 - 1.9 && x < r.x1 + 1.9 && z > r.z0 - 1.9 && z < r.z1 + 1.9)));
       if (!cold) KIT.hill(g, d, snow, WH + 0.45);
     }
     // Τοίχοι. Κάθε ευθεία (x = σταθερό ή z = σταθερό) κόβεται στα σημεία όπου αλλάζει κάτι, ώστε δύο
     // γειτονικά δωμάτια να μοιράζονται ΕΝΑΝ τοίχο (δύο τοίχοι στο ίδιο σημείο θα τρεμόπαιζαν).
     const lines = {};
-    const edge = (v, c, a, b, out) => (lines[(v ? "v" : "h") + c] = lines[(v ? "v" : "h") + c] || { v, c, segs: [] }).segs.push([a, b, out]);
+    const edge = (v, c, a, b, out, lt) => (lines[(v ? "v" : "h") + c] = lines[(v ? "v" : "h") + c] || { v, c, segs: [] }).segs.push([a, b, out, lt]);
     d.rooms.forEach((r) => {
-      edge(true, r.x0, r.z0, r.z1, !!r.outside);
-      edge(true, r.x1, r.z0, r.z1, !!r.outside);
-      edge(false, r.z0, r.x0, r.x1, !!r.outside);
-      edge(false, r.z1, r.x0, r.x1, !!r.outside);
+      edge(true, r.x0, r.z0, r.z1, !!r.outside, r.late);
+      edge(true, r.x1, r.z0, r.z1, !!r.outside, r.late);
+      edge(false, r.z0, r.x0, r.x1, !!r.outside, r.late);
+      edge(false, r.z1, r.x0, r.x1, !!r.outside, r.late);
     });
     L.doorM = [];
     L.lint = []; // πόρτες με πρέκι, για την κάμερα (js/09b-camera-walls.js)
@@ -151,7 +157,8 @@ const LVL = (() => {
           m = (a + b) / 2,
           cov = ln.segs.filter((s) => m > s[0] && m < s[1]);
         if (!cov.length || b - a < 0.01) continue;
-        const tall = cov.some((s) => !s[2]),
+        const g = cov.every((s) => s[3]) ? late : main,
+          tall = cov.some((s) => !s[2]),
           gap = gaps.find((q) => m > q[0] && m < q[1]),
           len = b - a,
           put = (h, y, mat, th) => (ln.v ? box(g, th, h, len, mat, ln.c, y, m) : box(g, len, h, th, mat, m, y, ln.c));
@@ -391,7 +398,8 @@ const LVL = (() => {
     });
     // ζεστές ζώνες: μαγκάλι με φλόγες και πορτοκαλί φως
     L.warm = (d.warm || []).map((w) => {
-      const fl = KIT.brazier(g, w.x, w.z),
+      const g = (roomAt(w.x, w.z) || {}).late ? late : main,
+        fl = KIT.brazier(g, w.x, w.z),
         li = new THREE.PointLight(0xff8a3a, 0, w.r * 2.8, 1.5);
       li.position.set(w.x, 1.5, w.z);
       g.add(li);
@@ -487,7 +495,8 @@ const LVL = (() => {
       const w = r.x1 - r.x0,
         h = r.z1 - r.z0,
         cx = (r.x0 + r.x1) / 2,
-        cz = (r.z0 + r.z1) / 2;
+        cz = (r.z0 + r.z1) / 2,
+        g = r.late ? late : main;
       if (r.outside) {
         for (let i = 0; i < Math.round(w / 15); i++) {
           const x = r.x0 + 6 + i * 15,
@@ -508,7 +517,7 @@ const LVL = (() => {
     });
     LIGHTS.src.forEach((l) => {
       let o = l;
-      while (o && o !== g) o = o.parent;
+      while (o && o !== main) o = o.parent;
       if (!o || L.warm.some((w) => w.li === l)) return;
       const r = roomAt(l.position.x, l.position.z);
       if (r) L.lit.push({ l, r: r.id });
@@ -593,7 +602,7 @@ const LVL = (() => {
       const grp = build(d);
       grp.userData.zone = true; // ό,τι είναι ακίνητο ενώνεται μέσα στην ομάδα της πίστας
       SPEED.pass(grp);
-      d.rt = { grp, objs: L.objs, doorM: L.doorM, warm: L.warm, foes: L.foes, exitM: L.exitM, folk: L.folk, cover: L.cover, stars: L.stars, heals: L.heals, haz: L.haz, lit: L.lit, sled: L.sled };
+      d.rt = { grp, objs: L.objs, doorM: L.doorM, warm: L.warm, foes: L.foes, exitM: L.exitM, folk: L.folk, cover: L.cover, stars: L.stars, heals: L.heals, haz: L.haz, lit: L.lit, sled: L.sled, late: L.late };
     }
     L.d = d;
     Object.assign(L, d.rt);
@@ -675,6 +684,9 @@ const LVL = (() => {
     if (here && here !== L.here) {
       L.here = here;
       L.lit.forEach((q) => (q.l.visible = d.near[here.id].has(q.r)));
+      // πόρτες που είναι δύο δωμάτια μακριά, και το έλκηθρο, δεν φαίνονται από εδώ: δεν ζωγραφίζονται
+      L.doorM.forEach((m) => m.a < 1 && ((m.far = !d.near[here.id].has(m.o.a) && !d.near[here.id].has(m.o.b)), (m.leaf.visible = !m.far), (m.lock.visible = !m.far && !m.a)));
+      if (L.sled) L.sled.visible = !L.objs[L.i] || d.near[here.id].has("garage");
     }
     // κίνηση: ίδια ταχύτητα, σκύψιμο και άλμα με το υπόλοιπο παιχνίδι
     crouchAmt += (((keys.KeyC || keys.ShiftLeft) ? 1 : 0) - crouchAmt) * Math.min(1, dt * 10);

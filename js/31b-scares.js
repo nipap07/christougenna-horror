@@ -478,6 +478,7 @@ const FEAR = (() => {
     PR.m.frustumCulled = false;
     PR.m.userData.dyn = true;
     PR.i = 0;
+    PR.m.visible = false; // ως την πρώτη πατημασιά
     const z = new THREE.Matrix4().makeScale(0, 0, 0);
     for (let i = 0; i < PR.n; i++) PR.m.setMatrixAt(i, z);
     grp.add(PR.m);
@@ -486,6 +487,7 @@ const FEAR = (() => {
   const print = (x, z, a, s) => {
     if (!PR.m) return;
     pm.makeRotationY(a).setPosition(x - Math.cos(a) * 0.13 * s, 0.012, z + Math.sin(a) * 0.13 * s);
+    PR.m.visible = true;
     PR.m.setMatrixAt(PR.i, pm);
     PR.i = (PR.i + 1) % PR.n;
     PR.m.instanceMatrix.needsUpdate = true;
@@ -794,6 +796,7 @@ const FEAR = (() => {
         else put(B, ...R.from);
         B.rest = B.cool = A.rest = A.cool = 0;
         once("run");
+        LVL.open.add("lane-gate"); // οι τρεις αυλόπορτες ανοίγουν μαζί: από μακριά φαίνεται δρόμος, όχι κλειστή πόρτα
         dim(() => true, 0, 1.6);
         play("breath", 1, X(B), Z(B), true);
         GUIDE.say && GUIDE.say("run");
@@ -837,6 +840,7 @@ const FEAR = (() => {
     if (!o) return;
     const E = d.exit,
       s = (d.solids || []).find((q) => q.kind === "sled");
+    o.visible = true;
     if (!s.off) (s.off = true), (NAV.key = ""), play("scrape", 0.9, 20, -15.5);
     if (run.sled === "there") return;
     run.k = (run.k || 0) + dt * (4 + run.t * 6); // πάντα πιο γρήγορα από τον παίκτη: δεν το αγγίζει
@@ -951,6 +955,7 @@ const FEAR = (() => {
   };
   F.step = (dt, x, z, mv) => {
     if (!F.on) return;
+    if (LVL.late) LVL.late.visible = !LVL.objs[LVL.i];
     px = x;
     pz = z;
     F.t += dt;
