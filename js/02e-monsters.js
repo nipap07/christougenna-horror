@@ -76,15 +76,10 @@ const MON = {
     );
   });
 
-  // Μόνο τα κόκαλα του ήρωα, και οι κινήσεις χωρίς δάχτυλα: η λαβή μένει σταθερή και ο υπολογισμός γίνεται ο μισός.
-  MON.rig = (base, C) => {
-    base.traverse((o) => {
-      if (o.isSkinnedMesh && !names) names = o.skeleton.bones.map((b) => b.name);
-    });
+  // Μόνο τα κόκαλα (N: με ποια σειρά τα έχουν τα αρχεία), και οι κινήσεις χωρίς δάχτυλα: η λαβή μένει σταθερή και ο υπολογισμός γίνεται ο μισός.
+  MON.rig = (base, C, N) => {
+    names = N;
     rig = base.clone(true);
-    const out = [];
-    rig.traverse((o) => o.isMesh && out.push(o));
-    out.forEach((o) => o.parent.remove(o));
     clips = {};
     for (const k in C) {
       const c = C[k].clone();
