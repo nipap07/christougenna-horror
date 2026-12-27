@@ -231,6 +231,7 @@ SCORE.NAMES = ["hit", "rev", "strings", "bow", "under", "piano", "heart", "pulse
     note("shock", t, 1.15, U(0.94, 1.05));
     return note("hit", t, 0.9, U(0.92, 1.06));
   };
+  SCORE.bang = () => AC && mg && (AC.state === "running" || SCORE.force) && state === "play" && bang(now() + 0.01);
   // Οι σκηνές. Καθεμιά επιστρέφει πόσο κρατά.
   const CUE = {
     strings: (t) => note("strings", t, 0.85, U(0.9, 1.08)),
@@ -283,7 +284,9 @@ SCORE.NAMES = ["hit", "rev", "strings", "bow", "under", "piano", "heart", "pulse
     return (last = K.find((k) => (r -= W[k]) <= 0) || K[0]);
   };
   const CALM = { strings: 3, piano: 2.5, bow: 2.5, lure: 2.5, strike: 3.5, under: 1.5 },
-    NEAR = { heart: 4, under: 2, lure: 1 };
+    NEAR = { heart: 4, under: 2, lure: 1 },
+    LCALM = { strings: 2, piano: 2.5, bow: 3, under: 2 },
+    LNEAR = { heart: 4, under: 2 };
   // Κυνηγητό: δέκατα έκτα στους 104 παλμούς. Τρία μέτρα ξερός παλμός, ένα μέτρο τίποτα.
   const ST = 60 / 104 / 4,
     PAT = ["x..x..x...x.x...", "x..x..x...x.x...", "x.xx..x.x.x.x.xx"];
@@ -310,7 +313,7 @@ SCORE.NAMES = ["hit", "rev", "strings", "bow", "under", "piano", "heart", "pulse
   SCORE.tick = () => {
     if (!AC || !mg || (AC.state !== "running" && !SCORE.force)) return;
     const t = now(),
-      m = state !== "play" || hush > 0 || INT.on || PRI.mbOn || PRI.al ? "off" : st === "chase" ? "chase" : seen > 0.35 || VOICE.d < 7 ? "near" : "calm",
+      m = typeof LVL !== "undefined" && LVL.on ? (state === "play" ? FEAR.mood : "off") : state !== "play" || hush > 0 || INT.on || PRI.mbOn || PRI.al ? "off" : st === "chase" ? "chase" : seen > 0.35 || VOICE.d < 7 ? "near" : "calm",
       was = SCORE.mode;
     if (m !== was) {
       SCORE.mode = m;
@@ -330,9 +333,10 @@ SCORE.NAMES = ["hit", "rev", "strings", "bow", "under", "piano", "heart", "pulse
     if (m === "chase") return chase(t);
     if (t < SCORE.next) return;
     if (TLK.on) return void (SCORE.next = t + 4); // όσο μιλά κάποιος, ησυχία
-    const d = CUE[pick(m === "near" ? NEAR : CALM, t)](t + 0.02);
+    const lv = LVL.on, // στις πίστες χωρίς τυχαία χτυπήματα: το ένα τους το δίνει η σκηνή (js/31b-scares.js)
+      d = CUE[pick(m === "near" ? (lv ? LNEAR : NEAR) : lv ? LCALM : CALM, t)](t + 0.02);
     SCORE.end = t + d;
-    SCORE.next = t + d + (m === "near" ? U(5, 10) : U(14, 34));
+    SCORE.next = t + d + (m === "near" ? U(5, 10) : lv ? U(10, 20) : U(14, 34));
   };
 })();
 const startMusic = () => SCORE.start(),

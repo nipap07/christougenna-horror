@@ -506,8 +506,8 @@ const KIT = (() => {
     geo.computeVertexNormals();
     mesh(g, geo, m, 0, 0, 0);
   };
-  // Δάσος γύρω από την πίστα, πυκνό κοντά στον φράχτη. free(x, z): προαιρετικά, πού επιτρέπεται δέντρο.
-  K.forest = (g, b, seed, n, free) => {
+  // Δάσος γύρω από την πίστα, πυκνό κοντά στον φράχτη. free(x, z): προαιρετικά, πού επιτρέπεται δέντρο. inside: μέσα στα όρια.
+  K.forest = (g, b, seed, n, free, inside) => {
     const R = rnd(seed),
       list = [];
     for (let i = 0; i < n * 6 && list.length < n; i++) {
@@ -516,6 +516,12 @@ const KIT = (() => {
         u = R(),
         x = side === 0 ? b.x0 - e : side === 1 ? b.x1 + e : b.x0 - 10 + u * (b.x1 - b.x0 + 20),
         z = side === 2 ? b.z0 - e : side === 3 ? b.z1 + e : b.z0 - 10 + u * (b.z1 - b.z0 + 20);
+      if (inside) {
+        const ix = b.x0 + R() * (b.x1 - b.x0),
+          iz = b.z0 + R() * (b.z1 - b.z0);
+        if (!list.some((q) => Math.hypot(q[0] - ix, q[2] - iz) < 2.4) && free(ix, iz)) list.push([ix, -0.35, iz, 6.5 + R() * 6]);
+        continue;
+      }
       if (x > b.x0 - 1.8 && x < b.x1 + 1.8 && z > b.z0 - 1.8 && z < b.z1 + 1.8) continue;
       if (list.some((q) => Math.hypot(q[0] - x, q[2] - z) < 2.4) || (free && !free(x, z))) continue;
       list.push([x, K.at(x, z) - 0.25, z, 6.5 + R() * 6]);

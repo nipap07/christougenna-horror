@@ -7,7 +7,7 @@ const LVL = (() => {
   const OZ = 400, // η πίστα χτίζεται στο z + 400 του κόσμου
     WH = 3.6, // ύψος τοίχων
     BODY = 0.35,
-    L = { on: false, id: null, d: null, grp: null, i: 0, open: new Set(), cache: {} };
+    L = { on: false, id: null, d: null, grp: null, i: 0, open: new Set(), cache: {}, block: [] }; // block: ό,τι έπεσε και έκλεισε δρόμο (js/31b-scares.js)
   const lin = (c) => new THREE.Color(c).convertSRGBToLinear();
   const M = (c, r, e) =>
     new THREE.MeshStandardMaterial({ color: lin(c), roughness: r == null ? 0.9 : r, emissive: e ? lin(e) : 0x000000 });
@@ -44,7 +44,8 @@ const LVL = (() => {
   // πατιέται το (x, z); m = πόσο μακριά από τοίχους και εμπόδια
   const walk = (x, z, m) => {
     if (!L.d.rooms.some((r) => inR(r, x, z, m)) && !doorAt(x, z, 0.5)) return false;
-    return !(L.d.solids || []).some((s) => x > s.x0 - m && x < s.x1 + m && z > s.z0 - m && z < s.z1 + m);
+    const hits = (s) => !s.off && x > s.x0 - m && x < s.x1 + m && z > s.z0 - m && z < s.z1 + m;
+    return !(L.d.solids || []).some(hits) && !L.block.some(hits);
   };
   L.walk = walk;
   // Το ίδιο για το σώμα του παίκτη: οι τοίχοι έχουν πάχος και παράθυρα που προεξέχουν, οι φωτιές είναι στερεές.
@@ -58,7 +59,7 @@ const LVL = (() => {
     body = (x, z) =>
       walk(x, z, 0.3) &&
       (L.d.rooms.some((r) => inR(r, x, z, near(r))) || !!door(x, z)) &&
-      !(L.d.solids || []).some((s) => x > s.x0 - 0.37 && x < s.x1 + 0.37 && z > s.z0 - 0.37 && z < s.z1 + 0.37) &&
+      !(L.d.solids || []).some((s) => !s.off && x > s.x0 - 0.37 && x < s.x1 + 0.37 && z > s.z0 - 0.37 && z < s.z1 + 0.37) &&
       !L.warm.some((w) => Math.hypot(x - w.w.x, z - w.w.z) < 0.85) &&
       !(L.d.posts || []).some((q) => Math.hypot(x - q[0], z - q[1]) < 0.45) &&
       !(L.d.doors || []).some((q) => q.locked === "ice-wall" && !L.open.has(q.locked) && Math.hypot(x - q.x, z - q.z) < 1.0);
@@ -122,6 +123,8 @@ const LVL = (() => {
     if (d.rooms.some((r) => r.outside)) {
       KIT.ground(g, d.bounds, snow);
       KIT.forest(g, d.bounds, 41, 90);
+      // και στα κενά ανάμεσα στους χώρους, ώστε οι δρόμοι να περνούν μέσα από δάσος
+      if (cold) KIT.forest(g, d.bounds, 57, 70, (x, z) => !d.rooms.some((r) => x > r.x0 - 1.9 && x < r.x1 + 1.9 && z > r.z0 - 1.9 && z < r.z1 + 1.9), true);
       if (!cold) KIT.hill(g, d, snow, WH + 0.45);
     }
     // Τοίχοι. Κάθε ευθεία (x = σταθερό ή z = σταθερό) κόβεται στα σημεία όπου αλλάζει κάτι, ώστε δύο
@@ -244,14 +247,21 @@ const LVL = (() => {
         k = s.kind || "box";
       if (k === "sled") {
         // το έλκηθρο: δύο σιδερένια πέδιλα που γυρίζουν μπροστά, κάθισμα, πλάτη και λουριά
+        // δική του ομάδα, γιατί στο τέλος φεύγει (js/31b-scares.js)
+        const sg = new THREE.Group();
         [-1, 1].forEach((q) => {
-          box(g, w, 0.1, 0.12, iron, cx, 0.07, cz + q * (dp / 2 - 0.3));
-          box(g, 0.12, 0.7, 0.12, iron, cx - w / 2 + 0.06, 0.4, cz + q * (dp / 2 - 0.3));
-          for (let t = -1; t <= 1; t++) box(g, 0.1, 0.42, 0.1, iron, cx + t * w * 0.3, 0.3, cz + q * (dp / 2 - 0.3));
+          box(sg, w, 0.1, 0.12, iron, 0, 0.07, q * (dp / 2 - 0.3));
+          box(sg, 0.12, 0.7, 0.12, iron, -w / 2 + 0.06, 0.4, q * (dp / 2 - 0.3));
+          for (let t = -1; t <= 1; t++) box(sg, 0.1, 0.42, 0.1, iron, t * w * 0.3, 0.3, q * (dp / 2 - 0.3));
         });
-        box(g, w * 0.82, 0.16, dp - 0.4, red, cx, 0.58, cz);
-        box(g, 0.16, 1.0, dp - 0.4, red, cx + w * 0.4, 1.05, cz);
-        box(g, w * 0.5, 0.3, dp - 0.9, toy[2], cx + 0.2, 0.82, cz);
+        box(sg, w * 0.82, 0.16, dp - 0.4, red, 0, 0.58, 0);
+        box(sg, 0.16, 1.0, dp - 0.4, red, w * 0.4, 1.05, 0);
+        box(sg, w * 0.5, 0.3, dp - 0.9, toy[2], 0.2, 0.82, 0);
+        SPEED.fuse(sg);
+        sg.traverse((o) => (o.userData.dyn = true));
+        sg.position.set(cx, 0, cz);
+        g.add(sg);
+        L.sled = sg;
       } else if (k === "bench") {
         // πάγκος εργασίας: τάβλα, τέσσερα πόδια, μισοτελειωμένα παιχνίδια από πάνω
         box(g, w, 0.1, dp, wood, cx, h - 0.05, cz).castShadow = true;
@@ -506,13 +516,13 @@ const LVL = (() => {
     d.near = {};
     d.rooms.forEach((r) => (d.near[r.id] = new Set([r.id])));
     d.doors.forEach((o) => (d.near[o.a].add(o.b), d.near[o.b].add(o.a)));
-    // ο εχθρός της πίστας: η Σκιά (ίδια εμφάνιση με του Πόλου, δικό της αντίγραφο)
+    // ο εχθρός της πίστας: η Σκιά, ή το Πλάσμα εκεί όπου ο εχθρός ακούει (ίδιες εμφανίσεις με του Πόλου, δικά τους αντίγραφα)
     L.foes = (d.enemies || []).map((e) => {
       const fg = new THREE.Group();
       fg.position.set(e.x, 0, e.z + OZ);
       fg.visible = false;
       scene.add(fg);
-      if (typeof NPCQ !== "undefined") NPCQ.push({ g: fg, nc: {}, k: 0, shade: true });
+      if (typeof NPCQ !== "undefined") NPCQ.push(e.kind === "listener" ? { g: fg, nc: {}, k: 5 } : { g: fg, nc: {}, k: 0, shade: true });
       return { e, g: fg, pi: 0, chase: 0, cool: 0 };
     });
     g.visible = false;
@@ -583,7 +593,7 @@ const LVL = (() => {
       const grp = build(d);
       grp.userData.zone = true; // ό,τι είναι ακίνητο ενώνεται μέσα στην ομάδα της πίστας
       SPEED.pass(grp);
-      d.rt = { grp, objs: L.objs, doorM: L.doorM, warm: L.warm, foes: L.foes, exitM: L.exitM, folk: L.folk, cover: L.cover, stars: L.stars, heals: L.heals, haz: L.haz, lit: L.lit };
+      d.rt = { grp, objs: L.objs, doorM: L.doorM, warm: L.warm, foes: L.foes, exitM: L.exitM, folk: L.folk, cover: L.cover, stars: L.stars, heals: L.heals, haz: L.haz, lit: L.lit, sled: L.sled };
     }
     L.d = d;
     Object.assign(L, d.rt);
@@ -620,6 +630,7 @@ const LVL = (() => {
     INT.enter = false;
     INT.mv = false;
     L.on = true;
+    FEAR.start(id);
     if (typeof LV !== "undefined") LV.cur = id;
     hurt = 0;
     score = 0;
@@ -639,6 +650,7 @@ const LVL = (() => {
   L.stop = function () {
     if (!L.on) return;
     L.on = false;
+    FEAR.stop();
     if (L.grp) L.grp.visible = false;
     (L.foes || []).forEach((f) => (f.g.visible = false));
     (L.folk || []).forEach((f) => (f.visible = false));
@@ -706,7 +718,7 @@ const LVL = (() => {
     INT.mv = mv;
     if (d.mechanic.type === "noise") {
       const hear = d.mechanic.hear,
-        inCover = L.cover.some((c) => Math.hypot(px - c.c.x, pz - c.c.z) < c.c.r),
+        inCover = L.cover.some((c) => Math.hypot(px - c.c.x, pz - c.c.z) < c.c.r) || FEAR.deaf(px, pz), // ατμός, ή ο σταθμός που φυσάει
         want = inCover ? 0 : landed ? hear * 1.4 : mv ? hear * (crouchAmt > 0.5 ? 0.2 : 0.25 + 0.75 * mvi.k * mvi.k) : 0; // όσο πιο αργά πατάς, τόσο λιγότερο ακούγεσαι
       L.noise = Math.max(want, L.noise - hear * 1.5 * dt); // ο θόρυβος σβήνει σε λιγότερο από δευτερόλεπτο
       L.cover.forEach((c, k) => KIT.steamTick(c.m, tt + k * 0.7, 0.42));
@@ -811,63 +823,22 @@ const LVL = (() => {
     let warm = false;
     L.warm.forEach((w) => {
       w.fl.visible = w.fl.userData.em.visible = w.on;
-      w.li.intensity = w.on ? 1.5 + Math.sin(tt * 9 + w.w.x) * 0.22 + Math.sin(tt * 23) * 0.12 : 0;
-      w.fl.scale.y = 1 + Math.sin(tt * 11 + w.w.z) * 0.12 + Math.sin(tt * 27) * 0.05;
+      w.li.intensity = w.on ? (1.5 + Math.sin(tt * 9 + w.w.x) * 0.22 + Math.sin(tt * 23) * 0.12) * (0.3 + 0.7 * w.k) : 0; // k: πόσο δυνατή είναι (js/31b-scares.js)
+      w.fl.scale.x = w.fl.scale.z = 0.45 + 0.55 * w.k;
+      w.fl.scale.y = (1 + Math.sin(tt * 11 + w.w.z) * 0.12 + Math.sin(tt * 27) * 0.05) * (0.3 + 0.7 * w.k);
       w.fl.rotation.y = Math.sin(tt * 1.7 + w.w.x) * 0.12;
-      if (w.on && Math.hypot(px - w.w.x, pz - w.w.z) < w.w.r) warm = true;
+      if (w.on && Math.hypot(px - w.w.x, pz - w.w.z) < w.w.r * (0.5 + 0.5 * w.k)) warm = true;
     });
     if (d.mechanic.type === "cold") {
-      hurt = warm ? Math.max(0, hurt - (d.mechanic.regen || 0.05) * dt) : hurt + d.mechanic.drain * dt;
+      hurt = warm ? Math.max(0, hurt - (d.mechanic.regen || 0.05) * dt) : hurt + d.mechanic.drain * FEAR.drain * dt;
       L.cold += ((warm ? 0 : 1) - L.cold) * Math.min(1, dt * 1.5);
       frost.style.opacity = Math.min(0.85, L.cold * (0.25 + hurt * 0.75));
       chip.classList.toggle("warm", warm);
       fireGuide(warm);
     }
 
-    // ο εχθρός: κάνει περιπολία, κυνηγά όποιον δει κοντά του, παίρνει ζωή αν τον φτάσει
-    const chNow = cur ? cur.ch : 99;
-    L.foes.forEach((f) => {
-      const from = f.e.from ? d.chapters.findIndex((c) => c.id === f.e.from) : 0;
-      f.g.visible = chNow >= from;
-      if (!f.g.visible) return;
-      f.cool = Math.max(0, f.cool - dt);
-      const ex = f.g.position.x,
-        ez = f.g.position.z - OZ,
-        dp = Math.hypot(px - ex, pz - ez);
-      if (f.e.kind === "listener") {
-        // τυφλός: πηγαίνει εκεί όπου άκουσε τελευταία φορά θόρυβο, όχι εκεί όπου είναι ο παίκτης
-        if (L.noise >= dp && !f.cool) (f.heard = [px, pz]), (f.chase = 8);
-      } else if (dp < (crouchAmt > 0.5 ? 5 : 9) && !f.cool) f.chase = 6;
-      f.chase = Math.max(0, f.chase - dt);
-      let tx, tz, sp;
-      const chId = cur ? d.chapters[cur.ch].id : "",
-        fast = (f.e.boost && f.e.boost[chId]) || f.e.speed; // σε κάποια κεφάλαια ο εχθρός γίνεται πιο γρήγορος
-      if (f.chase > 0 && f.heard) {
-        (tx = f.heard[0]), (tz = f.heard[1]), (sp = fast || 3.4);
-        if (Math.hypot(tx - ex, tz - ez) < 0.7) (f.heard = null), (f.chase = Math.min(f.chase, 1.5));
-      } else if (f.chase > 0 && f.e.kind !== "listener") (tx = px), (tz = pz), (sp = fast || 2.7);
-      else {
-        const p = f.e.patrol[f.pi % f.e.patrol.length];
-        (tx = p[0]), (tz = p[1]), (sp = 1.3);
-        if (Math.hypot(tx - ex, tz - ez) < 0.6) f.pi++;
-      }
-      const vx = tx - ex,
-        vz = tz - ez,
-        vl = Math.hypot(vx, vz) || 1,
-        nx = ex + (vx / vl) * sp * dt,
-        nz = ez + (vz / vl) * sp * dt;
-      // περνά μέσα από έπιπλα σαν φάντασμα, αλλά όχι μέσα από τοίχους
-      if (d.rooms.some((r) => inR(r, nx, nz, 0.2)) || doorAt(nx, nz, 0.6)) f.g.position.set(nx, 0, nz + OZ);
-      else if (d.rooms.some((r) => inR(r, nx, ez, 0.2))) f.g.position.x = nx;
-      else if (d.rooms.some((r) => inR(r, ex, nz, 0.2))) f.g.position.z = nz + OZ;
-      f.g.rotation.y += ad(f.g.rotation.y, Math.atan2(vx, vz)) * Math.min(1, dt * 4);
-      if (dp < 1.1 && jy < 1 && !f.cool) {
-        hurt = Math.min(1, hurt + 0.25);
-        f.cool = 5;
-        f.chase = 0;
-        if (typeof snd === "function") snd(55, 0.7, "sawtooth", 0.5, -30);
-      }
-    });
+    // εχθροί, σκηνές φόβου, φώτα που σβήνουν: js/31b-scares.js
+    FEAR.step(dt, px, pz, mv);
     if (hurt >= 0.999) {
       hurt = 1;
       if (typeof hud === "function") hud();
@@ -908,6 +879,8 @@ const LVL = (() => {
     const cur = L.objs[L.i];
     top();
     write(L.id, {
+      v: 2, // από τότε που η έξοδος απέκτησε κυνηγητό
+      fl: FEAR.fails,
       n: L.objs.length,
       i: L.i,
       got: cur ? bits(cur.pts) : "",
@@ -926,13 +899,17 @@ const LVL = (() => {
   };
   // Έχασε: οι πόντοι μηδενίζονται, το κεφάλαιο μένει, όπως στον Πόλο. Ξαναρχίζει εκεί όπου τελείωσε το προηγούμενο.
   const checkpoint = () => {
-    const ch = (L.objs[L.i] || L.objs[L.objs.length - 1]).ch,
-      i = L.objs.findIndex((q) => q.ch === ch),
+    // Το κυνηγητό του τέλους έχει δικό του σημείο: δεν ξαναπαίζεται όλο το κεφάλαιο.
+    const end = L.i >= L.objs.length,
+      ch = (L.objs[L.i] || L.objs[L.objs.length - 1]).ch,
+      i = end ? L.objs.length : L.objs.findIndex((q) => q.ch === ch),
       before = L.objs.slice(0, i),
       keys = before.map((q) => q.o.gives).filter(Boolean),
       at = i ? before[i - 1].pts[0] : L.d.spawn;
     if (!i && !L.stars.some((q) => q.got)) return L.forget(L.id);
     write(L.id, {
+      v: 2,
+      fl: FEAR.fails + 1, // όποιος χάνει ξανά στο ίδιο σημείο παίρνει λίγο περισσότερο χρόνο
       n: L.objs.length,
       i,
       got: "",
@@ -954,7 +931,7 @@ const LVL = (() => {
     const done = L.objs.slice(0, s.i).map((q) => q.o.id),
       mark = (A, b) => A.forEach((q, k) => b[k] === "1" && ((q.got = true), q.m && (q.m.visible = false)));
     L.i = s.i;
-    L.keys = new Set(s.keys);
+    L.keys = new Set(s.keys.concat(L.objs.slice(0, s.i).map((q) => q.o.gives).filter(Boolean))); // και όσα κλειδιά μπήκαν στο σχέδιο αργότερα
     L.open = new Set(s.open);
     L.objs.forEach((q, k) => q.pts.forEach((p) => (p.got = k < s.i)));
     if (L.objs[s.i]) mark(L.objs[s.i].pts, s.got);
@@ -966,15 +943,10 @@ const LVL = (() => {
     hurt = Math.min(0.85, s.hurt);
     score = s.score;
     tStart = performance.now() - s.t;
-    if (walk(s.x, s.z, BODY)) PL.set(s.x, 0, s.z + OZ);
+    // παλιά αποθήκευση μετά τον τελευταίο στόχο: η έξοδος άλλαξε θέση, ξεκινά από τον στόχο
+    const p = s.i === s.n && !s.v ? L.objs[s.n - 1].pts[0] : s;
+    if (walk(p.x, p.z, BODY)) PL.set(p.x, 0, p.z + OZ);
     camYaw = player.rotation.y = s.yaw;
-    // οι εχθροί ξεκινούν από το πιο μακρινό σημείο της περιπολίας τους, και για λίγο δεν κυνηγούν
-    L.foes.forEach((f) => {
-      const far = (q) => Math.hypot(q[0] - s.x, q[1] - s.z);
-      f.pi = f.e.patrol.reduce((b, q, k) => (far(q) > far(f.e.patrol[b]) ? k : b), 0);
-      f.g.position.set(f.e.patrol[f.pi][0], 0, f.e.patrol[f.pi][1] + OZ);
-      f.cool = 3;
-    });
     paintChip();
     hud();
   };
@@ -984,6 +956,7 @@ const LVL = (() => {
     L.cold = 0;
     await st0(id);
     if (s) load(s);
+    FEAR.ready(s);
     try {
       localStorage.setItem("sg_at", id);
     } catch (e) {}
@@ -1005,6 +978,7 @@ const LVL = (() => {
       r = f0.apply(this, arguments);
     fireEl.style.display = "none";
     if (!lv) return r;
+    FEAR.quiet();
     const nx = LV.list[lv.order + 1],
       got = L.stars.filter((q) => q.got).length;
     if (win && typeof PLAYERS !== "undefined" && PLAYERS.stars) PLAYERS.stars(lv.id, got);
