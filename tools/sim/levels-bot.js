@@ -48,8 +48,9 @@ const BOT = `var BOT = (() => {
 })();`;
 const names = { lapland: "Lapland", iceland: "Iceland" };
 async function open(id, store) {
-  const G = boot({ patch: [], store: store || new Map([["sg_test", "1"]]) });
-  G.store.set("sg_test", "1");
+  store = store || new Map();
+  store.set("sg_test", "1"); // όλες οι πίστες ανοιχτές
+  const G = boot({ patch: [], store });
   await G.run(0.4);
   G.ev(BOT);
   G.click("#bMap");

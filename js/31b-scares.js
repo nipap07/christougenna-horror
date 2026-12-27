@@ -21,7 +21,9 @@ const FEAR = (() => {
       fuel: { burn: 14, rest: 16, relight: 0.45 }, // πόσο κρατά μια φωτιά με τον παίκτη δίπλα της
       shock: { hold: 0.8, dist: 2.1, calm: 9 },
       burst: { at: [11.4, 3], speed: 3.9, time: 7, shrink: 4.5 },
-      run: { from: [12, -18.8], lead: 2.8, speed: 4.05, far: 9, fast: 5.2, close: 3.6, slow: 3.45, hit: 0.28, rest: 2.6, fire: 1.4, fireR: 3.2, drain: 0.7, easier: 0.8, second: [[-10, -5.4], [0, 8.4]] },
+      run: { from: [12, -18.8], lead: 3.5, speed: 4.05, far: 9, fast: 5.2, close: 4, slow: 3.35, hit: 0.26, rest: 2.8, fire: 1.4, fireR: 3.2, drain: 0.5, two: 0.3, easier: 0.8, second: [[-10, -5.4], [0, 8.4]],
+        // πού δείχνει το βέλος σε κάθε χώρο, όσο η έξοδος είναι μακριά: δύο σημεία = δύο δρόμοι
+        way: { garage: [[16, -9], [26.4, -15.5]], store: [[16, -0.6]], paint: [[9.6, 3]], hall: [[0, 7.4]], porch: [[0, 10.6]], lane: [[28.5, 10.6]], yard: [[-30.6, 18]] } },
       trees: [
         { x: -7, z: 9.4, dz: 1, len: 10.6, warn: 0.9 },
         { x: -17, z: 26.6, dz: -1, len: 11, warn: 0.9 },
@@ -45,7 +47,7 @@ const FEAR = (() => {
     },
   };
   const OZ = 400,
-    F = { SET, on: false, mood: "off", log: [], fails: 0, drain: 1, hush: false, t: 0 },
+    F = { SET, on: false, mood: "off", log: [], fails: 0, heard: 0, drain: 1, hush: false, t: 0 },
     U = (a, b) => a + Math.random() * (b - a),
     of = (a) => a[Math.floor(Math.random() * a.length)],
     hyp = Math.hypot;
@@ -138,6 +140,7 @@ const FEAR = (() => {
       if (pan < -0.12 || back) side[0].to = Math.max(side[0].to, q);
       F.cue = F.t;
     }
+    if (danger) F.heard++;
     return VOICE.play(VOICE.B["f_" + k] ? "f_" + k : k, vol, pan * 0.85);
   };
   const cues = (dt) =>
@@ -821,7 +824,7 @@ const FEAR = (() => {
         if (inR("hall") && px < 6) run.A = h;
         else if (inR("yard") && px < 3 && hyp(px - p[0], pz - p[1]) > 7) run.A = p; // βγαίνει πίσω του, ποτέ μπροστά του
         if (run.A) put(A, ...run.A), (A.g.visible = true), once("second"), play("cry", 0.7, X(A), Z(A), true);
-      } else slow(A), pursue(A, Object.assign({}, R, { speed: R.speed - 0.15, fast: 4.7 }), dt, "crunch");
+      } else slow(A), pursue(A, Object.assign({}, R, { speed: R.speed - R.two, slow: R.slow - R.two, fast: 4.7 }), dt, "crunch");
       if ((inR("porch") || (inR("yard") && px < 14)) && once("tree1")) fall(Object.assign({ m: S.trees[0].m }, S.trees[0]));
       if (out && px < -2.5 && inR("yard") && once("tree2")) fall(Object.assign({ m: S.trees[1].m }, S.trees[1]));
       if (inR("road") && px < -32 && once("tree3")) fall(Object.assign({ m: S.trees[2].m }, S.trees[2]));
@@ -836,8 +839,8 @@ const FEAR = (() => {
       s = (d.solids || []).find((q) => q.kind === "sled");
     if (!s.off) (s.off = true), (NAV.key = ""), play("scrape", 0.9, 20, -15.5);
     if (run.sled === "there") return;
-    run.k = (run.k || 0) + dt * (1 + run.t * 1.6);
-    const k = run.k * 1.7;
+    run.k = (run.k || 0) + dt * (4 + run.t * 6); // πάντα πιο γρήγορα από τον παίκτη: δεν το αγγίζει
+    const k = run.k;
     if (k < 9.2 && !run.late) o.position.set(20 + k, 0, -15.5);
     else if (k < 34 && !run.late) {
       o.rotation.y = -Math.min(1, (k - 9.2) / 3) * (Math.PI / 2);
@@ -886,6 +889,7 @@ const FEAR = (() => {
     d = LVL.d;
     F.t = tI = 0;
     F.log = [];
+    F.heard = 0;
     F.on = !!LEVEL[id];
     F.drain = 1;
     F.gap = 99;
@@ -967,6 +971,11 @@ const FEAR = (() => {
     cues(dt);
   };
   F.quiet = () => side.forEach((q) => ((q.k = q.to = q.op = 0), (q.e.style.opacity = 0)));
+  // στο τελικό κυνηγητό το βέλος δείχνει την επόμενη πόρτα, όχι ίσια την έξοδο μέσα από τοίχους
+  F.goal = () => {
+    const w = F.on && run && LVL.here && S.run.way && S.run.way[LVL.here.id];
+    return w ? w.map((q) => ({ x: q[0], z: q[1] })) : [d.exit];
+  };
   F.deaf = () => false;
   F.info = () => ({ run, drops, lamps, side, grp, done, PF });
   return F;
