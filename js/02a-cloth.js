@@ -1,6 +1,6 @@
 // Ράφτης: πραγματικά ρούχα για όλους τους χαρακτήρες.
 //
-// Το σώμα που έχουμε (Quaternius, CC0) είναι ένα γυμνό μυώδες σώμα. Παλιά τα ρούχα ήταν μόνο χρώμα πάνω στο
+// Τα σώματα που έχουμε (js/02b-human.js, js/02c-npc.js) είναι γυμνά. Παλιά τα ρούχα ήταν μόνο χρώμα πάνω στο
 // δέρμα, και φαινόταν κάθε μυς. Εδώ τα ρούχα κόβονται από το ίδιο το σώμα: παίρνουμε τα τρίγωνα που σκεπάζει
 // ένα πουλόβερ, τα λειαίνουμε ώστε να χαθούν οι μύες, τα φουσκώνουμε λίγα χιλιοστά, βάζουμε πτυχές και στρίφωμα.
 // Κρατούν τα βάρη του σκελετού, άρα κινούνται με το σώμα χωρίς καμία επιπλέον δουλειά. Όσο σώμα σκεπάζεται δεν
@@ -160,7 +160,8 @@ const CLOTH = (() => {
     [/./, "hand"],
   ];
   const DONE = {};
-  C.tailor = function (body, key) {
+  // o: { lady: γυναικεία μέτρα, collar: πόσο πιο χαμηλά κόβεται ο λαιμός, loose: πιο φαρδύ μανίκι, eye: τα μάτια (για γένια στα μέτρα του προσώπου) }
+  C.tailor = function (body, key, o) {
     if (DONE[key]) return DONE[key];
     const geo = body.geometry,
       A = geo.attributes,
@@ -193,7 +194,7 @@ const CLOTH = (() => {
     const ix = geo.index ? Array.from(geo.index.array) : V.map((v, i) => i),
       tall = J.Head.y / 1.6, // 1 για τον άντρα, λίγο μικρότερο για τη γυναίκα
       own = V.some((v) => v.low),
-      lady = tall < 0.99, // η γυναίκα: ρούχα στα μέτρα της, στενή μέση, ίσιο παντελόνι μέσα σε ψηλές μπότες
+      lady = o ? !!o.lady : tall < 0.99, // η γυναίκα: ρούχα στα μέτρα της, στενή μέση, ίσιο παντελόνι μέσα σε ψηλές μπότες
       Y = {
         hem: J.pelvis.y + (own && lady ? -0.025 : lady ? 0.035 : -0.032) * tall, // ως πού κατεβαίνει το πουλόβερ
         waist: J.pelvis.y + (lady ? 0.13 : 0.1) * tall,
@@ -555,16 +556,17 @@ const CLOTH = (() => {
       });
     };
     const T = {},
-      girl = tall < 0.99;
+      girl = lady;
     // Πουλόβερ: λαιμός ως τη βάση του λαιμού, μανίκια ως τον καρπό, κορμός ως τους γοφούς.
-    const neck = J.neck_01,
+    const neck = J.neck_01.clone().setY(J.neck_01.y - ((o && o.collar) || 0)),
       noHand = (t) => !t.some((v) => v.g === "head") && t.every((v) => v.g !== "hand" || armOf(v).k < 1.02);
     let coat = all.filter(noHand).filter((t) => t.some((v) => !isLeg(v)) || t.some((v) => v.p[1] > Y.hem - 0.03));
     coat = clip(coat, (v) => (isArm(v) ? -1 : Y.hem - v.p[1]));
     coat = clip(coat, (v) => (isArm(v) ? -1 : v.p[1] + 0.42 * v.p[2] - (neck.y + 0.42 * neck.z + 0.05 * tall)));
     coat = clip(coat, (v) => (v.g === "armL" || v.g === "hand" ? armOf(v).k - 0.985 : -1));
     T.coat = sew(coat, {
-      relax: girl ? 60 : 24,
+      relax: girl && !(o && o.loose) ? 60 : 24,
+      rim: o && o.loose ? 44 : 16,
       off: 0.009 * tall,
       // Κοντά στον λαιμό και στον καρπό φαίνεται δέρμα, κάτω από τη μέση υπάρχει παντελόνι: εκεί μένει απ' έξω.
       // Αλλού το σώμα δεν φαίνεται, και το ρούχο είναι πιο στενό από το μυώδες σώμα: κανονικός άνθρωπος.
@@ -573,7 +575,7 @@ const CLOTH = (() => {
         return lerp(-0.25, 0.008, smooth(-0.075, 0.005, v.p[1] + 0.42 * v.p[2] - neck.y - 0.42 * neck.z));
       },
       shape: (P, relax) => {
-        tube(P, "arm", (t) => lerp(girl ? 0.04 : 0.05, girl ? 0.031 : 0.041, smooth(0.35, 1, t)) * tall, girl ? 0.96 : 0.9, (t) => (girl ? lerp(0.84, 0.9, smooth(0.4, 0.95, t)) : lerp(0.8, 0.94, smooth(0.45, 0.95, t))));
+        tube(P, "arm", (t) => lerp(girl ? 0.04 : 0.05, girl ? 0.031 : 0.041, smooth(0.35, 1, t)) * tall, girl ? 0.96 : 0.9, (t) => (o && o.loose ? 0.98 : girl ? lerp(0.84, 0.9, smooth(0.4, 0.95, t)) : lerp(0.8, 0.94, smooth(0.45, 0.95, t))));
         const body = (q) => q.v.arm < 0.4;
         const top = 1.44 * tall;
         span(P, (q) => body(q) && q.p[1] < top + 0.07, {
@@ -734,7 +736,7 @@ const CLOTH = (() => {
     let bib = clip(coat, (v) => v.arm - 0.3);
     bib = clip(bib, (v) => Y.waist - 0.035 - v.p[1]);
     bib = clip(bib, (v) => -v.p[2]);
-    bib = clip(bib, (v) => v.p[1] - bibTop);
+    bib = clip(bib, (v) => v.p[1] - bibTop + (o && o.loose ? 0.03 * Math.pow(Math.min(1, Math.abs(v.p[0]) / (0.11 * tall)), 5) : 0)); // στρογγυλεμένες γωνίες
     bib = clip(bib, (v) => Math.abs(v.p[0]) - lerp(0.155, 0.1, smooth(Y.waist, bibTop, v.p[1])) * tall);
     T.bib = sew(bib, { over: T.coat.on, relax: 14, rim: 40, off: 0.009, gap: 0.008 });
     // Επωμίδες: στενό κομμάτι πάνω στη γραμμή του ώμου.
@@ -762,8 +764,19 @@ const CLOTH = (() => {
           return [[a, d, f], [d, b, e], [f, e, c], [d, e, f]];
         });
       };
+    const at = o && o.eye;
     let beard = split(all.filter((t) => t.every((v) => (v.g === "head" || v.g === "neck") && v.p[2] > -0.03 && v.p[1] > hy - 0.075 && v.p[1] < hy + 0.12)));
     beard = clip(beard, (v) => {
+      if (at) {
+        // στα μέτρα του προσώπου: κοντή περιποιημένη γενειάδα και μουστάκι που κατεβαίνει στις γωνίες του στόματος
+        const x = Math.abs(v.p[0]),
+          y = v.p[1] - at[1],
+          z = v.p[2] - at[2],
+          cheek = lerp(-0.056, -0.004, smooth(0.005, -0.055, z)) - y,
+          mouth = Math.hypot(x / 0.027, (y + 0.069) / 0.0115) - 1, // γύρω από τα χείλη μένει γυμνό
+          lip = Math.min(-0.047 - y + 0.12 * x, y + 0.092, 0.041 - x, z + 0.035, mouth * 0.02);
+        return -Math.max(Math.min(cheek, mouth * 0.02, y + 0.142, z + 0.092), lip);
+      }
       const x = Math.abs(v.p[0]),
         y = v.p[1] - hy,
         z = v.p[2],
@@ -780,14 +793,14 @@ const CLOTH = (() => {
         P.forEach((q) => {
           const x = q.p[0],
             y = q.p[1] - hy,
-            k = smooth(0.03, -0.03, y) * smooth(-0.01, 0.05, q.p[2]);
+            k = at ? 0.62 * smooth(-0.075, -0.115, q.p[1] - at[1]) * smooth(-0.07, -0.01, q.p[2] - at[2]) : smooth(0.03, -0.03, y) * smooth(-0.01, 0.05, q.p[2]);
           q.p[0] *= 1 + 0.06 * k;
           q.p[1] -= 0.052 * k * Math.exp(-Math.pow(x / 0.05, 2));
           q.p[2] += 0.014 * k;
         }),
       fold: (q) => {
         const [x, y, z] = q.p,
-          k = smooth(0.09, 0.02, y - hy);
+          k = at ? 0.8 * smooth(-0.06, -0.1, y - at[1]) : smooth(0.09, 0.02, y - hy);
         return 0.004 + 0.007 * k + (0.0035 + 0.004 * k) * noise3(x * 85, y * 16, z * 85);
       },
     });
@@ -804,6 +817,19 @@ const CLOTH = (() => {
         }
       }
       return z;
+    };
+    // Περίμετρος του ρούχου στη ζώνη: [μισό πλάτος, πίσω, μπροστά]
+    T.girth = (g, y) => {
+      const a = g.attributes.position,
+        r = [0, 0, 0];
+      for (let i = 0; i < a.count; i++) {
+        const x = Math.abs(a.getX(i));
+        if (Math.abs(a.getY(i) - y) > 0.035 || x > 0.24 * tall) continue;
+        r[0] = Math.max(r[0], x);
+        r[1] = Math.min(r[1], a.getZ(i));
+        r[2] = Math.max(r[2], a.getZ(i));
+      }
+      return r;
     };
     // Ποιο δέρμα μένει γυμνό: κεφάλι, λαιμός και χέρια (και λίγο πιο μέσα από τα στριφώματα).
     const bare = (keepLegs, noHead) => {
@@ -829,11 +855,13 @@ const CLOTH = (() => {
     T.hands = bare(false, true); // κάτω από κουκούλα δεν υπάρχει κεφάλι, μόνο σκοτάδι
     T.J = J;
     T.tall = tall;
+    T.lady = lady;
+    T.key = key;
     return (DONE[key] = T);
   };
 
   // ---- Κρεμαστό ύφασμα πάνω στον σκελετό ----
-  // e: { geo, color, w, bone, ref, k }. w(x, y, z) ➜ [[κόκαλο, βάρος]...]: η ρόμπα ακολουθεί τα πόδια, η κάπα τα
+  // e: { geo, color, w, bone, ref, k, fit, hips }. w(x, y, z) ➜ [[κόκαλο, βάρος]...]: η ρόμπα ακολουθεί τα πόδια, η κάπα τα
   // χέρια, η κουκούλα το κεφάλι. bone: το σχήμα είναι σε άξονες αυτού του κόκαλου (μανσέτες). ref: στροφή του
   // χεριού στη στάση όπου σχεδιάστηκε το ύφασμα (το μοντέλο έχει τα χέρια ανοιχτά, η κάπα πέφτει με χέρια κάτω).
   // k: το ρούχο παίρνει το χρώμα του μενού, επί αυτόν τον συντελεστή.
@@ -841,7 +869,7 @@ const CLOTH = (() => {
   function hang(body, T, e) {
     let H = HUNG.get(e.geo);
     if (!H) HUNG.set(e.geo, (H = {}));
-    const key = T.tall + (e.bone || "");
+    const key = T.key + (e.bone || "");
     if (H[key]) return H[key];
     const sk = body.skeleton,
       id = {},
@@ -874,9 +902,16 @@ const CLOTH = (() => {
       } else {
         W = e.w(p.x, p.y, p.z).filter((a) => a[1] > 0.004).sort((a, b) => b[1] - a[1]).slice(0, 4);
         const h = p.y;
-        p.multiplyScalar(T.tall);
+        if (e.hips) {
+          // η ποδιά ανοίγει πάνω από το στρίφωμα του πουλόβερ
+          const k = 1 + e.hips * smooth(1.07, 0.98, h);
+          p.x *= k;
+          p.z *= k;
+        }
+        if (e.fit) p.applyMatrix4(e.fit); // καπέλο: στα μέτρα του κεφαλιού που το φορά
+        else p.multiplyScalar(T.tall);
         p.x *= lerp(1, wide, 0.75 * smooth(1.18, 1.4, h) * smooth(1.68, 1.56, h));
-        if (wide < 0.9) {
+        if (wide < 0.9 && !e.fit) {
           // πιο φαρδιοί γοφοί, πιο στενή μέση
           const k = 1 + 0.1 * smooth(1.1, 0.98, h) * smooth(0.6, 0.8, h) - 0.11 * smooth(1.0, 1.06, h) * smooth(1.3, 1.12, h);
           p.x *= k;
@@ -973,7 +1008,7 @@ const CLOTH = (() => {
         return o;
       },
       E = extra || [],
-      eKey = (L) => T.tall + L.map((e) => e.geo.uuid + (e.bone || "") + (own && e.k ? "k" + e.k : e.color)).join();
+      eKey = (L) => T.key + L.map((e) => e.geo.uuid + (e.bone || "") + (own && e.k ? "k" + e.k : e.color)).join();
     body.geometry = look.noHead ? T.hands : look.pants == null ? T.skinLegs : T.skin;
     if (look.beard != null) on.beard = sewOn(T.beard, C.mat("hair", look.beard, false, true));
     if (own) {
@@ -984,7 +1019,7 @@ const CLOTH = (() => {
       if (fixed.length) on.fixed = sewOn(merge(eKey(fixed), fixed.map((e) => [hang(body, T, e), tone(e.color)])), plain("wool"));
       return on;
     }
-    const key = use.map((k) => k + look[k]).join() + eKey(E);
+    const key = use.map((k) => k + look[k]).join() + eKey(E); // το eKey ξεχωρίζει και το σώμα
     on.all = sewOn(merge(key, use.map((k) => [geoOf(k), tone(look[k], k === "trim" ? 1.9 : 1.5)]).concat(E.map((e) => [hang(body, T, e), tone(e.color)]))), plain(F.coat));
     return on;
   };

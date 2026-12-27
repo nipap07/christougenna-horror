@@ -652,6 +652,7 @@ function prNotes() {
       hair: 0x6a3a1a,
       elf: 1,
       s: 0.66,
+      who: t[0][0].toLowerCase(),
     });
     g.position.set(x, 0, z);
     g.rotation.y = ry;

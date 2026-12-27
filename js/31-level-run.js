@@ -376,7 +376,7 @@ const LVL = (() => {
       fg.visible = false;
       scene.add(fg);
       if (typeof NPCQ !== "undefined")
-        NPCQ.push({ g: fg, o: { coat: [0x4a6a3a, 0x6a4a2a, 0x3a4a6a][qi % 3], pants: 0x3a3a3a, boots: 0x1a1a1a, skin: 0xd0a888, hair: [0x2a1c12, 0x9a9a9a, 0x5a3a1a][qi % 3], s: 1 } });
+        NPCQ.push({ g: fg, o: { coat: [0x4a6a3a, 0x6a4a2a, 0x3a4a6a][qi % 3], pants: 0x3a3a3a, boots: 0x1a1a1a, skin: 0xd0a888, hair: [0x2a1c12, 0x9a9a9a, 0x5a3a1a][qi % 3], s: 1, who: "maker" + ((qi % 3) + 1) } });
       return fg;
     });
     // ζεστές ζώνες: μαγκάλι με φλόγες και πορτοκαλί φως

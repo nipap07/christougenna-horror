@@ -5,7 +5,7 @@
 // κατάσταση του παιχνιδιού. Το ίδιο μοντέλο δείχνει και η αρχική οθόνη (HUMAN.make).
 //
 // Χρώματα: στις εικόνες του σώματος το πουλόβερ και το παντελόνι είναι ουδέτερο γκρι. Ο χάρτης
-// hero_mask.png λέει ποιο σημείο είναι δέρμα, πουλόβερ, παντελόνι ή παπούτσι, και το χρώμα μπαίνει
+// man_mask.png ή woman_mask.png λέει ποιο σημείο είναι δέρμα, πουλόβερ, παντελόνι ή παπούτσι, και το χρώμα μπαίνει
 // εδώ (HUMAN.setLook), ώστε να δουλεύει το μενού εμφάνισης.
 const HUMAN = {
   ready: false,
@@ -186,10 +186,13 @@ const HUMAN = {
   // Δικό τους σώμα, πρόσωπο και μαλλιά (tools/lady, βάση MakeHuman, CC0) πάνω στον ίδιο σκελετό κινήσεων. Οι κινήσεις
   // φτιάχτηκαν για μυώδη υπερήρωα (ανοιχτά πόδια, χέρια μακριά, γροθιές): εδώ παίρνουν φυσικό παράστημα. Οι αλλαγές
   // γράφονται μία φορά πάνω στις ίδιες τις κινήσεις, άρα στο παιχνίδι δεν κοστίζουν τίποτα.
-  const REST = {};
+  // Το ίδιο παράστημα παίρνουν και οι άλλοι άνθρωποι (HUMAN.stance, js/02c-npc.js).
+  let REST = {}; // η στάση του σκελετού που ισιώνεται τώρα
   function poise(b, scene) {
     scene.updateMatrixWorld(true);
-    for (const n in b) REST[n] = { w: b[n].parent.getWorldQuaternion(new THREE.Quaternion()), q: b[n].quaternion.clone() };
+    const R = {};
+    for (const n in b) R[n] = { w: b[n].parent.getWorldQuaternion(new THREE.Quaternion()), q: b[n].quaternion.clone() };
+    return R;
   }
   // [κόκαλο, άξονας (z: μέσα-έξω, x: μπρος-πίσω), μοίρες για το αριστερό· το δεξί παίρνει το αντίθετο στον z]
   const CARRY = {
@@ -204,7 +207,8 @@ const HUMAN = {
     Walk_Loop: [["spine_03", "x", -27], ["neck_01", "x", 31], ["Head", "x", -19], ["upperarm", "x", 15], ["lowerarm", "y", 21]],
     Jog_Fwd_Loop: [["spine_03", "x", -33], ["neck_01", "x", 30], ["Head", "x", -14]],
   };
-  const EASE = fem ? 1 : 0.6; // ο άντρας κρατά λίγο πιο ανοιχτή στάση
+  const EASE0 = fem ? 1 : 0.6; // ο άντρας κρατά λίγο πιο ανοιχτή στάση
+  let EASE = EASE0;
   function carry(c, b) {
     const L = CARRY[c.name];
     if (!L) return;
@@ -239,7 +243,7 @@ const HUMAN = {
   // Πιο ίσια πόδια: τα γόνατα έμεναν λυγισμένα και σε κάθε βήμα. Το πέλμα κρατά την κλίση του και η λεκάνη ανεβαίνει
   // όσο ακριβώς χρειάζεται για να πατά κάτω. [πόσο ισιώνει ο μηρός, πόσο η κνήμη]
   const LEGS = { Idle_Loop: [0.62, 0.6], Walk_Loop: [0.14, 0.36] };
-  function legs(c, b) {
+  function legs(c, b, sole) {
     const K = LEGS[c.name];
     if (!K) return;
     const N = 40,
@@ -259,7 +263,7 @@ const HUMAN = {
       v = new THREE.Vector3(),
       low = () => {
         b.pelvis.updateMatrixWorld(true);
-        return Math.min(...["l", "r"].map((s) => Math.min(b["foot_" + s].getWorldPosition(v).y - (fem ? 0.072 : 0.099), b["ball_" + s].getWorldPosition(v).y - 0.026)));
+        return Math.min(...["l", "r"].map((s) => Math.min(b["foot_" + s].getWorldPosition(v).y - sole[0], b["ball_" + s].getWorldPosition(v).y - sole[1])));
       };
     for (let i = 0; i <= N; i++) {
       const t = (times[i] = (c.duration * i) / N);
@@ -288,6 +292,19 @@ const HUMAN = {
     b.pelvis.position.copy(p0);
     b.pelvis.updateMatrixWorld(true);
   }
+
+  // C: κινήσεις (δικά του αντίγραφα), b: κόκαλα σε όρθια στάση, sole: ύψος αστραγάλου και δαχτύλων από το πάτωμα, ease: πόσο κλειστή στάση
+  HUMAN.stance = function (C, b, scene, sole, ease) {
+    const R0 = REST;
+    REST = poise(b, scene);
+    EASE = ease;
+    for (const k in C) {
+      carry(C[k], Object.assign(Object.create(b), { fist: {} }));
+      legs(C[k], b, sole);
+    }
+    EASE = EASE0;
+    REST = R0;
+  };
 
   // Φτιάχνει ένα αντίγραφο του ήρωα: σώμα, μαλλιά, κινήσεις. Καλεί done(I) όταν είναι έτοιμο.
   HUMAN.make = function (done, fail) {
@@ -373,12 +390,13 @@ const HUMAN = {
         });
         I.bones = bones;
         I.on = [];
-        poise(bones, g.scene);
+        I.rest = poise(bones, g.scene);
         GL.load(
           "assets/models/hero_anims.glb",
           (a) => {
             const src = a.scene.getObjectByName("pelvis"),
               k = rest / ((src && src.position.length()) || 1);
+            REST = I.rest;
             a.animations.forEach((c) => {
               c.tracks = c.tracks.filter(
                 (t) => /\.quaternion$/.test(t.name) || t.name === "pelvis.position",
@@ -386,7 +404,7 @@ const HUMAN = {
               const pt = c.tracks.find((t) => t.name === "pelvis.position");
               if (pt) for (let i = 0; i < pt.values.length; i++) pt.values[i] *= k;
               carry(c, Object.assign(Object.create(bones), { fist: (I.fist = I.fist || {}) }));
-              legs(c, bones);
+              legs(c, bones, fem ? [0.072, 0.026] : [0.099, 0.026]);
               I.clips[c.name] = I.mixer.clipAction(c);
             });
             HUMAN.list.push(I);

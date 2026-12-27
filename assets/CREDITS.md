@@ -24,7 +24,8 @@
 | `textures/factory_floor_*.jpg` | Hangar Concrete Floor | Dimitrios Savva | https://polyhaven.com/a/hangar_concrete_floor | CC0 |
 | `textures/pipe_*.jpg` | Rusty Metal Sheet | Amal Kumar | https://polyhaven.com/a/rusty_metal_sheet | CC0 |
 | `models/woman.glb`, `models/woman_hair.glb`, `models/man.glb`, `models/man_hair.glb` | Βασικό σώμα, δέρματα young_caucasian_female2 και young_caucasian_male2, μαλλιά long01 και short01, eyebrow009/010, eyelashes01/02, μάτια | MakeHuman Community (Data Collection AB, Joel Palmius, Jonas Hauquier) | https://github.com/makehumancommunity/makehuman και https://github.com/Makehuman-2/MH2_Asset_Repository_CCO | CC0 |
-| `models/hero.glb`, `models/hero_hair.glb`, `models/hero_mask.png` | Universal Base Characters (Standard): Superhero Male, Hair_SimpleParted | Quaternius | https://quaternius.com/packs/universalbasecharacters.html | CC0 |
+| `models/folk.glb` | Βασικό σώμα και μορφοποιήσεις, δέρματα young_caucasian_male, old_caucasian_male, old_asian_male, middleage_caucasian_female, μαλλιά short02, short04, ponytail01, eyebrow001/009, eyelashes01, μάτια | MakeHuman Community (Data Collection AB, Joel Palmius, Jonas Hauquier) | https://github.com/makehumancommunity/makehuman και https://github.com/Makehuman-2/MH2_Asset_Repository_CCO | CC0 |
+| σκελετός μέσα στα `models/folk.glb`, `man.glb`, `woman.glb`, `mon_*.glb` | Universal Base Characters (Standard): Superhero Male και Female | Quaternius | https://quaternius.com/packs/universalbasecharacters.html | CC0 |
 | `models/hero_anims.glb` | Universal Animation Library (Standard), 18 κινήσεις | Quaternius | https://quaternius.com/packs/universalanimationlibrary.html | CC0 |
 | `../js/01b-icons.js` | Εικονίδια, απλοποιημένα και με δικά μας χρώματα· λίγα είναι εξ ολοκλήρου δικά μας | Lorc, Delapouite και συνεργάτες | https://game-icons.net | CC BY 3.0 (θέλει αναφορά: `credits.html`) |
 | `ui/arctic-map.webp` | Ακτογραμμές του χάρτη | Natural Earth | https://www.naturalearthdata.com | Κοινό κτήμα |
@@ -60,7 +61,7 @@
 
 Προέλευση: ο Νίκος δήλωσε στις 19/12/2026 ότι η αρχική εικόνα και το πρότυπο της φιγούρας με την κουκούλα προέρχονται από το ίντερνετ, ότι το πρόσωπο είναι το δικό του, και ότι αναλαμβάνει ο ίδιος την ευθύνη για τη χρήση του λόγκου. Άδεια χρήσης της αρχικής εικόνας δεν έχει καταγραφεί.
 
-Οι άλλοι χαρακτήρες (Στρατηγός, εργάτες, κρατούμενοι) χρησιμοποιούν το σώμα Quaternius (CC0) `models/hero.glb` και τις ίδιες κινήσεις με τους ήρωες· δεν προστέθηκε νέο ξένο αρχείο. Τα εξαρτήματά τους φτιάχνονται από τον κώδικα. Η αντιγραφή του σκελετού γίνεται με το `SkeletonUtils.js` της three.js (άδεια MIT).
+Οι άλλοι άνθρωποι (`models/folk.glb`: εργάτες, κρατούμενοι, Στρατηγός): τέσσερα πρόσωπα και σώματα δικά μας, φτιαγμένα με κώδικα πάνω στη βάση του MakeHuman (`tools/lady/people.py`, `folk.py`, `paint_folk.py`). Όλοι ενήλικες· δεν απεικονίζουν πραγματικά πρόσωπα. Ο σκελετός είναι του Quaternius (CC0) και οι κινήσεις ίδιες με των ηρώων. Τα ρούχα και τα εξαρτήματά τους φτιάχνονται από τον κώδικα του παιχνιδιού. Η αντιγραφή του σκελετού γίνεται με το `SkeletonUtils.js` της three.js (άδεια MIT).
 
 `assets/ui/loading.jpg` — εικόνα της οθόνης φόρτωσης. Την έφτιαξε ο Πέτρος με το ChatGPT για το παιχνίδι (το επιβεβαίωσε ο Νίκος στις 25/12/2026).
 
