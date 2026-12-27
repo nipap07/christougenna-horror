@@ -24,7 +24,7 @@ const HUMAN = {
         return false;
       }
     })(),
-    dir = "assets/models/" + (fem ? "lady" : "man"),
+    dir = "assets/models/" + (fem ? "woman" : "man"),
     SKIN0 = 0xc68d62, // ο τόνος δέρματος που έχει ήδη η εικόνα
     GREY = 205;
   HUMAN.girl = fem;
@@ -194,8 +194,15 @@ const HUMAN = {
   // [κόκαλο, άξονας (z: μέσα-έξω, x: μπρος-πίσω), μοίρες για το αριστερό· το δεξί παίρνει το αντίθετο στον z]
   const CARRY = {
     Idle_Loop: [["thigh", "z", -9], ["foot", "z", 8], ["upperarm", "z", -9], ["spine_01", "x", -3], ["neck_01", "x", -3]],
-    Walk_Loop: [["thigh", "z", -4.5], ["foot", "z", 4], ["upperarm", "z", -9], ["spine_01", "x", -3]],
+    Walk_Loop: [["thigh", "z", -6], ["foot", "z", 5.5], ["upperarm", "z", -9], ["spine_01", "x", -3]],
     Jog_Fwd_Loop: [["thigh", "z", -4], ["foot", "z", 3.5], ["upperarm", "z", -9], ["spine_01", "x", -2]],
+  };
+  // Όρθια πλάτη. Μετρημένο στο προφίλ: στις έτοιμες κινήσεις το στήθος έγερνε 26-28 μοίρες μπροστά και ο λαιμός έσπαγε πίσω,
+  // σαν πίθηκος. Εδώ το στήθος, ο λαιμός και το κεφάλι ευθυγραμμίζονται και τα χέρια κρέμονται δίπλα στο σώμα.
+  const STAND = {
+    Idle_Loop: [["spine_03", "x", -25], ["neck_01", "x", 34], ["Head", "x", -21], ["upperarm", "x", 9], ["lowerarm", "y", 21]],
+    Walk_Loop: [["spine_03", "x", -27], ["neck_01", "x", 31], ["Head", "x", -19], ["upperarm", "x", 15], ["lowerarm", "y", 21]],
+    Jog_Fwd_Loop: [["spine_03", "x", -33], ["neck_01", "x", 30], ["Head", "x", -14]],
   };
   const EASE = fem ? 1 : 0.6; // ο άντρας κρατά λίγο πιο ανοιχτή στάση
   function carry(c, b) {
@@ -209,13 +216,13 @@ const HUMAN = {
         if (t && !t.mine) (t.values = t.values.slice()), (t.mine = true); // δύο κόκαλα μπορεί να μοιράζονται τις ίδιες τιμές
         return t;
       };
-    L.forEach(([bone, axis, deg]) =>
-      (b[bone] ? [[bone, 1]] : [[bone + "_l", 1], [bone + "_r", axis === "z" ? -1 : 1]]).forEach(([n, s]) => {
+    L.map((q) => [q[0], q[1], q[2] * EASE]).concat(STAND[c.name]).forEach(([bone, axis, deg]) =>
+      (b[bone] ? [[bone, 1]] : [[bone + "_l", 1], [bone + "_r", axis === "x" ? 1 : -1]]).forEach(([n, s]) => {
         const t = track(n);
         if (!t) return;
         // η στροφή ορίζεται στους άξονες του σώματος και μεταφέρεται στους άξονες του κόκαλου που κρατά αυτό
-        v.set(axis === "x" ? 1 : 0, 0, axis === "z" ? 1 : 0).applyQuaternion(p.copy(REST[n].w).invert());
-        r.setFromAxisAngle(v, (s * deg * EASE * Math.PI) / 180);
+        v.set(axis === "x" ? 1 : 0, axis === "y" ? 1 : 0, axis === "z" ? 1 : 0).applyQuaternion(p.copy(REST[n].w).invert());
+        r.setFromAxisAngle(v, (s * deg * Math.PI) / 180);
         for (let i = 0; i < t.values.length; i += 4) p.fromArray(t.values, i).premultiply(r).normalize().toArray(t.values, i);
       }),
     );
@@ -227,6 +234,59 @@ const HUMAN = {
       track(m[1]);
       for (let i = 0; i < t.values.length; i += 4) p.fromArray(t.values, i).slerp(REST[m[1]].q, (m[3] === "l" ? 0.68 : 0.3) * EASE).toArray(t.values, i);
     });
+  }
+
+  // Πιο ίσια πόδια: τα γόνατα έμεναν λυγισμένα και σε κάθε βήμα. Το πέλμα κρατά την κλίση του και η λεκάνη ανεβαίνει
+  // όσο ακριβώς χρειάζεται για να πατά κάτω. [πόσο ισιώνει ο μηρός, πόσο η κνήμη]
+  const LEGS = { Idle_Loop: [0.62, 0.6], Walk_Loop: [0.14, 0.36] };
+  function legs(c, b) {
+    const K = LEGS[c.name];
+    if (!K) return;
+    const N = 40,
+      names = ["pelvis"].concat(...["l", "r"].map((s) => ["thigh_" + s, "calf_" + s, "foot_" + s])),
+      find = (n) => c.tracks.find((t) => t.name === n),
+      Q = names.map((n) => find(n + ".quaternion")),
+      P = find("pelvis.position");
+    if (!P || Q.some((t) => !t)) return;
+    const keep = names.map((n) => b[n].quaternion.clone()),
+      p0 = b.pelvis.position.clone(),
+      IQ = Q.map((t) => t.createInterpolant(new Float32Array(4))),
+      IP = P.createInterpolant(new Float32Array(3)),
+      times = new Float32Array(N + 1),
+      out = names.map(() => new Float32Array(4 * (N + 1))),
+      pos = new Float32Array(3 * (N + 1)),
+      w = new THREE.Quaternion(),
+      v = new THREE.Vector3(),
+      low = () => {
+        b.pelvis.updateMatrixWorld(true);
+        return Math.min(...["l", "r"].map((s) => Math.min(b["foot_" + s].getWorldPosition(v).y - (fem ? 0.072 : 0.099), b["ball_" + s].getWorldPosition(v).y - 0.026)));
+      };
+    for (let i = 0; i <= N; i++) {
+      const t = (times[i] = (c.duration * i) / N);
+      names.forEach((n, k) => b[n].quaternion.fromArray(IQ[k].evaluate(t)));
+      b.pelvis.position.fromArray(IP.evaluate(t));
+      const y = low(),
+        feet = ["l", "r"].map((s) => b["foot_" + s].getWorldQuaternion(new THREE.Quaternion()));
+      ["l", "r"].forEach((s, k) => {
+        b["thigh_" + s].quaternion.slerp(REST["thigh_" + s].q, K[0]);
+        b["calf_" + s].quaternion.slerp(REST["calf_" + s].q, K[1]);
+        b.pelvis.updateMatrixWorld(true);
+        b["foot_" + s].quaternion.copy(b["calf_" + s].getWorldQuaternion(w).invert().multiply(feet[k]));
+      });
+      const up = y - low();
+      b.pelvis.getWorldPosition(v);
+      v.y += up;
+      b.pelvis.position.copy(b.pelvis.parent.worldToLocal(v));
+      names.forEach((n, k) => b[n].quaternion.toArray(out[k], i * 4));
+      b.pelvis.position.toArray(pos, i * 3);
+    }
+    names.forEach((n, k) => {
+      c.tracks[c.tracks.indexOf(Q[k])] = new THREE.QuaternionKeyframeTrack(n + ".quaternion", times, out[k]);
+      b[n].quaternion.copy(keep[k]);
+    });
+    c.tracks[c.tracks.indexOf(P)] = new THREE.VectorKeyframeTrack("pelvis.position", times, pos);
+    b.pelvis.position.copy(p0);
+    b.pelvis.updateMatrixWorld(true);
   }
 
   // Φτιάχνει ένα αντίγραφο του ήρωα: σώμα, μαλλιά, κινήσεις. Καλεί done(I) όταν είναι έτοιμο.
@@ -307,7 +367,7 @@ const HUMAN = {
           if (n === "Head") {
             at.hood = a.clone(false); // μέσα στην κουκούλα, που δεν μεγαλώνει, το σκοτάδι και τα μάτια μένουν στη θέση τους
             // τα καπέλα και τα γυαλιά σχεδιάστηκαν για άλλο κεφάλι: μεγαλώνουν λίγο, με σταθερό σημείο τα μάτια
-            a.position.add((fem ? new THREE.Vector3(0, -0.226, 0.042) : new THREE.Vector3(0, -0.088, 0.059)).multiply(a.scale).applyQuaternion(a.quaternion));
+            a.position.add((fem ? new THREE.Vector3(0, -0.238, 0.034) : new THREE.Vector3(0, -0.088, 0.059)).multiply(a.scale).applyQuaternion(a.quaternion));
             a.scale.multiplyScalar(fem ? 1.15 : 1.06);
           }
         });
@@ -326,6 +386,7 @@ const HUMAN = {
               const pt = c.tracks.find((t) => t.name === "pelvis.position");
               if (pt) for (let i = 0; i < pt.values.length; i++) pt.values[i] *= k;
               carry(c, Object.assign(Object.create(bones), { fist: (I.fist = I.fist || {}) }));
+              legs(c, bones);
               I.clips[c.name] = I.mixer.clipAction(c);
             });
             HUMAN.list.push(I);

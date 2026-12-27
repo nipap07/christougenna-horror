@@ -1,6 +1,6 @@
 # Οι δύο ήρωες
 
-Χτίζει τα `lady*` και `man*` του `assets/models` από τη βάση MakeHuman (CC0), πάνω στον σκελετό κινήσεων του παιχνιδιού.
+Χτίζει τα `lady*` (στο παιχνίδι λέγονται `woman*`) και `man*` του `assets/models` από τη βάση MakeHuman (CC0), πάνω στον σκελετό κινήσεων του παιχνιδιού.
 
 1. `mh/mhrepo`: https://github.com/makehumancommunity/makehuman (σώμα, μορφοποιήσεις, βάρη)
 2. `mh/pk/sys`: το πακέτο `legacy-mh_system_CC0.zip` από https://github.com/Makehuman-2/MH2_Asset_Repository_CCO (δέρμα, μαλλιά long01, φρύδια, βλεφαρίδες, μάτια)

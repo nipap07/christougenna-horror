@@ -6,7 +6,7 @@ from shape import *; from glb import Glb; from PIL import Image, ImageFilter
 OUT = sys.argv[1] if len(sys.argv) > 1 else "out"
 MAN = WHO == "man"; NAME = WHO
 OLD = "old_hero.glb" if MAN else "old_hero_f.glb"
-S = 1.025 if MAN else 1.065  # ύψος
+S = 1.025 if MAN else 1.042  # ύψος
 unit = lambda v: v / np.linalg.norm(v)
 sm = lambda a, b, v: (lambda t: t * t * (3 - 2 * t))(np.clip((v - a) / (b - a), 0, 1))
 V = lady() * S
@@ -203,7 +203,7 @@ def parts(L):
 BR, LA = ("eyebrow009", "eyelashes01") if MAN else ("eyebrow010", "eyelashes02")
 c = Image.new("RGBA", (1024, 512))
 for i, q in enumerate(("sys/eyebrows/%s/%s.png" % (BR, BR), "sys/eyelashes/%s/%s.png" % (LA, LA))):
-    a = np.asarray(Image.open("mh/pk/" + q).convert("RGBA").resize((512, 512), Image.LANCZOS)).copy(); a[..., :3] = ([70, 64, 60] if MAN else [135, 125, 118]) if i == 0 else [38, 34, 34]; a[..., 3] = np.clip(a[..., 3] * ((1.25 if MAN else .72) if i == 0 else (.7 if MAN else 1.0)), 0, 255); c.paste(Image.fromarray(a), (i * 512, 0))
+    a = np.asarray(Image.open("mh/pk/" + q).convert("RGBA").resize((512, 512), Image.LANCZOS)).copy(); a[..., :3] = ([70, 64, 60] if MAN else [52, 46, 42]) if i == 0 else [14, 12, 12]; a[..., 3] = np.clip(a[..., 3] * ((1.25 if MAN else 1.15) if i == 0 else (.7 if MAN else 1.7)), 0, 255); c.paste(Image.fromarray(a), (i * 512, 0))
 c.save("out/brow.png")
 Image.open("mh/pk/sys/eyes/materials/brownlight_eye.png").convert("RGB").resize((512, 512), Image.LANCZOS).point(lambda v: int(v * (.74 if MAN else .92))).save("out/eye.jpg", quality=92)
 g = Glb(); rig(g)
