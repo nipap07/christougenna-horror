@@ -2496,7 +2496,7 @@ html.ready #load {
 }
 #bRoad .rb {
   flex: 1;
-  min-width: 46px;
+  min-width: 26px;
 }
 #bRoad .rb i,
 #rdTop em i,
@@ -2859,7 +2859,15 @@ html.ready #load {
     padding: 10px 14px;
   }
   #home #bRoad {
-    padding-left: 14px;
+    gap: 8px;
+    padding-left: 12px;
+  }
+  /* στενή οθόνη: αντί για την μπάρα μένουν οι δύο αριθμοί */
+  #bRoad .rb:has(+ .rm) {
+    display: none;
+  }
+  #bRoad .rm {
+    margin-left: auto;
   }
 }
 @media (orientation: landscape) and (max-height: 340px), (orientation: portrait) and (max-width: 340px) {
