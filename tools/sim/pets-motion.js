@@ -98,7 +98,7 @@ if (require.main === module)
       for (const f of forms === "all" || !forms ? FORMS : forms.split(",")) for (const hat of (hats || "-").split(",")) {
         const R = run(G, f, { hat: hat === "-" ? "" : hat, eye: +eye || 6, gap: +gap || 3 });
         console.log((girl ? "LADY " : "MAN  ") + f.padEnd(12) + hat.padEnd(8) + R.map(([id, r]) => { const s = sum(r); return id + " " + (s.min * 100).toFixed(1).padStart(5) + "cm hit" + (s.hit * 100).toFixed(0).padStart(4) + "% ins" + (s.ins * 100).toFixed(0).padStart(4) + "% hid" + (s.hid * 100).toFixed(0).padStart(4) + "% " + s.up.toFixed(0) + "/" + s.yaw.toFixed(0) + "° (" + s.at + ")"; }).join(" | "));
-        if (process.env.V) R.forEach(([id, r]) => console.log("   " + id + ": " + Object.keys(r).map((k) => k + " " + (r[k].d * 100).toFixed(1) + "/" + Math.round((100 * r[k].hid) / Math.max(1, r[k].m)) + "%").join(" · ")));
+        if (process.env.V) R.forEach(([id, r]) => { const h = Object.keys(r).filter((k) => r[k].hit); if (h.length) console.log("   " + id + " ακουμπά: " + h.map((k) => k + " " + r[k].hit + "/" + r[k].n + " (καρέ " + r[k].df + ")").join(" · ")); });
       }
       if (G.stats.errors.length) console.log(G.stats.errors.slice(0, 3));
     }
