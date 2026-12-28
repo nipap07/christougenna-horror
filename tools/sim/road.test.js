@@ -5,7 +5,7 @@ let bad = 0;
 const ok = (n, v, x) => { if (!v) bad++; console.log((v ? "PASS " : "FAIL ") + n + "  [" + (typeof x === "string" ? x : JSON.stringify(x)) + "]"); };
 const home = async (store, o) => { const G = boot(Object.assign({ patch: [], store: store || new Map() }, o)); await G.run(0.5); return G; };
 const pts = (G) => G.ev("ROAD.pts()");
-const quiet = "st='out';tm=1e9;santa.visible=false;pwT=musT=scareT=blackT=1e9;WATCH.on=false;WATCH.next=1e9;hurt=0;AW.length=0;if(dr.g)dr.t=1e9;";
+const quiet = "st='out';tm=1e9;santa.visible=false;pwT=musT=scareT=blackT=1e9;WATCH.on=false;WATCH.next=1e9;hurt=0;AW.length=0;SUM.q.length=0;if(dr.g)dr.t=1e9;";
 const calm = (G, s) => G.run(s, () => { G.ev(quiet); });
 const pole = async (G) => { G.click("#bMap"); G.click("#pole"); G.click("#dNew"); await G.run(0.5); G.ev("if (INT.on) endIntro();" + quiet); await calm(G, 0.5); };
 const open = (G, name, cont) => { G.click("#bMap"); const d = G.D.document.querySelectorAll(".lk").find((g) => g.dataset.n === name); d.dispatchEvent({ type: "click", clientX: 420, clientY: 200 }); G.D.flushMO(); G.click(cont ? "#dLvC" : "#dLv"); };
@@ -30,7 +30,8 @@ const whole = async (G) => { for (let i = 0; i < 200 && G.ev("state") === "play"
   // σε κυνηγητό: οι πόντοι μετρούν, το σημάδι περιμένει
   G.$("rdT").classList.remove("on"); G.ev("KEYS.has[0]=true;TK.s=1"); G.ev("ROOMS[0].open=true"); await G.run(1.2, () => G.ev(quiet + "st='chase';santa.position.set(60,0,60)"));
   a = pts(G); await G.run(6, () => G.ev(quiet + "st='chase';santa.position.set(60,0,60)")); ok("όσο κρατά το κυνηγητό: κανένα σημάδι, οι πόντοι γράφονται", a >= 350 && !G.$("rdT").classList.contains("on"), a);
-  await calm(G, 6); ok("μόλις ησυχάσει, το σημάδι βγαίνει", G.$("rdT").classList.contains("on"), "");
+  // ένα τυχαίο ξάφνιασμα, ή κατάρα που φέρνει τέρας (SUM.q), μηδενίζει σωστά την αναμονή: περιμένουμε ως 40 δευτ., και δεν πρέπει να βγει πάνω σε ξάφνιασμα
+  { let t = 0, shock = false; while (t < 40 && !G.$("rdT").classList.contains("on")) { await calm(G, 0.25); t += 0.25; } shock = G.ev("!!SHOCK.on"); ok("μόλις ησυχάσει, το σημάδι βγαίνει, και όχι πάνω σε ξάφνιασμα", t >= 3.5 && t < 40 && !shock, [t, shock]); }
   // Home και συνέχεια, κλείσιμο και επανεκκίνηση
   a = pts(G); G.ev("SG_HOLD_GAME()"); await G.run(0.5); G.click("#bPlay"); await calm(G, 1); ok("Home και συνέχεια: τίποτα διπλό", pts(G) === a, [a, pts(G)]);
   await calm(G, 4.5); let K = await home(new Map(S)); K.click("#bPlay"); await K.run(1); K.ev("if (INT.on) endIntro()"); await calm(K, 2); ok("κλείσιμο και συνέχεια: τίποτα διπλό", pts(K) === a, [a, pts(K)]);
