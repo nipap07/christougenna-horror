@@ -31,6 +31,7 @@ const FEAR = (() => {
       ],
     },
     iceland: {
+      off: true, // δεν είναι έτοιμη ακόμη: παίζεται όπως πριν. Για να ανοίξει, εδώ false και στο levels/iceland.json έξοδος (-25.5, 20.5)
       night: { moon: [1.2, 0.4], light: [1.1, 0.9], fog: [0.045, 0.058], at: { 0: 0, 2: 0.4, 4: 0.8, 8: 0.6, 10: 0.8 } },
       drip: [1.1, 2.6],
       answer: { need: 0.9, quiet: 1.5, from: 17, step: 5, min: 6, cool: 5 }, // θόρυβος ➜ σιωπή ➜ σύρσιμο, κάθε φορά πιο κοντά
@@ -1287,6 +1288,7 @@ const FEAR = (() => {
   const LEVEL = { lapland: LAP, iceland: ICE };
 
   // ---- Σύνδεση με τη μηχανή ----
+  F.has = (id) => !!LEVEL[id] && !SET[id].off;
   F.start = (id) => {
     F.stop();
     S = SET[id];
@@ -1294,7 +1296,7 @@ const FEAR = (() => {
     F.t = tI = 0;
     F.log = [];
     F.heard = 0;
-    F.on = !!LEVEL[id];
+    F.on = F.has(id);
     F.drain = 1;
     F.gap = 99;
     F.cue = 0;

@@ -19,7 +19,8 @@ const save = (G, id, i, old) => {
   return new Map([["sg_lv", JSON.stringify({ [id]: s })]]);
 };
 (async () => {
-  for (const id of ["lapland", "iceland"].filter((q) => !process.argv[2] || q === process.argv[2])) {
+  const ready = (await open("lapland")).ev("FEAR.has('iceland')") ? ["lapland", "iceland"] : ["lapland"]; // η Ισλανδία μόλις ανοίξει στο SET
+  for (const id of ready.filter((q) => !process.argv[2] || q === process.argv[2])) {
     // 1. ολόκληρη η πίστα
     if (process.argv[3] !== "chase") {
     let G = await open(id), walls = 0, inBlock = 0;

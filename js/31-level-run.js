@@ -531,7 +531,7 @@ const LVL = (() => {
       fg.position.set(e.x, 0, e.z + OZ);
       fg.visible = false;
       scene.add(fg);
-      if (typeof NPCQ !== "undefined") NPCQ.push(e.kind === "listener" ? { g: fg, nc: {}, k: 5 } : { g: fg, nc: {}, k: 0, shade: true });
+      if (typeof NPCQ !== "undefined") NPCQ.push(e.kind === "listener" && FEAR.has(d.id) ? { g: fg, nc: {}, k: 5 } : { g: fg, nc: {}, k: 0, shade: true });
       return { e, g: fg, pi: 0, chase: 0, cool: 0 };
     });
     g.visible = false;
@@ -850,13 +850,61 @@ const LVL = (() => {
     }
 
     // εχθροί, σκηνές φόβου, φώτα που σβήνουν: js/31b-scares.js
-    FEAR.step(dt, px, pz, mv);
+    if (FEAR.on) FEAR.step(dt, px, pz, mv);
+    else patrol(dt, px, pz, cur);
     if (hurt >= 0.999) {
       hurt = 1;
       if (typeof hud === "function") hud();
       finish(false);
     }
   };
+  // Οι απλοί εχθροί, για πίστα χωρίς δικές της σκηνές φόβου (FEAR.on): περιπολία και κυνήγι.
+  function patrol(dt, px, pz, cur) {
+    const d = L.d;
+    const chNow = cur ? cur.ch : 99;
+    L.foes.forEach((f) => {
+      const from = f.e.from ? d.chapters.findIndex((c) => c.id === f.e.from) : 0;
+      f.g.visible = chNow >= from;
+      if (!f.g.visible) return;
+      f.cool = Math.max(0, f.cool - dt);
+      const ex = f.g.position.x,
+        ez = f.g.position.z - OZ,
+        dp = Math.hypot(px - ex, pz - ez);
+      if (f.e.kind === "listener") {
+        // τυφλός: πηγαίνει εκεί όπου άκουσε τελευταία φορά θόρυβο, όχι εκεί όπου είναι ο παίκτης
+        if (L.noise >= dp && !f.cool) (f.heard = [px, pz]), (f.chase = 8);
+      } else if (dp < (crouchAmt > 0.5 ? 5 : 9) && !f.cool) f.chase = 6;
+      f.chase = Math.max(0, f.chase - dt);
+      let tx, tz, sp;
+      const chId = cur ? d.chapters[cur.ch].id : "",
+        fast = (f.e.boost && f.e.boost[chId]) || f.e.speed; // σε κάποια κεφάλαια ο εχθρός γίνεται πιο γρήγορος
+      if (f.chase > 0 && f.heard) {
+        (tx = f.heard[0]), (tz = f.heard[1]), (sp = fast || 3.4);
+        if (Math.hypot(tx - ex, tz - ez) < 0.7) (f.heard = null), (f.chase = Math.min(f.chase, 1.5));
+      } else if (f.chase > 0 && f.e.kind !== "listener") (tx = px), (tz = pz), (sp = fast || 2.7);
+      else {
+        const p = f.e.patrol[f.pi % f.e.patrol.length];
+        (tx = p[0]), (tz = p[1]), (sp = 1.3);
+        if (Math.hypot(tx - ex, tz - ez) < 0.6) f.pi++;
+      }
+      const vx = tx - ex,
+        vz = tz - ez,
+        vl = Math.hypot(vx, vz) || 1,
+        nx = ex + (vx / vl) * sp * dt,
+        nz = ez + (vz / vl) * sp * dt;
+      // περνά μέσα από έπιπλα σαν φάντασμα, αλλά όχι μέσα από τοίχους
+      if (d.rooms.some((r) => inR(r, nx, nz, 0.2)) || doorAt(nx, nz, 0.6)) f.g.position.set(nx, 0, nz + OZ);
+      else if (d.rooms.some((r) => inR(r, nx, ez, 0.2))) f.g.position.x = nx;
+      else if (d.rooms.some((r) => inR(r, ex, nz, 0.2))) f.g.position.z = nz + OZ;
+      f.g.rotation.y += ad(f.g.rotation.y, Math.atan2(vx, vz)) * Math.min(1, dt * 4);
+      if (dp < 1.1 && jy < 1 && !f.cool) {
+        hurt = Math.min(1, hurt + 0.25);
+        f.cool = 5;
+        f.chase = 0;
+        if (typeof snd === "function") snd(55, 0.7, "sawtooth", 0.5, -30);
+      }
+    });
+  }
   L.keys = new Set();
   L.cold = 0;
 
@@ -962,6 +1010,15 @@ const LVL = (() => {
     paintChip();
     hud();
   };
+  const apart = (s) => {
+    // οι εχθροί ξεκινούν από το πιο μακρινό σημείο της περιπολίας τους, και για λίγο δεν κυνηγούν
+    L.foes.forEach((f) => {
+      const far = (q) => Math.hypot(q[0] - s.x, q[1] - s.z);
+      f.pi = f.e.patrol.reduce((b, q, k) => (far(q) > far(f.e.patrol[b]) ? k : b), 0);
+      f.g.position.set(f.e.patrol[f.pi][0], 0, f.e.patrol[f.pi][1] + OZ);
+      f.cool = 3;
+    });
+  };
   const st0 = L.start;
   L.start = async function (id, s) {
     L.keys = new Set();
@@ -969,6 +1026,7 @@ const LVL = (() => {
     await st0(id);
     if (s) load(s);
     FEAR.ready(s);
+    if (s && !FEAR.on) apart(s);
     try {
       localStorage.setItem("sg_at", id);
     } catch (e) {}
