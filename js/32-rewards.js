@@ -1,14 +1,18 @@
 // Κίνητρα: μορφές που κερδίζονται και τρεις προκλήσεις σε κάθε πίστα.
 //
-// ΜΟΡΦΕΣ. Ανοιχτές από την αρχή: Survivor, Cleaner, Grandpa. Οι έξι κακοί κερδίζονται όταν τους ξεφύγεις: στο τέλος
-// ενός κυνηγητού ανοίγει εκείνος που σε πλησίασε περισσότερο και δεν τον έχεις ήδη. Ο General ανοίγει με την
-// κατάκτηση του Βόρειου Πόλου, η Shadow με της Λαπωνίας. Η κλειδωμένη μορφή φαίνεται στη βιτρίνα, αλλά δεν παίζεται.
+// ΜΟΡΦΕΣ. Ανοιχτές από την αρχή: Survivor, Cleaner, Grandpa. Οι έξι κακοί και οι έξι σκοτεινές τους εμφανίσεις βγαίνουν
+// μόνο από τα δώρα-έκπληξη του δρόμου (js/33a-gifts.js), ποτέ από απόδραση· όσοι είχαν ανοίξει παλιότερα μένουν (p.won).
+// Ο General ανοίγει με την κατάκτηση του Βόρειου Πόλου, η Shadow με της Λαπωνίας. Η κλειδωμένη μορφή φαίνεται στη
+// βιτρίνα, αλλά δεν παίζεται.
+//
+// ΑΠΟΔΡΑΣΕΙΣ. Στο τέλος ενός κυνηγητού γράφεται σιωπηλά από ποιον ξέφυγες (p.esc): η πρώτη φορά για τον καθένα δίνει
+// 150 πόντους στον δρόμο (js/33-road.js), και τίποτα άλλο.
 //
 // ΠΡΟΚΛΗΣΕΙΣ, σε ένα πέρασμα της πίστας από την αρχή ως τον στόχο της:
 //   👁 κανείς δεν σε πήρε στο κυνήγι   ❤ κανένα χτύπημα   ⏱ μέσα στον χρόνο (PAR)
 // Καθεμία που πετυχαίνει δίνει 250 πόντους και μένει για πάντα στην καρτέλα της πίστας. Δεν χρειάζεται να γίνουν μαζί.
 //
-// Όλα γράφονται στον ενεργό παίκτη (js/14b-players.js): p.won = μορφές, p.run[πίστα] = το πέρασμα που παίζεται τώρα,
+// Όλα γράφονται στον ενεργό παίκτη (js/14b-players.js): p.won = μορφές, p.esc = αποδράσεις, p.run[πίστα] = το πέρασμα που παίζεται τώρα,
 // p.lv[πίστα].md = προκλήσεις που πέτυχε (bit 1, 2, 4), p.lv[πίστα].tm = ο καλύτερος χρόνος του σε δευτερόλεπτα.
 const REW = (() => {
   const FREE = ["survivor", "elf", "reindeer"],
@@ -25,7 +29,8 @@ const REW = (() => {
     mmss = (s) => Math.floor(s / 60) + ":" + String(Math.floor(s % 60)).padStart(2, "0");
 
   // ---- Μορφές ----
-  const has = (k) => LV.test || FREE.includes(k) || (P().won || []).includes(k) || (!!BY[k] && LV.rec(BY[k]).done);
+  const has = (k) => LV.test || (window.SG_FORM.all[k].of ? GIFTS.has("look." + k) : own(k)),
+    own = (k) => GIFTS.has("form." + k) || FREE.includes(k) || (P().won || []).includes(k) || (!!BY[k] && LV.rec(BY[k]).done);
   const give = (k) => {
     const p = P();
     if ((p.won = p.won || []).includes(k)) return false;
@@ -34,27 +39,10 @@ const REW = (() => {
     paint();
     return true;
   };
-  // μικρή χρυσή κάρτα στο πάνω μέρος: 🔓 και η μορφή
-  let box = null,
-    boxT = 0;
-  const toast = (k) => {
-    if (!box) {
-      box = document.createElement("div");
-      box.id = "won";
-      document.body.appendChild(box);
-    }
-    box.innerHTML = ICONS.html("🔓" + ic(k));
-    box.classList.add("on");
-    clearTimeout(boxT);
-    boxT = setTimeout(() => box.classList.remove("on"), 4200);
-    if (typeof snd === "function") {
-      snd(392, 1.2, "sine", 0.16, 0);
-      setTimeout(() => snd(587, 1.8, "sine", 0.14, 0), 170);
-    }
-  };
-  // Όσο κρατά ένα κυνηγητό θυμάται πόσο κοντά έφτασε το κάθε τέρας· όταν γυρίσουν στη θέση τους, ανοίγει ένα.
+  // Όσο κρατά ένα κυνηγητό θυμάται πόσο κοντά έφτασε το κάθε τέρας· όταν γυρίσουν στη θέση τους, γράφεται μία απόδραση.
   let close = {},
     hunted = false;
+  const fled = (k) => (P().esc || []).includes(k) || (P().won || []).includes(k);
   function hunt() {
     if (AW.length) {
       hunted = true;
@@ -65,11 +53,15 @@ const REW = (() => {
       });
     } else if (hunted) {
       const k = Object.keys(close)
-        .filter((q) => close[q] < NEAR && MONS[q] && !has(MONS[q]))
+        .filter((q) => close[q] < NEAR && MONS[q] && !fled(MONS[q]))
         .sort((a, b) => close[a] - close[b])[0];
       close = {};
       hunted = false;
-      if (k !== undefined && state === "play" && give(MONS[k])) toast(MONS[k]);
+      if (k !== undefined && state === "play" && !LV.test) {
+        const p = P();
+        (p.esc = p.esc || []).push(MONS[k]);
+        put();
+      }
     }
   }
 
@@ -169,7 +161,7 @@ const REW = (() => {
       else if (!lk && q) q.remove();
     });
     how.style.display = peek ? "flex" : "none";
-    if (peek) how.innerHTML = ICONS.html((BY[peek] ? "🗺" + LV.get(BY[peek]).goal[0] : ic(peek) + "🏃") + "➜🔓");
+    if (peek) how.innerHTML = BY[peek] ? ICONS.html("🗺" + LV.get(BY[peek]).goal[0] + "➜🔓") : ICONS.svg("footsteps") + ICONS.html("➜") + GIFTS.box(1) + ICONS.html("➜🔓"); // από τα κουτιά του δρόμου
   }
   function back() {
     if (!peek) return;

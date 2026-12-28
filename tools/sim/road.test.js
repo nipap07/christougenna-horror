@@ -82,10 +82,50 @@ const whole = async (G) => { for (let i = 0; i < 200 && G.ev("state") === "play"
   G.ev("['torch','trail','knife','frame','cloth','podium','mood'].forEach((k)=>ROAD.use(ROAD.S.find((s)=>s.slot===k)))"); G = await home(S); b = G.ev("['torch','trail','knife','frame','cloth','podium','mood'].map(ROAD.on).join()"); ok("μένουν μετά από επανεκκίνηση", b === "amber,frost,ice,thorn,plaid,blue,storm", b);
   G.ev("ROAD.use(ROAD.S[0],true)"); G = await home(S); ok("και όταν βγει ένα, μένει βγαλμένο", G.ev("ROAD.on('torch')") === "", G.ev("ROAD.on('torch')"));
   G = await home(new Map()); ok("δώρο που δεν κερδήθηκε δεν φοριέται", G.ev("ROAD.use(ROAD.S[5])") === false && G.ev("ROAD.on('torch')") === "", "");
-  ok("οι μορφές μένουν κλειδωμένες: ο δρόμος δεν τις χαρίζει", (G.ev("ROAD.data().pts=99999"), G.ev("REW.MONS.concat('santa','shade').filter(REW.has).length")) === 0, "");
+  ok("οι μορφές μένουν κλειδωμένες ώσπου να ανοίξουν τα κουτιά", (G.ev("ROAD.data().pts=99999"), G.ev("REW.MONS.concat('santa','shade').filter(REW.has).length")) === 0, "");
   // η οθόνη ανοίγει, δείχνει κάρτα, κλείνει, και δεν αφήνει τίποτα να τρέχει
-  G.click("#bRoad"); await G.run(1); a = G.D.document.querySelectorAll(".rdS").length; G.ev("ROADV.card(ROAD.S[3])"); b = !!G.$("rdUse"); const txt = G.$("road").textContent; G.click("#rdBack"); await G.run(0.3); ok("η οθόνη: όλα τα βήματα, κάρτα, Back", a === N && b && !G.ev("ROADV.open") && G.$("rdL") === null && !G.stats.errors.length, G.stats.errors[0] || a);
+  G.click("#bRoad"); await G.run(1); a = G.D.document.querySelectorAll(".rdS").length; G.ev("ROADV.card(ROAD.S[3])"); b = !!G.$("rdUse"); const txt = G.$("road").textContent; G.click("#rdBack"); await G.run(0.3); ok("η οθόνη: όλα τα βήματα και τα κουτιά, κάρτα, Back", a === N + G.ev("GIFTS.size()") && b && !G.ev("ROADV.open") && G.$("rdL") === null && !G.stats.errors.length, G.stats.errors[0] || a);
   ok("χωρίς λέξεις, εκτός από τόπους και κουμπιά", !txt.replace(/North Pole|Lapland|Iceland|Greenland|Back|Use|Remove/g, "").match(/[A-Za-z]/), txt.replace(/[\d\s]+/g, " ").trim());
+
+  // ==== Δώρα-έκπληξη (js/33a-gifts.js) ====
+  const pcs = (T) => T.reduce((k, t) => k + t.pc, 0), J = (Q, c) => JSON.parse(Q.ev("JSON.stringify(" + c + ")"));
+  G = await home(new Map()); G.ev("ROAD.data().pts=18333;PLAYERS.save();ROADV.home()");
+  a = G.$("bRoad").textContent; ok("με 18.333 πόντους: το επόμενο δώρο στους 19.500, λείπουν 1.167", G.ev("ROAD.next().at") === 19500 && /1 167/.test(a) && G.ev("GIFTS.owed()") === 0, a);
+  ok("δώδεκα μορφές και δεκατέσσερα μικρά, όσα και τα κουτιά, κάθε 1.500", G.ev("GIFTS.size()") === 26 && G.ev("GIFTS.POOL.filter((g)=>g.big).length") === 12 && G.ev("GIFTS.BOX.every((b,i)=>b.at===19500+1500*i)"), "");
+  // Η ίδια η κλήρωση, 24.000 ανοίγματα από πολλές καταστάσεις: όσα γράφει ο πίνακας, τόσα βγαίνουν
+  { const st_ = [[], ["pal.raven", "hat.eye"], ["form.giatros", "form.plasma", "look.plasma2", "aura.ash"], ["pal.raven", "hat.crown", "aura.ash", "trail.eye"], J(G, "GIFTS.POOL.filter((g)=>g.slot==='form').map((g)=>g.key)"), J(G, "GIFTS.POOL.filter((g)=>!g.big).map((g)=>g.key)")]; let worst = 0, off = 0, not = 0;
+    for (const got of st_) { const n = 4000, r_ = J(G, `(()=>{const G=${JSON.stringify(got)},T=GIFTS.table(G),c={},i={};for(let k=0;k<${n};k++){const g=GIFTS.draw(G,Math.random);c[g.slot]=(c[g.slot]||0)+1;i[g.key]=(i[g.key]||0)+1}return {T,c,i}})()`);
+      if (pcs(r_.T) !== 100 || r_.T.some((t) => t.pc !== Math.floor(t.pc) || (t.pc > 0) !== t.items.length > 0 && t.pc > 0)) off++;
+      r_.T.forEach((t) => { const p = t.pc / 100, sd = Math.sqrt(Math.max(1e-9, p * (1 - p) / n)); worst = Math.max(worst, Math.abs((r_.c[t.slot] || 0) / n - p) / sd); t.items.forEach((g) => { const q = p / t.items.length, s2 = Math.sqrt(Math.max(1e-9, q * (1 - q) / n)); worst = Math.max(worst, Math.abs((r_.i[g.key] || 0) / n - q) / s2); }); });
+      if (Object.keys(r_.i).some((k) => got.includes(k))) not++; }
+    ok("οι πιθανότητες που φαίνονται είναι οι πραγματικές, ανά είδος και ανά δώρο (24.000 κληρώσεις)", worst < 4.5 && !off, "μεγαλύτερη απόκλιση " + worst.toFixed(1) + "σ"); ok("ποτέ κάτι που έχει ήδη", !not, not); }
+  // 1.000 ολόκληρες συλλογές (26.000 ανοίγματα): διπλά, σειρά, σιγουριά
+  { const r_ = J(G, `(()=>{let dup=0,gap=0,dark=0,first=0,full=0;for(let q=0;q<1000;q++){const G=[];let n=0,f=0;for(let k=0;k<26;k++){const c=GIFTS.sure(G),T=GIFTS.table(G),g=GIFTS.draw(G,Math.random);if(G.includes(g.key))dup++;n++;if(g.big){if(n>5)gap++;if(!f)f=k+1;n=0}else if(c===1)gap++;if(g.slot==='look'&&k<10)dark++;if(g.slot==='form'&&k<10)dark--;G.push(g.key)}first+=f/1000;if(new Set(G).size===26&&!GIFTS.draw(G,Math.random)&&GIFTS.table(G).every((t)=>!t.pc))full++}return {dup,gap,dark,first,full}})()`);
+    ok("μορφή τέρατος το αργότερο στο πέμπτο κουτί, χωρίς εξαίρεση", r_.gap === 0, r_); ok("κανένα διπλό, και μετά τα 26 δεν μένει τίποτα", r_.dup === 0 && r_.full === 1000, r_.full); ok("οι σκοτεινές πιο σπάνιες από τις κανονικές", r_.dark < 0, r_.dark); }
+  // Αποθήκευση: ό,τι στιγμή κι αν κλείσει η σελίδα
+  S = new Map(); G = await home(S); G.ev("ROAD.data().pts=21100;PLAYERS.save()"); G.click("#bRoad"); await G.run(0.3); G.ev("ROADV.tap(GIFTS.BOX[1])"); // το δεύτερο κουτί: ανοίγει πάντα το πρώτο κλειστό
+  const shownT = G.$("rdOdds").textContent; ok("η κάρτα δείχνει ακριβώς τα νούμερα του κώδικα και το σίγουρο", J(G, "GIFTS.chances()").every((t) => shownT.includes(t.pc + "%")) && /≤ 5/.test(shownT) && !!G.$("rdGo"), shownT);
+  G.click("#rdGo"); const first_ = J(G, "ROAD.data().gf"); let same = first_.got.length === 1 && first_.now === 1;
+  for (const t of [0, 0.5, 1.6, 3.0]) { const C = await home(new Map(S)); same = same && J(C, "ROAD.data().gf.got").join() === first_.got.join() && C.ev("GIFTS.owed()") === 2 && C.ev("GIFTS.has(ROAD.data().gf.got[0])") === false; C.click("#bRoad"); C.ev("ROADV.tap(GIFTS.BOX[0])"); C.click("#rdGo"); await C.run(t + 0.1); if (t === 3) await C.run(1); same = same && J(C, "ROAD.data().gf.got").join() === first_.got.join(); await G.run(t ? 0.5 : 0.1); }
+  ok("γράφεται πριν από τη σκηνή· σε όποια στιγμή κι αν ξαναφορτώσει, το ίδιο δώρο", same, first_);
+  await G.run(4); ok("μετά τη σκηνή είναι δικό του, και το δεύτερο κουτί περιμένει", G.ev("GIFTS.has('" + first_.got[0] + "')") && G.ev("GIFTS.owed()") === 1 && !("now" in J(G, "ROAD.data().gf")), "");
+  G.click("#rdOk"); ok("δεν ανοίγει μόνο του: δείχνει πάλι τις πιθανότητες", G.ev("GIFTS.got().length") === 1 && !!G.$("rdGo"), ""); G.click("#rdGo"); G.click("#rdOpen"); ok("ένα πάτημα τελειώνει τη σκηνή", G.ev("GIFTS.opened()") === 2 && G.ev("GIFTS.owed()") === 0, "");
+  G.click("#rdPut"); { const k = G.ev("GIFTS.got()[1]"), g = J(G, "GIFTS.of('" + k + "')"); ok("Use: φοριέται", G.ev(g.big ? "SG_FORM.now()" : "ROAD.on('" + g.slot + "')") === g.id, k); K = await home(S); ok("και μένει μετά από επανεκκίνηση", K.ev(g.big ? "SG_FORM.now()" : "ROAD.on('" + g.slot + "')") === g.id, k); }
+  ok("δεν ανοίγει κουτί που δεν κερδήθηκε", K.ev("GIFTS.open()") === null, "");
+  // δύο παίκτες
+  a = J(K, "GIFTS.got()"); K.ev("const pid=PLAYERS.cur().id;PLAYERS.add('Eva')"); G = await home(S); G.ev("ROAD.data().pts=19600;PLAYERS.save()"); b = J(G, "GIFTS.got()"); const e1 = G.ev("GIFTS.open().key"); G.ev("GIFTS.seen()"); ok("δεύτερος παίκτης: δικά του κουτιά", !b.length && G.ev("GIFTS.size()") === 26, e1);
+  G.ev("PLAYERS.use(JSON.parse(localStorage.getItem('sg_players')).list[0].id)"); G = await home(S); ok("ο πρώτος κρατά τα δικά του", J(G, "GIFTS.got()").join() === a.join(), a);
+  // κλειδί δοκιμών
+  { const raw = S.get("sg_players"), no = (k) => J(G, "GIFTS.POOL.filter((g)=>g.slot==='" + k + "'&&!GIFTS.has(g.key)).map((g)=>g.id)")[0], lk = no("look"), ht = no("hat"); G.ev("LV.setTest(true);ROAD.data().pts=40000"); ok("κλειδί δοκιμών: όλα φοριούνται, τα κουτιά ανοίγουν", G.ev("GIFTS.POOL.every((g)=>GIFTS.has(g.key))&&REW.has('plasma2')") && !!G.ev("GIFTS.open()"), ""); G.ev("GIFTS.seen();ROAD.use(GIFTS.of('hat." + ht + "'))"); G.ev("SG_FORM.set('" + lk + "')"); const g = (q) => JSON.stringify(JSON.parse(q).list.map((p) => p.road)); ok("και τίποτα δεν γράφεται", g(S.get("sg_players")) === g(raw), ""); G.ev("LV.setTest(false)"); ok("κλείνει το κλειδί: ό,τι δεν κέρδισε φεύγει", G.ev("ROAD.on('hat')") !== ht && G.ev("SG_FORM.now()") !== lk, G.ev("SG_FORM.now()")); }
+  // παλιός παίκτης με μορφές από αποδράσεις, και όλα μαζεμένα
+  S = done(["pole"]); { const d = JSON.parse(S.get("sg_players")); d.list[0].won = ["giatros", "plasma", "nutcracker", "santa"]; S.set("sg_players", JSON.stringify(d)); }
+  G = await home(S); G.ev("ROAD.data().pts=99999;ROAD.data().seen=99999;PLAYERS.save()"); ok("όποιος είχε ήδη τρία τέρατα έχει 23 κουτιά", G.ev("GIFTS.size()") === 23 && G.ev("GIFTS.owed()") === 23, G.ev("GIFTS.size()"));
+  { const L = []; let g; while (L.length < 40 && (g = G.ev("(GIFTS.open()||{}).key"))) L.push(g), G.ev("GIFTS.seen()"); ok("τα ανοίγει όλα: κανένα διπλό, κανένα που είχε", L.length === 23 && new Set(L).size === 23 && !L.some((k) => /form\.(giatros|plasma|nutcracker)$/.test(k)), L.length); }
+  G.ev("ROADV.home()"); ok("όλα μαζεμένα: το λέει καθαρά, και οι πόντοι συνεχίζουν", G.ev("GIFTS.all()&&!GIFTS.owed()&&ROAD.next()===null") && !/\d/.test(G.$("bRoad").textContent) && !!G.D.document.querySelector("#bRoad .ic"), G.$("bRoad").textContent);
+  G.click("#bRoad"); await G.run(0.5); { const t = G.$("road").textContent; ok("ο δρόμος δείχνει 23 ανοιχτά, χωρίς λέξεις", G.D.document.querySelectorAll(".rdS.bx").length === 23 && !t.replace(/Greenland|North Pole|Lapland|Iceland|Back/g, "").match(/[A-Za-z]/), t.replace(/[\d\s]+/g, " ").trim()); } G.click("#rdBack");
+  G.ev("ROADV.end(47000,99999)"); ok("οθόνη τέλους μετά το τέλος: χωρίς σφάλμα", !!G.D.document.querySelector("#op .rdE") && !G.stats.errors.length, G.stats.errors[0] || "0");
+  // μέσα στο παιχνίδι: ένα κουτί κερδίζεται όπως κάθε δώρο
+  G = await home(new Map()); await pole(G); G.ev("ROAD.data().pts=19450"); G.ev("KEYS.has[0]=true"); await calm(G, 0.5); ok("πόντοι μέσα στο παιχνίδι φέρνουν κουτί", G.ev("GIFTS.owed()") === 1, pts(G)); { let t = 0; while (t < 40 && !(G.$("rdT") && G.$("rdT").classList.contains("on"))) { await calm(G, 0.25); t += 0.25; } ok("και το ίδιο διακριτικό σημάδι, σε ησυχία", t >= 3.5 && t < 40, t); }
 
   // ---- Πόσα λεπτά θέλει το κάθε βήμα ----
   // Εκτίμηση για κάποιον που παίζει πρώτη φορά: [λεπτά, τι κάνει, πόντοι]. Οι πόντοι βγαίνουν από τις ίδιες τις αξίες.

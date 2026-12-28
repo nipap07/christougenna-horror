@@ -51,6 +51,9 @@
     plasma: { n: "Creature", i: "😈", c: { coat: 0x3a4048, pants: 0x1c1c1f } },
     shade: { n: "Shadow", i: "👻", c: { coat: 0x101014, pants: 0x101014 } },
   };
+  // Η σκοτεινή εμφάνιση κάθε τέρατος (js/02f-looks.js): δώρο-έκπληξη του δρόμου, όπως και η κανονική.
+  const DARKS = ["nutcracker", "giatros", "archiereas", "chasapis", "thermastis", "plasma"];
+  DARKS.forEach((k) => (FORMS[k + "2"] = Object.assign({ of: k }, FORMS[k])));
   let FORM = "survivor";
   try {
     const sv = JSON.parse(localStorage.getItem("sg_app") || "null");
@@ -62,6 +65,7 @@
     } catch (e) {}
   }
   function setForm(k) {
+    LOOKS.dark(false);
     FORM = k;
     Object.assign(CUR, FORMS[k].c);
     HUMAN.setForm(k);
@@ -125,6 +129,7 @@
   {
     const fg = $("aForms");
     for (const k in FORMS) {
+      if (FORMS[k].of) continue;
       const b = document.createElement("button");
       b.className = "fm";
       b.dataset.f = k;
@@ -132,6 +137,19 @@
       b.onclick = () => (window.SG_PICK || setForm)(k); // κλειδωμένες μορφές: js/32-rewards.js
       fg.appendChild(b);
     }
+    // μια σειρά πορτρέτα: όποιο δεν έχει κερδηθεί φαίνεται μαύρη σιλουέτα
+    const row = document.createElement("div");
+    row.className = "fmX";
+    DARKS.forEach((k, i) => {
+      const b = document.createElement("button");
+      b.className = "fm";
+      b.dataset.f = k + "2";
+      b.setAttribute("aria-label", FORMS[k].n);
+      b.innerHTML = "<i class=\"lkP\" style=\"--i:" + i + ";--r:1\"></i><i class=\"of\">" + ICONS.html(FORMS[k].i) + "</i>";
+      b.onclick = () => (window.SG_PICK || setForm)(k + "2");
+      row.appendChild(b);
+    });
+    fg.appendChild(row);
   }
   document.querySelectorAll("#aTabs [data-t]").forEach(
     (b) =>
@@ -167,6 +185,7 @@
     set: setForm,
     // μόνο στη βιτρίνα: δεν διαλέγεται και δεν αποθηκεύεται
     show(k) {
+      LOOKS.dark(FORMS[k].of);
       HUMAN.setForm(k);
       if (HUMAN.setLook) HUMAN.setLook(Object.assign({}, CUR, FORMS[k].c));
     },
@@ -325,6 +344,7 @@
     hH = 2,
     hW = 0, // μέγεθος του καμβά την τελευταία φορά: αλλάζει μόνο όταν χρειάζεται
     hHt = 0,
+    hTall = 0, // 0–1: πόσο πίσω στέκεται η κάμερα, για κέρατα, στεφάνια και ό,τι ψηλώνει τον ήρωα
     hRel = -1e9;
   try {
     const cv = $("hCv");
@@ -518,6 +538,8 @@
     pdm.light.color.setHex(c || 0xff2418);
     pdm.eye.color.setHex(eye || 0xffffff);
   };
+  // το βάθρο, για ό,τι στολίζεται πάνω του (js/33a-gifts.js)
+  window.SG_STAGE = () => (pdm ? { scene: hsc, r: hH * 0.5 } : null);
   window.HOME_FRAME = () => homeLoop("once");
   window.HOME_WARM = () => hr && (hr.compile(hsc, hcam), hr); // ζητά τα προγράμματα σχεδίασης του ήρωα, χωρίς να τα περιμένει
   function homeLoop(t) {
@@ -558,9 +580,12 @@
     if (hInst) hInst.mixer.update(dt);
     {
       // το κάδρο πιάνει τον ήρωα και ολόκληρο το βάθρο με το μάτι
-      const R = hH * 2.86;
-      hcam.position.set(0, hH * 0.345 + R * Math.sin(hph + 0.05), R * Math.cos(hph + 0.05));
-      hcam.lookAt(0, hH * 0.345, 0);
+      const up = /2$/.test(HUMAN.form) ? 1 : typeof ROAD !== "undefined" && ROAD.on("hat") ? 0.55 : 0;
+      hTall += (up - hTall) * Math.min(1, dt * 5);
+      const R = hH * (2.86 + 0.62 * hTall),
+        y = hH * (0.345 + 0.085 * hTall);
+      hcam.position.set(0, y + R * Math.sin(hph + 0.05), R * Math.cos(hph + 0.05));
+      hcam.lookAt(0, y, 0);
     }
     hr.render(hsc, hcam);
   }

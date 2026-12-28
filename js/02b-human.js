@@ -117,6 +117,8 @@ const HUMAN = {
     },
     GREY_HAIR = [0.62, 0.6, 0.56], // Grandpa
     HAIR = fem ? [0.2, 0.112, 0.066] : [0.1, 0.066, 0.046]; // ζεστό καστανό · σκούρο καστανό
+  // οι σκοτεινές εμφανίσεις των έξι τεράτων (js/02f-looks.js): η ίδια μορφή με ένα «2» στο όνομα
+  Object.keys(FORM).forEach((k) => FORM[k].mon && (FORM[k + "2"] = Object.assign({ look: true }, FORM[k])));
   function wear(I) {
     if (!I.at) return;
     I.on.splice(0).forEach((a) => {
@@ -132,7 +134,7 @@ const HUMAN = {
     }
     const kind = (FORM[HUMAN.form] || FORM.survivor).mon;
     if (kind && typeof MON !== "undefined") {
-      I.mon = MON.wear(kind, I.bones, I.body);
+      I.mon = MON.wear(kind, I.bones, I.body, FORM[HUMAN.form].look);
       if (I.mon) for (const k in I.mon.prop) I.bones[k].position.multiplyScalar(I.mon.prop[k]);
     }
     I.body.visible = !I.mon;
