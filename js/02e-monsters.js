@@ -43,6 +43,7 @@ const MON = {
     [m.map, m.normalMap, m.roughnessMap].forEach((t) => t && (t.anisotropy = 4));
     return m;
   };
+  MON.finish = finish; // οι σκοτεινές εμφανίσεις ξεκινούν από το ίδιο υλικό (js/02f-looks.js)
   // Οι θέσεις έρχονται σε 16 bit, για μικρό αρχείο· εδώ γίνονται πάλι μέτρα.
   const metres = (o) => {
     const g = o.geometry,
@@ -111,7 +112,8 @@ const MON = {
     return qb.clone().invert().multiply(q).multiply(qb);
   };
   // Σκελετός με τις αναλογίες του είδους. bones: έτοιμα κόκαλα (ο ήρωας που φορά τη μορφή) ή κανένα (νέο αντίγραφο).
-  MON.body = (kind) => {
+  // look: η σκοτεινή εμφάνιση, αν τη φορά (js/02f-looks.js)
+  MON.body = (kind, look) => {
     const M = MON.G[kind],
       X = M.x,
       root = rig.clone(true),
@@ -134,10 +136,12 @@ const MON = {
     // μάτια που φαίνονται πρώτα, πριν από το σώμα: δύο μικρές λάμψεις μέσα στις κόγχες
     if (X.gait && X.gait.eyes) {
       const h = B.Head.getWorldPosition(new THREE.Vector3()),
-        [c, x, y, z, w] = X.gait.eyes;
+        [c0, x, y, z, w0] = X.gait.eyes,
+        c = look ? look[0] : c0,
+        w = w0 * (look ? look[1] : 1);
       if (!EYE[c]) {
         EYE[c] = new THREE.SpriteMaterial({ map: GLOW, color: c, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
-        if (HDR_OK) EYE[c].color.convertSRGBToLinear().multiplyScalar(4);
+        if (HDR_OK) EYE[c].color.convertSRGBToLinear().multiplyScalar(look ? 1.7 : 4);
       }
       [-1, 1].forEach((s) => {
         const e = new THREE.Sprite(EYE[c]);
@@ -199,16 +203,23 @@ const MON = {
     M.armed = keep.length < all.length;
   }
   // Ο ήρωας με τη μορφή ενός τέρατος (Appearance): το ίδιο σχήμα πάνω στα δικά του κόκαλα, χωρίς το όπλο.
-  MON.wear = (kind, bones, body) => {
+  // look: με τη σκοτεινή του εμφάνιση.
+  MON.wear = (kind, bones, body, look) => {
     const M = MON.G[kind];
     if (!M || !rig) return null;
     if (!M.bare) bareHands(M);
-    const P = MON.body(kind),
-      m = new THREE.SkinnedMesh(M.armed ? M.noAxe : M.bare, M.mat);
+    const D = look && LOOKS[kind],
+      P = MON.body(kind, D && D.eye),
+      Q = D && LOOKS.get(kind, M, P.B, names),
+      m = new THREE.SkinnedMesh(M.armed ? M.noAxe : M.bare, Q ? Q.mat : M.mat);
     m.frustumCulled = false;
     m.castShadow = true;
     body.parent.add(m);
     m.bind(new THREE.Skeleton(names.map((n) => bones[n]), P.mesh.skeleton.boneInverses), body.bindMatrix);
+    if (Q) {
+      m.add(Q.mesh); // κέρατα, πάγος, στεφάνι: φεύγουν μαζί με το σώμα
+      Q.mesh.bind(m.skeleton, m.bindMatrix);
+    }
     // τα μάτια που φέγγουν, πάνω στο δικό του κεφάλι
     const eyes = P.B.Head.children.filter((o) => o.isSprite);
     eyes.forEach((e) => bones.Head.add(e));

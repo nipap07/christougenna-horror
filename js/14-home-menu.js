@@ -51,6 +51,9 @@
     plasma: { n: "Creature", i: "😈", c: { coat: 0x3a4048, pants: 0x1c1c1f } },
     shade: { n: "Shadow", i: "👻", c: { coat: 0x101014, pants: 0x101014 } },
   };
+  // Η σκοτεινή εμφάνιση κάθε τέρατος (js/02f-looks.js): δώρο-έκπληξη του δρόμου, ποτέ από απόδραση.
+  const DARKS = ["nutcracker", "giatros", "archiereas", "chasapis", "thermastis", "plasma"];
+  DARKS.forEach((k) => (FORMS[k + "2"] = Object.assign({ of: k }, FORMS[k])));
   let FORM = "survivor";
   try {
     const sv = JSON.parse(localStorage.getItem("sg_app") || "null");
@@ -62,6 +65,7 @@
     } catch (e) {}
   }
   function setForm(k) {
+    LOOKS.dark(false);
     FORM = k;
     Object.assign(CUR, FORMS[k].c);
     HUMAN.setForm(k);
@@ -125,6 +129,7 @@
   {
     const fg = $("aForms");
     for (const k in FORMS) {
+      if (FORMS[k].of) continue;
       const b = document.createElement("button");
       b.className = "fm";
       b.dataset.f = k;
@@ -132,6 +137,19 @@
       b.onclick = () => (window.SG_PICK || setForm)(k); // κλειδωμένες μορφές: js/32-rewards.js
       fg.appendChild(b);
     }
+    // μια σειρά πορτρέτα: όποιο δεν έχει κερδηθεί φαίνεται μαύρη σιλουέτα
+    const row = document.createElement("div");
+    row.className = "fmX";
+    DARKS.forEach((k, i) => {
+      const b = document.createElement("button");
+      b.className = "fm";
+      b.dataset.f = k + "2";
+      b.setAttribute("aria-label", FORMS[k].n);
+      b.innerHTML = "<i class=\"lkP\" style=\"--i:" + i + "\"></i><i class=\"of\">" + ICONS.html(FORMS[k].i) + "</i>";
+      b.onclick = () => (window.SG_PICK || setForm)(k + "2");
+      row.appendChild(b);
+    });
+    fg.appendChild(row);
   }
   document.querySelectorAll("#aTabs [data-t]").forEach(
     (b) =>
@@ -167,6 +185,7 @@
     set: setForm,
     // μόνο στη βιτρίνα: δεν διαλέγεται και δεν αποθηκεύεται
     show(k) {
+      LOOKS.dark(FORMS[k].of);
       HUMAN.setForm(k);
       if (HUMAN.setLook) HUMAN.setLook(Object.assign({}, CUR, FORMS[k].c));
     },
@@ -518,6 +537,8 @@
     pdm.light.color.setHex(c || 0xff2418);
     pdm.eye.color.setHex(eye || 0xffffff);
   };
+  // το βάθρο, για ό,τι στολίζεται πάνω του (js/33a-gifts.js)
+  window.SG_STAGE = () => (pdm ? { scene: hsc, r: hH * 0.5 } : null);
   window.HOME_FRAME = () => homeLoop("once");
   window.HOME_WARM = () => hr && (hr.compile(hsc, hcam), hr); // ζητά τα προγράμματα σχεδίασης του ήρωα, χωρίς να τα περιμένει
   function homeLoop(t) {

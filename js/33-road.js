@@ -11,7 +11,8 @@
 // ζωντανά, και ό,τι άλλο ανεβάζει το ★ πιάνεται από τη διαφορά του.
 //
 // ΔΩΡΑ. Μόνο εμφάνιση: κανένα δεν κάνει το παιχνίδι ευκολότερο. Φαίνονται όλα από πριν. Οι μορφές των τεράτων
-// κερδίζονται όπως πάντα (js/32-rewards.js)· στον δρόμο φαίνονται σαν τοπίο.
+// κερδίζονται όπως πάντα (js/32-rewards.js)· στον δρόμο φαίνονται σαν τοπίο. Μετά το τέλος του S έρχεται ένα
+// δώρο-έκπληξη κάθε 1.500 πόντους: js/33a-gifts.js.
 //
 // Αποθήκευση, στον ενεργό παίκτη: p.road = { v, pts, first: {πίστα: [κλειδιά]}, run: {πίστα: {k, u, b, x}}, old, on, seen }
 const ROAD = (() => {
@@ -151,6 +152,9 @@ const ROAD = (() => {
     if (!(n > 0)) return;
     const a = rank(r.pts);
     r.pts += n;
+    const b0 = GIFTS.earned(r.pts - n);
+    if (!queue.length && GIFTS.earned(r.pts) > b0) quiet = performance.now();
+    for (let i = b0; i < GIFTS.earned(r.pts); i++) queue.push(GIFTS.BOX[i]);
     for (let i = a; i < rank(r.pts); i++) {
       if (!queue.length) quiet = performance.now();
       queue.push(S[i]);
@@ -275,6 +279,7 @@ const ROAD = (() => {
     const t0 = LV.setTest;
     LV.setTest = (on) => {
       t0(on);
+      if (!REW.has(window.SG_FORM.now())) window.SG_FORM.set("survivor");
       dress();
       ROADV.home();
     };
@@ -299,9 +304,10 @@ const ROAD = (() => {
   }
 
   // ---- Τα δώρα πάνω στο παιχνίδι ----
-  const has = (s) => LV.test || R().pts >= s.at,
+  const has = (s) => LV.test || (s.at ? R().pts >= s.at : GIFTS.has(s.key)),
     on = (slot) => {
-      const s = S.find((q) => q.slot === slot && q.id === R().on[slot]);
+      const is = (q) => q.slot === slot && q.id === R().on[slot],
+        s = S.find(is) || (typeof GIFTS === "undefined" ? null : GIFTS.POOL.find(is)); // ένα σώμα μπορεί να φορτώσει πριν από το επόμενο script
       return s && has(s) ? s.id : "";
     };
   // Χρώματα του φακού με την ίδια φωτεινότητα με το αρχικό: κανένα δεν δείχνει περισσότερα
@@ -377,6 +383,9 @@ const ROAD = (() => {
       obsidian: { c: 0x17131f, e: 0x09040f, m: 0.5, r: 0.08, h: 0x5a4a6a },
       gold: { c: 0xe0ac42, e: 0x1c1000, m: 0.95, r: 0.22, h: 0x3a1a12 },
       lava: { c: 0x2a120c, e: 0xff4a08, m: 0.3, r: 0.5, h: 0x120c0a },
+      // δώρα-έκπληξη, με δικό τους σχήμα (js/33a-gifts.js)
+      bone: { own: true },
+      key: { own: true },
     },
     knife0 = { g: knife.geometry, m: knife.material };
   const blade = () => {
@@ -406,6 +415,7 @@ const ROAD = (() => {
   const wearKnife = () => {
     const q = KNIFE[on("knife")];
     if (!q) return (knife.geometry = knife0.g), void (knife.material = knife0.m);
+    if (q.own && !q.mat) (q.geo = GIFTS.knife(on("knife"))), (q.mat = LOOKS.trim(false));
     if (!q.mat) {
       const col = [],
         a = new THREE.Color(q.c).convertSRGBToLinear(),
@@ -423,7 +433,7 @@ const ROAD = (() => {
   };
 
   // Ίχνη πίσω από τον παίκτη: ένα InstancedMesh, αλλάζει μόνο όταν γίνει βήμα
-  const TRAIL = { frost: 0x7fd0ff, paw: 0xf0dcb4, raven: 0xb9a6ff, flake: 0xe8f6ff, ember: 0xff6a1c },
+  const TRAIL = { frost: 0x7fd0ff, paw: 0xf0dcb4, raven: 0xb9a6ff, flake: 0xe8f6ff, ember: 0xff6a1c, eye: 0xff3a22 },
     KEEP = 34;
   let tr = null,
     tn = 0,
@@ -444,6 +454,17 @@ const ROAD = (() => {
         ln(x, 64, 64, 64 + c * 52, 64 + s * 52, 7);
         [-0.55, 0.55].forEach((d) => ln(x, 64 + c * 30, 64 + s * 30, 64 + c * 30 + Math.cos(a + d) * 19, 64 + s * 30 + Math.sin(a + d) * 19, 6));
       }
+    },
+    // ένα μάτι σε κάθε βήμα, με σχισμή για κόρη
+    eye: (x) => {
+      x.beginPath();
+      x.moveTo(6, 64);
+      x.quadraticCurveTo(64, 8, 122, 64);
+      x.quadraticCurveTo(64, 120, 6, 64);
+      x.arc(64, 64, 25, 0, 7, true);
+      x.fill("evenodd");
+      el(x, 64, 64, 6, 21);
+      [[24, 34, 14, 18], [46, 20, 40, 3], [82, 20, 88, 3], [104, 34, 114, 18]].forEach((q) => ln(x, ...q, 5));
     },
     ember: (x) => (el(x, 64, 42, 21, 32), el(x, 64, 98, 16, 18), [[20, 30, 5], [104, 52, 6], [28, 92, 4], [98, 104, 4], [110, 18, 3]].forEach((q) => el(x, q[0], q[1], q[2], q[2]))),
   };
@@ -532,6 +553,7 @@ const ROAD = (() => {
     wearCloth();
     wearKnife();
     wearTrail();
+    GIFTS.dress();
     const p = PODIUM[on("podium")] || [];
     if (window.SG_PODIUM) SG_PODIUM(p[0], p[1]);
     $("home").dataset.mood = on("mood");
@@ -552,7 +574,8 @@ const ROAD = (() => {
     PODIUM,
     data: R,
     pts: () => R().pts,
-    next: () => S.find((s) => s.at > R().pts) || null,
+    put,
+    next: () => S.find((s) => s.at > R().pts) || GIFTS.next(R().pts),
     nextBig: () => S.find((s) => s.big && s.at > R().pts) || null,
     // βάζει ή βγάζει ένα κερδισμένο δώρο
     use(s, off) {

@@ -25,7 +25,8 @@ const REW = (() => {
     mmss = (s) => Math.floor(s / 60) + ":" + String(Math.floor(s % 60)).padStart(2, "0");
 
   // ---- Μορφές ----
-  const has = (k) => LV.test || FREE.includes(k) || (P().won || []).includes(k) || (!!BY[k] && LV.rec(BY[k]).done);
+  const has = (k) => LV.test || (window.SG_FORM.all[k].of ? GIFTS.has("look." + k) : own(k)),
+    own = (k) => FREE.includes(k) || (P().won || []).includes(k) || (!!BY[k] && LV.rec(BY[k]).done);
   const give = (k) => {
     const p = P();
     if ((p.won = p.won || []).includes(k)) return false;
@@ -169,7 +170,7 @@ const REW = (() => {
       else if (!lk && q) q.remove();
     });
     how.style.display = peek ? "flex" : "none";
-    if (peek) how.innerHTML = ICONS.html((BY[peek] ? "🗺" + LV.get(BY[peek]).goal[0] : ic(peek) + "🏃") + "➜🔓");
+    if (peek) how.innerHTML = window.SG_FORM.all[peek].of ? ICONS.svg("footsteps") + ICONS.html("➜") + GIFTS.box(1) : ICONS.html((BY[peek] ? "🗺" + LV.get(BY[peek]).goal[0] : ic(peek) + "🏃") + "➜🔓");
   }
   function back() {
     if (!peek) return;

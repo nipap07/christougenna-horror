@@ -1,0 +1,410 @@
+// Οι έξι σκοτεινές εμφανίσεις των τεράτων: τα μεγάλα δώρα μετά το τέλος του δρόμου (js/33a-gifts.js).
+//
+// Κανένα καινούργιο αρχείο δεν κατεβαίνει. Κάθε εμφάνιση είναι το ίδιο σχήμα του τέρατος (js/02e-monsters.js) με δικό
+// της κομμάτι σκίασης, και ένα δεύτερο σχήμα από λίγα πρόσθετα (κέρατα, παγοκρύσταλλοι, στεφάνι) που γεννιέται εδώ με
+// πράξεις και δένεται στα ίδια κόκαλα: μία εντολή σχεδίασης παραπάνω. Τις φορά μόνο ο παίκτης. Οι εχθροί μένουν όπως είναι.
+//
+//   glsl   τρέχει σε κάθε σημείο: p θέση στο σώμα (μέτρα, στάση Τ), n κατεύθυνση, c χρώμα, L φωτεινότητα του αρχικού,
+//          ro τραχύτητα, me μέταλλο, e φως που βγάζει, fr πόσο λοξά το κοιτάς, uT χρόνος
+//   eye    χρώμα και μέγεθος των ματιών
+//   more   (K) πρόσθετα σχήματα
+const LOOKS = {};
+(function () {
+  const T = { value: 0 },
+    DARK = { value: 0 }, // 1: μαύρη σιλουέτα με μάτια, στη βιτρίνα, όσο η εμφάνιση δεν έχει κερδηθεί
+    V = (x, y, z) => new THREE.Vector3(x, y, z),
+    UP = V(0, 1, 0);
+  const NOISE =
+    "float lkH(vec3 p){p=fract(p*.3183+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}" +
+    "float lkN(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(lkH(i),lkH(i+vec3(1,0,0)),f.x),mix(lkH(i+vec3(0,1,0)),lkH(i+vec3(1,1,0)),f.x),f.y),mix(mix(lkH(i+vec3(0,0,1)),lkH(i+vec3(1,0,1)),f.x),mix(lkH(i+vec3(0,1,1)),lkH(i+vec3(1,1,1)),f.x),f.y),f.z);}" +
+    // λεπτή γραμμή εκεί όπου δύο θόρυβοι περνούν από τη μέση: ρωγμές
+    "float lkC(vec3 p,float w){float a=abs(lkN(p)-.5)+abs(lkN(p*2.1+7.)-.5)*.42;return 1.-smoothstep(w*.25,w,a);}\n";
+
+  // Το υλικό μιας εμφάνισης: ό,τι κάνει το κανονικό, και το δικό της κομμάτι πριν φωτιστεί.
+  const skin = (M, Q) => {
+    const m = MON.finish(M.mat.clone(), Q.rim),
+      f0 = m.onBeforeCompile;
+    m.onBeforeCompile = (s, r) => {
+      f0(s, r);
+      s.uniforms.uT = T;
+      s.uniforms.uDark = DARK;
+      s.vertexShader = "varying vec3 vLp;varying vec3 vLn;\n" + s.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\nvLp=position;vLn=normal;");
+      s.fragmentShader =
+        "varying vec3 vLp;varying vec3 vLn;uniform float uT;uniform float uDark;\n" + NOISE +
+        s.fragmentShader
+          .replace("#include <normal_fragment_maps>", "#include <normal_fragment_maps>\nvec3 lkE=vec3(0.);float lkO=0.;{vec3 p=vLp,n=normalize(vLn),c=diffuseColor.rgb,e=vec3(0.);float L=dot(c,vec3(.3,.59,.11)),ro=roughnessFactor,me=metalnessFactor,fr=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),2.5),old=max(0.,texelRoughness.r-.08);" + Q.glsl + "float lit=1.-uDark;diffuseColor.rgb=c*lit;roughnessFactor=mix(clamp(ro,.05,1.),1.,uDark);metalnessFactor=me*lit;lkE=e*lit;}")
+          // ό,τι έφεγγε στο αρχικό φέγγει στο χρώμα της εμφάνισης (το βάζει το e)
+          .replace("totalEmissiveRadiance += diffuseColor.rgb * max( 0.0, texelRoughness.r - 0.08 ) * 5.0;", "totalEmissiveRadiance += lkE;");
+    };
+    m.customProgramCacheKey = () => "look-" + Q.id;
+    return m;
+  };
+  // τα πρόσθετα: χρώμα και φως γραμμένα πάνω στις κορυφές
+  // bones: δεμένα σε σκελετό. Τα ίδια υλικά φορούν και τα μικρά δώρα (js/33a-gifts.js).
+  const made = {};
+  const trim = (LOOKS.trim = (bones) => {
+    if (made[bones]) return made[bones];
+    const extra = (made[bones] = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.42, metalness: 0.1, skinning: !!bones, side: THREE.DoubleSide }));
+    extra.onBeforeCompile = (s) => {
+      s.uniforms.uDark = DARK;
+      s.vertexShader = "attribute vec3 aGlow;varying vec3 vGl;\n" + s.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\nvGl=aGlow;");
+      s.fragmentShader = "varying vec3 vGl;uniform float uDark;\n" + s.fragmentShader.replace("#include <emissivemap_fragment>", "diffuseColor.rgb*=1.-uDark;totalEmissiveRadiance+=vGl*(1.-uDark);\nfloat xF=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),3.);totalEmissiveRadiance+=diffuseColor.rgb*xF*.5;");
+    };
+    extra.customProgramCacheKey = () => "look-more";
+    return extra;
+  });
+
+  // ---- Εργαλεία για τα πρόσθετα ----
+  // Όλα είναι σωλήνες που στενεύουν πάνω σε μια καμπύλη. K.tube(σημεία, [ακτίνα αρχής, τέλους], πλευρές, χρώματα, σε τι δένεται)
+  function kit(M, B, names) {
+    const G = M.geo,
+      A = G.attributes,
+      out = { p: [], c: [], g: [], i: [], w: [] },
+      N = V(),
+      wn = A.skinWeight.array instanceof Uint8Array ? 1 / 255 : 1;
+    let seed = 7;
+    const rnd = () => ((seed = (seed * 16807) % 2147483647) & 0xffff) / 0xffff,
+      col = (h) => new THREE.Color(h).convertSRGBToLinear();
+    const K = {
+      rnd,
+      at: (n) => B[n].getWorldPosition(V()),
+      // look: { c: [χρώμα ρίζας, άκρης], g: [φως ρίζας, άκρης], k: πόσο φως, s: κομμάτια κατά μήκος, bump: ανωμαλίες, pow: πώς στενεύει }
+      tube(pts, r, sides, Q, hold) {
+        const crv = new THREE.CatmullRomCurve3(pts),
+          S = Q.s || Math.max(2, pts.length * 2),
+          ring = [],
+          // στο κόκαλο ή στο σημείο της επιφάνειας απ' όπου φυτρώνει
+          si = [0, 0, 0, 0],
+          sw = [1, 0, 0, 0];
+        if (typeof hold === "string") si[0] = names.indexOf(hold);
+        else ["getX", "getY", "getZ", "getW"].forEach((q, j) => ((si[j] = A.skinIndex[q](hold)), (sw[j] = A.skinWeight[q](hold) * wn)));
+        const c0 = col(Q.c[0]),
+          c1 = col(Q.c[1] == null ? Q.c[0] : Q.c[1]),
+          g0 = col(Q.g ? Q.g[0] : 0).multiplyScalar(Q.k || 1),
+          g1 = col(Q.g ? (Q.g[1] == null ? Q.g[0] : Q.g[1]) : 0).multiplyScalar(Q.k || 1);
+        let side = V();
+        for (let i = 0; i <= S; i++) {
+          const t = i / S,
+            o = crv.getPoint(t),
+            d = crv.getTangent(t);
+          if (!i) side.crossVectors(d, Math.abs(d.y) > 0.9 ? V(1, 0, 0) : UP).normalize();
+          else side.addScaledVector(d, -side.dot(d)).normalize();
+          const up = V().crossVectors(d, side),
+            R = Math.max(0.0004, (r[0] + (r[1] - r[0]) * Math.pow(t, Q.pow || 1)) * (Q.bump ? 1 + (rnd() - 0.5) * Q.bump : 1));
+          ring.push(
+            Array.from({ length: sides }, (_, k) => {
+              const a = (k / sides) * Math.PI * 2;
+              return o.clone().addScaledVector(side, Math.cos(a) * R * (Q.flat || 1)).addScaledVector(up, Math.sin(a) * R);
+            }),
+          );
+          ring[i].c = c0.clone().lerp(c1, t);
+          ring[i].g = g0.clone().lerp(g1, Math.pow(t, Q.hot || 1)); // hot: ανάβει μόνο η άκρη
+        }
+        const put = (v, q) => {
+          out.p.push(v.x, v.y, v.z);
+          out.c.push(q.c.r, q.c.g, q.c.b);
+          out.g.push(q.g.r, q.g.g, q.g.b);
+          out.i.push(...si);
+          out.w.push(...sw);
+        };
+        for (let i = 0; i < S; i++)
+          for (let k = 0; k < sides; k++) {
+            const a = ring[i],
+              b = ring[i + 1],
+              j = (k + 1) % sides;
+            put(a[k], a), put(b[k], b), put(a[j], a);
+            put(a[j], a), put(b[k], b), put(b[j], b);
+          }
+      },
+      // σημεία της επιφάνειας που ικανοποιούν το test(θέση, κατεύθυνση), τουλάχιστον gap μέτρα μακριά το ένα από το άλλο
+      spots(n, gap, test) {
+        const L = [];
+        for (let z = 0; z < 9000 && L.length < n; z++) {
+          const i = Math.floor(rnd() * A.position.count),
+            p = V(A.position.getX(i), A.position.getY(i), A.position.getZ(i));
+          N.set(A.normal.getX(i), A.normal.getY(i), A.normal.getZ(i)).normalize();
+          if (test(p, N) && L.every((q) => q.p.distanceTo(p) > gap)) L.push({ i, p, n: N.clone() });
+        }
+        return L;
+      },
+    };
+    K.out = out;
+    return K;
+  }
+  // ένα σχήμα ανά εμφάνιση, μία φορά
+  const grow = (M, Q, B, names) => {
+    if (Q.geo) return Q.geo;
+    const K = kit(M, B, names);
+    Q.more(K);
+    const g = new THREE.BufferGeometry(),
+      o = K.out;
+    g.setAttribute("position", new THREE.Float32BufferAttribute(o.p, 3));
+    g.setAttribute("color", new THREE.Float32BufferAttribute(o.c, 3));
+    g.setAttribute("aGlow", new THREE.Float32BufferAttribute(o.g, 3));
+    g.setAttribute("skinIndex", new THREE.Uint16BufferAttribute(o.i, 4));
+    g.setAttribute("skinWeight", new THREE.Float32BufferAttribute(o.w, 4));
+    g.computeVertexNormals(); // χωρίς κοινές κορυφές: κοφτές έδρες
+    g.userData.keep = true;
+    return (Q.geo = g);
+  };
+  // kind: είδος του js/02e-monsters.js. Επιστρέφει { mat, mesh(δεμένο σε σκελετό), eye } ή τίποτα.
+  LOOKS.get = (kind, M, B, names) => {
+    const Q = LOOKS[kind];
+    if (!Q) return null;
+    Q.id = kind;
+    Q.mat = Q.mat || skin(M, Q);
+    const mesh = new THREE.SkinnedMesh(grow(M, Q, B, names), trim(true));
+    mesh.frustumCulled = false;
+    mesh.castShadow = true;
+    mesh.onBeforeRender = () => (T.value = (performance.now() / 1000) % 600);
+    return { mat: Q.mat, mesh, eye: Q.eye };
+  };
+
+  LOOKS.dark = (on) => (DARK.value = on ? 1 : 0);
+
+  // ---- Ο παγωμένος Δήμιος ----
+  LOOKS.demios = {
+    rim: [0.12, 0.4, 0.7],
+    eye: [0x9be8ff, 1.7],
+    glsl:
+      "float v=lkN(p*7.)*.6+lkN(p*19.)*.4,up=smoothstep(-.1,.85,n.y+(v-.5)*.9),k=lkC(p*6.5,.09);" +
+      "c=mix(vec3(.004,.014,.034),vec3(.035,.13,.24),clamp(L*1.8+v*.3,0.,1.));" +
+      "up*=smoothstep(.42,.72,v+up*.22);c=mix(c,vec3(.3,.46,.58),up*.75);" +
+      "c=mix(c,vec3(.4,.7,.85),k*.4);ro=mix(.16,.75,up);me=.05;" +
+      // βαθύ φως μέσα από τον πάγο, δυνατό στις άκρες και μέσα στο κλουβί του κεφαλιού
+      "float in_=smoothstep(1.5,1.62,p.y)*(1.-smoothstep(1.8,1.95,p.y));" +
+      "e=vec3(.01,.12,.24)*fr+vec3(.03,.3,.5)*k*(.5+.5*sin(uT*.9+p.y*3.))*.5+vec3(.02,.2,.36)*in_*.3+vec3(.3,.9,1.3)*old*2.;",
+    more(K) {
+      const ice = { c: [0x123348, 0xb8e2f4], g: [0x041624, 0x2f86b8], k: 0.6, pow: 0.9 },
+        h = K.at("Head");
+      // στέμμα από κρύσταλλα γύρω από το κλουβί
+      for (let i = 0; i < 11; i++) {
+        const a = (i / 11) * Math.PI * 2 + 0.2,
+          l = i % 2 ? 0.15 : 0.25 + K.rnd() * 0.08,
+          o = V(Math.sin(a) * 0.115, h.y + 0.2, Math.cos(a) * 0.115 + 0.03);
+        K.tube([o, o.clone().add(V(Math.sin(a) * l * 0.42, l, Math.cos(a) * l * 0.42))], [0.024, 0.001], 5, ice, "Head");
+      }
+      // παγοκρύσταλλοι στους ώμους και στην πλάτη
+      K.spots(17, 0.06, (p, n) => p.y > 1.4 && p.y < 1.56 && Math.abs(p.x) > 0.13 && Math.abs(p.x) < 0.37 && n.y > 0.35).forEach((q) => {
+        const l = 0.1 + K.rnd() * 0.2,
+          d = q.n.clone().multiplyScalar(0.7).add(V(Math.sign(q.p.x) * 0.55, 0.7, -0.25)).normalize();
+        K.tube([q.p.clone().addScaledVector(d, -0.03), q.p.clone().addScaledVector(d, l)], [0.021 + l * 0.05, 0.001], 5, ice, q.i);
+      });
+      // σταλακτίτες: από τα μπράτσα (στη στάση Τ «κάτω» είναι προς το χέρι), τη ζώνη και τον ποδόγυρο
+      K.spots(20, 0.045, (p) => Math.abs(p.x) > 0.42 && Math.abs(p.x) < 0.72 && p.y < 1.45 && p.y > 1.3).forEach((q) => {
+        const s = Math.sign(q.p.x),
+          l = 0.06 + K.rnd() * 0.12;
+        K.tube([q.p, q.p.clone().add(V(s * l, -l * 0.35, 0))], [0.012, 0.0008], 5, ice, q.i);
+      });
+      K.spots(26, 0.045, (p) => (p.y > 1.0 && p.y < 1.06 && Math.abs(p.x) < 0.25) || (p.y < 0.47 && p.y > 0.36 && Math.abs(p.x) < 0.35)).forEach((q) => {
+        const l = 0.07 + K.rnd() * 0.15;
+        K.tube([q.p, q.p.clone().add(V(0, -l, 0))], [0.012, 0.0008], 5, ice, q.i);
+      });
+    },
+  };
+
+  // ---- Ο μολυσμένος Γιατρός: δηλητήριο που στάζει ----
+  LOOKS.giatros = {
+    rim: [0.1, 0.38, 0.03],
+    eye: [0xd8ff3a, 1.5],
+    glsl:
+      "float w=lkN(vec3(p.x*13.+p.z*9.,p.y*1.6,p.z*7.)),d=lkN(vec3(p.x*30.,p.y*2.6,p.z*30.));" +
+      "float top=smoothstep(.72,.2,w)*smoothstep(1.05,1.75,p.y+(d-.5)*.55)+smoothstep(.6,.98,n.y)*step(1.35,p.y)*.7;" +
+      "float run=smoothstep(.62,.8,d)*smoothstep(.15,1.3,p.y);float s=clamp(max(top,run),0.,1.);s=smoothstep(.35,.6,s);" +
+      "float b=lkN(p*34.-vec3(0.,uT*.12,0.));" +
+      "c=mix(vec3(.018,.02,.016)+L*.12,mix(vec3(.012,.04,.002),vec3(.08,.2,.006),b),s);ro=mix(.7,.1,s);me=0.;" +
+      "float ed=s*(1.-s)*4.;e=(mix(vec3(.004,.02,0.),vec3(.1,.27,.006),b*b*b*1.6)*s+vec3(.16,.42,.01)*ed*.5)*(.85+.15*sin(uT*1.1+p.y*5.))+vec3(.6,1.,.08)*old*1.6;",
+    more(K) {
+      const goo = { c: [0x1c3203, 0x64960c], g: [0x0b1c00, 0x5c9a06], k: 0.6, pow: 0.55 };
+      // φούσκα: τέσσερις δακτύλιοι μιας σφαίρας
+      const blob = (o, r, hold) => {
+        for (let i = 0; i < 4; i++) {
+          const a = -Math.cos((i / 4) * Math.PI) * r,
+            b = -Math.cos(((i + 1) / 4) * Math.PI) * r;
+          K.tube([o.clone().add(V(0, a, 0)), o.clone().add(V(0, b, 0))], [Math.sqrt(Math.max(0, r * r - a * a)), Math.sqrt(Math.max(0, r * r - b * b))], 9, { ...goo, pow: 1, s: 1, c: [0x24400a, 0x4c760a], g: [0x0e2400, 0x3a6a04] }, hold);
+        }
+      };
+      // κρέμεται από την κουκούλα, το ράμφος, τα μανίκια και τον ποδόγυρο
+      const drip = (o, l, r, hold, x) => {
+        K.tube([o.clone().add(V(0, 0.01, 0)), o.clone().add(V(x || 0, -l * 0.5, 0)), o.clone().add(V((x || 0) * 2, -l, 0))], [r, r * 0.25], 6, goo, hold);
+        if (l > 0.12) blob(o.clone().add(V((x || 0) * 2, -l, 0)), r * 0.62, hold);
+      };
+      K.spots(15, 0.03, (p, n) => p.y > 1.6 && p.y < 1.86 && p.z > 0.0 && p.z < 0.13 && Math.abs(p.x) > 0.045 && n.z > 0.2).forEach((q) => drip(q.p, 0.05 + K.rnd() * 0.15, 0.011, q.i));
+      K.spots(24, 0.045, (p, n) => p.y > 1.3 && p.y < 1.5 && Math.abs(p.x) < 0.27 && n.y < 0.5).forEach((q) => drip(q.p.addScaledVector(q.n, 0.006), 0.08 + K.rnd() * 0.2, 0.012, q.i));
+      K.spots(16, 0.05, (p) => Math.abs(p.x) > 0.36 && Math.abs(p.x) < 0.68 && p.y < 1.45).forEach((q) => {
+        const s = Math.sign(q.p.x),
+          l = 0.06 + K.rnd() * 0.12;
+        K.tube([q.p, q.p.clone().add(V(s * l, -0.02, 0))], [0.012, 0.004], 6, goo, q.i);
+      });
+      K.spots(22, 0.05, (p) => p.y < 0.5 && p.y > 0.36).forEach((q) => drip(q.p, 0.05 + K.rnd() * 0.12, 0.011, q.i));
+      // μεγάλες σύριγγες καρφωμένες στην πλάτη: βελόνα, γυάλινο σώμα που φέγγει, έμβολο
+      [[-0.17, 1.47, -0.75, 0.9], [0.16, 1.5, 0.55, 1.15], [-0.05, 1.42, -0.2, 1.1], [0.2, 1.33, 0.95, 0.35], [-0.2, 1.3, -1, 0.2], [0.06, 1.28, 0.3, 0.3]].forEach(([x, y, a, b], i) => {
+        const q = K.spots(1, 0, (p, n) => Math.abs(p.x - x) < 0.04 && Math.abs(p.y - y) < 0.04 && n.z < -0.2)[0];
+        if (!q) return;
+        const d = V(a, b, -0.95).normalize(),
+          P = (t) => q.p.clone().addScaledVector(d, t),
+          l = i % 2 ? 0.15 : 0.2,
+          tin = { c: [0x2b2f2c, 0x59605a], s: 1 };
+        K.tube([P(-0.03), P(0.1)], [0.004, 0.005], 5, tin, q.i);
+        K.tube([P(0.1), P(0.1 + l)], [0.026, 0.026], 9, { c: [0x24480a, 0x3f7010], g: [0x4f9a06, 0x1c4a02], k: 0.85, s: 1 }, q.i);
+        [0.1, 0.1 + l * 0.5, 0.1 + l].forEach((t) => K.tube([P(t - 0.006), P(t + 0.006)], [0.031, 0.031], 9, tin, q.i));
+        K.tube([P(0.1 + l), P(0.18 + l)], [0.008, 0.008], 5, tin, q.i);
+        K.tube([P(0.18 + l), P(0.192 + l)], [0.03, 0.03], 9, tin, q.i);
+      });
+      // σπυριά στους ώμους και στην πλάτη
+      K.spots(34, 0.028, (p, n) => p.y > 1.28 && p.y < 1.72 && p.z < 0.02 && Math.abs(p.x) < 0.34 && (n.y > 0.35 || n.z < -0.5)).forEach((q) => blob(q.p.addScaledVector(q.n, -0.008), 0.012 + Math.pow(K.rnd(), 3) * 0.034, q.i));
+    },
+  };
+
+  // ---- Ο Αρχιερέας της έκλειψης ----
+  LOOKS.archiereas = {
+    rim: [0.26, 0.05, 0.6],
+    eye: [0xe9b8ff, 2.1],
+    glsl:
+      "float v=lkN(p*6.+vec3(0.,uT*.03,0.)),g=smoothstep(.12,.4,c.r-c.b*1.3)*step(1.45,p.y),k=lkC(p*vec3(8.,4.,8.),.075)*(1.-g*.3);" +
+      "vec3 cl=floor(p*42.);float st=step(.982,lkH(cl))*(1.-smoothstep(.12,.42,length(fract(p*42.)-.5)))*(.6+.4*sin(uT*1.3+cl.x));" +
+      "c=mix(vec3(.012,.006,.024)+L*vec3(.06,.03,.12),vec3(.035,.03,.045)+L*.28,g);ro=mix(.62,.24,g);me=g*.95;" +
+      "float deep=smoothstep(1.2,.3,p.y)*smoothstep(.45,.75,v);" +
+      "e=vec3(.3,.03,.75)*k*.85+vec3(.07,.006,.2)*deep*.7+vec3(.75,.55,1.)*st*1.2*(1.-g)+vec3(.06,.008,.15)*fr+vec3(.8,.35,1.4)*old*1.5;",
+    more(K) {
+      const h = K.at("Head"),
+        o = V(0, h.y + 0.13, -0.16),
+        bl = { c: [0x07050b, 0x160c22], g: [0x05010c, 0x6a1ec8], k: 0.95, pow: 1, s: 4 },
+        R = 0.4;
+      // σπασμένο φωτοστέφανο πίσω από το κεφάλι: τόξα με κενά, και ακτίνες σαν λεπίδες
+      [[0.12, 1.35], [1.62, 2.9], [3.3, 4.75], [4.98, 6.1]].forEach(([a, b]) => {
+        const P = [];
+        for (let i = 0; i <= 12; i++) {
+          const t = a + ((b - a) * i) / 12;
+          P.push(o.clone().add(V(Math.sin(t) * R, Math.cos(t) * R, 0)));
+        }
+        K.tube(P, [0.018, 0.013], 5, { c: [0x08060c, 0x08060c], g: [0x34098a, 0x5a18b8], k: 0.9, s: 22 }, "Head");
+      });
+      for (let i = 0; i < 19; i++) {
+        const a = (i / 19) * Math.PI * 2;
+        if (Math.cos(a) < -0.72) continue; // κάτω είναι ο κορμός
+        const l = i % 3 ? 0.13 : 0.3,
+          d = V(Math.sin(a), Math.cos(a), 0);
+        K.tube([o.clone().addScaledVector(d, R - 0.02), o.clone().addScaledVector(d, R + l)], [i % 3 ? 0.012 : 0.022, 0.001], 4, bl, "Head");
+        if (i % 3 === 0) K.tube([o.clone().addScaledVector(d, 0.17), o.clone().addScaledVector(d, R)], [0.004, 0.007], 4, bl, "Head");
+      }
+      // θραύσματα που αιωρούνται πάνω από τους ώμους
+      [-1, 1].forEach((s) => {
+        for (let i = 0; i < 4; i++) {
+          const q = V(s * (0.26 + i * 0.06 + K.rnd() * 0.03), 1.6 + K.rnd() * 0.16, -0.06 - K.rnd() * 0.12),
+            l = 0.05 + K.rnd() * 0.07;
+          K.tube([q.clone().add(V(0, -l, 0)), q, q.clone().add(V(0.01, l, 0))].slice(0, 2), [0.001, 0.02], 4, { ...bl, s: 1 }, "spine_03");
+          K.tube([q, q.clone().add(V(0.01 * s, l * 1.5, 0))], [0.02, 0.001], 4, { ...bl, s: 1 }, "spine_03");
+        }
+      });
+    },
+  };
+
+  // ---- Ο Χασάπης με τα κέρατα: ωμό κρέας ----
+  LOOKS.chasapis = {
+    rim: [0.6, 0.03, 0.02],
+    eye: [0xff2a10, 2],
+    glsl:
+      "float v=lkN(p*vec3(9.,3.,9.)),w=lkN(p*vec3(26.,8.,26.)),f=.5+.5*sin((p.y+lkN(p*5.)*.22+p.x*.35)*95.),t=smoothstep(.3,.75,v*.65+w*.35);" +
+      "c=mix(vec3(.02,.001,.002),vec3(.2,.004,.007),t);c=mix(c,vec3(.4,.12,.085),smoothstep(.62,.8,w)*smoothstep(.55,1.,f)*.55);c*=.35+L*3.2;" +
+      "float wet=smoothstep(.4,.7,lkN(vec3(p.x*16.,p.y*2.2,p.z*16.)));c=mix(c,vec3(.16,0.,.002),wet*.75);ro=mix(.5,.07,wet);me=0.;" +
+      "float k=lkC(p*7.,.05);e=vec3(.55,.01,.005)*k*(.35+.2*sin(uT*1.6))+vec3(.2,.002,.002)*fr*.8+vec3(1.4,.12,.03)*old*1.5;",
+    more(K) {
+      const horn = { c: [0x14090a, 0xb9a184], g: [0x000000, 0x1a0402], pow: 1.25, s: 18, bump: 0.16 },
+        steel = { c: [0x3d3a3c, 0x8f8a88], s: 14 },
+        h = K.at("Head");
+      // μεγάλα κέρατα ταύρου
+      [-1, 1].forEach((s) => {
+        K.tube([V(s * 0.055, h.y + 0.155, 0.02), V(s * 0.17, h.y + 0.2, 0.015), V(s * 0.31, h.y + 0.2, 0.05), V(s * 0.375, h.y + 0.33, 0.12), V(s * 0.31, h.y + 0.47, 0.17)], [0.047, 0.003], 9, horn, "Head");
+        K.tube([V(s * 0.05, h.y + 0.17, -0.05), V(s * 0.1, h.y + 0.25, -0.1), V(s * 0.13, h.y + 0.34, -0.09)], [0.022, 0.002], 7, horn, "Head");
+      });
+      // τσιγκέλια καρφωμένα στην πλάτη και στους ώμους
+      K.spots(7, 0.12, (p, n) => p.y > 1.2 && p.y < 1.52 && Math.abs(p.x) < 0.3 && (n.z < -0.55 || (n.y > 0.7 && Math.abs(p.x) > 0.17))).forEach((q) => {
+        const d = q.n.clone().add(V(0, 0.25, 0)).normalize(),
+          P = (a, b) => q.p.clone().addScaledVector(d, a).add(V(0, b, 0)),
+          l = 0.16 + K.rnd() * 0.1;
+        K.tube([P(-0.03, 0), P(l * 0.55, 0.01), P(l, 0.05), P(l * 1.05, 0.13), P(l * 0.72, 0.17), P(l * 0.55, 0.1)], [0.0125, 0.004], 6, steel, q.i);
+      });
+      // σπασμένα πλευρά που βγαίνουν από το στήθος
+      [-1, 1].forEach((s) => {
+        for (let i = 0; i < 4; i++) {
+          const y = 1.4 - i * 0.075;
+          K.tube([V(s * 0.2, y, 0.06), V(s * 0.19, y - 0.01, 0.17), V(s * 0.11, y - 0.035, 0.245), V(s * 0.035, y - 0.05, 0.25)], [0.013, 0.003], 7, { c: [0x5a1712, 0xd9c6a4], pow: 1.6, s: 10 }, "spine_03");
+        }
+      });
+    },
+  };
+
+  // ---- Ο Θερμαστής από κάρβουνο ----
+  LOOKS.thermastis = {
+    rim: [0.7, 0.2, 0.03],
+    eye: [0xffb648, 1.5],
+    glsl:
+      "float br=.72+.28*sin(uT*.8+p.y*2.),k=lkC(p*7.5,.13),k2=lkC(p*7.5,.045),low=smoothstep(1.75,.35,p.y),v=lkN(p*24.);" +
+      "c=vec3(.016,.013,.012)*(.4+v*1.5)+smoothstep(.72,.95,n.y)*vec3(.055,.05,.048)*v;ro=.92;me=0.;" +
+      "float hot=smoothstep(.35,.8,lkN(p*3.+vec3(0.,-uT*.05,0.))+low*.25);" +
+      "e=(vec3(.85,.1,.004)*k*.8+vec3(1.5,.66,.12)*k2)*hot*br*1.25+vec3(.12,.015,0.)*smoothstep(.55,.2,p.y)*br+vec3(1.6,.6,.1)*old*2.;",
+    more(K) {
+      const coal = { c: [0x070606, 0x120c0a], g: [0x000000, 0xff4a08], k: 1, pow: 0.8, bump: 0.35, s: 5, hot: 3 },
+        fire = { c: [0x000000, 0x000000], g: [0xff8a1a, 0x9c1000], k: 1.15, s: 9 },
+        h = K.at("Head");
+      // κάρβουνα που σκάνε από τους ώμους και την πλάτη, με την άκρη τους αναμμένη
+      K.spots(30, 0.055, (p, n) => p.y > 1.2 && p.y < 1.56 && Math.abs(p.x) < 0.4 && (n.y > 0.45 || n.z < -0.6)).forEach((q) => {
+        const l = 0.07 + K.rnd() * 0.17,
+          d = q.n.clone().add(V(Math.sign(q.p.x) * 0.25, 0.75, -0.3)).normalize();
+        K.tube([q.p.clone().addScaledVector(d, -0.03), q.p.clone().addScaledVector(d, l)], [0.026 + l * 0.08, 0.002], 5, coal, q.i);
+      });
+      K.spots(14, 0.07, (p) => Math.abs(p.x) > 0.42 && Math.abs(p.x) < 0.7 && p.y > 1.42 ).forEach((q) => {
+        const s = Math.sign(q.p.x);
+        K.tube([q.p.clone().add(V(0, -0.02, 0)), q.p.clone().add(V(-s * 0.05, 0.08 + K.rnd() * 0.05, 0))], [0.02, 0.001], 5, coal, q.i);
+      });
+      // γλώσσες φωτιάς από την καμινάδα και τις γωνίες της σόμπας
+      const tongue = (x, y, z, l, r) => {
+        const b = (K.rnd() - 0.5) * 0.06;
+        K.tube([V(x, y, z), V(x + b, y + l * 0.35, z - 0.01), V(x - b * 0.8, y + l * 0.7, z - 0.03), V(x + b * 0.7, y + l, z - 0.05)], [r, 0.001], 6, { ...fire, pow: 0.9 }, "Head");
+      };
+      for (let i = 0; i < 9; i++) tongue(Math.sin(i * 2.4) * 0.03, h.y + 0.41, Math.cos(i * 2.4) * 0.03 - 0.03, 0.1 + K.rnd() * 0.24, 0.02);
+      [[-1, 1], [1, 1], [-1, -1], [1, -1]].forEach(([a, b]) => tongue(a * 0.115, h.y + 0.27, 0.03 + b * 0.1, 0.1 + K.rnd() * 0.08, 0.02));
+    },
+  };
+
+  // ---- Το κάτασπρο Πλάσμα ----
+  LOOKS.plasma = {
+    rim: [0.55, 0.6, 0.72],
+    eye: [0xff1a0c, 1.9],
+    glsl:
+      "float v=lkN(p*8.),w=lkN(p*30.),k=lkC(p*vec3(9.,5.,9.),.085),rag=step(p.y,1.03)*step(.5,p.y)*step(L,.03);" +
+      "c=mix(vec3(.5,.47,.41),vec3(.86,.83,.75),v)*(.35+smoothstep(0.,.16,L)*.75);c=mix(c,vec3(.3,.2,.13),smoothstep(.6,.85,w)*.4);" +
+      "c=mix(c,vec3(.02,.006,.006),k);" +
+      "float so=smoothstep(.62,.88,abs(p.x));c=mix(c,vec3(.03,.02,.02),so);" + // χέρια βουτηγμένα στο μαύρο
+      "c=mix(c,vec3(.02,.008,.01),rag);ro=mix(.5,.85,k);me=0.;" +
+      "e=vec3(.55,.012,.005)*smoothstep(.6,1.,k)*(.4+.25*sin(uT*1.2+p.y*4.))+vec3(1.3,.06,.02)*old*1.3;",
+    more(K) {
+      const bone = { c: [0xc9bda2, 0x1b0f0c], pow: 0.8, s: 14, bump: 0.12 },
+        h = K.at("Head"),
+        q = (s, x, y, z) => V(s * x, h.y + y, z);
+      // ελαφίσια κέρατα
+      [-1, 1].forEach((s) => {
+        const j = s < 0 ? 0.92 : 1; // λίγο άνισα
+        K.tube([q(s, 0.045, 0.19, 0), q(s, 0.13, 0.3 * j, -0.05), q(s, 0.27, 0.4 * j, -0.05), q(s, 0.34, 0.56 * j, 0), q(s, 0.3, 0.74 * j, 0.05)], [0.021, 0.003], 7, bone, "Head");
+        [[0.13, 0.3, -0.05, 0.1, 0.45, 0.06, 0.13, 0.52, 0.1], [0.2, 0.36, -0.055, 0.17, 0.5, -0.07, 0.19, 0.61, -0.04], [0.29, 0.43, -0.045, 0.4, 0.5, -0.02, 0.45, 0.61, 0.02], [0.34, 0.56, 0, 0.41, 0.65, 0.02, 0.41, 0.74, 0.05]].forEach((t) =>
+          K.tube([0, 3, 6].map((i) => q(s, t[i], t[i + 1] * j, t[i + 2])), [0.013, 0.002], 6, { ...bone, s: 8 }, "Head"),
+        );
+      });
+      // αγκάθια κατά μήκος της ράχης
+      [["neck_01", 1.53, 0.1], ["spine_03", 1.45, 0.16], ["spine_03", 1.37, 0.2], ["spine_03", 1.29, 0.2], ["spine_02", 1.2, 0.17], ["spine_02", 1.12, 0.13], ["spine_01", 1.05, 0.09]].forEach(([b, y, l]) => {
+        const p = K.spots(1, 0, (p, n) => Math.abs(p.y - y) < 0.035 && Math.abs(p.x) < 0.03 && n.z < -0.5)[0],
+          o = p ? p.p : V(0, y, -0.12);
+        K.tube([o.clone().add(V(0, 0, 0.03)), o.clone().add(V(0, 0.02, -l * 0.6)), o.clone().add(V(0, -0.03, -l))], [0.021, 0.001], 6, { ...bone, s: 7 }, p ? p.i : b);
+      });
+      // μακριά νύχια
+      ["l", "r"].forEach((s) =>
+        ["index", "middle", "ring", "pinky"].forEach((f) => {
+          const o = K.at(f + "_03_" + s),
+            d = o.clone().sub(K.at(f + "_02_" + s)).normalize();
+          K.tube([o, o.clone().addScaledVector(d, 0.07).add(V(0, -0.008, 0)), o.clone().addScaledVector(d, 0.15).add(V(0, -0.045, 0))], [0.009, 0.0008], 6, { c: [0x140c0b, 0x3a0a08], s: 7 }, f + "_03_" + s);
+        }),
+      );
+    },
+  };
+})();
