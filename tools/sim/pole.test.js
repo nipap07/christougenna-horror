@@ -65,6 +65,47 @@ T["σκάλα"] = async () => {
   done(G);
 };
 
+T["δώρα"] = async () => {
+  const G = await start();
+  G.ev("var WH=0;{const p=VOICE.play;VOICE.play=function(k){if(k==='whisper')WH++;return p.apply(this,arguments)}}");
+  // σημάδι μόνο στα καταραμένα, από κοντά
+  G.ev("TK.s=3;reset();lvl='down';TK.s=3;kills=0");
+  let wrong = 0, right = 0, far = 0, shake = [0, 0];
+  const cu = G.J("CU");
+  for (let i = 0; i < 5; i++) {
+    G.ev(`var A${i}=Math.atan2(gifts[${i}].position.z-TZ,gifts[${i}].position.x-TX)`);
+    let mx = 0;
+    for (let f = 0; f < 200; f++) { G.ev(calm + `lvl='down';climb=false;jy=vy=0;PL.set(TX+Math.cos(A${i})*6.4,0,TZ+Math.sin(A${i})*6.4)`); G.frame(); mx = Math.max(mx, G.ev(`Math.abs(gifts[${i}].rotation.z)`)); if (G.ev(`gifts.some((g,k)=>!CU[k]&&(POLE.at[k]||g.rotation.z))`)) wrong++; }
+    shake[cu[i]] = Math.max(shake[cu[i]], mx); if (cu[i] && G.ev(`POLE.at[${i}]`) && mx > 0.03) right++;
+  }
+  ok("τρέμουν ακριβώς τα δύο καταραμένα", right === 2 && !wrong && shake[0] === 0, [cu.join(""), "τρέμουλο " + shake[1].toFixed(3), "λάθος " + wrong]);
+  ok("ψιθυρίζουν", G.ev("WH") > 2, G.ev("WH"));
+  for (let f = 0; f < 60; f++) { G.ev(calm + "PL.set(0,0,5)"); G.frame(); } far = G.ev("POLE.at.some(Boolean)||scene.children.some((s)=>s.isSprite&&s.visible&&s.material.color.getHex()===0x8a0d16)"); ok("από μακριά δεν φαίνεται τίποτα", !far, far);
+  // ο Στρατηγός τα επισκέπτεται σε κάθε του είσοδο, από όποια πόρτα κι αν μπει
+  let vis = 0, n = 0, stuck = 0; const near = {};
+  let steps = 0, inOb = 0;
+  for (let k = 0; k < 14; k++) {
+    G.ev(quiet + "lvl='up';climb=false;jy=0;PL.set(24,IY,11.5);AL=null;st='out';tm=0;TK.s=3");
+    let ok1 = false, t = 0, solid = 0;
+    for (; t < 3600; t++) { G.ev("hurt=0;scareT=blackT=1e9"); G.frame(); if (G.ev("POLE.look>0")) { ok1 = true; near[G.ev("POLE.li")] = 1; } if (G.ev("st==='in'&&evzObs(santa.position.x,santa.position.z)>0")) solid++; if (t > 60 && G.ev("st") === "out") break; }
+    steps += t; inOb += solid;
+    n++; if (ok1) vis++; if (t >= 3600) stuck++;
+  }
+  ok("ο Στρατηγός πηγαίνει εκεί κάθε φορά που μπαίνει", vis === n && !stuck, [vis + "/" + n, "δώρα " + Object.keys(near).join("+")]);
+  ok("  χωρίς να περνά μέσα από έπιπλα", inOb / steps < 0.02, inOb + " από " + steps + " καρέ");
+  ok("  και στα δύο, όχι σε άλλα", Object.keys(near).length === 2 && Object.keys(near).every((i) => cu[i]), Object.keys(near));
+  // το παίρνει όποτε θέλει: με τον Στρατηγό έξω, μέσα, πάνω από το δώρο
+  const c2 = [0, 1, 2, 3, 4].filter((i) => cu[i]);
+  const take = async (i) => { const g0 = G.ev("got"); G.ev(`lvl='down';climb=false;jy=0;PL.set(TX+Math.cos(A${i})*4.73,0,TZ+Math.sin(A${i})*4.73);var CUR=0;{const c=curse;curse=function(){CUR++;return c.apply(this,arguments)}}`); await G.run(0.1); return G.ev(`got===${g0}+1&&!gifts[${i}].visible&&CUR>0`); };
+  G.ev(calm + "PW.off=false"); ok("το παίρνει όταν λείπει ο Στρατηγός, με την κατάρα του", await take(c2[0]), c2[0]);
+  G.ev(quiet + "PW.off=false;state='play';lvl='up';PL.set(24,IY,11.5);AL=null;st='out';tm=0"); for (let t = 0; t < 3000 && !G.ev("POLE.look>0"); t++) { G.ev("hurt=0"); G.frame(); }
+  const w = G.ev("POLE.li"); ok("μόνο το δεύτερο τον τραβά τώρα", w === c2[1], w);
+  ok("  και παίρνεται ακόμη κι ενώ στέκεται από πάνω του", await take(c2[1]), c2[1]);
+  G.ev(quiet + "PW.off=false;state='play';lvl='up';PL.set(24,IY,11.5);AL=null;st='out';tm=0"); let any = 0; for (let t = 0; t < 1500; t++) { G.ev("hurt=0"); G.frame(); if (G.ev("POLE.to>=0||POLE.look>0")) any++; } ok("όταν τα πάρει και τα δύο, δεν τον τραβά τίποτα", !any, any);
+  G.ev("TK.s=3;kills=4;got=0;elves.forEach((e)=>(e.dead=e.rescued=true));CARRY=null;PW.off=false;mbSt=0;gifts.forEach((g)=>g.visible=true);lvl='down';PL.set(0,0,5);st='out';tm=1e9;santa.visible=false"); await G.run(0.2); ok("ο οδηγός κρατά τη σειρά του (πρώτα το αρκουδάκι)", G.J("GUIDE.now").ic === "gift:1", G.J("GUIDE.now").ic);
+  done(G);
+};
+
 (async () => {
   for (const k in T) if (!only || only === k) { console.log("— " + k); await T[k](); }
   ok("κανένα σφάλμα στον κώδικα", !errs.length, errs.slice(0, 2).join(" | ") || 0);

@@ -32,6 +32,7 @@ function loop() {
     sm = 0;
   if (typeof NPC !== "undefined" && NPC.tick) NPC.tick(dt);
   if (state === "play") PROPS.tick(dt);
+  POLE.tick(dt);
   if (typeof WATCH !== "undefined") WATCH.tick(dt);
   if (typeof GUIDE !== "undefined" && GUIDE.tick) GUIDE.tick(dt);
   if (state === "play" && !INT.on && !PRI.on && typeof frontDoorStep === "function") frontDoorStep(dt);
@@ -389,7 +390,7 @@ function loop() {
       if (stp(door[0] * 0.84, door[1], 1.9 * DM(), dt)) {
         st = "in";
         tm = 14 + Math.random() * 6;
-        if (Math.random() < 0.4)
+        if (!POLE.lure() && Math.random() < 0.4)
           AL = new THREE.Vector3(
             TX + (Math.random() < 0.5 ? -4 : 4),
             0,
@@ -397,8 +398,10 @@ function loop() {
           );
       }
     } else if (st === "in") {
-      sm = 1;
-      if (AL) {
+      const own = POLE.hold(dt); // js/22b-pole.js
+      sm = own === 2 ? 0 : 1;
+      if (own);
+      else if (AL) {
         if (stp(AL.x, AL.z, 2.4 * DM(), dt)) AL = null;
       } else if (stp(WP[wpI][0], WP[wpI][1], 1.7 * DM(), dt)) wpI = (wpI + 1) % WP.length;
       tm -= dt;
