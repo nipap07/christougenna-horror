@@ -22,6 +22,110 @@ function hudLive() {
   $("hpw").classList.toggle("low", hv < 40);
   $("hpn").textContent = hv;
 }
+// ---- Πού πατά ο παίκτης στο σπίτι ----
+// Ο διάδρομος του ορόφου και τα τέσσερα δωμάτια: εδώ πατιέται μόνο ό,τι λένε αυτοί οι δύο κανόνες.
+const upHall = (x, z, w) => Math.abs(z - DZ) <= w,
+  upRoom = (x, z, w) =>
+    ROOMS.some(
+      (r) =>
+        r.open &&
+        Math.abs(x - r.x) <= (Math.abs(z - DZ) > 2.15 ? 2.45 : 0.25) &&
+        (r.s < 0 ? z < DZ + w && z > 3.6 : z > DZ - w && z < 19.4),
+    ),
+  upOK = (x, z) => {
+    const w = x < 15.75 ? 0.6 : CW / 2 - 0.55;
+    return upHall(x, z, w) || upRoom(x, z, w);
+  };
+// Το (px, pz) μέσα στα όρια του χώρου όπου βρίσκεται τώρα ο παίκτης: τοίχοι, πόρτες, κουπαστή, στοίβα.
+function homeBound(px, pz) {
+  const oz = PL.z;
+  px = clamp(
+    px,
+    lvl === "down" && PL.z < ZN + 0.3 ? -19.3 : lvl === "down" && HALL.on && (PL.x < -14.3 || Math.abs(PL.z + 8) < 0.8) ? -74 : -14.3,
+    lvl === "up" ? CX1 - 0.85 : lvl === "down" && PL.z < ZN + 0.3 ? 19.3 : 14.3,
+  );
+  if (lvl === "up") {
+    if (PL.x > 14.4) {
+      if (!upOK(px, pz)) {
+        const w = px < 15.75 ? 0.6 : CW / 2 - 0.55;
+        if (upHall(px, PL.z, w) || upRoom(px, PL.z, w)) pz = PL.z;
+        else if (upHall(PL.x, pz, w) || upRoom(PL.x, pz, w)) px = PL.x;
+        else (px = PL.x), (pz = PL.z);
+      }
+    } else {
+      if (px > 14.3 && Math.abs(pz - DZ) >= 0.6) px = 14.3;
+      if (oz < 8.2 && PL.x < -12.6) {
+        if (px > -12.75 && jy < 0.8) px = -12.75;
+        px = Math.max(px, -14.3);
+      } else if (oz < 8.2 && !onR) px = clamp(px, TX - 0.6, TX + 0.6);
+      else if (pz < 8.2 && px > -12.75 && jy < 0.8 && !onR) pz = 8.25;
+    }
+    pz = clamp(pz, PL.x < -12.6 || px < -12.6 ? (onR === 3 ? MZ0 - 0.9 : MZ0 + 0.38) : BE, PL.x > 14.4 ? 20 : 14.3);
+  } else {
+    if (px < -14.3 && PL.z > ZN + 0.3) pz = px < -15.6 ? clamp(pz, -11.44, -4.58) : clamp(pz, -8.6, -7.5);
+    const tx = px - TX,
+      tz = pz - TZ,
+      td = Math.hypot(tx, tz);
+    if (td < 4.72) {
+      px = TX + (tx / td) * 4.72;
+      pz = TZ + (tz / td) * 4.72;
+    }
+    const zlo = WS.open && (PL.z < ZN + 0.4 || Math.abs(px - 9) < 0.5) ? -69.5 : ZN + 0.7;
+    pz = clamp(pz, zlo, Math.max(7.3, PL.z));
+    if (pz < ZN + 0.69) px = pz < -35.6 ? clamp(px, -19.3, 19.3) : clamp(px, 8.8, 9.2);
+  }
+  return [px, pz];
+}
+// Χωράει το σώμα στο (x, z), σε ύψος h από το πάτωμα; Και μέσα στα όρια, και έξω από κάθε έπιπλο.
+function homeFree(x, z, h) {
+  h = h === undefined ? jy : h;
+  const up = lvl === "up";
+  for (const o of OB) if (!!o[4] === up && h < o[5] - 0.05 && Math.abs(x - o[0]) < o[2] - 1e-4 && Math.abs(z - o[1]) < o[3] - 1e-4) return false;
+  if (up && PL.x > 14.4 && !upOK(x, z)) return false;
+  const b = homeBound(x, z);
+  return Math.abs(b[0] - x) < 1e-3 && Math.abs(b[1] - z) < 1e-3;
+}
+// Το κοντινότερο σημείο γύρω από το (x, z) όπου χωράει το σώμα, ως R μέτρα μακριά. free(x, z): ο κανόνας του κάθε χώρου.
+function nearFree(free, x, z, R) {
+  for (let r = 0.04; r <= R; r += 0.04)
+    for (let i = 0; i < 24; i++) {
+      const a = x + Math.cos(i * 0.2618) * r,
+        b = z + Math.sin(i * 0.2618) * r;
+      if (free(a, b)) return [a, b];
+    }
+  return null;
+}
+const homeNear = (R, h) => nearFree((x, z) => homeFree(x, z, h), PL.x, PL.z, R);
+// Δίχτυ ασφαλείας σε κάθε χώρο: όποιος βρεθεί εκεί που δεν χωρά (κάτι έπεσε ή κινήθηκε πάνω του) βγαίνει ήρεμα στο κοντινότερο
+// ελεύθερο σημείο. Χωρίς αυτό κάθε του βήμα θα απορριπτόταν και θα έμενε κολλημένος.
+function slipOut(free, dt, R) {
+  if (free(PL.x, PL.z)) return true;
+  const p = nearFree(free, PL.x, PL.z, R || 1.2);
+  if (!p) return false;
+  const k = Math.min(1, (6 * dt) / Math.hypot(p[0] - PL.x, p[1] - PL.z));
+  PL.x += (p[0] - PL.x) * k;
+  PL.z += (p[1] - PL.z) * k;
+  return true;
+}
+// Ένα βήμα προς το (px, pz). Πρώτα τα όρια του χώρου, μετά γλιστρά γύρω από τα έπιπλα. Το σημείο όπου καταλήγει ελέγχεται
+// πάντα ολόκληρο: παλιά ένα έπιπλο κοντά σε τοίχο έσπρωχνε τον παίκτη έξω από τα όρια του δωματίου, και εκεί κάθε επόμενο
+// βήμα απορριπτόταν. Έτσι κολλούσε για πάντα στη γωνία με τα σακιά (δωμάτιο με τα γράμματα).
+function homeStep(px, pz) {
+  [px, pz] = homeBound(px, pz);
+  if (homeFree(px, pz)) return [px, pz];
+  const C = [[px, PL.z], [PL.x, pz]],
+    e = 1e-3;
+  for (const o of OB)
+    if (!!o[4] === (lvl === "up") && jy < o[5] - 0.05 && Math.abs(px - o[0]) < o[2] && Math.abs(pz - o[1]) < o[3])
+      C.push([o[0] - o[2] - e, pz], [o[0] + o[2] + e, pz], [px, o[1] - o[3] - e], [px, o[1] + o[3] + e]);
+  let best = null,
+    bd = 0.45;
+  for (const c of C) {
+    const d = Math.hypot(c[0] - px, c[1] - pz);
+    if (d < bd && homeFree(c[0], c[1])) (bd = d), (best = c);
+  }
+  return best || [PL.x, PL.z]; // δεν χωράει πουθενά: μένει εκεί που ήταν (αν ούτε εκεί χωρά, τον βγάζει το js/20c-body.js)
+}
 const clock = new THREE.Clock(),
   V3 = new THREE.Vector3();
 function loop() {
@@ -104,64 +208,7 @@ function loop() {
           sp = runSpeed(mvi) * (1 - crouchAmt * 0.5) * (1 - hurt * 0.3);
         player.rotation.y += ad(player.rotation.y, Math.atan2(dx0, dz0)) * Math.min(1, dt * 10);
         const oz = PL.z;
-        let px = clamp(
-            PL.x + dx * sp * dt,
-            lvl === "down" && PL.z < ZN + 0.3
-              ? -19.3
-              : lvl === "down" && HALL.on && (PL.x < -14.3 || Math.abs(PL.z + 8) < 0.8)
-                ? -74
-                : -14.3,
-            lvl === "up" ? CX1 - 0.85 : lvl === "down" && PL.z < ZN + 0.3 ? 19.3 : 14.3,
-          ),
-          pz = PL.z + dz * sp * dt;
-        if (lvl === "up") {
-          if (PL.x > 14.4) {
-            const w = px < 15.75 ? 0.6 : CW / 2 - 0.55,
-              okc = (x, z) => Math.abs(z - DZ) <= w,
-              okr = (x, z) =>
-                ROOMS.some(
-                  (r) =>
-                    r.open &&
-                    Math.abs(x - r.x) <= (Math.abs(z - DZ) > 2.15 ? 2.45 : 0.25) &&
-                    (r.s < 0 ? z < DZ + w && z > 3.6 : z > DZ - w && z < 19.4),
-                );
-            if (!(okc(px, pz) || okr(px, pz))) {
-              if (okc(px, PL.z) || okr(px, PL.z)) pz = PL.z;
-              else if (okc(PL.x, pz) || okr(PL.x, pz)) px = PL.x;
-              else {
-                px = PL.x;
-                pz = PL.z;
-              }
-            }
-          } else {
-            if (px > 14.3 && Math.abs(pz - DZ) >= 0.6) px = 14.3;
-            if (oz < 8.2 && PL.x < -12.6) {
-              if (px > -12.75 && jy < 0.8) px = -12.75;
-              px = Math.max(px, -14.3);
-            } else if (oz < 8.2 && !onR) px = clamp(px, TX - 0.6, TX + 0.6);
-            else if (pz < 8.2 && px > -12.75 && jy < 0.8 && !onR) pz = 8.25;
-          }
-          pz = clamp(
-            pz,
-            PL.x < -12.6 || px < -12.6 ? (onR === 3 ? MZ0 - 0.9 : MZ0 + 0.38) : BE,
-            PL.x > 14.4 ? 20 : 14.3,
-          );
-          [px, pz] = pushOb([px, pz], true);
-        } else {
-          if (px < -14.3 && PL.z > ZN + 0.3) pz = px < -15.6 ? clamp(pz, -11.44, -4.58) : clamp(pz, -8.6, -7.5);
-          const tx = px - TX,
-            tz = pz - TZ,
-            td = Math.hypot(tx, tz);
-          if (td < 4.72) {
-            px = TX + (tx / td) * 4.72;
-            pz = TZ + (tz / td) * 4.72;
-          }
-          const zlo = WS.open && (PL.z < ZN + 0.4 || Math.abs(px - 9) < 0.5) ? -69.5 : ZN + 0.7;
-          pz = clamp(pz, zlo, Math.max(7.3, PL.z));
-          if (pz < ZN + 0.69) px = pz < -35.6 ? clamp(px, -19.3, 19.3) : clamp(px, 8.8, 9.2);
-          [px, pz] = pushOb([px, pz], false);
-          pz = clamp(pz, zlo, Math.max(7.3, PL.z));
-        }
+        let [px, pz] = homeStep(PL.x + dx * sp * dt, PL.z + dz * sp * dt);
         PL.x = px;
         PL.z = pz;
         moving = true;

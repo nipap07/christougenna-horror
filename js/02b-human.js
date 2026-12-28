@@ -28,19 +28,23 @@ const HUMAN = {
     SKIN0 = 0xc68d62, // ο τόνος δέρματος που έχει ήδη η εικόνα
     GREY = 205;
   HUMAN.girl = fem;
-  let mask = null,
-    maskN = 0;
-  const mi = new Image();
-  mi.onload = () => {
-    const c = document.createElement("canvas");
-    c.width = c.height = maskN = mi.width;
-    const x = c.getContext("2d");
-    x.drawImage(mi, 0, 0);
-    mask = x.getImageData(0, 0, maskN, maskN).data;
-    HUMAN.list.forEach(paint);
+  let mask = null;
+  const readMask = (src, done, lost) => {
+    const mi = new Image();
+    mi.onload = () => {
+      const c = document.createElement("canvas");
+      c.width = c.height = mi.width;
+      const x = c.getContext("2d");
+      x.drawImage(mi, 0, 0);
+      done({ n: mi.width, d: x.getImageData(0, 0, mi.width, mi.width).data });
+    };
+    mi.onerror = lost || null;
+    mi.src = src;
   };
-  mi.onerror = () => (HUMAN.bad = true);
-  mi.src = dir + "_mask.png";
+  readMask(dir + "_mask.png", (m) => {
+    mask = m;
+    HUMAN.list.forEach(paint);
+  }, () => (HUMAN.bad = true));
   // Ο ήρωας υπάρχει δύο φορές (αρχική οθόνη και παιχνίδι) με την ίδια ζωγραφισμένη εικόνα. Έτοιμος: ντυμένος, βαμμένος, με μαλλιά.
   const DYE = {};
   HUMAN.set = () => HUMAN.bad || (HUMAN.list.length === HUMAN.asked && !!mask && HUMAN.list.every((I) => I.hair && I.src && I.src.painted));
@@ -51,27 +55,28 @@ const HUMAN = {
   // Βάφει την εικόνα του σώματος: το δέρμα στον τόνο που διάλεξε ο παίκτης. Από το ζωγραφιστό ρούχο φαίνεται
   // μόνο λίγο στον λαιμό και στον καρπό (φανέλα).
   function paint(I) {
-    if (!mask || !I.src) return;
-    const F = FORM[HUMAN.form] || FORM.survivor,
+    const MK = I.mask || mask;
+    if (!MK || !I.src) return;
+    const F = I.look ? {} : FORM[HUMAN.form] || FORM.survivor,
+      L = I.look || HUMAN.look, // look: ο παππούς της ιστορίας, με δικό του σταθερό δέρμα
       under = F.under || 0x17171a,
       legs = F.tights || under,
-      key = [HUMAN.look.skin, under, legs].join();
+      key = [L.skin, under, legs].join();
     if (I.src.painted === key) return;
     I.src.painted = key;
     const n = I.src.width,
       d = I.src.getContext("2d").getImageData(0, 0, n, n),
       p = d.data,
-      L = HUMAN.look,
       ch = (c, s) => ((c >> s) & 255) / 255,
       coat = [16, 8, 0].map((s) => ch(under, s)),
       pants = [16, 8, 0].map((s) => ch(legs, s)),
       skin = [16, 8, 0].map((s) => ch(L.skin, s) / ch(SKIN0, s)),
-      k = maskN / n;
+      k = MK.n / n;
     for (let y = 0; y < n; y++) {
-      const my = Math.floor(y * k) * maskN;
+      const my = Math.floor(y * k) * MK.n;
       for (let x = 0; x < n; x++) {
         const i = (y * n + x) * 4,
-          m = mask[(my + Math.floor(x * k)) * 4];
+          m = MK.d[(my + Math.floor(x * k)) * 4];
         if (m < 43) {
           p[i] = Math.min(255, p[i] * skin[0]);
           p[i + 1] = Math.min(255, p[i + 1] * skin[1]);
@@ -110,6 +115,7 @@ const HUMAN = {
       shade: { kind: "shade", wear: { coat: 0x0b0b0e, pants: 0x0b0b0e, boots: 0x0a0707, noHead: true, fabric: { coat: "wool" } }, dye: {} },
       reindeer: { kind: "grandpa", wear: { boots: 0x241a14, beard: 0xcfcabf }, dye: { coat: 1 } },
     },
+    GREY_HAIR = [0.62, 0.6, 0.56], // Grandpa
     HAIR = fem ? [0.2, 0.112, 0.066] : [0.1, 0.066, 0.046]; // ζεστό καστανό · σκούρο καστανό
   function wear(I) {
     if (!I.at) return;
@@ -138,7 +144,7 @@ const HUMAN = {
     if (I.hair) I.hair.visible = I.brow.visible = true;
     const F = FORM[HUMAN.form] || FORM.survivor,
       n = { L: { kind: F.kind, hero: true }, bones: I.bones, J: I.T.J, T: I.T, cloth: [], wear: Object.assign({ coat: HUMAN.look.coat, pants: HUMAN.look.pants }, F.wear) },
-      hair = F.kind === "grandpa" ? [0.62, 0.6, 0.56] : HAIR;
+      hair = F.kind === "grandpa" ? GREY_HAIR : HAIR;
     [I.hair, I.brow].forEach((h) => {
       if (!h) return;
       h.visible = !n.wear.noHead; // μέσα στην κουκούλα δεν φαίνεται πρόσωπο
@@ -313,6 +319,67 @@ const HUMAN = {
     REST = R0;
   };
 
+  // ---- Ο παππούς της ιστορίας ----
+  // Ο αληθινός Στρατηγός είναι ο Grandpa του μενού: ίδιο σώμα, πρόσωπο, μαλλιά και γένια. Παίρνει το μοντέλο του άντρα που έχει
+  // ήδη κατέβει για τον ήρωα (js/02c-npc.js: BODY.pappous). Μόνο όταν παίζει κορίτσι κατεβαίνει, και τότε λίγο πριν τη φυλακή.
+  // HUMAN.old: null όσο δεν ήρθε, false αν δεν κατέβηκε.
+  HUMAN.old = null;
+  const old = (g) => {
+    const o = { scene: THREE.SkeletonUtils.clone(g.scene), look: { skin: SKIN0 } };
+    o.scene.traverse((m) => {
+      if (!m.isSkinnedMesh) return;
+      const n = m.material.name;
+      if (/^MI_Hair/.test(n)) (o.brow = m.geometry), (o.browM = m.material.clone());
+      else if (/^MI_Eyes/.test(n)) (o.eyes = m.geometry), (o.eyesM = m.material);
+      else if (/Superhero/.test(n) && m.material.map && m.material.map.image) (o.body = m), (o.geo = m.geometry), (o.bodyM = m.material.clone());
+    });
+    if (!o.body) return;
+    o.browM.color.setRGB(...GREY_HAIR);
+    HUMAN.old = o;
+  };
+  // Η εικόνα του σώματός του, βαμμένη μία φορά, την ώρα που ντύνεται (όχι στην εκκίνηση). false: λείπει ακόμη κάτι.
+  HUMAN.oldSkin = () => {
+    const o = HUMAN.old;
+    if (!o || !o.hair || !(o.mask || (!fem && mask))) return false;
+    if (o.tex) return true;
+    const t = o.bodyM.map,
+      im = t.image,
+      mk = (cpu) => {
+        const c = document.createElement("canvas");
+        c.width = c.height = im.width;
+        c.getContext("2d", cpu ? { willReadFrequently: true } : undefined).drawImage(im, 0, 0);
+        return c;
+      };
+    o.src = mk(true);
+    o.out = mk();
+    o.tex = new THREE.CanvasTexture(o.out);
+    o.tex.flipY = false;
+    o.tex.encoding = THREE.sRGBEncoding;
+    o.tex.wrapS = t.wrapS;
+    o.tex.wrapT = t.wrapT;
+    o.tex.anisotropy = 4;
+    o.bodyM.map = o.tex;
+    paint(o);
+    return true;
+  };
+  const oldHair = (m) => {
+    if (!HUMAN.old || HUMAN.old.hair) return;
+    HUMAN.old.hair = m.geometry;
+    HUMAN.old.hairM = m.material.clone();
+    HUMAN.old.hairM.color.setRGB(...GREY_HAIR);
+  };
+  let asked = !fem;
+  HUMAN.needOld = () => {
+    if (asked) return;
+    asked = true;
+    const no = () => (HUMAN.old = false);
+    GL.load("assets/models/man.glb", (g) => {
+      old(g);
+      readMask("assets/models/man_mask.png", (m) => HUMAN.old && (HUMAN.old.mask = m), no);
+      GL.load("assets/models/man_hair.glb", (h) => h.scene.traverse((o) => o.isSkinnedMesh && oldHair(o)), undefined, no);
+    }, undefined, no);
+  };
+
   // Φτιάχνει ένα αντίγραφο του ήρωα: σώμα, μαλλιά, κινήσεις. Καλεί done(I) όταν είναι έτοιμο.
   HUMAN.asked = 0;
   HUMAN.make = function (done, fail) {
@@ -335,6 +402,7 @@ const HUMAN = {
       dir + ".glb",
       (g) => {
         I.root = g.scene;
+        if (!fem && !HUMAN.old && THREE.SkeletonUtils) old(g);
         g.scene.traverse((o) => {
           if (!o.isMesh) return;
           o.castShadow = true;
@@ -374,6 +442,7 @@ const HUMAN = {
         GL.load(dir + "_hair.glb", (h) =>
           h.scene.traverse((o) => {
             if (!o.isSkinnedMesh) return;
+            if (!fem) oldHair(o);
             o.castShadow = true;
             o.frustumCulled = false;
             I.body.parent.add(o);

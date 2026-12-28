@@ -2502,7 +2502,7 @@ html.hold #load {
 }
 #bRoad .rb {
   flex: 1;
-  min-width: 46px;
+  min-width: 26px;
 }
 #bRoad .rb i,
 #rdTop em i,
@@ -2523,6 +2523,16 @@ html.hold #load {
 #bRoad b .ic {
   width: 14px;
   height: 14px;
+}
+#bRoad b {
+  white-space: nowrap;
+  font-size: 1.12em;
+}
+#bRoad .rm {
+  font-size: 0.86em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  opacity: 0.72;
 }
 #bRoad .rn {
   flex: none;
@@ -2855,7 +2865,15 @@ html.hold #load {
     padding: 10px 14px;
   }
   #home #bRoad {
-    padding-left: 14px;
+    gap: 8px;
+    padding-left: 12px;
+  }
+  /* στενή οθόνη: αντί για την μπάρα μένουν οι δύο αριθμοί */
+  #bRoad .rb:has(+ .rm) {
+    display: none;
+  }
+  #bRoad .rm {
+    margin-left: auto;
   }
 }
 @media (orientation: landscape) and (max-height: 340px), (orientation: portrait) and (max-width: 340px) {

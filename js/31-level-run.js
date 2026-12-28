@@ -695,6 +695,7 @@ const LVL = (() => {
     const mvi = moveIn(dt),
       fw = mvi.fw,
       sd = mvi.sd;
+    slipOut((x, z) => body(x, z - OZ) || walk(x, z - OZ, 0.3), dt, 5); // αν κάτι έπεσε εκεί που στεκόταν (js/31b-scares.js)
     let px = PL.x,
       pz = PL.z - OZ,
       mv = false;
