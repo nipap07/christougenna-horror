@@ -26,7 +26,6 @@ const NPC = { list: [], ready: false, on: !/[?&]oldnpc\b/.test(location.search) 
     anims = null;
   const ok = () => {
     if (!base || !anims || NPC.ready) return;
-    if (!MON.done) return void setTimeout(ok, 60);
     clips = fit(base.getObjectByName("pelvis").position.length());
     MON.rig(base, clips, names);
     for (const k in BODY) {
@@ -37,14 +36,13 @@ const NPC = { list: [], ready: false, on: !/[?&]oldnpc\b/.test(location.search) 
       B.clips = { Idle_Loop: C.Idle_Loop, Walk_Loop: C.Walk_Loop, Jog_Fwd_Loop: C.Jog_Fwd_Loop };
       HUMAN.stance(B.clips, b, B.root, [B.x.foot, B.x.ball], B.x.man ? 0.7 : 1);
     }
-    if (HUMAN.waits && HUMAN.waits()) HUMAN.setForm(HUMAN.form); // η αποθηκευμένη μορφή του παίκτη περίμενε το μοντέλο
     NPC.ready = true;
   };
   // Το σώμα του Grandpa (HUMAN.old, js/02b-human.js), με τα ίδια κομμάτια που έχουν και οι άλλοι. false: δεν ήρθε ακόμη.
   function elder() {
     if (BODY.pappous) return true;
     const o = HUMAN.old;
-    if (!o || !o.hair || !NPC.ready) return false;
+    if (!NPC.ready || !HUMAN.oldSkin || !HUMAN.oldSkin() || !CLOTH.ready(o.body, "man")) return false;
     const b = {},
       root = o.scene,
       sk = o.body.skeleton;
@@ -70,10 +68,11 @@ const NPC = { list: [], ready: false, on: !/[?&]oldnpc\b/.test(location.search) 
     };
     return true;
   }
+  const noMan = () => HUMAN.old === false || ["man", "man_hair"].some((f) => (LOAD.files["assets/models/" + f + ".glb"] || {}).st === "bad");
   // Ο Στρατηγός περιμένει το σώμα του Grandpa· αν δεν κατέβηκε, μένει το παλιό του (stratigos)
   const waits = (q) => {
     const o = q.o;
-    if (!o || !o.gen || o.santa || elder() || HUMAN.old === false) return false;
+    if (!o || !o.gen || o.santa || elder() || noMan()) return false;
     const u = q.g.userData.body;
     if (u) u.visible = false;
     return true;
@@ -288,7 +287,7 @@ const NPC = { list: [], ready: false, on: !/[?&]oldnpc\b/.test(location.search) 
       }, BODY.pappous ? PEOPLE.general : PEOPLE.general0);
     // Εργάτες και κρατούμενοι: ίδιο σώμα, αλλά όχι ίδια εμφάνιση. Σκούφος, τραγιάσκα, ποδιά ή τίποτα, ανάλογα με
     // τη σειρά τους, ώστε δύο διπλανοί να μη μοιάζουν.
-    const i = q.i = crowd++,
+    const i = (q.i = q.i === undefined ? crowd++ : q.i), // ο αριθμός του (NPC.number) δεν εξαρτάται από το πότε χτίστηκε
       odd = i % 5;
     // Οι τέσσερις κάτω από τη στοίβα (elves, js/02-characters.js) είναι οι καθαριστές: η μορφή CLEANER, ο καθένας με το πρόσωπό του
     if (/^(worker\d|dave)$/.test(o.who))
@@ -794,6 +793,36 @@ const NPC = { list: [], ready: false, on: !/[?&]oldnpc\b/.test(location.search) 
   }
 
   const fuse = [];
+  // ρούχα για ένα σώμα· clean: των καθαριστών, με ψηλό λαιμό και παντελόνι μέσα στις μπότες
+  const SEW = (b, clean) => ["folk_" + b + (clean ? "_polo" : ""), { lady: !BODY[b].x.man, collar: clean ? 0.012 : 0.034, tuck: clean, loose: true, eye: BODY[b].x.eye }];
+  // Μπορεί να χτιστεί τώρα; Τα τέρατα περιμένουν όλα τα αρχεία τους, οι άνθρωποι τα ρούχα του σώματός τους.
+  NPC.can = (q) => {
+    if (!NPC.ready) return false;
+    if (q.nc && !q.shade) return MON.done;
+    // Ο Στρατηγός φορά τα ρούχα του ήρωα. Στο κορίτσι το σώμα του έρχεται αργότερα (waits): η ετοιμασία της φυλακής δεν τον περιμένει
+    const o = q.o || {};
+    if (o.gen && !o.santa && !noMan()) return HUMAN.girl || elder();
+    const b = q.shade || q.o.santa ? "neos" : (PEOPLE[q.o.gen ? "general0" : q.o.who] || PEOPLE["maker" + ((q.i % 3) + 1)] || PEOPLE.maker1).b,
+      B = BODY[b];
+    if (!B.sk) {
+      const by = {};
+      B.root.traverse((o) => o.isBone && (by[o.name] = o));
+      B.root.updateMatrixWorld(true);
+      B.sk = new THREE.Skeleton(names.map((k) => by[k]));
+    }
+    return CLOTH.ready({ geometry: B.geo.body, skeleton: B.sk }, ...SEW(b, /^(worker\d|dave)$/.test(o.who)));
+  };
+  // Μοιράζει αριθμούς με τη σειρά που γράφτηκαν στο παιχνίδι: σκούφος, τραγιάσκα και ποδιά μένουν πάντα στον ίδιο άνθρωπο.
+  NPC.number = () => NPCQ.forEach((q) => !q.nc && !q.o.santa && !q.o.gen && q.i === undefined && (q.i = crowd++));
+  NPC.one = (q) => {
+    if (q.done || waits(q)) return;
+    q.done = true;
+    try {
+      build(q);
+    } catch (e) {
+      console.error(e);
+    }
+  };
   function build(q) {
     if (q.nc && !q.shade) {
       const n = MON.build(q);
@@ -832,7 +861,7 @@ const NPC = { list: [], ready: false, on: !/[?&]oldnpc\b/.test(location.search) 
       put(B.geo.eyes, M ? M.eyes : (PART.eyes = PART.eyes || new THREE.MeshStandardMaterial({ map: PART.eye, roughness: 0.2, metalness: 0, skinning: true })));
     }
     // πραγματικά ρούχα, κομμένα από το ίδιο σώμα (js/02a-cloth.js)
-    n.T = B.own ? CLOTH.tailor(body, B.own) : CLOTH.tailor(body, "folk_" + L.b + (L.kind === "clean" ? "_polo" : ""), { lady: !B.x.man, collar: L.kind === "clean" ? 0.012 : 0.034, tuck: L.kind === "clean", loose: true, eye: B.x.eye });
+    n.T = B.own ? CLOTH.tailor(body, B.own) : CLOTH.tailor(body, ...SEW(L.b, L.kind === "clean"));
     n.J = n.T.J;
     n.body = body;
     n.wear = Object.assign({}, L.wear);
@@ -934,15 +963,7 @@ const NPC = { list: [], ready: false, on: !/[?&]oldnpc\b/.test(location.search) 
   NPC.buildOne = build; // για το φωτογραφείο χαρακτήρων των δοκιμών
   NPC.buildAll = function () {
     if (!NPC.ready) return;
-    NPCQ.forEach((q) => {
-      if (q.done || waits(q)) return;
-      q.done = true;
-      try {
-        build(q);
-      } catch (e) {
-        console.error(e);
-      }
-    });
+    NPCQ.forEach(NPC.one);
   };
   // Τα τέρατα. Όποιο κοιτάς παγώνει αμέσως, εκτός από το Πλάσμα, στη μέση του βήματος (η λογική απλώς δεν το μετακινεί)· στη φυλακή
   // όσα στέκονται ανασαίνουν, εκτός αν παίζει το μουσικό κουτί.
@@ -970,7 +991,7 @@ const NPC = { list: [], ready: false, on: !/[?&]oldnpc\b/.test(location.search) 
     // Τα αντίγραφα φτιάχνονται όταν ο χαρακτήρας πλησιάσει, ένα σε κάθε καρέ, για να μην κολλάει.
     for (let i = 0; i < NPCQ.length; i++) {
       const q = NPCQ[i];
-      if (q.done || !q.g.visible || !q.g.parent || far(q.g, 70) || waits(q)) continue;
+      if (q.done || !q.g.visible || !q.g.parent || far(q.g, 70) || STAGE.has(q) || !NPC.can(q) || waits(q)) continue; // όσους ετοιμάζει το js/40b δεν τους αγγίζει
       q.done = true;
       try {
         build(q);

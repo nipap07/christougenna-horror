@@ -1,28 +1,21 @@
 // Το παιχνίδι σαν εφαρμογή: παίζει χωρίς δίκτυο, σε πλήρη οθόνη, και η οθόνη δεν σβήνει όσο παίζεις.
 
 // ---- Χωρίς δίκτυο (sw.js) ----
-// Μπαίνει μόλις ετοιμαστεί ο κόσμος, για να μην κλέβει χρόνο από το πρώτο φόρτωμα. Με ?nosw σβήνεται μαζί με
-// ό,τι έχει αποθηκεύσει· σε τοπικές δοκιμές (χωρίς https) μένει κλειστή, εκτός αν γράψεις ?sw.
+// Μπαίνει αφού ετοιμαστούν όλοι οι τόποι (ή ένα λεπτό μετά το PLAY), για να μην κλέβει χρόνο από το πρώτο φόρτωμα. Τότε
+// κρατά στο κινητό και όσα δεν ζητήθηκαν ακόμη: χάρτη, πίστες, δεύτερο ήρωα. Με ?nosw σβήνεται μαζί με ό,τι έχει
+// αποθηκεύσει· σε τοπικές δοκιμές (χωρίς https) μένει κλειστή, εκτός αν γράψεις ?sw.
 {
   const sw = navigator.serviceWorker,
-    q = location.search,
-    // ό,τι δεν ζητιέται στο ξεκίνημα αλλά χρειάζεται αργότερα: ο χάρτης, οι πίστες, οι δημιουργοί
-    later = ["assets/ui/arctic-map.webp", "credits.html"].concat(LV.list.filter((l) => l.built && l.order).map((l) => "levels/" + l.id + ".json"));
+    q = location.search;
   if (sw && /[?&]nosw\b/.test(q)) {
     sw.getRegistrations().then((l) => l.forEach((r) => r.scope.startsWith(location.origin + location.pathname.replace(/[^/]*$/, "")) && r.unregister()));
     if (window.caches) caches.keys().then((l) => l.forEach((k) => k.startsWith("afterlight-") && caches.delete(k)));
   } else if (sw && (location.protocol === "https:" || /[?&]sw\b/.test(q))) {
     const t = setInterval(() => {
-      if (!SPEED.ready) return;
+      if (!SPEED.ready || !(STAGE.all() || performance.now() - STAGE.t.play > 60000)) return;
       clearInterval(t);
-      const first = !sw.controller;
       sw.register("sw.js").catch(() => {});
-      if (!first) return;
-      sw.ready.then((r) => {
-        const here = location.href.split(/[?#]/)[0],
-          got = performance.getEntriesByType("resource").map((e) => e.name.split(/[?#]/)[0]);
-        r.active.postMessage({ keep: [...new Set([here].concat(got, later.map((f) => new URL(f, here).href)))].filter((u) => u.startsWith(location.origin)) });
-      });
+      sw.ready.then((r) => r.active && r.active.postMessage({ all: 1 }));
     }, 1000);
   }
 }

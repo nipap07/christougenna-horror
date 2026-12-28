@@ -29,7 +29,7 @@ const HUMAN = {
     GREY = 205;
   HUMAN.girl = fem;
   let mask = null;
-  const readMask = (src, done) => {
+  const readMask = (src, done, lost) => {
     const mi = new Image();
     mi.onload = () => {
       const c = document.createElement("canvas");
@@ -38,13 +38,19 @@ const HUMAN = {
       x.drawImage(mi, 0, 0);
       done({ n: mi.width, d: x.getImageData(0, 0, mi.width, mi.width).data });
     };
+    mi.onerror = lost || null;
     mi.src = src;
   };
   readMask(dir + "_mask.png", (m) => {
     mask = m;
     HUMAN.list.forEach(paint);
-    if (HUMAN.old && !fem) (HUMAN.old.mask = m), paint(HUMAN.old);
-  });
+  }, () => (HUMAN.bad = true));
+  // Ο ήρωας υπάρχει δύο φορές (αρχική οθόνη και παιχνίδι) με την ίδια ζωγραφισμένη εικόνα. Έτοιμος: ντυμένος, βαμμένος, με μαλλιά.
+  const DYE = {};
+  HUMAN.set = () => HUMAN.bad || (HUMAN.list.length === HUMAN.asked && !!mask && HUMAN.list.every((I) => I.hair && I.src && I.src.painted));
+  LOAD.pre(dir + ".glb");
+  LOAD.pre(dir + "_hair.glb");
+  LOAD.pre("assets/models/hero_anims.glb");
 
   // Βάφει την εικόνα του σώματος: το δέρμα στον τόνο που διάλεξε ο παίκτης. Από το ζωγραφιστό ρούχο φαίνεται
   // μόνο λίγο στον λαιμό και στον καρπό (φανέλα).
@@ -56,8 +62,8 @@ const HUMAN = {
       under = F.under || 0x17171a,
       legs = F.tights || under,
       key = [L.skin, under, legs].join();
-    if (I.painted === key) return;
-    I.painted = key;
+    if (I.src.painted === key) return;
+    I.src.painted = key;
     const n = I.src.width,
       d = I.src.getContext("2d").getImageData(0, 0, n, n),
       p = d.data,
@@ -319,39 +325,42 @@ const HUMAN = {
   // HUMAN.old: null όσο δεν ήρθε, false αν δεν κατέβηκε.
   HUMAN.old = null;
   const old = (g) => {
-    const o = { scene: THREE.SkeletonUtils.clone(g.scene), look: { skin: SKIN0 }, mask: fem ? null : mask };
+    const o = { scene: THREE.SkeletonUtils.clone(g.scene), look: { skin: SKIN0 } };
     o.scene.traverse((m) => {
       if (!m.isSkinnedMesh) return;
       const n = m.material.name;
       if (/^MI_Hair/.test(n)) (o.brow = m.geometry), (o.browM = m.material.clone());
       else if (/^MI_Eyes/.test(n)) (o.eyes = m.geometry), (o.eyesM = m.material);
-      else if (/Superhero/.test(n) && m.material.map && m.material.map.image) {
-        const im = m.material.map.image,
-          t = m.material.map,
-          mk = () => {
-            const c = document.createElement("canvas");
-            c.width = c.height = im.width;
-            c.getContext("2d").drawImage(im, 0, 0);
-            return c;
-          };
-        o.body = m;
-        o.geo = m.geometry;
-        o.src = mk();
-        o.out = mk();
-        o.tex = new THREE.CanvasTexture(o.out);
-        o.tex.flipY = false;
-        o.tex.encoding = THREE.sRGBEncoding;
-        o.tex.wrapS = t.wrapS;
-        o.tex.wrapT = t.wrapT;
-        o.tex.anisotropy = 4;
-        o.bodyM = m.material.clone();
-        o.bodyM.map = o.tex;
-      }
+      else if (/Superhero/.test(n) && m.material.map && m.material.map.image) (o.body = m), (o.geo = m.geometry), (o.bodyM = m.material.clone());
     });
     if (!o.body) return;
-    [o.browM].forEach((m) => m.color.setRGB(...GREY_HAIR));
+    o.browM.color.setRGB(...GREY_HAIR);
     HUMAN.old = o;
+  };
+  // Η εικόνα του σώματός του, βαμμένη μία φορά, την ώρα που ντύνεται (όχι στην εκκίνηση). false: λείπει ακόμη κάτι.
+  HUMAN.oldSkin = () => {
+    const o = HUMAN.old;
+    if (!o || !o.hair || !(o.mask || (!fem && mask))) return false;
+    if (o.tex) return true;
+    const t = o.bodyM.map,
+      im = t.image,
+      mk = (cpu) => {
+        const c = document.createElement("canvas");
+        c.width = c.height = im.width;
+        c.getContext("2d", cpu ? { willReadFrequently: true } : undefined).drawImage(im, 0, 0);
+        return c;
+      };
+    o.src = mk(true);
+    o.out = mk();
+    o.tex = new THREE.CanvasTexture(o.out);
+    o.tex.flipY = false;
+    o.tex.encoding = THREE.sRGBEncoding;
+    o.tex.wrapS = t.wrapS;
+    o.tex.wrapT = t.wrapT;
+    o.tex.anisotropy = 4;
+    o.bodyM.map = o.tex;
     paint(o);
+    return true;
   };
   const oldHair = (m) => {
     if (!HUMAN.old || HUMAN.old.hair) return;
@@ -366,13 +375,15 @@ const HUMAN = {
     const no = () => (HUMAN.old = false);
     GL.load("assets/models/man.glb", (g) => {
       old(g);
-      readMask("assets/models/man_mask.png", (m) => HUMAN.old && ((HUMAN.old.mask = m), paint(HUMAN.old)));
+      readMask("assets/models/man_mask.png", (m) => HUMAN.old && (HUMAN.old.mask = m), no);
       GL.load("assets/models/man_hair.glb", (h) => h.scene.traverse((o) => o.isSkinnedMesh && oldHair(o)), undefined, no);
     }, undefined, no);
   };
 
   // Φτιάχνει ένα αντίγραφο του ήρωα: σώμα, μαλλιά, κινήσεις. Καλεί done(I) όταν είναι έτοιμο.
+  HUMAN.asked = 0;
   HUMAN.make = function (done, fail) {
+    HUMAN.asked++;
     const I = { root: null, mixer: null, clips: {}, cur: null, body: null };
     I.play = function (name, fade, once, rate) {
       const a = I.clips[name];
@@ -401,23 +412,26 @@ const HUMAN = {
           if (/^MI_Eyes/.test(o.material.name)) I.eyes = o;
           if (/Superhero/.test(o.material.name) && o.material.map && o.material.map.image) {
             I.body = o;
-            const im = o.material.map.image,
-              n = im.width,
-              mk = () => {
-                const c = document.createElement("canvas");
-                c.width = c.height = n;
-                return c;
-              };
-            I.src = mk();
-            I.src.getContext("2d").drawImage(im, 0, 0, n, n);
-            I.out = mk();
-            I.out.getContext("2d").drawImage(im, 0, 0, n, n);
-            I.tex = new THREE.CanvasTexture(I.out);
-            I.tex.flipY = false;
-            I.tex.encoding = THREE.sRGBEncoding;
-            I.tex.wrapS = o.material.map.wrapS;
-            I.tex.wrapT = o.material.map.wrapT;
-            I.tex.anisotropy = 4;
+            if (!DYE.src) {
+              const im = o.material.map.image,
+                n = im.width,
+                mk = (cpu) => {
+                  const c = document.createElement("canvas");
+                  c.width = c.height = n;
+                  // cpu: η εικόνα που διαβάζεται μένει στη μνήμη του επεξεργαστή
+                  c.getContext("2d", cpu ? { willReadFrequently: true } : undefined).drawImage(im, 0, 0, n, n);
+                  return c;
+                };
+              DYE.src = mk(true);
+              DYE.out = mk();
+              DYE.tex = new THREE.CanvasTexture(DYE.out);
+              DYE.tex.flipY = false;
+              DYE.tex.encoding = THREE.sRGBEncoding;
+              DYE.tex.wrapS = o.material.map.wrapS;
+              DYE.tex.wrapT = o.material.map.wrapT;
+              DYE.tex.anisotropy = 4;
+            }
+            Object.assign(I, DYE);
             o.material.map = I.tex;
             o.material.needsUpdate = true;
           }
@@ -563,6 +577,7 @@ const HUMAN = {
       HUMAN.ready = true;
     },
     () => {
+      HUMAN.bad = true;
       // Αν το μοντέλο δεν φορτώσει, ο ήρωας δεν πρέπει να μείνει αόρατος: μπαίνει μια απλή φιγούρα.
       const m = new THREE.MeshStandardMaterial({ color: 0x3a5a48, roughness: 0.9 }),
         b = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.2, 1.4, 12), m),

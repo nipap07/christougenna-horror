@@ -2428,6 +2428,12 @@ html.ready #load {
   opacity: 0;
   pointer-events: none;
 }
+/* ο παίκτης έφτασε σε τόπο που ετοιμάζεται ακόμη: η ίδια εικόνα, για λίγο (js/40b-stages.js) */
+html.hold #load {
+  opacity: 1;
+  pointer-events: auto;
+  transition: none;
+}
 
 /* χαμηλή οθόνη (Safari με γραμμή διευθύνσεων και καρτέλες): τίποτα δεν σκεπάζει το MAN / LADY */
 @media (orientation: landscape) and (max-height: 340px), (orientation: portrait) and (max-width: 340px) {
@@ -3220,4 +3226,20 @@ html.ready #load {
   #ov #hm {
     min-height: 46px;
   }
+}
+
+/* αναφορά φόρτωσης, μόνο με το κλειδί δοκιμών (js/40b-stages.js) */
+#ldRep {
+  position: absolute;
+  z-index: 6;
+  left: calc(16px + var(--sal));
+  top: calc(56px + var(--sat));
+  padding: 7px 10px;
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.78);
+  color: #f1e4cf;
+  font: 600 13px/1.35 "Barlow Condensed", sans-serif;
+  font-variant-numeric: tabular-nums;
+  white-space: pre;
+  pointer-events: none;
 }
