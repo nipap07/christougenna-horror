@@ -123,6 +123,8 @@ const GUIDE = { on: !/[?&]text\b/.test(location.search), t: 0, seen: {} };
     }
     // επιθεώρηση ή συναγερμός: πίσω στο κελί
     if (PRI.free && !PRI.fac && (PRI.vph === 5 || PRI.vph === 1 || PRI.vph === 7)) return P(-3.5, -201, "🏃");
+    // επιθεώρηση με λυγισμένη μπάρα: στάσου ακριβώς μπροστά της· το σημάδι αλλάζει μόλις την κρύβεις
+    if (POLE.cell && PRI.vph && PRI.vph !== 3 && PRI.vph !== 6) return P(POLE.B[0], POLE.B[1], POLE.hides() ? "✔️" : "🫣");
     if (!PRI.free) return PRI.hold ? P(-2.3, -201, "🔨") : P(PRI.tp[0], PRI.tp[1], "🔩");
     if (!PRI.key) {
       const g = PRI.g[0];

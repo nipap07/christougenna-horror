@@ -106,6 +106,45 @@ T["δώρα"] = async () => {
   done(G);
 };
 
+T["κελί"] = async () => {
+  const G = await start();
+  // παίζει το κελί· hide(n): κρύβει την μπάρα στην επιθεώρηση n;
+  const run = async (hide) => {
+    G.ev("startPrison()"); G.ev("var IN=0,TALKS=0;"); const L = [];
+    let ph = -1, t0 = 0, bent = 0, n = 0, wait = 99, dur = [], open = 0, minWarn = 99, hurt = 0, heard = 0, vis = 0;
+    for (let f = 0; f < 60 * 300; f++) {
+      const s = G.J("[PRI.vph,PRI.bb,PRI.free,TLK.on,PRI.hold,POLE.cell,santa.visible,hurt,PRI.g.some((f)=>Math.abs(f.g.position.z+201)<7)]"), now = f / 60;
+      hurt = Math.max(hurt, s[7]);
+      if (s[0] !== ph) { if (s[0] === 5) { n++; t0 = now; if (bent) { L.push("επιθεώρηση " + (now - bent).toFixed(2) + "″ μετά"); } heard = now; } if (s[0] === 6 && t0) dur.push(+(now - t0).toFixed(1)); ph = s[0]; }
+      if (s[5] && s[0] === 1 && !vis) vis = now;
+      if (s[5] && s[0] === 2 && vis) { minWarn = Math.min(minWarn, now - bent); vis = 0; }
+      if (s[2]) { open = now; break; }
+      if (s[3]) { if (f % 60 === 0) G.ev("advanceDlg()"); }
+      else if (!s[4]) { G.ev("PL.set(PRI.tp[0]+0.4,0,PRI.tp[1]+0.5);prGrab()"); }
+      else if (s[0] === 5 || s[0] === 1) { if (s[5]) G.ev(hide(n) ? "PL.set(POLE.B[0],0,POLE.B[1])" : "PL.set(-4,0,-200)"); }
+      else if (s[0] === 0 && !s[8] && f % 30 === 0) { G.ev("PL.set(-2.6,0,-201);prGrab()"); if (G.ev("PRI.bb") === 1 && s[1] === 0) bent = now; }
+      G.frame();
+    }
+    return { n, dur, open, L, minWarn: +minWarn.toFixed(1), hurt, tries: G.ev("POLE.tries") };
+  };
+  let r = await run(() => true);
+  ok("την κρύβει: μία επιθεώρηση και μετά η δεύτερη μπάρα", r.open > 0 && r.n === 1 && r.tries === 1 && !r.hurt, JSON.stringify(r));
+  const d1 = r.dur[0];
+  ok("  έρχεται αμέσως μετά τον θόρυβο", /^επιθεώρηση 0\.[01]/.test(r.L[0]), r.L[0]);
+  r = await run((n) => n > 1);
+  ok("δεν την κρύβει: ισιώνει, ξαναρχίζει μία φορά, χωρίς χαμένη ζωή", r.open > 0 && r.n === 2 && r.tries === 2 && !r.hurt, JSON.stringify(r));
+  ok("  η δεύτερη φορά είναι πιο σύντομη", r.dur[1] < r.dur[0] * 0.8, r.dur);
+  r = await run(() => false);
+  ok("δεν την κρύβει ποτέ: δεν εγκλωβίζεται", r.open > 0 && r.n === 2 && !r.hurt, JSON.stringify(r));
+  ok("  χρόνος από τον θόρυβο ως το βλέμμα", r.minWarn > 5, r.minWarn + "″");
+  // προλαβαίνει με τα πόδια, από την πιο μακρινή γωνιά, και ο οδηγός δείχνει πού
+  G.ev("startPrison();PRI.hold=true;PRI.g.forEach((f,i)=>f.g.position.set(i?-10:0,0,i?-177.7:-187));PL.set(-2.6,0,-201)"); G.frame(); G.ev("bendBar();PL.set(-3.9,0,-199.75)"); await G.run(0.1);
+  const g = G.J("GUIDE.now"); ok("ο οδηγός δείχνει πού να σταθεί", g.ic === "🫣" && Math.abs(g.x + 2.5) < 0.01, JSON.stringify(g));
+  let t = 0; for (; t < 600 && !G.ev("POLE.hides()"); t++) { G.ev("camYaw=Math.atan2(POLE.B[0]-PL.x,POLE.B[1]-PL.z);manualT=99;STICK.on=true;STICK.x=0;STICK.y=1"); G.frame(); } G.ev("STICK.on=false"); G.frame();
+  ok("  φτάνει περπατώντας πολύ πριν από το βλέμμα", t < 150 && [1, 5].includes(G.ev("PRI.vph")), (t / 60).toFixed(1) + "″"); ok("  και τότε το σημάδι γίνεται ✔", G.J("GUIDE.now").ic === "✔️", G.J("GUIDE.now").ic);
+  done(G);
+};
+
 (async () => {
   for (const k in T) if (!only || only === k) { console.log("— " + k); await T[k](); }
   ok("κανένα σφάλμα στον κώδικα", !errs.length, errs.slice(0, 2).join(" | ") || 0);
