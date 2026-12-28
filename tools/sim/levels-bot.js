@@ -39,6 +39,8 @@ const BOT = `var BOT = (() => {
     if (F.D[c] < 0) { let b = -1; for (let j = -3; j < 4; j++) for (let i = -3; i < 4; i++) { const e = c + j * F.W + i; if (F.D[e] >= 0 && (b < 0 || F.D[e] + h(i, j) * 3 < F.D[b] + B.bd)) (b = e), (B.bd = h(i, j) * 3); } if (b < 0) return void (B.lost = (B.lost || 0) + 1); c = b; }
     let to = [F.X(c), F.Z(c)];
     for (let k = 0; k < 16 && F.D[c] > 0; k++) { let m = c; for (const e of [c - 1, c + 1, c - F.W, c + F.W]) if (F.D[e] >= 0 && F.D[e] < F.D[m]) m = e; if (m === c) break; c = m; if (k > 0 && !line(F, px, pz, F.X(c), F.Z(c))) break; to = [F.X(c), F.Z(c)]; }
+    // ο κανόνας της Ισλανδίας: ακίνητος δεν ακούγεσαι. Αν κάτι έρχεται πολύ κοντά, περιμένει να φύγει
+    if (o.quiet && LVL.d.mechanic.type === "noise" && cur && LVL.foes.some((f) => f.g.visible && h(f.g.position.x - px, f.g.position.z - 400 - pz) < 4.2)) { B.st = (B.st || 0) + dt; if (B.st < 7) return; if (B.st > 9) B.st = 0; } else B.st = Math.max(0, (B.st || 0) - dt);
     const near = LVL.foes.some((f) => f.g.visible && h(f.g.position.x - px, f.g.position.z - 400 - pz) < 10);
     if (o.quiet && LVL.d.mechanic.type === "noise" && (cur || (typeof FEAR !== "undefined" && FEAR.hush)) && near && !(typeof FEAR !== "undefined" && FEAR.deaf(px, pz))) keys.KeyC = true;
     camYaw = Math.atan2(to[0] - px, to[1] - pz) + (o.wob ? Math.sin(B.n * 3.1) * Math.sqrt(o.wob) * 1.95 : 0);

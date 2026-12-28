@@ -54,7 +54,7 @@ const LVL = (() => {
       (L.d.doors || []).find((d) => {
         if (d.locked && !L.open.has(d.locked)) return false;
         const hw = (d.w || 1.4) / 2 - 0.34;
-        return d.v ? Math.abs(z - d.z) <= hw && Math.abs(x - d.x) <= 0.92 : Math.abs(x - d.x) <= hw && Math.abs(z - d.z) <= 0.92;
+        return d.v ? Math.abs(z - d.z) <= hw && Math.abs(x - d.x) <= 1.05 : Math.abs(x - d.x) <= hw && Math.abs(z - d.z) <= 1.05; // λίγο βαθύτερα από το near της σπηλιάς, αλλιώς κολλούσε στην έξοδο της στοάς
       }),
     body = (x, z) =>
       walk(x, z, 0.3) &&

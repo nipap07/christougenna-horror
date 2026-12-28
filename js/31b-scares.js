@@ -39,10 +39,11 @@ const FEAR = (() => {
       valve: { r: 2.4, time: 6, stop: 2.3 },
       blast: { on: 4, off: 5.5, soon: 1 }, // ο σταθμός φυσάει ατμό: τότε δεν ακούγεται τίποτα
       shock: { hold: 0.6, dist: 1.0 },
-      run: { from: [21, -15], lead: 2.2, speed: 4.0, far: 9, fast: 5.0, close: 3.4, slow: 3.4, hit: 0.28, rest: 2.6, easier: 0.8, sleeper: [0.6, 8.2], wake: 0.7, last: 4.05, pack: [0, 2.4] },
+      run: { from: [21, -15], lead: 2.6, speed: 4.0, far: 9, fast: 4.9, close: 4.4, slow: 3.25, lost: 2.6, hit: 0.26, rest: 2.6, easier: 0.8, sleeper: [4.6, 18.8], wake: 1, last: 3.95, crossed: -2.6,
+        way: { turbine: [[-5, -8.6]], lift: [[21.6, -15]], valve: [[-1.6, 2]], gallery: [[6, 6.4], [14.4, 1]], control: [[21, 4.4], [13.6, 1]], pump: [[13.6, 10]], icehall: [[-2.4, 15]], tunnel: [[-14.6, 15]] } },
       rocks: [
-        { x0: -8.6, x1: -7.2, z0: 12.1, z1: 15.0, alt: [15.0, 17.9], warn: 0.9 },
-        { x0: -20.4, x1: -18.8, z0: 13.6, z1: 17.2, alt: [17, 20.8], warn: 0.9 },
+        { x0: -11.2, x1: -9.8, z0: 12.1, z1: 14.8, alt: [15.2, 17.9], warn: 0.35 },
+        { x0: -20.4, x1: -18.8, z0: 13.6, z1: 17, alt: [17.2, 20.8], warn: 0.35 },
       ],
     },
   };
@@ -230,7 +231,7 @@ const FEAR = (() => {
       let q = -1;
       for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) {
         const e = c + j * NAV.nx + i;
-        if (f.D[e] < 65535 && (q < 0 || f.D[e] < f.D[q])) q = e;
+        if (f.D[e] < 65535 && (q < 0 || f.D[e] < f.D[q]) && clear(x, z, cx(e), cz(e), 0.2)) q = e; // όχι κελί πίσω από τον τοίχο
       }
       if (q < 0) return null;
       return [cx(q), cz(q)];
@@ -442,6 +443,15 @@ const FEAR = (() => {
     const R = q.R,
       m = 0.42;
     LVL.block.push(R);
+    // όσα τέρατα ήταν από κάτω μένουν από την άλλη μεριά
+    LVL.foes.forEach((f) => {
+      const x = X(f),
+        z = Z(f);
+      if (!f.g.visible || x < R.x0 - 0.35 || x > R.x1 + 0.35 || z < R.z0 - 0.35 || z > R.z1 + 0.35) return;
+      const C = [[R.x0 - 0.5, (R.z0 + R.z1) / 2], [R.x1 + 0.5, (R.z0 + R.z1) / 2], [(R.x0 + R.x1) / 2, R.z0 - 0.5], [(R.x0 + R.x1) / 2, R.z1 + 0.5]].filter((c) => LVL.walk(c[0], c[1], 0.3)).sort((a, b) => hyp(b[0] - px, b[1] - pz) - hyp(a[0] - px, a[1] - pz));
+      if (C.length) put(f, ...C[0]);
+      f.rest = 1.5;
+    });
     if (silent) return;
     play("fall", 1, q.x, q.z);
     dustAt(q.x, q.z);
@@ -606,6 +616,7 @@ const FEAR = (() => {
       hitBy(f, R.hit);
       f.rest = R.rest;
       f.cool = R.rest + 0.5;
+      LVL.foes.forEach((q) => q !== f && (q.cool = Math.max(q.cool, 2.4))); // ποτέ δύο χτυπήματα μαζί
     }
   };
   // οι διώκτες δεν μπαίνουν ο ένας μέσα στον άλλον
@@ -883,7 +894,396 @@ const FEAR = (() => {
       sh = null;
     }
   };
-  const ICE = { init() {}, tick() {} };
+
+  // ==== ΙΣΛΑΝΔΙΑ ====
+  // Τυφλό: περιφέρεται, στέκεται και ακούει. Άκουσε ➜ σηκώνει κεφάλι και κράζει (προειδοποίηση) ➜ τρέχει εκεί που άκουσε,
+  // όχι εκεί που είσαι ➜ ψάχνει γύρω για λίγο ➜ βαριέται και φεύγει. Όποιος μένει ακίνητος δεν υπάρχει γι' αυτό.
+  const loud = (x, z) => {
+    const a = room(x, z),
+      same = !a || !LVL.here || a === LVL.here;
+    return LVL.noise * (same ? 1 : S.ear.wall);
+  };
+  const mode = (f, m, t) => ((f.m = m), (f.mt = t || 0));
+  const roam = (f, L) => {
+    const q = of(L);
+    f.to = [q[0], q[1]];
+    mode(f, "walk");
+  };
+  // ένας θόρυβος σε ένα σημείο, όχι από τον παίκτη (κρύσταλλος, κλειδί που πέφτει, βάνα)
+  const bait = (f, x, z) => {
+    f.heard = [x, z];
+    mode(f, "alert", S.ear.alert);
+    play("plasma", 0.9, X(f), Z(f), true);
+  };
+  const listen = (f, rush, L, dt) => {
+    const E = S.ear,
+      x = X(f),
+      z = Z(f),
+      r = hyp(px - x, pz - z);
+    f.g.visible = true;
+    f.chase = Math.max(0, f.chase - dt);
+    f.mt -= dt;
+    if (!f.m) roam(f, L);
+    if (!f.cool && !F.deaf(px, pz) && loud(x, z) >= r) {
+      const e = E.err * r;
+      f.heard = [px + U(-e, e), pz + U(-e, e)];
+      if (f.m !== "alert" && f.m !== "rush") {
+        mode(f, "alert", E.alert);
+        play("cry", 0.75, x, z, true);
+        F.log.push([+F.t.toFixed(2), "heard"]);
+      }
+      f.chase = 2;
+    }
+    if (f.m === "alert") {
+      f.g.rotation.y += ad(f.g.rotation.y, Math.atan2(f.heard[0] - x, f.heard[1] - z)) * Math.min(1, dt * 8);
+      if (f.mt <= 0) mode(f, "rush", 9);
+    } else if (f.m === "rush") {
+      const a = f.stop || 0; // σε μια βάνα σταματά έξω από τον ατμό
+      if (hyp(f.heard[0] - x, f.heard[1] - z) < Math.max(0.6, a) || !go(f, f.heard[0], f.heard[1], rush, dt) || f.mt <= 0) (f.stop = 0), mode(f, "search", U(...E.search)), (f.to = null);
+    } else if (f.m === "search") {
+      if (!f.to || hyp(f.to[0] - x, f.to[1] - z) < 0.4) {
+        const a = U(0, 6.28),
+          q = [f.heard[0] + Math.cos(a) * U(1.2, 3), f.heard[1] + Math.sin(a) * U(1.2, 3)];
+        f.to = LVL.walk(q[0], q[1], 0.4) ? q : null;
+      } else if (!go(f, f.to[0], f.to[1], 1.7, dt)) f.to = null;
+      if (f.mt <= 0) (f.heard = null), roam(f, L);
+    } else if (f.m === "walk") {
+      if (hyp(f.to[0] - x, f.to[1] - z) < 0.5 || !go(f, f.to[0], f.to[1], E.walk, dt)) mode(f, "pause", U(...E.pause));
+    } else if (f.mt <= 0) roam(f, L);
+    walkFx(f, x, z, "plasma", f.m === "rush" ? 0.5 : 0.26);
+    // Αγγίζει μόνο όποιον κινείται. Δίπλα σε ακίνητο περνά ξυστά, χωρίς να τον καταλάβει.
+    const still = LVL.noise < E.still;
+    if (r < 1.15 && still && r > 0.05) {
+      const nx = X(f) + ((x - px) / r) * dt * 2.2,
+        nz = Z(f) + ((z - pz) / r) * dt * 2.2;
+      if (LVL.walk(nx, nz, 0.3)) put(f, nx, nz);
+    } else if (r < 1.05 && jy < 1 && !f.cool && !still && !F.deaf(px, pz)) {
+      hitBy(f, E.hit);
+      f.cool = E.cool;
+      const q = spot(L, 5);
+      f.to = q || L[0];
+      mode(f, "walk");
+    }
+    if (r < 9) F.mood = f.m === "rush" || f.m === "alert" ? "chase" : F.mood === "chase" ? "chase" : "near";
+  };
+  const ICE = {
+    P: {
+      hall: [[0, 8], [12.5, 7.5], [12, 13.5], [6.5, 13.8], [1, 16], [6, 20.5]],
+      gal: [[0, 4.6], [12.6, 4.6], [12.6, 1.4], [0, 1.2], [6, 2]],
+      valve: [[-14.4, -3.8], [-4, -4], [-4, 4.4], [-14.4, 4.4], [-9, 0.6]],
+      pump: [[15.6, 6], [22.6, 8], [26, 6], [16, 12.6], [22, 13]],
+      turb: [[-6.4, -10.4], [18, -10.5], [18, -20.4], [-6.4, -20.4], [12, -15], [6, -11]],
+      ctrl: [[15.4, -4], [21, -2], [26.6, -1], [16, 2.6]],
+    },
+    init(i) {
+      LVL.foes.forEach((f) => ((f.m = null), hide(f)));
+      ICE.dr = 0.6;
+      ICE.near = S.answer.from;
+      if (i > 3) dim(inRoom("icehall", "tunnel"), 0.12, 0.01);
+      if (i > 6) dim(inRoom("valve"), 0.1, 0.01);
+      const O = { answer: 1, cageout: 1, opened: 2, shadow: 2, wakes: 3, dark: 4, clang: 5, valve: 6, valve2: 6, valve3: 6, keydark: 7, blast: 99, fuse1: 9, shock: 9, dim: 9 };
+      for (const k in O) if (i >= O[k] && !(k === "opened" && i === 2)) done.add(k);
+      const at = [[["hall"], null, null], [["gal"], null, ["valve"]], [["gal"], ["turb"], ["valve"]]][i < 4 ? 0 : i < 7 ? 1 : 2];
+      if (i > 3) at.forEach((q, k) => q && ICE.place(LVL.foes[k], ICE.P[q[0]]));
+    },
+    // στο σημείο της περιπολίας που είναι πιο μακριά από τον παίκτη
+    place(f, L) {
+      const q = L.slice().sort((a, b) => hyp(b[0] - px, b[1] - pz) - hyp(a[0] - px, a[1] - pz))[0];
+      put(f, q[0], q[1]);
+      f.m = null;
+      f.cool = 2;
+      f.g.visible = true;
+    },
+    // Σταγόνες στη σπηλιά. Όποιος τρέχει τις κάνει να σταματήσουν, και μετά κάτι σέρνεται: κάθε φορά λίγο πιο κοντά.
+    answer(dt) {
+      const A = S.answer;
+      ICE.hot = LVL.noise > d.mechanic.hear * 0.55 ? (ICE.hot || 0) + dt : 0;
+      ICE.quiet = Math.max(0, (ICE.quiet || 0) - dt);
+      if (ICE.hot > A.need && !ICE.quiet && F.t > 1.5) {
+        ICE.quiet = A.quiet + A.cool;
+        ICE.hot = 0;
+        ICE.near = Math.max(A.min, ICE.near - A.step);
+        const a = U(-0.9, 0.9),
+          r = ICE.near;
+        after(A.quiet, () => {
+          const w = Math.atan2(4 - px, 12 - pz) + a; // από τα βάθη της σπηλιάς
+          play("scrape", 1, px + Math.sin(w) * r, pz + Math.cos(w) * r, true);
+          if (!done.has("answer")) once("answer");
+          else F.log.push([+F.t.toFixed(2), "scrape"]);
+        });
+      }
+      if (ICE.quiet > 0) return;
+      if ((ICE.dr -= dt) <= 0) (ICE.dr = U(...S.drip)), play("drip", 0.35, px + U(-6, 6), pz + U(-6, 6));
+    },
+    // ο δυνατός θόρυβος ρίχνει σταλακτίτες: πρώτα τρίζει και σκονίζει, μετά πέφτει
+    icicle(dt) {
+      const q = S.icefall;
+      ICE.ic = Math.max(0, (ICE.ic || 0) - dt);
+      if (ICE.sp) {
+        const s = ICE.sp;
+        s.t += dt;
+        if (s.t > q.warn) {
+          s.m.position.y = Math.max(0, 3.2 - (s.t - q.warn) ** 2 * 26);
+          if (!s.hit && s.m.position.y < 1.6) {
+            s.hit = true;
+            play("ring", 0.7, s.x, s.z);
+            if (hyp(px - s.x, pz - s.z) < q.r) hurt = Math.min(1, hurt + q.hit);
+          }
+          if (s.t > q.warn + 3) (s.m.visible = false), (ICE.sp = null);
+        }
+        return;
+      }
+      if (ICE.ic || LVL.noise < d.mechanic.hear * 0.9 || !inR("icehall")) return;
+      const a = camYaw + U(-0.25, 0.25),
+        r = U(...q.ahead),
+        x = px + Math.sin(a) * r,
+        z = pz + Math.cos(a) * r;
+      if (!LVL.walk(x, z, 0.5)) return;
+      ICE.ic = q.cool;
+      if (!ICE.spike) {
+        const g = new THREE.Group();
+        g.add(new THREE.Mesh(new THREE.ConeGeometry(0.22, 1.5, 6).rotateX(Math.PI).translate(0, 0.75, 0), KIT.mats().ice));
+        ICE.spike = mount(g);
+      }
+      ICE.sp = { m: ICE.spike, x, z, t: 0 };
+      ICE.spike.position.set(x, 3.2, z);
+      ICE.spike.visible = true;
+      play("crack", 0.8, x, z, true);
+      dustAt(x, z);
+    },
+    // σκιά που περνά πάνω στον τοίχο της αίθουσας, μία φορά
+    shade(dt) {
+      if (ICE.sw == null) return;
+      ICE.sw += dt;
+      const k = ICE.sw / 2.6,
+        m = ICE.wall;
+      m.position.set(1 + k * 12.5, 1.5 + 0.25 * Math.sin(k * 16), 21.86);
+      m.material.opacity = 0.8 * Math.sin(Math.PI * Math.min(1, k));
+      if (k >= 1) (m.visible = false), (ICE.sw = null);
+    },
+    tick(dt, i, mv) {
+      const [A, B, C] = LVL.foes,
+        E = S.ear.rush,
+        P = ICE.P,
+        parts = LVL.objs[i] ? LVL.objs[i].pts.filter((p) => p.got).length : 0;
+      F.mood = "calm";
+      if (i < 4) ICE.answer(dt);
+      if (i < 10) ICE.icicle(dt);
+      ICE.shade(dt);
+      // 1. με την αξίνα: η λάμπα της στοάς σβήνει μπροστά του. Από την άλλη μεριά του πάγου κάτι ξύνει
+      if (i === 1 && tI > 0.8 && once("cageout")) {
+        dim(inRoom("tunnel"), 0.15, 1.8);
+        after(1.4, () => play("scrape", 1, 0.5, 15, true));
+        after(3.1, () => play("plasma", 1, 1, 15, true));
+      }
+      // 2. ο πάγος ανοίγει: μια σκιά διασχίζει τον τοίχο, κι ύστερα τίποτα
+      if (i === 2 && inR("icehall") && once("shadow")) {
+        if (!ICE.wall) {
+          const c = document.createElement("canvas");
+          c.width = 256;
+          c.height = 128;
+          const g = c.getContext("2d");
+          g.fillStyle = "#000";
+          if (g.filter !== undefined) g.filter = "blur(5px)";
+          // σώμα στα τέσσερα: ράχη, κεφάλι χαμηλά, αγκώνες ψηλά
+          g.beginPath();
+          g.ellipse(128, 62, 52, 17, 0.12, 0, 6.3);
+          g.ellipse(188, 78, 17, 14, 0, 0, 6.3);
+          g.fill();
+          g.lineWidth = 10;
+          g.strokeStyle = "#000";
+          [[150, 62, 158, 28, 176, 122], [138, 62, 122, 30, 132, 122], [92, 60, 66, 34, 62, 122], [82, 60, 48, 48, 34, 122]].forEach((q) => (g.beginPath(), g.moveTo(q[0], q[1]), g.lineTo(q[2], q[3]), g.lineTo(q[4], q[5]), g.stroke()));
+          ICE.wall = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 2.3), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, opacity: 0, depthWrite: false }));
+          ICE.wall.rotation.y = Math.PI;
+          mount(ICE.wall);
+        }
+        ICE.wall.visible = true;
+        ICE.sw = 0;
+        after(0.3, () => play("plasma", 0.9, 6, 21, true));
+      }
+      // 3. κάθε κρύσταλλος κουδουνίζει. Στον δεύτερο έρχεται να δει
+      if (i === 2 && parts > (ICE.pc || 0)) {
+        ICE.pc = parts;
+        play("ring", 0.8, px, pz);
+        if (parts === 1) after(1.5, () => play("cry", 0.6, 6, 3, true)), F.log.push([+F.t.toFixed(2), "ring"]);
+        if (parts === 2 && once("wakes")) put(A, px < 8 && pz < 14 ? 12.8 : 6, px < 8 && pz < 14 ? 10 : 6.8), (A.cool = 0), bait(A, px, pz);
+      }
+      if ((i === 2 || i === 3) && done.has("wakes")) {
+        if (!A.g.visible && !A.m) put(A, 12.5, 7.5);
+        listen(A, E.cave, P.hall, dt);
+      }
+      // 4. με τον χάρτη: το φως της αίθουσας πεθαίνει
+      if (i === 4) {
+        if (tI > 0.4 && once("dark")) dim(inRoom("icehall"), 0.12, 2.4), play("scrape", 0.9, 6, 7, true), (C.cool = 0), ICE.place(C, P.valve);
+        listen(A, E.cave, A.back ? P.gal : P.hall, dt);
+        // 5. το κλειδί των σωλήνων: ακούγεται ως τη στοά
+      }
+      if (i === 5) {
+        if (once("clang")) play("clang", 1, px, pz), ICE.placeDoor(A), (A.stop = 0), after(0.5, () => bait(A, 23, 8)), GUIDE.say && GUIDE.say("hush");
+        if (parts > (ICE.vc || 0)) {
+          ICE.vc = parts;
+          once(["valve", "valve2", "valve3"][parts - 1]);
+          // η βάνα που γύρισε βγάζει ατμό: για λίγο δεν ακούγεται τίποτα εδώ μέσα, αλλά το πιο κοντινό έρχεται να δει
+          ICE.cloud(px, pz);
+          const f = [A, C].sort((a, b) => hyp(X(a) - px, Z(a) - pz) - hyp(X(b) - px, Z(b) - pz))[0];
+          f.stop = S.valve.stop;
+          bait(f, px, pz);
+        }
+      }
+      if (i === 5 || i === 6) listen(A, E.pipes, P.gal, dt), listen(C, E.pipes, P.valve, dt);
+      // 6. το κλειδί του ελέγχου: σκοτάδι στο βανοστάσιο. Σύντομος δρόμος από τη στοά όπου περιφέρεται, ή γύρω από το αντλιοστάσιο
+      if (i === 7) {
+        if (once("keydark")) dim(inRoom("valve"), 0.1, 1.8), play("cry", 0.7, 6, 2, true), play("scrape", 0.8, -13, 3, true), ICE.place(A, P.gal);
+        listen(A, E.pipes, P.gal, dt);
+        listen(C, E.pipes, P.valve, dt);
+      }
+      // 7. ο διακόπτης: ο σταθμός ανασαίνει. Όσο φυσά ατμό, τρέχεις· όταν σωπάσει, ακίνητος ή σκυφτός
+      if (i === 8 || i === 9) {
+        if (once("blast")) (ICE.bl = 0), ICE.place(B, P.turb), (B.cool = 3);
+        ICE.blast(dt);
+        if (i === 8 && parts > (ICE.fc || 0)) {
+          ICE.fc = parts;
+          if (parts === 1 && once("fuse1")) play("clang", 0.8, px, pz), bait(B, px, pz);
+          if (parts === 2 && !done.has("shock")) (B.g.visible = false), (ICE.lunge = 1), shock(B, S.shock.dist, S.shock.hold), dim((q) => q.r === (LVL.here || {}).id, 0.15, 0.4);
+          if (parts === 3 && once("dim")) dim(inRoom("turbine", "control"), 0.3, 2);
+        }
+        listen(A, E.station, P.gal, dt);
+        if (!sh) listen(B, E.station, P.turb, dt);
+        listen(C, E.station, P.valve, dt);
+      }
+      if (i >= 10) ICE.run(dt, A, B, C);
+    },
+    placeDoor(f) {
+      // μπαίνει από την πόρτα της αίθουσας πάγου, αρκετά μακριά για να προλάβει ο παίκτης να πάει στον ατμό
+      put(f, 11.6, 9.6);
+      f.m = null;
+      f.cool = 0;
+      f.g.visible = true;
+    },
+    cloud(x, z) {
+      if (!ICE.cl) ICE.cl = { m: KIT.steam(grp, x, z, S.valve.r, 3, 0xaebac8), t: 0 };
+      ICE.cl.x = x;
+      ICE.cl.z = z;
+      ICE.cl.t = S.valve.time;
+      ICE.cl.m.position.set(x, 0, z);
+      ICE.cl.m.visible = true;
+      ICE.cl.m.updateMatrixWorld(true);
+      play("hiss", 0.8, x, z);
+    },
+    blast(dt) {
+      const q = S.blast,
+        T = q.on + q.off;
+      ICE.bl = (ICE.bl + dt) % T;
+      const on = ICE.bl < q.on,
+        soon = ICE.bl > q.on - q.soon && on;
+      if (on !== ICE.bon) {
+        ICE.bon = on;
+        if (on) play("hiss", 1, px + Math.sin(camYaw) * 3, pz + Math.cos(camYaw) * 3), ICE.puff();
+        // και με εικόνα: οι λάμπες δυναμώνουν όσο φυσά και χαμηλώνουν στη σιωπή
+        lamps.filter(inRoom("turbine", "control", "gallery", "pump")).forEach((l) => ((l.to = on ? 1 : done.has("dim") ? 0.16 : 0.3), (l.v = 1.4)));
+      }
+      ICE.deaf = on && !soon ? 1 : on ? 0.5 : 0;
+      if (ICE.pf) KIT.steamTick(ICE.pf, F.t, on ? 0.34 : Math.max(0, 0.34 - (ICE.bl - q.on) * 0.4), 0.9);
+      if (ICE.pf && !on && ICE.bl > q.on + 1) ICE.pf.visible = false;
+    },
+    // ο ατμός βγαίνει κάπου μπροστά του, για να φαίνεται πότε φυσά
+    puff() {
+      const a = camYaw + U(-0.5, 0.5);
+      for (const r of [5, 4, 3]) {
+        const x = px + Math.sin(a) * r,
+          z = pz + Math.cos(a) * r;
+        if (!room(x, z)) continue;
+        if (!ICE.pf) ICE.pf = KIT.steam(grp, x, z, 1.5, 3.2, 0xc4ced8);
+        ICE.pf.position.set(x, 0, z);
+        ICE.pf.visible = true;
+        ICE.pf.updateMatrixWorld(true);
+        return;
+      }
+    },
+    // Ο σταθμός ξυπνά, και μαζί του όλα. Βγαίνουν από τον ανελκυστήρα· η έξοδος είναι από εκεί που μπήκε ο παίκτης.
+    // Δύο δρόμοι από τη στοά: ίσια στην αίθουσα πάγου, ή γύρω από έλεγχο και αντλιοστάσιο. Ο πάγος πέφτει πίσω του και κόβει
+    // όσα τον κυνηγούν. Στην αίθουσα όλα σωπαίνουν: ένα κοιμάται ακόμη εκεί. Στη στοά ξυπνά, και μένει το τελευταίο τρέξιμο.
+    run(dt, A, B, C) {
+      const R = S.run,
+        east = px > -2;
+      if (!run) {
+        run = { t: 0, ph: 0 };
+        F.gap = 99;
+        flow(PF, px, pz);
+        LVL.foes.forEach((f) => ((f.rest = f.cool = 0), (f.m = null)));
+        const start = hyp(px - 3, pz + 12) < 5 || inR("turbine");
+        put(C, ...R.sleeper);
+        once("run");
+        ICE.deaf = 0;
+        if (ICE.pf) ICE.pf.visible = false;
+        dim(() => true, 0.2, 1.5);
+        dim(inRoom("lift"), 1, 1);
+        if (start) put(B, ...R.from), put(A, R.from[0] + 2.4, R.from[1]);
+        else {
+          run.t = R.lead - 1.4;
+          behind(B, [3, -12], 13);
+          put(A, X(B), Z(B));
+          if (!east) (run.ph = 2), hide(A), hide(B), done.add("icefall"), done.add("hush"), behind(C, [0, 15], 8);
+        }
+        play("cry", 1, X(B), Z(B), true);
+        after(0.7, () => play("cry", 0.8, 25, -13, true));
+        GUIDE.say && GUIDE.say("run");
+      }
+      run.t += dt;
+      const lead = R.lead + R.easier * Math.min(2, F.fails);
+      F.mood = run.ph === 1 ? "off" : "chase";
+      C.g.visible = true;
+      if (run.ph < 2) {
+        A.g.visible = B.g.visible = true;
+        if (run.t > lead) {
+          once("chase");
+          // στη σιωπή τον έχουν χάσει: έρχονται αργά, εκτός αν τον ακούσουν
+          const v = run.ph && LVL.noise < 3.5 ? R.lost : 0,
+            T = v ? Object.assign({}, R, { fast: v, speed: v, slow: v }) : R;
+          pursue(B, T, dt, "plasma");
+          if (run.t > lead + 0.7) pursue(A, Object.assign({}, T, { speed: T.speed - 0.2 }), dt, "plasma");
+        } else face(B, dt);
+        // μέσα στην αίθουσα πάγου: η πόρτα πίσω του κλείνει από πάγο
+        if (inR("icehall") && !run.ph) {
+          const w = px < 10 && pz < 10 ? [4.9, 5.4, 7.1, 6.6] : [13.4, 8.9, 14.6, 11.1];
+          if (w[0] < 10 ? pz > 7.2 : px < 12.9) {
+            run.ph = 1;
+            F.hush = true;
+            fall({ kind: "ice", R: { x0: w[0], z0: w[1], x1: w[2], z1: w[3] }, warn: 0.05 });
+            once("icefall");
+            GUIDE.say && GUIDE.say("hush");
+          }
+        }
+      }
+      if (run.ph === 1) {
+        // το κοιμισμένο ακούει όπως πάντα· αν ξυπνήσει, τρέχει
+        if (tH(dt) > 0.6 && !run.woke && loud(X(C), Z(C)) >= hyp(px - X(C), pz - Z(C))) (run.woke = true), (run.wk = R.wake), play("cry", 1, X(C), Z(C), true), once("woke");
+        if (px < R.crossed) {
+          run.ph = 2;
+          F.hush = false;
+          hide(A);
+          hide(B);
+          if (!run.woke) (run.woke = true), (run.wk = R.wake), play("crack", 1, px, pz), play("cry", 1, X(C), Z(C), true);
+          once("last");
+          if (S.rocks) rocks(0);
+        }
+      }
+      if (run.woke) {
+        if ((run.wk -= dt) <= 0) pursue(C, Object.assign({}, R, { speed: R.last }), dt, "plasma");
+        else face(C, dt);
+      } else if (run.ph === 2) pursue(C, Object.assign({}, R, { speed: R.last }), dt, "plasma");
+      if (run.ph === 2 && inR("mouth") && once("rock2")) rocks(1);
+      apart();
+    },
+  };
+  let hT = 0;
+  const tH = (dt) => (hT += dt); // πόση ώρα κρατά η σιωπή
+  // βράχος που κλείνει το μισό πέρασμα, πότε από τη μία μεριά και πότε από την άλλη
+  const rocks = (k) => {
+    const q = S.rocks[k],
+      z = Math.random() < 0.5 ? [q.z0, q.z1] : q.alt;
+    fall({ kind: "rock", R: { x0: q.x0, x1: q.x1, z0: z[0], z1: z[1] }, warn: q.warn });
+  };
   const LEVEL = { lapland: LAP, iceland: ICE };
 
   // ---- Σύνδεση με τη μηχανή ----
@@ -935,7 +1335,9 @@ const FEAR = (() => {
       const mats = new Set(Object.values(KIT.mats()));
       grp.traverse((o) => {
         if (o.geometry && !o.isSprite) o.geometry.dispose();
-        if (o.material && !mats.has(o.material) && o.material !== RM) o.material.dispose();
+        if (!o.material || mats.has(o.material) || o.material === RM) return;
+        if (o.material.map && o.material.map !== GLOW) o.material.map.dispose();
+        o.material.dispose();
       });
     }
     if (F.on && lamps.length) lamps.forEach((q) => ((q.k = q.to = 1), paintLamp(q)));
@@ -947,6 +1349,9 @@ const FEAR = (() => {
     clouds = [];
     if (typeof LVL !== "undefined" && LVL.block) LVL.block.length = 0;
     ["st", "seen", "pass", "b"].forEach((k) => (LAP[k] = null));
+    ["hot", "quiet", "ic", "sp", "spike", "sw", "wall", "pc", "vc", "fc", "cl", "pf", "bl", "bon", "deaf", "lunge"].forEach((k) => (ICE[k] = null));
+    F.hush = false;
+    hT = 0;
     side.forEach((q) => ((q.k = q.to = q.op = 0), (q.e.style.opacity = 0)));
     if (F.on && sky0) [moon.intensity, rend.toneMappingExposure] = sky0;
     F.on = false;
@@ -971,6 +1376,11 @@ const FEAR = (() => {
     LEVEL[LVL.id].tick(dt, LVL.i, mv);
     shockTick(dt);
     dropTick(dt);
+    if (ICE.cl && ICE.cl.t > 0) {
+      ICE.cl.t -= dt;
+      KIT.steamTick(ICE.cl.m, F.t, Math.min(1, ICE.cl.t) * 0.5);
+      if (ICE.cl.t <= 0) ICE.cl.m.visible = false;
+    }
     night(dt);
     lampTick(dt);
     cues(dt);
@@ -981,7 +1391,8 @@ const FEAR = (() => {
     const w = F.on && run && LVL.here && S.run.way && S.run.way[LVL.here.id];
     return w ? w.map((q) => ({ x: q[0], z: q[1] })) : [d.exit];
   };
-  F.deaf = () => false;
+  // θόρυβος που σκεπάζει τα βήματα: η βάνα που φυσά, ή όλος ο σταθμός
+  F.deaf = (x, z) => F.on && LVL.id === "iceland" && !run && (!!ICE.deaf || (!!ICE.cl && ICE.cl.t > 0 && hyp(x - ICE.cl.x, z - ICE.cl.z) < S.valve.r));
   F.info = () => ({ run, drops, lamps, side, grp, done, PF });
   return F;
 })();
