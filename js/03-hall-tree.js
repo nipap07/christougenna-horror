@@ -145,9 +145,18 @@ const STK = {
 const BE = TZ + rcAt(IY) + 0.4;
 sbox("hFloor", 30, 0.3, 7, 0x5a3a26, 0, IY - 0.15, 11.5);
 sbox("hWall", 30, IY - 0.3, 0.3, 0x3a2216, 0, (IY - 0.3) / 2, 8);
-box(27.5, 0.06, 0.08, 0x2b190f, 1.25, IY + 0.9, 8);
+// Η κουπαστή του εξώστη ανοίγει μπροστά στις δύο σκάλες του (js/20b-ladders.js): από εκεί ανεβαίνει και κατεβαίνει ο
+// παίκτης χωρίς να περνά μέσα από κάγκελα. railRun(f) καλεί f(κέντρο, μήκος) για κάθε κομμάτι της.
+const RAILX = [-9, 9],
+  RAILW = 0.38, // μισό άνοιγμα
+  railRun = (f) => {
+    let a = -12.5;
+    RAILX.concat(15 + RAILW).forEach((x) => (f((a + x - RAILW) / 2, x - RAILW - a), (a = x + RAILW)));
+  };
+railRun((x, l) => box(l, 0.06, 0.08, 0x2b190f, x, IY + 0.9, 8));
+RAILX.forEach((x) => [-1, 1].forEach((s) => box(0.09, 1.02, 0.09, 0x2b190f, x + s * (RAILW + 0.03), IY + 0.51, 8)));
 for (let x = -12.25; x < 15; x += 0.5) {
-  if (x > RG[0] && x < RG[1]) continue;
+  if ((x > RG[0] && x < RG[1]) || RAILX.some((q) => Math.abs(x - q) < RAILW + 0.08)) continue;
   box(0.05, 0.9, 0.05, 0x2b190f, x, IY + 0.45, 8);
 }
 // Οι δύο πόρτες από όπου μπαίνει ο Στρατηγός. Τα φύλλα και οι κάσες τους: js/12f-doors.js

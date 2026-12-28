@@ -538,7 +538,7 @@ const HUMAN = {
   }
 
   // πάνω στην εξέδρα των τοίχων (js/20b-ladders.js) ο ήρωας περπατά κανονικά
-  const LADon = () => typeof LAD !== "undefined" && LAD.on;
+  const LADon = () => typeof LAD !== "undefined" && (LAD.on || !!LAD.over); // στην εξέδρα ή στο κεφαλόσκαλο: πατά κανονικά
   HUMAN.tick = function (dt, moving) {
     if (!H) return;
     const C = H.clips,
@@ -569,6 +569,7 @@ const HUMAN = {
       crawl = true;
     } else if (climb && LADon() && LAD.air) H.play(LAD.air > 0 ? "Jump_Start" : "Jump_Loop", 0.1, LAD.air > 0);
     else if (climb && !LADon()) H.play("Idle_Loop", 0.15);
+    else if (climb && LAD.over) H.play("Walk_Loop", 0.12, false, 1.3);
     else if (air) H.play(vy > 0 ? "Jump_Start" : "Jump_Loop", 0.1, vy > 0);
     else if (crouchAmt > 0.5)
       H.play(moving ? "Crouch_Fwd_Loop" : "Crouch_Idle_Loop", 0.2, false, moving ? 1.2 : 1);
@@ -688,12 +689,16 @@ const HUMAN = {
         g.t = 0;
       }
       g.t = Math.min(1, g.t + dt / clamp(0.32 / Math.max(0.4, Math.abs(grip.v)), 0.12, 0.3));
-      const e = g.t * g.t * (3 - 2 * g.t),
+      // στη σκάλα του εξώστη τα σκαλιά τελειώνουν στο πάτωμα· πιο πάνω τα χέρια κρατούν τους δύο ορθοστάτες
+      const bal = cWall && cw === "F",
+        rail = (i) => (L.hand && bal && i > 11 ? 0.27 - Math.abs(L.x) : 0),
+        e = g.t * g.t * (3 - 2 * g.t),
         arc = Math.sin(Math.PI * g.t) * (L.hand ? 0.1 : 0.13);
       T0.copy(P)
-        .addScaledVector(rgt, L.x)
+        .addScaledVector(rgt, L.x + side * (rail(g.from) + (rail(g.n) - rail(g.from)) * e))
         .addScaledVector(fwd, REACH - (L.hand ? 0.075 : 0.13) - arc);
       T0.y = y0 + RUNG * (g.from + (g.n - g.from) * e) + (L.hand ? -0.035 : 0.115) + arc * 0.35;
+      if (bal) T0.y = Math.min(T0.y, IY + (L.hand ? 0.82 : 0));
       if (L.hand) {
         pole.copy(UP).multiplyScalar(-0.75).addScaledVector(rgt, side * 0.6).addScaledVector(fwd, -0.35);
         reach(B[L.up], B[L.lo], B[k]);
