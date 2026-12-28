@@ -31,7 +31,6 @@ const FEAR = (() => {
       ],
     },
     iceland: {
-      off: true, // δεν είναι έτοιμη ακόμη: παίζεται όπως πριν. Για να ανοίξει, εδώ false και στο levels/iceland.json έξοδος (-25.5, 20.5)
       night: { moon: [1.2, 0.4], light: [1.1, 0.9], fog: [0.045, 0.058], at: { 0: 0, 2: 0.4, 4: 0.8, 8: 0.6, 10: 0.8 } },
       drip: [1.1, 2.6],
       answer: { need: 0.9, quiet: 1.5, from: 17, step: 5, min: 6, cool: 5 }, // θόρυβος ➜ σιωπή ➜ σύρσιμο, κάθε φορά πιο κοντά
@@ -40,7 +39,7 @@ const FEAR = (() => {
       valve: { r: 2.4, time: 6, stop: 2.3 },
       blast: { on: 4, off: 5.5, soon: 1 }, // ο σταθμός φυσάει ατμό: τότε δεν ακούγεται τίποτα
       shock: { hold: 0.6, dist: 1.0 },
-      run: { from: [21, -15], lead: 2.6, speed: 4.0, far: 9, fast: 4.9, close: 4.4, slow: 3.25, lost: 2.6, hit: 0.26, rest: 2.6, easier: 0.8, sleeper: [4.6, 18.8], wake: 1, last: 3.95, crossed: -2.6,
+      run: { from: [21, -15], lead: 2.6, speed: 4.0, far: 6.5, fast: 4.9, close: 4.4, slow: 3.25, lost: 2.6, hit: 0.26, rest: 2.6, easier: 0.8, sleeper: [4.6, 18.8], wake: 0.8, last: 3.95, crossed: -2.6,
         way: { turbine: [[-5, -7.4]], lift: [[21.6, -15]], valve: [[-1.6, 2]], gallery: [[6, 6.4], [14.4, 1]], control: [[21, 4.4], [13.6, 1]], pump: [[13.6, 10]], icehall: [[-2.4, 15]], tunnel: [[-14.6, 15]] } },
       rocks: [
         { x0: -11.2, x1: -9.8, z0: 12.1, z1: 14.8, alt: [15.2, 17.9], warn: 0.35 },
@@ -1226,6 +1225,8 @@ const FEAR = (() => {
           put(A, X(B), Z(B));
           if (!east) (run.ph = 2), hide(A), hide(B), done.add("icefall"), done.add("hush"), behind(C, [0, 15], 8);
         }
+        // η πόρτα προς τον έλεγχο γκρεμίζεται: κανένα δεν βγαίνει μπροστά στον παίκτη, έρχονται όλα από πίσω
+        if (east) fall({ kind: "rock", R: { x0: 16.9, x1: 19.1, z0: -8.9, z1: -7.1 }, warn: 0.2 });
         play("cry", 1, X(B), Z(B), true);
         after(0.7, () => play("cry", 0.8, 25, -13, true));
         GUIDE.say && GUIDE.say("run");
@@ -1244,6 +1245,8 @@ const FEAR = (() => {
           pursue(B, T, dt, "plasma");
           if (run.t > lead + 0.7) pursue(A, Object.assign({}, T, { speed: T.speed - 0.2 }), dt, "plasma");
         } else face(B, dt);
+        // πήρε τον μακρύ δρόμο: το ίσιο πέρασμα κλείνει, ώστε να μη βγουν μπροστά του
+        if (!run.ph && inR("control") && once("detour")) fall({ kind: "ice", R: { x0: 4.9, z0: 5.4, x1: 7.1, z1: 6.6 }, warn: 0.2 });
         // μέσα στην αίθουσα πάγου: η πόρτα πίσω του κλείνει από πάγο
         if (inR("icehall") && !run.ph) {
           const w = px < 10 && pz < 10 ? [4.9, 5.4, 7.1, 6.6] : [13.4, 8.9, 14.6, 11.1];
@@ -1270,9 +1273,9 @@ const FEAR = (() => {
         }
       }
       if (run.woke) {
-        if ((run.wk -= dt) <= 0) pursue(C, Object.assign({}, R, { speed: R.last }), dt, "plasma");
+        if ((run.wk -= dt) <= 0) pursue(C, Object.assign({}, R, { speed: R.last, far: 4.5, fast: 5.1 }), dt, "plasma");
         else face(C, dt);
-      } else if (run.ph === 2) pursue(C, Object.assign({}, R, { speed: R.last }), dt, "plasma");
+      } else if (run.ph === 2) pursue(C, Object.assign({}, R, { speed: R.last, far: 4.5, fast: 5.1 }), dt, "plasma");
       if (run.ph === 2 && inR("mouth") && once("rock2")) rocks(1);
       apart();
     },
