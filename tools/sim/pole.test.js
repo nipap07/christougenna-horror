@@ -80,7 +80,7 @@ T["δώρα"] = async () => {
   }
   ok("τρέμουν ακριβώς τα δύο καταραμένα", right === 2 && !wrong && shake[0] === 0, [cu.join(""), "τρέμουλο " + shake[1].toFixed(3), "λάθος " + wrong]);
   ok("ψιθυρίζουν", G.ev("WH") > 2, G.ev("WH"));
-  for (let f = 0; f < 60; f++) { G.ev(calm + "PL.set(0,0,5)"); G.frame(); } far = G.ev("POLE.at.some(Boolean)||scene.children.some((s)=>s.isSprite&&s.visible&&s.material.color.getHex()===0x8a0d16)"); ok("από μακριά δεν φαίνεται τίποτα", !far, far);
+  for (let f = 0; f < 60; f++) { G.ev(calm + "PL.set(0,0,5)"); G.frame(); } far = G.ev("POLE.at.some(Boolean)||scene.children.some((s)=>s.isSprite&&s.visible&&s.material.color.getHex()===0xff1408)"); ok("από μακριά δεν φαίνεται τίποτα", !far, far);
   // ο Στρατηγός τα επισκέπτεται σε κάθε του είσοδο, από όποια πόρτα κι αν μπει
   let vis = 0, n = 0, stuck = 0; const near = {};
   let steps = 0, inOb = 0;

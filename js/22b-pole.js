@@ -1,5 +1,5 @@
 // Βόρειος Πόλος: μικρές αποφάσεις αντί για αγγαρεία.
-//   Καταραμένο δώρο: από κοντά τρέμει, ψιθυρίζει και βγάζει σκούρα κόκκινη ανάσα. Όσο μένει στη θέση του, ο Στρατηγός
+//   Καταραμένο δώρο: από κοντά τρέμει, ψιθυρίζει και ανασαίνει κόκκινο. Όσο μένει στη θέση του, ο Στρατηγός
 //   πηγαίνει προς τα εκεί κάθε φορά που μπαίνει. Πότε θα το πάρει, το διαλέγει ο παίκτης.
 // Ο κύριος βρόχος (js/10-main-loop.js) ρωτά μόνο: POLE.lure() όταν μπει ο Στρατηγός, POLE.hold(dt) όσο γυρίζει μέσα.
 const POLE = { to: -1, look: 0, at: [] };
@@ -35,8 +35,9 @@ const POLE = { to: -1, look: 0, at: [] };
     for (let i = 0; i < n; i++) a[i] *= 0.8 / top;
     VOICE.B.whisper = { a, buf: null };
   }
+  // μία κόκκινη λάμψη που ανασαίνει για το καθένα (δύο είναι πάντα τα καταραμένα)
   const breath = [0, 1].map(() => {
-    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: GLOW, color: 0x8a0d16, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, fog: false, opacity: 0 }));
+    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: GLOW, color: 0xff1408, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, fog: false, opacity: 0 }));
     s.visible = false;
     scene.add(s);
     return s;
@@ -65,10 +66,11 @@ const POLE = { to: -1, look: 0, at: [] };
         s = breath[k++];
       g.rotation.set(Math.sin(t * 41) * 0.045 * e * n, 0, Math.sin(t * 33 + 1) * 0.06 * e * n);
       if (!s) return;
+      D.subVectors(cam.position, g.position).normalize().multiplyScalar(1.3); // μπροστά από τα διπλανά κουτιά, όχι μέσα τους
       s.visible = true;
-      s.position.set(g.position.x, 0.62 + 0.12 * e, g.position.z);
-      s.scale.set(1.9 + 0.5 * e, 1.5 + 0.7 * e, 1);
-      s.material.opacity = n * (0.4 + 0.5 * e);
+      s.position.set(g.position.x + D.x, 0.6 + 0.1 * e + D.y, g.position.z + D.z);
+      s.scale.set(1.9 + 0.9 * e, 1.7 + 1.1 * e, 1);
+      s.material.opacity = n * (0.35 + 0.6 * e);
       if (wh <= 0 && e > 0 && c < 0.12 && hush <= 0 && !TLK.on) {
         wh = 2.2;
         cam.getWorldDirection(D);
