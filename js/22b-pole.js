@@ -200,14 +200,14 @@ const POLE = { to: -1, look: 0, at: [] };
     }
     if (on) {
       head ? head.getWorldPosition(V) : V.set(santa.position.x, 1.75, santa.position.z);
-      V.y += 0.07;
+      V.y += 0.06;
     }
     eyes.forEach((e, i) => {
       e.visible = on;
       if (!on) return;
       const a = santa.rotation.y,
         far = V.distanceTo(cam.position), // λίγο μεγαλύτερα από μακριά, για να ξεχωρίζουν μέσα στην ομίχλη
-        s = (i ? 1 : -1) * (0.06 + 0.009 * far);
+        s = (i ? 1 : -1) * (0.05 + 0.006 * far);
       e.position.set(V.x + Math.sin(a) * 0.26 + Math.cos(a) * s, V.y, V.z + Math.cos(a) * 0.26 - Math.sin(a) * s);
       const k = clamp(0.075 * far, 0.45, 1.5) * (1 + 0.1 * Math.sin(t * 2));
       e.scale.set(k, k * 0.6, 1);
