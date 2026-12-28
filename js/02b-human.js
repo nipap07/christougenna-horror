@@ -43,7 +43,7 @@ const HUMAN = {
   mi.src = dir + "_mask.png";
   // Ο ήρωας υπάρχει δύο φορές (αρχική οθόνη και παιχνίδι) με την ίδια ζωγραφισμένη εικόνα. Έτοιμος: ντυμένος, βαμμένος, με μαλλιά.
   const DYE = {};
-  HUMAN.set = () => HUMAN.bad || (HUMAN.list.length > 1 && !!mask && HUMAN.list.every((I) => I.hair && I.src && I.src.painted));
+  HUMAN.set = () => HUMAN.bad || (HUMAN.list.length === HUMAN.asked && !!mask && HUMAN.list.every((I) => I.hair && I.src && I.src.painted));
   LOAD.pre(dir + ".glb");
   LOAD.pre(dir + "_hair.glb");
   LOAD.pre("assets/models/hero_anims.glb");
@@ -314,7 +314,9 @@ const HUMAN = {
   };
 
   // Φτιάχνει ένα αντίγραφο του ήρωα: σώμα, μαλλιά, κινήσεις. Καλεί done(I) όταν είναι έτοιμο.
+  HUMAN.asked = 0;
   HUMAN.make = function (done, fail) {
+    HUMAN.asked++;
     const I = { root: null, mixer: null, clips: {}, cur: null, body: null };
     I.play = function (name, fade, once, rate) {
       const a = I.clips[name];

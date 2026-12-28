@@ -53,26 +53,28 @@ const ZONES = (() => {
   NP.userData.zone = true;
   roam.forEach((o) => o && o !== NP && (o.userData.dyn = true));
   NPCQ.forEach((q) => (q.g.userData.dyn = true));
-  // Ποιοι τόποι φαίνονται τώρα: αν κάποιος δεν είναι έτοιμος, το js/40b-stages.js κρατά το παιχνίδι ώσπου να γίνει.
-  Z.need = () => {
-    const h = !INT.on && !PRI.on,
-      n = [];
-    if (state !== "play") return n;
-    if (LVL.on) n.push("lvl");
-    else if (INT.on) n.push("yard"), elfN.visible && n.push("people"), INT.back && n.push("house");
-    if (h) n.push("house"), Z.ws.visible && n.push("ws"), Z.west.visible && n.push("west", "mon");
-    if (PRI.on) n.push("mon"), Z.pr.visible && n.push("pr"), Z.fac.visible && n.push("fac");
-    if (AW.length && !LVL.on) n.push("mon");
-    return n;
-  };
+  // Τι θα έπρεπε να φαίνεται τώρα. Μια ζώνη που δεν έχει ετοιμαστεί δεν ζωγραφίζεται ούτε για ένα καρέ: το
+  // js/40b-stages.js ρωτά το Z.need και κρατά το παιχνίδι ώσπου να γίνει.
+  const see = { pr: false, fac: false, house: false, ws: false, west: false };
   Z.tick = () => {
     const h = !INT.on && !PRI.on;
     // το μαύρο άνοιγμα στο z = -170,6 χωρίζει φυλακή και εργοστάσιο: ποτέ δεν φαίνονται μαζί
-    Z.pr.visible = PRI.on && !(PRI.fac && PL.z > -170.2);
-    Z.fac.visible = PRI.on && (PRI.fac || PL.z > -171.6);
-    Z.house.visible = h;
-    Z.ws.visible = h && (WS.open || PL.z < ZN);
-    Z.west.visible = h && (HALL.o < -0.02 || PL.x < -14.4);
+    see.pr = PRI.on && !(PRI.fac && PL.z > -170.2);
+    see.fac = PRI.on && (PRI.fac || PL.z > -171.6);
+    see.house = h;
+    see.ws = h && (WS.open || PL.z < ZN);
+    see.west = h && (HALL.o < -0.02 || PL.x < -14.4);
+    for (const k in see) Z[k].visible = see[k] && (STAGE.off || state !== "play" || !!STAGE.ok[k]);
+  };
+  Z.need = () => {
+    const n = [];
+    if (state !== "play") return n;
+    Z.tick();
+    if (LVL.on) return ["lvl"];
+    if (INT.on) n.push("yard"), elfN.visible && n.push("people"), INT.back && n.push("house");
+    for (const k in see) see[k] && n.push(k);
+    if (see.west || PRI.on || AW.length) n.push("mon");
+    return n;
   };
   return Z;
 })();

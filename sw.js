@@ -16,7 +16,7 @@ const FILES = "afterlight-files",
   OLD = "afterlight-1", // η αποθήκη της προηγούμενης υπηρεσίας
   CODE = /^(index\.html|credits\.html|manifest\.webmanifest|(js|css|vendor|levels)\/.*)$/,
   ASK = 1500, // τόσο περιμένει το version.json
-  WAIT = 6000, // τόσο περιμένει τα αρχεία μιας καινούργιας έκδοσης πριν ανοίξει την παλιά
+  WAIT = 3000, // αν βρέθηκε καινούργια έκδοση, τόσο ακόμη περιμένει τα αρχεία της πριν ανοίξει την παλιά
   LATE = 20 * 60000, // αν το version.json δεν ταιριάζει με τα αρχεία τόση ώρα, είναι λάθος δικό μας: όλα από το δίκτυο
   BASE = self.registration.scope,
   key = (f, h) => BASE + f + "?h=" + h,
@@ -84,7 +84,8 @@ async function bringAll(m, only) {
 }
 
 // ---- Καινούργια έκδοση ----
-let look = null;
+let look = null,
+  found = false; // το version.json είπε ότι υπάρχει καινούργια έκδοση, και κατεβαίνει
 // Ρωτά τον διακομιστή. Όταν όλος ο κώδικας της τελευταίας έκδοσης είναι στο κινητό, την κάνει τρέχουσα.
 const update = () =>
   (look = look || (async () => {
@@ -93,6 +94,7 @@ const update = () =>
     const m = await r.json().catch(() => null);
     if (!m || !m.files) return "none";
     if (cur && cur.v === m.v) return "same";
+    found = true;
     if (await bringAll(m, (f) => CODE.test(f))) {
       await write("v-" + m.v, m);
       await write("cur", m);
@@ -105,7 +107,7 @@ const update = () =>
     const bad = await note("bad");
     if (!bad || bad.v !== m.v) await write("bad", { v: m.v, at: Date.now() });
     return bad && bad.v === m.v && Date.now() - bad.at > LATE ? "broken" : "none";
-  })().finally(() => (look = null)));
+  })().finally(() => ((look = null), (found = false))));
 
 // Σβήνει ό,τι δεν χρειάζεται ούτε η τρέχουσα έκδοση ούτε κάποια ανοιχτή σελίδα.
 async function tidy() {
@@ -125,7 +127,9 @@ async function tidy() {
   const store = await caches.open(FILES);
   if (use.size) for (const r of await store.keys()) if (!use.has(r.url)) await store.delete(r);
   // η παλιά αποθήκη φεύγει μόλις μεταφερθούν όλα όσα είχε
-  if (cur && (await bringAll(cur, () => true))) await caches.delete(OLD);
+  // (οι υφές 2K, 5 MB, κρατιούνται μόνο αφού τις ζητήσει μια πίστα)
+  const had = new Set((await caches.has(OLD)) ? (await (await caches.open(OLD)).keys()).map((r) => r.url) : []);
+  if (cur && (await bringAll(cur, (f) => !/_2k_/.test(f) || had.has(BASE + f)))) await caches.delete(OLD);
 }
 
 self.addEventListener("install", () => self.skipWaiting());
@@ -138,7 +142,7 @@ async function opening(e, f) {
   e.waitUntil(ask.catch(() => {}));
   if (!cur) return fetch(e.request); // πρώτη φορά: όλα από το δίκτυο
   let r = await Promise.race([ask, nap(ASK).then(() => "slow")]).catch(() => "none");
-  if (r === "slow" && look && self.navigator.onLine !== false) r = "slow";
+  if (r === "slow" && found) r = await Promise.race([ask, nap(WAIT)]).catch(() => "none");
   const m = cur,
     id = e.resultingClientId;
   if (r === "broken") {

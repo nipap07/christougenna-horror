@@ -12,9 +12,10 @@ const LOAD = {
   on: 0,
   at: 0, // πότε προχώρησε κάτι τελευταία φορά
   MAX: 6, // πόσα μαζί
-  STALL: 10000, // τόση ώρα χωρίς κανένα byte: ξανά από την αρχή
+  STALL: 15, // τόσα δευτερόλεπτα χωρίς κανένα byte: ξανά από την αρχή
   TRIES: 3,
   again: 0, // πόσες φορές χρειάστηκε να ξαναζητηθεί κάτι
+  first: 1, // ως ποια θέση της σειράς φτάνει ο πρώτος τόπος. Μηδενίζεται όταν ανάψει το PLAY
   order: ["core", "yard", "people", "house", "mon", "west", "ws", "pr", "fac"],
   // Τι χρειάζεται κάθε τόπος. Ό,τι δεν γράφεται πουθενά κατεβαίνει αμέσως. (Τα 2K τα ζητούν μόνο οι πίστες, όταν ανοίξουν.)
   NEED: {
@@ -30,6 +31,23 @@ const LOAD = {
     lvl: /textures\/(snow|floor|pipe)_[a-z]+\.|fir_|folk|mon_/,
   },
 };
+// Από πού θα συνεχίσει ο παίκτης; Πρώτη ματιά, πριν φορτώσουν οι παίκτες και οι πίστες, για να μην κατεβαίνει στην αρχή η
+// αυλή σε όποιον είναι ήδη στη φυλακή. Την τελική απάντηση τη δίνει το STAGE.guess.
+try {
+  const g = (k) => localStorage.getItem(k),
+    P = JSON.parse(g("sg_players") || "{}"),
+    p = (P.list || []).find((q) => q.id === P.active) || {},
+    at = g("sg_at"),
+    ck = g("sg_ck"),
+    f = /[?&]prison\b/.test(location.search) ? ["people", "mon", "pr"]
+      : at && at !== "pole" && (g("sg_lv") || "").includes(at) ? ["people", "mon", "lvl"]
+        : p.chap === 1 ? ["people", "mon", "pr"]
+          : p.chap === 2 ? ["people", "house", "mon", "ws"]
+            : ck ? (JSON.parse(ck).w ? ["people", "house", "mon", "ws"] : ["people", "house"])
+              : ["yard"];
+  LOAD.order = ["core"].concat(f, LOAD.order.filter((k) => k !== "core" && !f.includes(k)));
+  LOAD.first = f.length;
+} catch (e) {}
 LOAD.rank = (url) => {
   const i = LOAD.order.findIndex((k) => LOAD.NEED[k].test(url));
   return i < 0 ? (Object.values(LOAD.NEED).some((r) => r.test(url)) ? 90 : 0) : i;
@@ -55,17 +73,20 @@ LOAD.ask = (url, go, got, lost) => {
   setTimeout(LOAD.pump, 0); // όλα τα αιτήματα του ίδιου script μαζί, ώστε να μπουν πρώτα στη σειρά
   return F;
 };
+// Όσο λείπει έστω ένα αρχείο του πρώτου τόπου, κανένα άλλο δεν ξεκινά: σε αργή σύνδεση όλη η γραμμή είναι δική του.
 LOAD.pump = () => {
-  while (LOAD.on < LOAD.MAX) {
+  for (;;) {
     let best = null,
-      r = 1e9;
+      r = 1e9,
+      need = false;
     for (const u in LOAD.files) {
       const F = LOAD.files[u];
-      if (F.st !== "wait") continue;
+      if (/got|done|bad/.test(F.st)) continue;
       const k = LOAD.rank(u);
-      if (k < r) (r = k), (best = F);
+      if (k <= LOAD.first) need = true;
+      if (F.st === "wait" && k < r) (r = k), (best = F);
     }
-    if (!best) return;
+    if (!best || LOAD.on >= LOAD.MAX + (r <= LOAD.first ? 6 : 0) || (need && r > LOAD.first)) return;
     LOAD.start(best);
   }
 };
@@ -76,7 +97,7 @@ LOAD.start = (F) => {
   LOAD.on++;
   LOAD.at = performance.now();
   let over = false,
-    seen = LOAD.at,
+    quiet = 0,
     stop = null;
   const end = () => {
       if (over) return false;
@@ -110,12 +131,12 @@ LOAD.start = (F) => {
       LOAD.pump();
     },
     iv = setInterval(() => {
-      if (performance.now() - seen < LOAD.STALL) return;
+      if (++quiet < LOAD.STALL) return; // μετρά χτύπους και όχι ώρα: όσο ο επεξεργαστής είναι απασχολημένος, δεν φταίει το δίκτυο
       if (stop) stop();
       no(new Error("stalled " + F.url));
     }, 1000);
   try {
-    stop = F.go(ok, no, (f) => ((F.f = f), (seen = LOAD.at = performance.now())), F.n);
+    stop = F.go(ok, no, (f) => ((F.f = f), (quiet = 0), (LOAD.at = performance.now())), F.n);
   } catch (e) {
     no(e);
   }
@@ -184,6 +205,7 @@ LOAD.bitmaps = (async () => {
 {
   const plain = THREE.TextureLoader.prototype.load;
   THREE.TextureLoader.prototype.load = function (url, done, prog, fail) {
+    if (/^(blob|data):/.test(url)) return plain.apply(this, arguments); // εικόνες μέσα σε μοντέλο: είναι ήδη εδώ
     const me = this;
     let F = null;
     const t = new THREE.Texture();

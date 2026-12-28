@@ -31,7 +31,7 @@ const STAGE = (() => {
   // ---- Από πού θα ξεκινήσει το PLAY; Η ίδια απόφαση με το js/14b-players.js ----
   S.guess = () => {
     try {
-      if (/[?&]prison\b/.test(location.search)) return ["mon", "pr"];
+      if (/[?&]prison\b/.test(location.search)) return ["people", "mon", "pr"];
       const p = PLAYERS.cur() || {},
         at = ls("sg_at");
       if (at && at !== "pole" && LV.state(at) === "open" && LVL.saved(at)) return ["people", "mon", "lvl"];
@@ -235,8 +235,7 @@ const STAGE = (() => {
       if (q.done || (k === "lvl" ? home.has(q) : home.get(q) !== k)) continue;
       const t0 = now();
       while (!NPC.can(q) && NPC.on && now() - t0 < 20000) {
-        // κάποιο αρχείο χάθηκε: μένει η απλή φιγούρα
-        if (LOAD.done("people") && !NPC.ready && now() - t0 > 3000) return;
+        if (["folk", "hero_anims"].some((f) => (LOAD.files["assets/models/" + f + ".glb"] || {}).st === "bad")) return; // χάθηκε: μένουν οι απλές φιγούρες
         yield 0;
       }
       if (NPC.can(q)) NPC.one(q);
@@ -302,11 +301,6 @@ const STAGE = (() => {
     const cast = NPCQ.filter((q) => home.get(q) === k).flatMap((q) => under(q.g));
     yield* warm(k, R.flatMap(under).concat(cast, rest), 0.6, 1);
     if (k === "pr" && !PNAV.box) navInit(); // οι δρόμοι των φρουρών (js/17b)
-    if (k === "house" && GUIDE.gift)
-      for (let i = 0; i < gifts.length; i++) {
-        GUIDE.gift(i); // οι φωτογραφίες των ενθυμίων για τις θήκες της οθόνης
-        yield 1;
-      }
     if (k === S.first[S.first.length - 1]) {
       QUAL.set(QUAL.i);
       yield 1;
@@ -375,6 +369,7 @@ const STAGE = (() => {
     const rest = ["yard", "people", "house", "mon", "west", "ws", "pr", "fac"].filter((k) => !S.first.includes(k));
     LOAD.order = ["core"].concat(S.first, rest);
     if (HUMAN.waits && HUMAN.waits()) LOAD.NEED.core = new RegExp(LOAD.NEED.core.source + "|folk|mon_" + monOf());
+    LOAD.first = S.first.length;
     LOAD.pump();
     S.t.scripts = now();
     drive();
@@ -390,6 +385,8 @@ const STAGE = (() => {
   const go = () => {
     SPEED.ready = true;
     S.t.play = now();
+    LOAD.first = 0;
+    LOAD.pump();
     if (!S.off) {
       sounds();
       report();
@@ -411,11 +408,20 @@ const STAGE = (() => {
     S.t.sounds = now();
   };
 
+  // Οι φωτογραφίες των ενθυμίων για τις θήκες της οθόνης θέλουν δικά τους προγράμματα σχεδίασης: βγαίνουν μόνο στην
+  // αρχική, ή στο μαύρο της εισόδου στο σπίτι. Αν δεν προλάβουν, βγαίνει η καθεμία όταν χρειαστεί.
+  let gift = 0;
+  const album = () => {
+    if (gift >= gifts.length || !S.ok.house || !GUIDE.gift || (state === "play" && !INT.enter)) return;
+    GUIDE.gift(gift++);
+  };
+
   // ---- Κάθε καρέ ----
   const calm = () => !AW.length && !SUM.q.length && st !== "chase" && !SHOCK.on && !PRI.al && !WATCH.on;
   S.slice = 3; // χιλιοστά ανά καρέ την ώρα του παιχνιδιού
   S.tick = () => {
     if (S.off || !SPEED.ready || S.held) return;
+    album();
     if (LVL.on && state === "play") return; // μέσα σε άλλη πίστα ο Πόλος περιμένει
     // Ο Στρατηγός δεν βγαίνει για κυνήγι πριν ετοιμαστούν τα τέρατα που φωνάζει.
     if (state === "play" && !S.ok.mon && !INT.on && !PRI.on && st === "out" && tm < 3) tm = 3;
@@ -466,7 +472,7 @@ const STAGE = (() => {
         S.want("lvl");
         const t0 = now();
         while (!(LOAD.done("lvl") && NPC.ready && MON.done) && now() - t0 < 30000 && (NPC.on || !LOAD.done("lvl"))) {
-          if (LOAD.done("lvl") && now() - t0 > 4000) break; // κάτι χάθηκε: η πίστα παίζεται με τις απλές φιγούρες
+          if (LOAD.done("lvl") && (now() - t0 > 12000 || (LOAD.files["assets/models/folk.glb"] || {}).st === "bad")) break; // κάτι χάθηκε: η πίστα παίζεται με τις απλές φιγούρες
           S.run(24);
           document.documentElement.classList.toggle("hold", now() - t0 > 250);
           face(0.6 * LOAD.part(["lvl"]));

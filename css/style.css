@@ -3214,8 +3214,8 @@ html.hold #load {
 #ldRep {
   position: absolute;
   z-index: 6;
-  right: calc(10px + var(--sar));
-  bottom: calc(8px + var(--sab));
+  left: calc(16px + var(--sal));
+  top: calc(56px + var(--sat));
   padding: 7px 10px;
   border-radius: 6px;
   background: rgba(0, 0, 0, 0.78);
