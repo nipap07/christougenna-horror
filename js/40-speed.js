@@ -18,9 +18,15 @@ const SPEED = (() => {
     S = { on: !/[?&]nobatch\b/.test(location.search), batches: [], watch: [], mats: [], i: 0, mi: 0, out: 0 };
   const noop = () => {},
     v = new THREE.Vector3(),
-    nm = new THREE.Matrix3(),
-    rel = new THREE.Matrix4(),
-    inv = new THREE.Matrix4();
+    ID = new THREE.Matrix4();
+  // Οι βαριές δουλειές γράφονται σε δόσεις (function*): κάθε yield είναι ένα σημείο όπου μπορούν να περιμένουν το
+  // επόμενο καρέ (js/40b-stages.js). whole: όλες οι δόσεις μαζί.
+  const whole = (g) => {
+    for (;;) {
+      const r = g.next();
+      if (r.done) return r.value;
+    }
+  };
 
   // ---- Ποια αντικείμενα μπορούν να ενωθούν ----
   const plainMat = (m) =>
@@ -76,8 +82,12 @@ const SPEED = (() => {
   }
 
   // ---- Ένωση μιας ομάδας σε ένα κομμάτι ----
-  function merge(anchor, list, colored) {
+  function* merge(inv, list, colored) {
+    const v = new THREE.Vector3(),
+      nm = new THREE.Matrix3(),
+      rel = new THREE.Matrix4();
     let nv = 0,
+      dose = 0,
       ni = 0;
     list.forEach((o) => {
       nv += o.geometry.attributes.position.count;
@@ -91,7 +101,7 @@ const SPEED = (() => {
       recs = [];
     let v0 = 0,
       i0 = 0;
-    list.forEach((o) => {
+    for (const o of list) {
       const g = o.geometry,
         n = g.attributes.position.count,
         p = reader(g.attributes.position),
@@ -134,7 +144,8 @@ const SPEED = (() => {
       recs.push({ o, start: i0, count: cnt });
       v0 += n;
       i0 += cnt;
-    });
+      if ((dose += n + 60) > 1500) (dose = 0), yield 1;
+    }
     const g = new THREE.BufferGeometry();
     g.setAttribute("position", new THREE.BufferAttribute(P, 3));
     g.setAttribute("normal", new THREE.BufferAttribute(N, 3));
@@ -158,7 +169,9 @@ const SPEED = (() => {
   }
 
   // ---- Πολλά ίδια μοντέλα (π.χ. βιβλιοθήκες): μία γεωμετρία, πολλές θέσεις ----
-  function instance(anchor, list) {
+  function instance(inv, list) {
+    const v = new THREE.Vector3(),
+      rel = new THREE.Matrix4();
     const src = list[0].geometry,
       g = new THREE.BufferGeometry();
     for (const k in src.attributes) g.setAttribute(k, src.attributes[k]);
@@ -250,21 +263,27 @@ const SPEED = (() => {
   }
 
   // ---- Ένας γύρος ένωσης για ό,τι κρέμεται από το anchor (η σκηνή ή μια ολόκληρη ζώνη) ----
-  S.pass = function (anchor) {
+  // Μία ζώνη τη φορά. Επιστρέφει πόσα ενώθηκαν, και στο zones όσες ζώνες βρήκε μέσα της.
+  S.passG = function* (anchor, zones) {
     if (!S.on) return 0;
-    anchor = anchor || scene;
-    const t0 = performance.now(),
-      zones = [],
+    const inv = new THREE.Matrix4(),
+      v = new THREE.Vector3(),
       found = [],
+      was = new Map(),
+      hue = new Map(),
       uses = new Map();
-    anchor.updateMatrixWorld(true);
+    // ρητά, γιατί μια κρυμμένη ζώνη δεν ενημερώνει τις θέσεις της (js/99-start.js)
+    THREE.Object3D.prototype.updateMatrixWorld.call(anchor, true);
+    yield 1;
     const walk = (o, chain) => {
       if (o.userData.dyn || o.userData.batch) return;
       if (o !== anchor) {
         if (o.userData.zone) return void zones.push(o); // οι ζώνες ενώνονται χωριστά, μέσα τους
         if (!o.visible) return;
       }
+      if (o !== anchor) was.set(o, snap(o, {})); // όπως ήταν όταν μετρήθηκε: αν αλλάξει ανάμεσα σε δύο δόσεις, το βλέπει το tick
       if (o !== anchor && okMesh(o)) {
+        if (!hue.has(o.material)) hue.set(o.material, [o.material.version, tint(o.material)]);
         o.__chain = chain;
         found.push(o);
         uses.set(o.material, (uses.get(o.material) || 0) + 1);
@@ -275,6 +294,7 @@ const SPEED = (() => {
     };
     walk(anchor, []);
     inv.copy(anchor.matrixWorld).invert();
+    yield 1;
 
     // ίδια γεωμετρία + ίδιο υλικό, τουλάχιστον 3 φορές και «βαριά»: αντίγραφα αντί για ένωση
     const geoUse = new Map();
@@ -295,10 +315,12 @@ const SPEED = (() => {
     });
     const parents = new Map();
     let n = 0;
-    groups.forEach((G) => {
-      if (G.list.length < 2) return;
-      const b = G.heavy ? instance(anchor, G.list) : merge(anchor, G.list, G.col),
+    yield 1;
+    for (const G of groups.values()) {
+      if (G.list.length < 2) continue;
+      const b = G.heavy ? instance(inv, G.list) : yield* merge(inv, G.list, G.col),
         m = b.m;
+
       m.castShadow = G.list[0].castShadow;
       m.receiveShadow = G.list[0].receiveShadow;
       m.userData.batch = true;
@@ -317,7 +339,7 @@ const SPEED = (() => {
         o.__rec = r;
         o.layers.mask = KEEP;
         o.matrixAutoUpdate = false;
-        S.watch.push(snap(o, { r: [r], anchor }));
+        S.watch.push(Object.assign(was.get(o), { r: [r], anchor }));
         o.__chain.forEach((g) => {
           if (!parents.has(g)) parents.set(g, []);
           parents.get(g).push(r);
@@ -328,11 +350,12 @@ const SPEED = (() => {
         }
         n++;
       });
-      if (mats) mats.forEach((r, m) => S.mats.push({ m, r, anchor, ver: m.version, k: tint(m) }));
-    });
+      if (mats) mats.forEach((r, m) => S.mats.push({ m, r, anchor, ver: hue.get(m)[0], k: hue.get(m)[1] }));
+      yield 1;
+    }
     parents.forEach((r, g) => {
       g.matrixAutoUpdate = false;
-      S.watch.push(snap(g, { r, anchor }));
+      S.watch.push(Object.assign(was.get(g), { r, anchor }));
     });
     found.forEach((o) => delete o.__chain);
     anchor.children.forEach((c) => {
@@ -341,8 +364,13 @@ const SPEED = (() => {
         c.updateMatrixWorld = noop;
       }
     });
+    return n;
+  };
+  // Όλα μαζί, και οι ζώνες που βρίσκονται μέσα (οι πίστες, πίσω από την οθόνη τους).
+  S.pass = function (anchor) {
+    const zones = [];
+    let n = whole(S.passG(anchor || scene, zones));
     zones.forEach((z) => (n += S.pass(z)));
-    S.ms = Math.round(performance.now() - t0);
     return n;
   };
   // Ξεχνά ό,τι ανήκει σε μια ζώνη που γκρεμίζεται (οι πίστες χτίζονται και σβήνονται).
@@ -369,14 +397,6 @@ const SPEED = (() => {
   S.fogFar = () => (scene.fog && scene.fog.density ? 2.45 / scene.fog.density : 1e9);
 
   S.tick = function () {
-    if (!SPEED.begun) {
-      // όλα τα αρχεία κατέβηκαν (ή πέρασε πολλή ώρα και δεν περιμένουμε άλλο)
-      const now = performance.now();
-      // Σε αργό δίκτυο περιμένει όσο συνεχίζουν να έρχονται αρχεία· αν δεν έρθει τίποτα για 15 δευτερόλεπτα,
-      // ξεκινά με ό,τι έχει (όσα λείπουν μένουν στην απλή τους μορφή).
-      if ((LOAD.idle && now - LOAD.idle > 400 && (NPC.ready || !NPC.on)) || now - LOAD.at > 15000) SPEED.begin();
-      return;
-    }
     const W = S.watch;
     if (W.length) {
       for (let k = Math.ceil(W.length / POLL); k--; ) {
@@ -427,8 +447,7 @@ const SPEED = (() => {
         o.updateMatrix();
         o.matrixWorld.copy(o.matrix);
       });
-      inv.identity();
-      const m = merge(g, list, false).m;
+      const m = whole(merge(ID, list, false)).m;
       m.castShadow = list[0].castShadow;
       m.receiveShadow = list[0].receiveShadow;
       list.forEach((o) => g.remove(o));
@@ -444,173 +463,6 @@ const SPEED = (() => {
   };
   return S;
 })();
-
-// ---- Πότε γίνεται η ένωση ----
-// Μόλις κατεβούν όλα τα μοντέλα και οι υφές (js/01-models.js κρατά τον λογαριασμό στο LOAD), πίσω από
-// την αρχική οθόνη. Πρώτα κοιτάζουμε για μισό δευτερόλεπτο τι κουνιέται μόνο του, για να μη χαθεί
-// χρόνος σε πράγματα που θα ξαναέβγαιναν αμέσως.
-SPEED.begin = function () {
-  if (SPEED.begun) return;
-  SPEED.begun = true;
-  // Ένα από κάθε τέρας περιμένει έτοιμο για το πρώτο κυνηγητό· παλιά φτιάχνονταν την ώρα που φώναζε ο
-  // Στρατηγός, και η εικόνα κόλλαγε στη χειρότερη στιγμή.
-  const spare = [];
-  MON.KINDS.forEach((_, i) => spare.push(HALL.mk(i, i, -300)));
-  NPCQ.forEach((q) => (q.g.userData.dyn = true));
-  DOORS.forEach((g) => SPEED.fuse(g)); // κάθε φύλλο ένα σχήμα ανά υλικό· όσο είναι κλειστό ενώνεται με τα ακίνητα
-  NPC.buildAll && NPC.buildAll();
-  spare.forEach(HALL.free);
-  const pos = new Map();
-  scene.traverse((o) => {
-    if (o.isMesh || o.isGroup) pos.set(o, [o.position.x, o.position.y, o.position.z, o.rotation._x, o.rotation._y, o.rotation._z, o.scale.x, o.visible]);
-  });
-  setTimeout(() => {
-    pos.forEach((p, o) => {
-      const r = o.rotation;
-      if (o.position.x !== p[0] || o.position.y !== p[1] || o.position.z !== p[2] || r._x !== p[3] || r._y !== p[4] || r._z !== p[5] || o.scale.x !== p[6])
-        o.userData.dyn = true;
-    });
-    SPEED.n = SPEED.pass(scene);
-    SPEED.warm();
-  }, 500);
-};
-// «Ζέσταμα»: όλα τα προγράμματα σχεδίασης, οι υφές και οι γεωμετρίες ανεβαίνουν στην κάρτα γραφικών πριν
-// ξεκινήσει το παιχνίδι. Αλλιώς ανέβαιναν την πρώτη φορά που έστριβε η κάμερα προς το μέρος τους, και η
-// εικόνα κόλλαγε. Γίνεται σε μικρές δόσεις (λίγα χιλιοστά ανά καρέ), για να μην παγώνει η αρχική οθόνη.
-SPEED.warm = function () {
-  const jobs = [],
-    seen = new Set(),
-    lamps = [];
-  scene.traverseVisible((o) => o.isLight && o.layers.test(cam.layers) && lamps.push(o));
-  const outside = (o) => {
-    if (o.isInstancedMesh) return true; // τα παιχνίδια του εργαστηρίου φαίνονται και από την αυλή
-    for (let p = o; p; p = p.parent) if (p === NP || p.userData.dyn) return true;
-    return false;
-  };
-  // κάθε υλικό μία φορά, σε ένα μικρό σκηνικό με τα ίδια φώτα και την ίδια ομίχλη
-  const box = new THREE.Scene();
-  scene.traverse((o) =>
-    [].concat(o.material || []).forEach((m) => {
-      const k = m.uuid + (o.isInstancedMesh ? "i" : "") + (o.isSkinnedMesh ? "s" : "");
-      if (seen.has(k)) return;
-      seen.add(k);
-      const make = (out) => () => {
-        const was = moon.castShadow;
-        moon.castShadow = out;
-        box.fog = scene.fog;
-        box.environment = scene.environment;
-        box.children = lamps.concat(Object.create(o, { children: { value: [] }, material: { value: m } }));
-        POST.on && rend.setRenderTarget(POST.dummy); // ίδια κωδικοποίηση χρώματος με τον πίνακα HDR
-        rend.compile(box, cam);
-        rend.setRenderTarget(null);
-        moon.castShadow = was;
-      };
-      jobs.push(make(false));
-      // όσα φαίνονται έξω χρειάζονται και το πρόγραμμα με τις σκιές του φεγγαριού
-      if (POST.on && outside(o)) jobs.push(make(true));
-      for (const p in m) {
-        const t = m[p];
-        if (!t || !t.isTexture || !t.image || seen.has(t)) continue;
-        seen.add(t);
-        jobs.push(() => rend.initTexture && rend.initTexture(t));
-      }
-    }),
-  );
-  // Ως εδώ τα προγράμματα απλώς ζητήθηκαν, και ο οδηγός γραφικών τα ετοιμάζει παράλληλα. Στο μεταξύ γίνονται οι
-  // δουλειές του επεξεργαστή, και στο τέλος περιμένουμε όσα δεν πρόλαβαν.
-  MON.KINDS.forEach((k) => jobs.push(() => VOICE.make(k))); // οι φωνές τους (js/08b)
-  SCORE.NAMES.forEach((k) => jobs.push(() => SCORE.make(k))); // τα όργανα της μουσικής (js/08c)
-  jobs.push(() => PNAV.box || navInit()); // οι δρόμοι των φρουρών (js/17b)
-  // οι φωτογραφίες των ενθυμίων για τις θήκες της οθόνης
-  // (βγαίνουν μία μία αφού ανοίξει η αρχική οθόνη: χρειάζονται λίγο αργότερα, δεν αξίζει να τις περιμένει κανείς)
-  const later = () => GUIDE.gift && gifts.forEach((g, i) => setTimeout(() => GUIDE.gift(i), 900 + 160 * i));
-  {
-    const G = rend.getContext ? rend.getContext() : {},
-      X = G.getExtension && G.getExtension("KHR_parallel_shader_compile");
-    let Q = null;
-    const n0 = 40;
-    for (let i = 0; i < n0; i++)
-      jobs.push(() => {
-        Q = Q || ((rend.info && rend.info.programs) || []).slice();
-        const of = (SPEED.progs = SPEED.progs || Q.length);
-        while (Q.length && 1 - Q.length / of < (i + 1) / n0) {
-          const p = Q.find((p) => !X || !p.program || G.getProgramParameter(p.program, X.COMPLETION_STATUS_KHR));
-          if (!p) return false; // κανένα έτοιμο ακόμη: ξαναρωτάμε σε λίγο
-          Q.splice(Q.indexOf(p), 1);
-          p.getUniforms && p.getUniforms();
-          if (!X) break;
-        }
-      });
-  }
-  // ο ήρωας της αρχικής οθόνης ζωγραφίζεται μία φορά, ώστε να είναι εκεί μόλις σβήσει η εικόνα φόρτωσης
-  jobs.push(() => window.HOME_FRAME && HOME_FRAME());
-  // τελευταία, μία πραγματική εικόνα με όλες τις ζώνες ανοιχτές: ανεβαίνουν οι γεωμετρίες
-  jobs.push(() => {
-    const cull = [],
-      hid = [];
-    scene.traverse((o) => {
-      if (o.userData.zone && !o.visible) hid.push(o), (o.visible = true);
-      if ((o.isMesh || o.isPoints || o.isSprite) && o.frustumCulled) cull.push(o), (o.frustumCulled = false);
-    });
-    // και όσα τέρατα περιμένουν κρυμμένα τη σειρά τους: μόλις εμφανιστούν, το σχήμα τους είναι ήδη ανεβασμένο
-    HALL.figs.forEach((f) => f.g.traverse((o) => !o.visible && (hid.push(o), (o.visible = true))));
-    SPEED.batches.forEach((b) => (b.m.visible = true));
-    LIGHTS.tick(1);
-    torch.shadow.needsUpdate = true;
-    if (POST.on) POST.render(0.016);
-    else rend.render(scene, cam);
-    cull.forEach((o) => (o.frustumCulled = true));
-    hid.forEach((o) => (o.visible = false));
-  });
-  const all = jobs.length,
-    step = () => {
-      const t0 = performance.now();
-      while (jobs.length && performance.now() - t0 < 14) {
-        let wait = false;
-        try {
-          wait = jobs[0]() === false;
-        } catch (e) {
-          console.error(e);
-        }
-        if (wait) return void setTimeout(step, 12);
-        jobs.shift();
-      }
-      SPEED.done = 1 - jobs.length / all;
-      if (jobs.length) return void setTimeout(step, 0);
-      SPEED.ready = true;
-      later();
-      QUAL.set(QUAL.i);
-    };
-  step();
-};
-
-// ---- Πρόοδος φόρτωσης: γεμίζει το ίδιο το κουμπί PLAY ----
-// Ως το 80% είναι τα αρχεία που κατεβαίνουν, το υπόλοιπο η προετοιμασία του κόσμου. Το κουμπί ανάβει και
-// πατιέται μόνο όταν όλα είναι έτοιμα, ώστε το παιχνίδι να ξεκινά χωρίς κολλήματα.
-{
-  const el = document.getElementById("bPlay"),
-    ld = document.getElementById("load"),
-    num = document.getElementById("ldN");
-  let shown = 0,
-    last = -1;
-  const iv = setInterval(() => {
-    const p = SPEED.ready ? 1 : SPEED.begun ? 0.8 + 0.2 * (SPEED.done || 0) : LOAD.of ? 0.8 * (LOAD.n / LOAD.of) : 0;
-    shown = Math.max(shown, p);
-    if (el) el.style.setProperty("--p", (100 * shown).toFixed(1) + "%");
-    if (ld && num && (SPEED.ready || Math.min(99, Math.floor(100 * shown)) !== last)) {
-      // το 100% γράφεται μόνο όταν όλα είναι πραγματικά έτοιμα
-      const n = SPEED.ready ? 100 : Math.min(99, Math.floor(100 * shown));
-      last = n;
-      ld.style.setProperty("--p", n + "%");
-      ld.setAttribute("aria-valuenow", n);
-      num.textContent = n + "%";
-      if (n === 100) setTimeout(() => ld.remove(), 1500);
-    }
-    if (!SPEED.ready) return;
-    clearInterval(iv);
-    document.documentElement.classList.add("ready");
-  }, 80);
-}
 
 // ---- Αυτόματη ποιότητα ----
 // Ξεκινά από το μέγιστο που δίνει η οθόνη. Αν το κινητό δεν προλαβαίνει, κατεβαίνει ένα σκαλί τη φορά·

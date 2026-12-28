@@ -65,11 +65,12 @@ module.exports = function boot(opt) {
     Path2D: function () {},
     URL: { createObjectURL: () => "blob:x", revokeObjectURL() {} }, TextDecoder, Blob: function () {}, self: null,
   };
+  if (!opt.stages) g.SG_NOSTAGE = true; // χωρίς μοντέλα δεν υπάρχει τίποτα να περιμένει (js/40b-stages.js)· τα στάδια τα ελέγχει το load.test.js
   g.window = g; g.self = g; g.globalThis = g;
   const ctx = vm.createContext(g);
   ctx.Uint8Array = vm.runInContext('Uint8Array', ctx);
   // page
-  const html = read(REPO + "/index.html").replace(/<script[^>]*><\/script>/g, "");
+  const html = read(REPO + "/index.html").replace(/<script[^>]*>[\s\S]*?<\/script>/g, "");
   D.parse(html, D.document);
   D.document.documentElement = D.document.querySelector("html");
   D.document.body = D.document.querySelector("body");

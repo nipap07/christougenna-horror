@@ -26,7 +26,6 @@ const NPC = { list: [], ready: false, on: !/[?&]oldnpc\b/.test(location.search) 
     anims = null;
   const ok = () => {
     if (!base || !anims || NPC.ready) return;
-    if (!MON.done) return void setTimeout(ok, 60);
     clips = fit(base.getObjectByName("pelvis").position.length());
     MON.rig(base, clips, names);
     for (const k in BODY) {
@@ -37,7 +36,6 @@ const NPC = { list: [], ready: false, on: !/[?&]oldnpc\b/.test(location.search) 
       B.clips = { Idle_Loop: C.Idle_Loop, Walk_Loop: C.Walk_Loop, Jog_Fwd_Loop: C.Jog_Fwd_Loop };
       HUMAN.stance(B.clips, b, B.root, [B.x.foot, B.x.ball], B.x.man ? 0.7 : 1);
     }
-    if (HUMAN.waits && HUMAN.waits()) HUMAN.setForm(HUMAN.form); // η αποθηκευμένη μορφή του παίκτη περίμενε το μοντέλο
     NPC.ready = true;
   };
   // αντίγραφο των κινήσεων για σκελετό με λεκάνη σε ύψος h
@@ -249,7 +247,7 @@ const NPC = { list: [], ready: false, on: !/[?&]oldnpc\b/.test(location.search) 
       }, PEOPLE.general);
     // Εργάτες και κρατούμενοι: ίδιο σώμα, αλλά όχι ίδια εμφάνιση. Σκούφος, τραγιάσκα, ποδιά ή τίποτα, ανάλογα με
     // τη σειρά τους, ώστε δύο διπλανοί να μη μοιάζουν.
-    const i = q.i = crowd++,
+    const i = (q.i = q.i === undefined ? crowd++ : q.i), // ο αριθμός του (NPC.number) δεν εξαρτάται από το πότε χτίστηκε
       odd = i % 5;
     return Object.assign({
       kind: "worker",
@@ -696,6 +694,32 @@ const NPC = { list: [], ready: false, on: !/[?&]oldnpc\b/.test(location.search) 
   }
 
   const fuse = [];
+  const FOLK = (b) => ({ lady: !BODY[b].x.man, collar: 0.034, loose: true, eye: BODY[b].x.eye });
+  // Μπορεί να χτιστεί τώρα; Τα τέρατα περιμένουν όλα τα αρχεία τους, οι άνθρωποι τα ρούχα του σώματός τους.
+  NPC.can = (q) => {
+    if (!NPC.ready) return false;
+    if (q.nc && !q.shade) return MON.done;
+    const b = q.shade || q.o.santa ? "neos" : (PEOPLE[q.o.gen ? "general" : q.o.who] || PEOPLE["maker" + ((q.i % 3) + 1)] || PEOPLE.maker1).b,
+      B = BODY[b];
+    if (!B.sk) {
+      const by = {};
+      B.root.traverse((o) => o.isBone && (by[o.name] = o));
+      B.root.updateMatrixWorld(true);
+      B.sk = new THREE.Skeleton(names.map((k) => by[k]));
+    }
+    return CLOTH.ready({ geometry: B.geo.body, skeleton: B.sk }, "folk_" + b, FOLK(b));
+  };
+  // Μοιράζει αριθμούς με τη σειρά που γράφτηκαν στο παιχνίδι: σκούφος, τραγιάσκα και ποδιά μένουν πάντα στον ίδιο άνθρωπο.
+  NPC.number = () => NPCQ.forEach((q) => !q.nc && !q.o.santa && !q.o.gen && q.i === undefined && (q.i = crowd++));
+  NPC.one = (q) => {
+    if (q.done) return;
+    q.done = true;
+    try {
+      build(q);
+    } catch (e) {
+      console.error(e);
+    }
+  };
   function build(q) {
     if (q.nc && !q.shade) {
       const n = MON.build(q);
@@ -732,7 +756,7 @@ const NPC = { list: [], ready: false, on: !/[?&]oldnpc\b/.test(location.search) 
       put(B.geo.eyes, (PART.eyes = PART.eyes || new THREE.MeshStandardMaterial({ map: PART.eye, roughness: 0.2, metalness: 0, skinning: true })));
     }
     // πραγματικά ρούχα, κομμένα από το ίδιο σώμα (js/02a-cloth.js)
-    n.T = CLOTH.tailor(body, "folk_" + L.b, { lady: !B.x.man, collar: 0.034, loose: true, eye: B.x.eye });
+    n.T = CLOTH.tailor(body, "folk_" + L.b, FOLK(L.b));
     n.J = n.T.J;
     n.wear = Object.assign({}, L.wear);
     n.cloth = [];
@@ -833,15 +857,7 @@ const NPC = { list: [], ready: false, on: !/[?&]oldnpc\b/.test(location.search) 
   NPC.buildOne = build; // για το φωτογραφείο χαρακτήρων των δοκιμών
   NPC.buildAll = function () {
     if (!NPC.ready) return;
-    NPCQ.forEach((q) => {
-      if (q.done) return;
-      q.done = true;
-      try {
-        build(q);
-      } catch (e) {
-        console.error(e);
-      }
-    });
+    NPCQ.forEach(NPC.one);
   };
   // Τα τέρατα. Όποιο κοιτάς παγώνει αμέσως, εκτός από το Πλάσμα, στη μέση του βήματος (η λογική απλώς δεν το μετακινεί)· στη φυλακή
   // όσα στέκονται ανασαίνουν, εκτός αν παίζει το μουσικό κουτί.
@@ -868,7 +884,7 @@ const NPC = { list: [], ready: false, on: !/[?&]oldnpc\b/.test(location.search) 
     // Τα αντίγραφα φτιάχνονται όταν ο χαρακτήρας πλησιάσει, ένα σε κάθε καρέ, για να μην κολλάει.
     for (let i = 0; i < NPCQ.length; i++) {
       const q = NPCQ[i];
-      if (q.done || !q.g.visible || !q.g.parent || far(q.g, 70)) continue;
+      if (q.done || !q.g.visible || !q.g.parent || far(q.g, 70) || STAGE.has(q) || !NPC.can(q)) continue; // όσους ετοιμάζει το js/40b δεν τους αγγίζει
       q.done = true;
       try {
         build(q);

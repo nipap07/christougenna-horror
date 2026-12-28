@@ -162,7 +162,7 @@ module.exports = function makeDom(clock, stats) {
     hasAttribute(k) { return k in this.attrs; }
     get placeholder() { return this.attrs.placeholder || ""; } set placeholder(v) { this.attrs.placeholder = v; }
     get src() { return this.attrs.src || ""; }
-    set src(v) { this.attrs.src = String(v); if (clock.loadImages && this.localName === "img") { this.width = this.height = this.naturalWidth = 1024; this.complete = true; clock.timers.push({ id: clock.id++, at: clock.now + 5, f: () => this.dispatchEvent({ type: "load" }) }); } }
+    set src(v) { this.attrs.src = String(v); if (clock.loadImages && this.localName === "img") { this.width = this.height = this.naturalWidth = /^data:image\/webp/.test(v) ? 1 : 1024; this.complete = true; clock.timers.push({ id: clock.id++, at: clock.now + 5, f: () => this.dispatchEvent({ type: "load" }) }); } }
     get value() { return this._val || ""; } set value(v) { this._val = v; }
     appendChild(n) { if (n.parentNode) n.parentNode.removeChild(n); n.parentNode = this; this.childNodes.push(n); note({ type: "childList", target: this, addedNodes: [n], removedNodes: [] }); return n; }
     prepend(n) { n.parentNode = this; this.childNodes.unshift(n); note({ type: "childList", target: this, addedNodes: [n], removedNodes: [] }); }

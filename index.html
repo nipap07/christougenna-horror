@@ -28,6 +28,19 @@
   <img src="assets/ui/loading.jpg" alt="" fetchpriority="high">
   <b id="ldN">0%</b><div id="ldB"><i></i></div>
 </div>
+<script>
+// Το ποσοστό όσο έρχονται τα ίδια τα scripts (το πρώτο 15%). Μετά το συνεχίζει το js/40b-stages.js.
+window.SG_BOOT = () => Math.min(0.15, (0.15 * document.querySelectorAll("script[src]").length) / 62);
+{
+  const el = document.getElementById("load"),
+    iv = setInterval(() => {
+      if (window.SG_BEGUN) return clearInterval(iv);
+      const n = Math.floor(100 * SG_BOOT()) + "%";
+      el.style.setProperty("--p", n);
+      document.getElementById("ldN").textContent = n;
+    }, 60);
+}
+</script>
 <!-- Μέσα στο παιχνίδι. data-i: όνομα εικονιδίου από το js/01b-icons.js, μπαίνει μπροστά από τη λέξη. -->
 <div id="shade"></div>
 <div id="vig"></div>
@@ -92,6 +105,7 @@
 <script src="vendor/three/GLTFLoader.js"></script>
 <script src="vendor/three/SkeletonUtils.js"></script>
 <script src="js/01-core.js"></script>
+<script src="js/01a-load.js"></script>
 <script src="js/01-models.js"></script>
 <script src="js/01b-icons.js"></script>
 <script src="js/02-characters.js"></script>
@@ -148,6 +162,7 @@
 <script src="js/33-road.js"></script>
 <script src="js/33b-road-view.js"></script>
 <script src="js/40-speed.js"></script>
+<script src="js/40b-stages.js"></script>
 <script src="js/99-start.js"></script>
 <script src="js/99b-install.js"></script>
 </body>

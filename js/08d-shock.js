@@ -42,7 +42,7 @@ const SHOCK = { on: false, t: 0, dark: 0, f: null, n: 0, light: { value: 0 } };
     SHOCK.on = true;
     SHOCK.t = 0;
     SHOCK.dark = SHOCK.kind === 2 ? 0 : SHOCK.kind === 3 ? 1.1 : 0.55 + Math.random() * 0.5;
-    if (SHOCK.kind !== 3 && NPC.ready && !AW.length) {
+    if (SHOCK.kind !== 3 && NPC.ready && (STAGE.ok.mon || STAGE.off) && !AW.length) {
       const k = Math.floor(Math.random() * Math.min(5, THREAT())); // όχι το Πλάσμα: αυτό έρχεται στα τέσσερα, κάτω από την εικόνα
       SHOCK.f = HALL.mk(k, PL.x, PL.z);
       SHOCK.f.nc = SHOCK.f.nc || {};
