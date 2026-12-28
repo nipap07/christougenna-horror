@@ -22,7 +22,7 @@ const KIT = `var PETM=(()=>{
   // κατοικίδιο: τρίγωνα για την ορατότητα, και αραιά σημεία για την απόσταση (χωρίς τα πόδια, που πρέπει να ακουμπούν)
   const FEET=[0x1c1714,0x2a2420].map((h)=>new THREE.Color(h).convertSRGBToLinear());
   const pet=(root,id)=>{const L=[];root.traverse((m)=>{if(!m.isMesh)return;const g=m.geometry,p=g.attributes.position,c=g.attributes.color,S=[],K=new Set(),leg=/spiderL/.test(m.userData.nm||"");
-    for(let i=0;i<p.count;i++){if(c&&id==="raven"&&FEET.some((f)=>Math.abs(f.r-c.getX(i))+Math.abs(f.g-c.getY(i))+Math.abs(f.b-c.getZ(i))<1e-4))continue;const k=[p.getX(i),p.getY(i),p.getZ(i)].map((v)=>Math.round(v/0.018)).join();if(!K.has(k))K.add(k),S.push(p.getX(i),p.getY(i),p.getZ(i))}
+    for(let i=0;i<p.count;i++){if(leg)continue;if(c&&id==="raven"&&FEET.some((f)=>Math.abs(f.r-c.getX(i))+Math.abs(f.g-c.getY(i))+Math.abs(f.b-c.getZ(i))<1e-4))continue;const k=[p.getX(i),p.getY(i),p.getZ(i)].map((v)=>Math.round(v/0.018)).join();if(!K.has(k))K.add(k),S.push(p.getX(i),p.getY(i),p.getZ(i))}
     L.push({m,p,S,W:new Float32Array(p.count*3),Q:new Float32Array(S.length)})});return L};
   const put=(L)=>L.forEach((q)=>{const e=q.m.matrixWorld.elements,f=(A,W,n)=>{for(let i=0;i<n;i+=3){const x=A[i],y=A[i+1],z=A[i+2];W[i]=e[0]*x+e[4]*y+e[8]*z+e[12];W[i+1]=e[1]*x+e[5]*y+e[9]*z+e[13];W[i+2]=e[2]*x+e[6]*y+e[10]*z+e[14]}};f(q.p.array,q.W,q.W.length);f(q.S,q.Q,q.S.length);q.on=vis(q.m)});
   const tri=(L,f)=>{for(const q of L){const W=q.W,X=q.ix,n=X?X.length:q.n;for(let i=0;i<n;i+=3)f(W,X?X[i]*3:i*3,X?X[i+1]*3:i*3+3,X?X[i+2]*3:i*3+6)}};
@@ -68,12 +68,12 @@ const load = async (girl) => {
 // όλες οι κινήσεις μιας μορφής, με τα τρία κατοικίδια μαζί. o: { hat, eye: κάθε πόσα καρέ η ορατότητα, deep: κάθε πόσα το «μέσα», each }
 const run = (G, form, o) => JSON.parse(G.ev(`(()=>{const o=${JSON.stringify(Object.assign({ hat: "", eye: 4, gap: 1, deep: 120, pals: ["raven", "skull", "spider"] }, o))},A={},I=PETM.I,cam=new THREE.Vector3(),keep=[];
   HUMAN.setForm("${form}");ROAD.data().on.hat=o.hat;ROAD.data().on.aura="";
-  o.pals.forEach((id)=>{ROAD.data().on.pal=id;GIFTS.dress(true);I.gf.forEach((r)=>{r.traverse((q)=>q.userData.pal=0);});const n=I.gf.shift();n.userData.pal=id;keep.push([id,n])});
+  o.pals.forEach((id)=>{ROAD.data().on.pal=id;GIFTS.dress(true);I.gf.forEach((r)=>{r.traverse((q)=>q.userData.pal=0);});const n=I.gf.shift();n.userData.pal=id;keep.push([id,n,I.pal]);I.pal=null});
   ROAD.data().on.pal="";
-  const P=keep.map(([id,n])=>({id,L:PETM.pet(n,id),n,r:{}})),B=PETM.parts();let ph_=0;
+  const P=keep.map(([id,n,pal])=>({id,pal,L:PETM.pet(n,id),n,r:{}})),B=PETM.parts();let ph_=0;
   const go=(v)=>{sp=v;player.position.x+=Math.sin(player.rotation.y)*v/60;player.position.z+=Math.cos(player.rotation.y)*v/60;ph+=v>0?0.15:0.02};let sp=0,f=0;
   player.position.set(-6,0,2);player.rotation.set(0,0,0);crouchAmt=0;atk=0;PRI.on=false;INT.on=false;
-  const step=(fn,i,n)=>{const t=i/60,k=i/n;fn(t,k,i,go);CLK();player.position.y=climb&&!cPipe?player.position.y:jy;if(jy)player.position.y=jy;HUMAN.tick(1/60,sp>0);player.updateMatrixWorld(true);if(typeof GIFTS.tick==="function")GIFTS.tick(1/60)};
+  const step=(fn,i,n)=>{const t=i/60,k=i/n;fn(t,k,i,go);CLK();player.position.y=climb&&!cPipe?player.position.y:jy;if(jy)player.position.y=jy;I.pal={dummy:1,seat:P.find((p)=>p.pal).pal.seat,k:[0,0,0,0,0],y:null,root:new THREE.Group(),id:'raven'};HUMAN.tick(1/60,sp>0);I.pal=null;player.updateMatrixWorld(true);if(GIFTS.follow)P.forEach((p)=>{if(p.pal){I.pal=p.pal;GIFTS.follow(I,1/60,I.mode);I.pal=null}})};
   const CLK=()=>PETMclock();
   const ACT=[${ACT.map((a) => `[${JSON.stringify(a[0])},${a[1]},(t,k,i,go)=>{${a[2]}}]`).join()}];
   for(let i=0;i<60;i++)step(ACT[0][2],i,60);
@@ -81,14 +81,14 @@ const run = (G, form, o) => JSON.parse(G.ev(`(()=>{const o=${JSON.stringify(Obje
     P.forEach((p)=>p.L.forEach((q)=>q.m.onBeforeRender&&PETM.vis(q.m)&&q.m.onBeforeRender()));player.updateMatrixWorld(true);
     const dG=f%o.gap===0,dE=f%o.eye===0,dD=f%o.deep===0;if(!dG&&!dE&&!dD)continue;
     PETM.skin(B);const Y=player.rotation.y,fx=Math.sin(Y),fz=Math.cos(Y),pp=player.position;
-    if(cPipe)cam.set(pp.x-fx*2.6,pp.y-0.12,pp.z-fz*2.6);else cam.set(pp.x-fx*3.3-fz*.8,pp.y+2.8-crouchAmt*.5,pp.z-fz*3.3+fx*.8);
-    P.forEach((p)=>{PETM.put(p.L);const r=p.r[nm]=p.r[nm]||{d:9,hit:0,n:0,hid:0,vis:0,m:0,ins:0,df:0};if(dG||dD){const g=PETM.gap(B,p.L,dD);if(g[0]<r.d)r.d=g[0],r.df=i;r.n++;if(g[0]<0.004)r.hit++;if(dD&&g[1]>r.ins)r.ins=g[1]}if(dE){const v=PETM.seen(B,p.L,cam);r.m++;r.vis+=v;if(v<.25)r.hid++}});
+    if(cPipe)cam.set(pp.x-fx*2.6,pp.y+0.5,pp.z-fz*2.6);else cam.set(pp.x-fx*3.3-fz*.8,pp.y+2.8-crouchAmt*.5,pp.z-fz*3.3+fx*.8);
+    P.forEach((p)=>{PETM.put(p.L);const r=p.r[nm]=p.r[nm]||{d:9,hit:0,n:0,hid:0,vis:0,m:0,ins:0,df:0,up:0,yaw:0};if(p.id!=='spider'){const e=p.L[0].m.matrixWorld.elements,l=Math.hypot(e[4],e[5],e[6]),u=Math.acos(Math.min(1,e[5]/l))*57.3,w=Math.abs(Math.atan2(Math.sin(Math.atan2(e[8],e[10])-Y),Math.cos(Math.atan2(e[8],e[10])-Y)))*57.3;if(u>r.up)r.up=u;if(w>r.yaw)r.yaw=w}if(dG||dD){const g=PETM.gap(B,p.L,dD);if(g[0]<r.d)r.d=g[0],r.df=i;r.n++;if(g[0]<0.004)r.hit++;if(dD&&g[1]>r.ins)r.ins=g[1]}if(dE){const v=PETM.seen(B,p.L,cam);r.m++;r.vis+=v;if(v<.25)r.hid++}});
   }}
   keep.forEach(([,n])=>n.parent&&n.parent.remove(n));
   return JSON.stringify(P.map((p)=>[p.id,p.r]))})()`));
 const FORMS = ["survivor", "elf", "santa", "reindeer", "shade", ...["nutcracker", "giatros", "archiereas", "chasapis", "thermastis", "plasma"].flatMap((k) => [k, k + "2"])];
 // σύνοψη ενός κατοικιδίου σε μια μορφή
-const sum = (r, not) => { const K = Object.keys(r).filter((k) => !(not || []).includes(k)), s = (f) => K.reduce((a, k) => a + r[k][f], 0), w = K.reduce((a, k) => (r[k].d < r[a].d ? k : a), K[0]); return { min: r[w].d, at: w, hit: s("hit") / Math.max(1, s("n")), hid: s("hid") / Math.max(1, s("m")), vis: s("vis") / Math.max(1, s("m")), ins: Math.max(...K.map((k) => r[k].ins)) }; };
+const sum = (r, not) => { const K = Object.keys(r).filter((k) => !(not || []).includes(k)), s = (f) => K.reduce((a, k) => a + r[k][f], 0), w = K.reduce((a, k) => (r[k].d < r[a].d ? k : a), K[0]); return { min: r[w].d, at: w, hit: s("hit") / Math.max(1, s("n")), hid: s("hid") / Math.max(1, s("m")), vis: s("vis") / Math.max(1, s("m")), ins: Math.max(...K.map((k) => r[k].ins)), up: Math.max(...K.map((k) => r[k].up)), yaw: Math.max(...K.map((k) => r[k].yaw)) }; };
 module.exports = { load, run, sum, FORMS, ACT };
 if (require.main === module)
   (async () => {
@@ -97,7 +97,7 @@ if (require.main === module)
       const G = await load(girl); G.ctx.PETMclock = () => { G.clock.now += 1000 / 60; };
       for (const f of forms === "all" || !forms ? FORMS : forms.split(",")) for (const hat of (hats || "-").split(",")) {
         const R = run(G, f, { hat: hat === "-" ? "" : hat, eye: +eye || 6, gap: +gap || 3 });
-        console.log((girl ? "LADY " : "MAN  ") + f.padEnd(12) + hat.padEnd(8) + R.map(([id, r]) => { const s = sum(r); return id + " " + (s.min * 100).toFixed(1).padStart(5) + "cm hit" + (s.hit * 100).toFixed(0).padStart(4) + "% ins" + (s.ins * 100).toFixed(0).padStart(4) + "% hid" + (s.hid * 100).toFixed(0).padStart(4) + "% (" + s.at + ")"; }).join(" | "));
+        console.log((girl ? "LADY " : "MAN  ") + f.padEnd(12) + hat.padEnd(8) + R.map(([id, r]) => { const s = sum(r); return id + " " + (s.min * 100).toFixed(1).padStart(5) + "cm hit" + (s.hit * 100).toFixed(0).padStart(4) + "% ins" + (s.ins * 100).toFixed(0).padStart(4) + "% hid" + (s.hid * 100).toFixed(0).padStart(4) + "% " + s.up.toFixed(0) + "/" + s.yaw.toFixed(0) + "° (" + s.at + ")"; }).join(" | "));
         if (process.env.V) R.forEach(([id, r]) => console.log("   " + id + ": " + Object.keys(r).map((k) => k + " " + (r[k].d * 100).toFixed(1) + "/" + Math.round((100 * r[k].hid) / Math.max(1, r[k].m)) + "%").join(" · ")));
       }
       if (G.stats.errors.length) console.log(G.stats.errors.slice(0, 3));

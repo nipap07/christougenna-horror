@@ -174,6 +174,7 @@ const GIFTS = (() => {
       m.castShadow = true;
       m.frustumCulled = false;
       m.userData.dyn = true;
+      m.userData.nm = k;
       return m;
     },
     ball = (r, x, y, z, sx, sy, sz, d) => new THREE.SphereGeometry(r, d || 12, Math.round((d || 12) * 0.7)).scale(sx || 1, sy || 1, sz || 1).translate(x, y, z),
@@ -206,52 +207,86 @@ const GIFTS = (() => {
   const MAKE = {
     // ---- συντροφιά ----
     "pal.raven": {
-      at: "spine_03",
-      sit: "shoulder",
       turn: 0.35,
       make() {
         const g = new THREE.Group(),
           B = 0x1a1e2c, // μπλε-μαύρο, αλλιώς χάνεται στο σκοτάδι
+          F = [0x3d4866, 0x0a0e19], // ανοιχτό φτερό: μόλις που ξεχωρίζει στο σκοτάδι, σαν να το βρίσκει φεγγάρι
           // φτερά: πεπλατυσμένοι κώνοι ο ένας πάνω στον άλλο
           quill = (a, b, r, fl, c) => {
             const d = b.clone().sub(a),
               q = new THREE.ConeGeometry(r, d.length(), 5, 1).scale(1, 1, fl);
-            return [q.applyMatrix4(new THREE.Matrix4().compose(a.clone().add(b).multiplyScalar(0.5), new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), d.normalize()), V(1, 1, 1))), c];
+            return [q.applyMatrix4(new THREE.Matrix4().compose(a.clone().add(b).multiplyScalar(0.5), new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), d.normalize()), V(1, 1, 1)))].concat(c);
           },
           body = piece("raven", () => {
             const L = [[rod(V(0, 0.045, -0.055), V(0, 0.085, 0.01), 0.022, 0.043, 8), B], [rod(V(0, 0.085, 0.01), V(0, 0.145, 0.045), 0.043, 0.024, 8), B]];
             [-1, 1].forEach((s) => {
-              for (let i = 0; i < 6; i++) L.push(quill(V(s * (0.036 - i * 0.002), 0.118 - i * 0.011, 0.025 - i * 0.012), V(s * (0.026 - i * 0.003), 0.03 - i * 0.004, -0.095 - i * 0.011), 0.023, 0.35, i % 2 ? 0x2a3148 : 0x161a26));
               L.push([rod(V(s * 0.018, 0.05, 0), V(s * 0.02, 0.002, 0.012), 0.008, 0.0035, 5), 0x1c1714]);
               for (let i = -1; i <= 1; i++) L.push([rod(V(s * 0.02, 0.004, 0.012), V(s * 0.02 + i * 0.012, -0.004, 0.036), 0.0035, 0.001, 4), 0x2a2420]);
             });
-            for (let i = -2; i <= 2; i++) L.push(quill(V(0, 0.055, -0.06), V(i * 0.016, 0.004 - Math.abs(i) * 0.004, -0.185), 0.014, 0.4, i % 2 ? 0x2a3148 : 0x141824));
+            for (let i = -2; i <= 2; i++) L.push(quill(V(0, 0.055, -0.06), V(i * 0.016, 0.004 - Math.abs(i) * 0.004, -0.185), 0.014, 0.4, i % 2 ? F : 0x141824));
             for (let i = 0; i < 9; i++) L.push(quill(V((i - 4) * 0.007, 0.142 - (i % 3) * 0.016, 0.054 - Math.abs(i - 4) * 0.004), V((i - 4) * 0.011, 0.088 - (i % 3) * 0.018, 0.066 - Math.abs(i - 4) * 0.007), 0.011, 0.6, 0x232a3e));
             return L;
           }),
+          fold = piece("ravenF", () => {
+            const L = [];
+            [-1, 1].forEach((s) => {
+              for (let i = 0; i < 6; i++) L.push(quill(V(s * (0.036 - i * 0.002), 0.118 - i * 0.011, 0.025 - i * 0.012), V(s * (0.026 - i * 0.003), 0.03 - i * 0.004, -0.095 - i * 0.011), 0.023, 0.35, i % 2 ? F : 0x161a26));
+            });
+            return L;
+          }),
+          // ανοιχτή φτερούγα: κόκαλο προς τα έξω και μια βεντάλια από φτερά, επίπεδη
+          wings = [-1, 1].map((s) => {
+            const m = piece("ravenW" + s, () => {
+              const L = [[rod(V(0, 0, 0), V(s * 0.095, 0.004, 0.022), 0.014, 0.008, 6), B]];
+              for (let i = 0; i < 9; i++) {
+                const k = i / 8,
+                  a = 0.12 + k * k * 1.15, // το πρώτο κοιτά πίσω, το τελευταίο σχεδόν έξω
+                  d = V(s * Math.sin(a), 0, -Math.cos(a)),
+                  o = V(s * (0.012 + k * 0.083), i % 2 ? 0.003 : -0.002, 0.004 + k * 0.018),
+                  l = 0.085 + 0.055 * Math.sin(k * 2.2),
+                  side = V(d.z, 0, -d.x),
+                  put = (r, len, h, c) => L.push([new THREE.ConeGeometry(r, len, 5, 1).scale(1, 1, 0.22).applyMatrix4(new THREE.Matrix4().makeBasis(side, d, V(0, 1, 0)).setPosition(o.clone().addScaledVector(d, len * 0.42).add(V(0, h, 0))))].concat(c));
+                put(0.019, l, 0, i % 2 ? F : 0x161a26);
+                put(0.015, l * 0.45, 0.005, 0x232a3e);
+              }
+              return L;
+            });
+            m.position.set(s * 0.03, 0.118, 0.012);
+            m.visible = false;
+            return m;
+          }),
           head = piece("ravenH", () => {
-            const L = [[ball(0.03, 0, 0, 0.004, 0.92, 0.95, 1.2, 8), B], [rod(V(0, 0.004, 0.026), V(0, -0.012, 0.098), 0.0145, 0.0015, 6), 0x3a3a40], [rod(V(0, -0.01, 0.024), V(0, -0.018, 0.082), 0.009, 0.001, 5), 0x44424a]];
+            const L = [[ball(0.03, 0, 0, 0.004, 0.92, 0.95, 1.2, 8), B], [rod(V(0, 0.004, 0.026), V(0, -0.012, 0.098), 0.0145, 0.0015, 6), 0x4a4a52], [rod(V(0, -0.01, 0.024), V(0, -0.018, 0.082), 0.009, 0.001, 5), 0x54525a]];
             [-1, 1].forEach((s) => L.push([ball(0.0062, s * 0.0245, 0.007, 0.02, 1, 1, 1, 6), 0, 0xff2a10]));
-            for (let i = -1; i <= 1; i++) L.push(quill(V(i * 0.01, 0.018, 0), V(i * 0.016, 0.014, -0.055), 0.012, 0.6, 0x232a3e));
+            for (let i = -1; i <= 1; i++) L.push(quill(V(i * 0.01, 0.018, 0), V(i * 0.016, 0.014, -0.055), 0.012, 0.6, F));
             return L;
           });
         head.position.set(0, 0.162, 0.05);
-        g.add(body, head);
-        g.rotation.y = 0.35;
+        g.add(body, head, fold, ...wings);
         g.scale.setScalar(1.35);
-        return [g, (t) => {
+        // air: 0 πατά με κλειστά φτερά, 1 πετά στη θέση του με αργά χτυπήματα
+        return [g, (t, air) => {
           const k = Math.floor(t * 0.55), // στρίβει απότομα το κεφάλι και μένει, όπως τα πουλιά
             f = Math.min(1, (t * 0.55 - k) * 9),
-            a = (i) => Math.sin(i * 12.9) * 0.95;
+            a = (i) => (i % 2 ? Math.sin(i * 12.9) * 0.42 : 0), // ως 25 μοίρες, και μετά πάλι μπροστά
+            w = Math.sin(t * 8.2);
           head.rotation.y = a(k) * f + a(k - 1) * (1 - f);
-          head.rotation.z = Math.sin(k * 7.7) * 0.3 * f;
-          body.rotation.x = Math.sin(t * 1.7) * 0.03;
+          head.rotation.z = Math.sin(k * 7.7) * 0.15 * f;
+          body.rotation.x = Math.sin(t * 1.7) * 0.03 * (1 - air);
+          g.rotation.z = Math.sin(t * 0.9) * 0.035; // κρατά την ισορροπία του
+          fold.rotation.x = body.rotation.x;
+          fold.visible = air < 0.3;
+          wings.forEach((m, i) => {
+            m.visible = !fold.visible;
+            m.scale.setScalar(Math.min(1, 0.45 + air * 0.7));
+            m.rotation.set(0, 0, (i ? 1 : -1) * (0.42 + 0.5 * w));
+          });
+          g.position.y = -0.012 * w * air;
         }];
       },
     },
     "pal.skull": {
-      at: "root",
-      sit: "side",
       turn: 0.2,
       make() {
         const g = new THREE.Group(),
@@ -270,13 +305,12 @@ const GIFTS = (() => {
         g.add(m);
         return [g, (t) => {
           m.position.set(Math.sin(t * 0.7) * 0.03, Math.sin(t * 1.5) * 0.05, Math.cos(t * 0.5) * 0.04);
-          m.rotation.set(Math.sin(t * 1.1) * 0.12, Math.sin(t * 0.43) * 0.7, Math.sin(t * 0.8) * 0.15);
+          m.rotation.set(Math.sin(t * 1.1) * 0.07, Math.sin(t * 0.43) * 0.35, Math.sin(t * 0.8) * 0.08); // κοιτά κι αυτό μπροστά
         }];
       },
     },
     "pal.spider": {
-      at: "spine_03",
-      sit: "back",
+      back: true, // δεν ακολουθεί τον ώμο: σκαρφαλώνει πάνω στην πλάτη
       turn: 2.65,
       make() {
         const g = new THREE.Group(),
@@ -313,7 +347,7 @@ const GIFTS = (() => {
           const s = g.userData.seat || [-0.05, 1.25, -0.15, -0.12, 1.43, -0.12];
           g.position.set(...[0, 1, 2].map((i) => s[i] + (s[i + 3] - s[i]) * k));
           g.position.z -= 0.042; // τόσο απέχει η κοιλιά του από τα πόδια
-          g.rotation.set(-1.45 + 0.35 * k, 0, c > 0.5 && c < 0.62 ? Math.PI : 0);
+          g.rotation.set(-1.45 + 0.35 * k, 0, 0); // το κεφάλι της δείχνει πάντα προς το κεφάλι του ήρωα· κατεβαίνει με την όπισθεν
           legs.forEach((m, i) => ((m.rotation.y = Math.sin(t * 26 + i * 3.14) * 0.16 * go), (m.position.y = go ? 0 : Math.max(0, Math.sin(t * 0.9 + i * 2)) * 0.003)));
         }];
       },
@@ -569,11 +603,139 @@ const GIFTS = (() => {
     nutcracker: [1.83, 1.12, 0.02], giatros: [1.88, 1, -0.03], archiereas: [1.91, 0.9, 0], chasapis: [1.77, 0.95, 0], thermastis: [1.88, 1.35, 0], plasma: [1.82, 0.9, 0],
   };
   // ---- Πού κάθεται το κατοικίδιο ----
-  // Καμία θέση δεν είναι γραμμένη ανά μορφή: μετριέται πάνω στο ίδιο το σχήμα που φορά ο ήρωας (σώμα, ρούχα, κράνος, κέρατα,
-  // αγκάθια), μία φορά για κάθε μορφή. Έτσι κάθε καινούργια μορφή ή κατοικίδιο βρίσκει μόνο του τη θέση του.
-  // Καινούργιο κατοικίδιο: μία γραμμή στο POOL, το σχήμα του στο MAKE με sit και turn, η εικόνα του στο ART.
-  //   sit    shoulder: πατά στον αριστερό ώμο   side: αιωρείται δίπλα στο κεφάλι   back: σκαρφαλώνει στην πλάτη
+  // Το κοράκι και το κρανίο δεν κρέμονται από κόκαλο: σε κάθε καρέ μπαίνουν δίπλα στην ΑΡΘΡΩΣΗ του αριστερού ώμου, αφού τελειώσει
+  // η κίνηση του σώματος. Η απόσταση από αυτήν (μέτρα: έξω, πάνω, μπροστά) είναι στον πίνακα SEAT, μία για κάθε μορφή, διαλεγμένη
+  // με μέτρηση πάνω στο σώμα σε κίνηση (tools/sim/pets-motion.js: όλες οι κινήσεις, κάθε κορυφή).
+  // Ως τις 28/12 η θέση έβγαινε από μία ακίνητη στάση και ήταν δεμένη στο στήθος: με το πρώτο βήμα ο ώμος ανέβαινε και το κεφάλι
+  // έγερνε μέσα στο κοράκι.
+  // Μόνο η ΘΕΣΗ έρχεται από το σώμα: το πουλί στέκεται πάντα όρθιο και κοιτά όπου πάει ο ήρωας, όσο κι αν γέρνει η πλάτη του.
+  // Πέντε θέσεις ανά μορφή, σε εκατοστά: όρθιος | σκυφτός | άλμα | σκάλα | σωλήνας. Με ~ πετά δίπλα του, αλλιώς πατά: στον ώμο,
+  // στην ωμοπλάτη όταν σκύβει, ή πάνω σε κέρατο όπου ο ώμος δεν έχει χώρο. Στο άλμα, στη σκάλα και στον σωλήνα πετά πάντα.
+  // Ο πίνακας βγαίνει από το tools/sim/pets-seat.py· _f: το σώμα του κοριτσιού.
+  // Η αράχνη μένει δεμένη στην πλάτη: εκεί βρίσκει μόνη της δύο σημεία πάνω στο σχήμα.
+  // Καινούργιο κατοικίδιο: μία γραμμή στο POOL, το σχήμα του στο MAKE, οι θέσεις του στο SEAT, η εικόνα του στο ART.
   //   turn   προς τα πού στρίβει ο ήρωας στο βάθρο για να φανεί
+  const SEAT = {
+    /*SEAT*/
+    raven: {
+      survivor: "6 6 -6|-2 8 -10|30 28 -14|35 24 -26|5 49 -14",
+      survivor_f: "6 6 -2|-2 12 -10|30 28 -14|35 24 -26|5 45 -9",
+      elf: "6 6 -6|-2 8 -10|30 28 -14|35 24 -26|5 53 -14",
+      elf_f: "6 4 -6|-2 12 -10|30 28 -19|35 24 -26|5 45 -9",
+      santa: "10 8 -6|0 30 -13|30 28 -14|35 24 -26|5 53 -14",
+      santa_f: "10 8 -10|0 28 -13|30 28 -19|35 24 -26|5 45 -14",
+      reindeer: "6 6 -6|-2 8 -10|30 28 -14|35 24 -26|5 53 -14",
+      reindeer_f: "6 6 -2|-2 12 -10|30 28 -14|35 24 -26|5 45 -14",
+      shade: "10 8 -6|13 18 -13|30 28 -14|35 24 -26|-7 61 -9",
+      shade_f: "10 8 -10|-2 28 -16|30 28 -19|35 24 -26|-3 57 -9",
+      nutcracker: "10 6 -6|3 18 -10|30 28 -14|35 24 -26|-7 53 -9",
+      nutcracker_f: "12 8 -6|5 18 -13|30 28 -14|35 24 -26|5 57 -14",
+      nutcracker2: "18 16 -2|3 18 -10|30 28 -14|35 24 -26|21 53 -9",
+      nutcracker2_f: "24 12 -2|5 18 -13|34 28 -19|35 24 -31|1 57 -14",
+      giatros: "8 14 -10|8 8 -13|30 28 -14|35 24 -26|-7 49 -24",
+      giatros_f: "14 10 -4|-2 18 -7|34 28 -14|35 24 -26|-3 53 -19",
+      giatros2: "-4 38 2|8 8 -13|30 40 -14|31 32 -26|5 57 -19",
+      giatros2_f: "0 42 0|8 10 -19|30 40 -14|43 32 -31|5 53 -14",
+      archiereas: "10 12 -12|5 12 -13|30 28 -19|35 24 -26|5 53 -14",
+      archiereas_f: "16 12 -8|-2 18 -13|30 28 -19|35 24 -26|5 45 -9",
+      archiereas2: "~63 6 6|5 12 -13|38 24 -39|43 16 -36|13 61 -14",
+      archiereas2_f: "~67 10 1|-2 18 -13|38 24 -39|43 20 -36|9 61 1",
+      chasapis: "12 14 -10|3 20 -10|30 28 -14|35 24 -26|5 53 -14",
+      chasapis_f: "18 10 -8|0 20 -10|30 28 -14|35 24 -26|5 45 -9",
+      chasapis2: "0 32 -2|3 20 -10|34 28 -19|35 24 -26|5 53 -19",
+      chasapis2_f: "6 32 2|5 18 -16|30 36 -19|43 24 -21|1 53 -9",
+      thermastis: "8 8 -4|0 20 -10|30 28 -14|35 24 -26|5 61 -14",
+      thermastis_f: "12 8 -2|3 18 -10|30 32 -14|35 24 -26|13 61 -4",
+      thermastis2: "4 18 0|3 20 -7|30 28 -14|35 24 -26|9 53 -19",
+      thermastis2_f: "12 20 -8|5 24 -16|34 28 -14|35 24 -26|17 53 -14",
+      plasma: "6 6 -6|0 14 -10|30 28 -14|35 24 -26|-3 41 -19",
+      plasma_f: "6 8 -14|-2 14 -7|30 28 -14|35 24 -26|-3 37 -19",
+      plasma2: "6 6 -6|0 14 -10|38 20 -14|35 24 -26|-7 65 -19",
+      plasma2_f: "6 8 -14|0 14 -7|30 24 -24|35 24 -26|-7 61 -9",
+    },
+    skull: {
+      survivor: "36 28 -9|25 35 -9|38 33 -14|42 30 -24|5 50 -19",
+      survivor_f: "36 28 -9|25 35 -9|38 33 -14|42 30 -24|5 50 -19",
+      elf: "36 28 -9|25 35 -9|38 33 -14|42 30 -24|5 50 -19",
+      elf_f: "36 28 -9|25 35 -9|38 33 -14|42 30 -24|5 54 -19",
+      santa: "36 28 -9|25 35 -9|38 33 -14|42 30 -24|5 50 -24",
+      santa_f: "36 28 -9|25 35 -9|38 33 -14|42 30 -24|5 50 -19",
+      reindeer: "36 28 -9|25 35 -9|38 33 -14|42 30 -24|5 50 -24",
+      reindeer_f: "36 28 -9|25 35 -9|38 33 -14|42 30 -24|5 50 -19",
+      shade: "36 28 -9|25 35 -9|38 33 -14|42 30 -24|-3 58 -34",
+      shade_f: "36 28 -9|25 35 -9|38 33 -14|42 30 -24|5 50 -34",
+      nutcracker: "36 28 -9|25 35 -9|38 33 -14|42 30 -24|-7 50 -34",
+      nutcracker_f: "36 28 -9|25 35 -9|38 33 -14|42 30 -24|5 50 -34",
+      nutcracker2: "36 28 -9|25 35 -9|38 33 -14|42 30 -24|29 50 -24",
+      nutcracker2_f: "36 28 -9|25 35 -9|38 33 -14|42 30 -24|9 70 -29",
+      giatros: "36 28 -9|25 35 -9|38 33 -14|42 30 -24|5 50 -34",
+      giatros_f: "36 28 -9|25 35 -9|38 33 -14|42 30 -24|5 54 -29",
+      giatros2: "44 28 -14|25 35 -9|38 33 -14|42 30 -24|5 62 -39",
+      giatros2_f: "44 28 -9|25 35 -9|42 33 -19|42 30 -24|9 62 -29",
+      archiereas: "36 28 -9|25 35 -9|38 33 -14|42 30 -24|5 50 -19",
+      archiereas_f: "36 28 -9|25 35 -9|38 33 -14|42 30 -24|9 50 -19",
+      archiereas2: "48 24 -24|25 35 -9|46 29 -24|46 30 -29|17 70 -34",
+      archiereas2_f: "52 24 -24|25 35 -9|54 29 -19|54 30 -29|9 78 -29",
+      chasapis: "36 28 -9|25 35 -9|38 33 -14|42 30 -24|5 50 -19",
+      chasapis_f: "36 28 -9|25 35 -9|38 33 -14|42 30 -24|5 50 -19",
+      chasapis2: "44 36 -9|25 35 -9|38 33 -14|42 30 -29|1 70 -29",
+      chasapis2_f: "44 36 -9|25 35 -9|38 33 -14|42 30 -29|5 70 -19",
+      thermastis: "36 28 -9|25 35 -9|38 33 -14|42 30 -24|5 50 -19",
+      thermastis_f: "36 28 -9|25 35 -9|38 33 -14|42 30 -24|9 50 -24",
+      thermastis2: "36 28 -9|25 35 -9|38 33 -14|42 30 -24|9 54 -19",
+      thermastis2_f: "36 28 -9|25 35 -9|38 33 -14|42 30 -24|17 50 -19",
+      plasma: "36 28 -9|25 35 -9|38 33 -14|42 30 -24|5 50 -24",
+      plasma_f: "36 28 -9|25 35 -9|38 33 -14|42 30 -24|5 50 -24",
+      plasma2: "36 28 -9|25 35 -9|38 33 -14|42 30 -24|-15 70 -34",
+      plasma2_f: "36 28 -9|25 35 -9|38 33 -14|42 30 -24|-11 70 -29",
+    },
+    /*END*/
+  };
+  const seatOf = (id, I) => {
+    const A = SEAT[id],
+      k = (A[HUMAN.form + (HUMAN.girl ? "_f" : "")] || A[HUMAN.form] || A["survivor" + (HUMAN.girl ? "_f" : "")]).split("|");
+    return k.map((q, i) => {
+      const v = q.replace("~", "").split(" ").map((n) => (n / 100) * I.T.tall);
+      return { p: V(v[0], v[1], v[2]), air: i > 1 || q[0] === "~" ? 1 : 0 };
+    });
+  };
+  const qA = new THREE.Quaternion(),
+    qB = new THREE.Quaternion(),
+    vA = V(),
+    vB = V(),
+    vC = V(),
+    mA = new THREE.Matrix4(),
+    ease = (k) => k * k * (3 - 2 * k),
+    lim = (k) => Math.max(0, Math.min(1, k)),
+    MODE = { Jump_Start: 2, Jump_Loop: 2, Swim_Fwd_Loop: 4 };
+  // mode: 2 άλμα, 3 σκάλα, 4 σωλήνας, 0 ό,τι άλλο (το σκύψιμο το δείχνει η ίδια η κλίση του στήθους). dt 0: κατευθείαν στη θέση του
+  function follow(I, dt, mode) {
+    const p = I.pal;
+    if (!p) return;
+    const up = I.bones.upperarm_l,
+      S = p.seat;
+    up.updateWorldMatrix(true, false);
+    mA.copy(I.root.matrixWorld).invert();
+    vA.setFromMatrixPosition(up.matrixWorld).applyMatrix4(mA); // η άρθρωση του ώμου, στους άξονες του ήρωα
+    I.bones.spine_03.getWorldQuaternion(qA).multiply(I.at.spine_03.quaternion).premultiply(I.root.getWorldQuaternion(qB).invert()); // το στήθος
+    const low = ease(lim((0.75 - vC.set(0, 1, 0).applyQuaternion(qA).y) / 0.55));
+    // όρθιος, και από εκεί προς ό,τι κάνει τώρα το σώμα
+    vB.copy(S[0].p).applyQuaternion(qB.identity().slerp(qA, 0.5)).lerp(S[1].p, low);
+    let air = S[0].air + (S[1].air - S[0].air) * low;
+    for (let i = 2; i < 5; i++) {
+      const k = p.k[i];
+      p.k[i] = dt ? lim(k + (mode === i ? dt / 0.16 : -dt / 0.45)) : mode === i ? 1 : 0;
+      const e = ease(p.k[i]);
+      vB.lerp(S[i].p, e);
+      air += (1 - air) * e;
+    }
+    // Όσο πατά είναι κολλημένο πάνω του. Όταν πετά, το τράνταγμα του βήματος φτάνει μαλακωμένο: το ύψος του ώμου περνά από φίλτρο.
+    if (!dt || p.y === null) p.y = vA.y;
+    p.y += (vA.y - p.y) * Math.min(1, dt * 14);
+    vA.y += (p.y - vA.y) * Math.max(p.id === "raven" ? air : 1, 0);
+    p.root.position.copy(vA.add(vB));
+    p.air = air;
+  }
   const cloud = (I) => {
     const k = 1 / I.T.tall,
       v = V(),
@@ -598,30 +760,6 @@ const GIFTS = (() => {
   };
   const near = (A, x, y, z, a, b, c) => A.filter((p) => Math.abs(p[0] - x) < a && Math.abs(p[1] - y) < b && Math.abs(p[2] - z) < c);
   const SIT = {
-    shoulder(A) {
-      let best = null;
-      for (let x = 0.15; x < 0.3; x += 0.02)
-        for (const z of [-0.03, 0.03, 0.08, -0.08]) {
-          const top = near(A, x, 1.45, z, 0.035, 0.13, 0.05).filter((p) => !p[3] && p[1] < 1.54).reduce((m, p) => Math.max(m, p[1]), 1.42);
-          for (const up of [0, 0.03, 0.06, 0.09]) {
-            // όσο λιγότερα μέσα στον χώρο του, και όσο πιο κοντά στον λαιμό και στον ώμο γίνεται· ψηλότερα μόνο αν έχει αγκάθια να πατήσει
-            const N = near(A, x + 0.01, top + up + 0.15, z, 0.05, 0.115, 0.12);
-            if (up && !near(A, x, top + up / 2, z, 0.06, 0.05, 0.08).some((p) => p[3])) break;
-            const n = N.length + up * 500 + (x - 0.15) * 60 + Math.abs(z + 0.03) * 60;
-            if (!best || n < best.n) best = { n, p: [x, top + up, z] };
-          }
-        }
-      return best.p;
-    },
-    side(A) {
-      let best = null;
-      for (let x = 0.42; x < 0.75; x += 0.04)
-        for (const y of [1.7, 1.78]) {
-          const n = near(A, x, y + 0.05, -0.1, 0.15, 0.17, 0.2).filter((p) => p[1] > 1.56).length + (x - 0.42) * 30 + (y - 1.7) * 20;
-          if (!best || n < best.n) best = { n, p: [x, y, -0.1] };
-        }
-      return best.p;
-    },
     // δύο σημεία της πλάτης, και τα δύο πάνω από το κόκαλο που τα κρατά (1,31 μ.), ώστε να μη χάνει την επαφή όταν σκύβει, με το βάθος της επιφάνειας στο καθένα
     back(A) {
       const at = (x0, x1, y) => {
@@ -640,7 +778,7 @@ const GIFTS = (() => {
   const sat = {};
   const sit = (I, id) => {
     const k = [id, HUMAN.form].join();
-    return sat[k] || (sat[k] = SIT[MAKE["pal." + id].sit](cloud(I)));
+    return sat[k] || (sat[k] = SIT.back(cloud(I)));
   };
   const clock = () => (performance.now() / 1000) % 3600;
   // Βγάζει ό,τι φορούσε το σώμα I και του βάζει ό,τι είναι διαλεγμένο τώρα.
@@ -648,6 +786,7 @@ const GIFTS = (() => {
     if (!I.at) return;
     (I.gf || []).forEach((o) => o.parent && o.parent.remove(o));
     I.gf = [];
+    I.pal = null;
     ["pal", "hat", "aura"].forEach((slot) => {
       const id = ROAD.on(slot),
         Q = id && MAKE[slot + "." + id];
@@ -655,23 +794,21 @@ const GIFTS = (() => {
       const [o, live] = Q.make(),
         first = o.isMesh ? o : o.children.find((c) => c.isMesh) || o.children[0].children[0];
       let root = o;
-      if (slot === "pal") {
-        const p = sit(I, id);
-        if (Q.sit === "back") o.userData.seat = p; // κινείται ανάμεσα στα δύο σημεία, το ξέρει ο ίδιος
-        else {
-          root = new THREE.Group();
-          root.add(o);
-          root.position.fromArray(p);
-          if (Q.at === "root") root.position.multiplyScalar(I.T.tall);
-        }
+      if (Q.back) o.userData.seat = sit(I, id); // κινείται ανάμεσα στα δύο σημεία, το ξέρει ο ίδιος
+      else if (slot === "pal") {
+        root = new THREE.Group();
+        root.add(o);
+        o.scale.multiplyScalar(I.T.tall);
+        I.pal = { id, root, k: [0, 0, 0, 0, 0], y: null, air: 0, seat: seatOf(id, I) };
       }
+      const pal = slot === "pal" ? I.pal : null;
       const T = TOP[HUMAN.form.replace("2", "")] || TOP.survivor;
-      if (Q.at === "root") I.root.add(root);
+      if (Q.at === "root" || I.pal && I.pal.root === root) I.root.add(root);
       else {
         const seat = root;
-        root = I.at[Q.at].clone(false);
+        root = I.at[Q.back ? "spine_03" : Q.at].clone(false);
         root.add(seat);
-        I.bones[Q.at].add(root);
+        I.bones[Q.back ? "spine_03" : Q.at].add(root);
         if (Q.at === "Head") {
           o.position.set(0, T[0], T[2]);
           o.scale.multiplyScalar(T[1]);
@@ -680,17 +817,41 @@ const GIFTS = (() => {
       first.onBeforeRender = () => {
         const t = clock();
         uT.value = t;
-        if (live) live(t);
+        if (live) live(t, pal ? pal.air : 0);
       };
-      if (live) live(0);
+      if (live) live(0, 0);
       I.gf.push(root);
     });
   }
+  // Μετά την κίνηση του σώματος, σε κάθε καρέ: στο παιχνίδι μετά το HUMAN.tick, στην αρχική οθόνη μετά τον μίκτη των κινήσεων.
+  {
+    const t0 = HUMAN.tick;
+    let me = null;
+    if (t0)
+      HUMAN.tick = function (dt) {
+        t0.apply(this, arguments);
+        if (!me) me = HUMAN.list.find((I) => HUMAN.dbg.wrap.children.includes(I.root));
+        if (!me || !me.pal) return;
+        const on = climb && !cPipe && !(typeof LAD !== "undefined" && (LAD.on || LAD.over));
+        follow(me, dt, (me.mode = on ? 3 : MODE[HUMAN.dbg.cur()] || 0));
+      };
+  }
+  const guide = (I) => {
+    const m = I.mixer,
+      f = m.update;
+    if (I.led || HUMAN.dbg.wrap.children.includes(I.root)) return;
+    I.led = true;
+    m.update = function (dt) {
+      const r = f.apply(this, arguments);
+      follow(I, dt, 0);
+      return r;
+    };
+  };
   let altar = null,
     was = null;
   const dress = (force) => {
     const k = ["pal", "hat", "aura"].map(ROAD.on).join() + HUMAN.form;
-    HUMAN.list.forEach((I) => (force || I.gfK !== k) && ((I.gfK = k), wear(I)));
+    HUMAN.list.forEach((I) => (force || I.gfK !== k) && ((I.gfK = k), wear(I), guide(I), follow(I, 0, 0)));
     const id = ROAD.on("altar"),
       S = window.SG_STAGE && SG_STAGE();
     if (!S || id === was) return;
@@ -793,7 +954,7 @@ const GIFTS = (() => {
   return {
     POOL, KINDS, BOX, AT, SURE,
     size, TURN: (id) => MAKE["pal." + id].turn,
-    earned, opened, owed, next, inside, whence, turn, table, sure, draw, open, seen, has, dress, knife, art, box, of,
+    earned, opened, owed, next, inside, whence, turn, table, sure, draw, open, seen, has, dress, follow, knife, art, box, of,
     got: () => D().got,
     waiting: () => !!D().now, // κληρώθηκε, αλλά η σκηνή του δεν τελείωσε
     chances: () => table(D().now ? D().got.slice(0, -1) : D().got), // όσο δεν έχει φανεί, τα νούμερα με τα οποία κληρώθηκε
