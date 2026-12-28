@@ -40,6 +40,44 @@ const NPC = { list: [], ready: false, on: !/[?&]oldnpc\b/.test(location.search) 
     if (HUMAN.waits && HUMAN.waits()) HUMAN.setForm(HUMAN.form); // η αποθηκευμένη μορφή του παίκτη περίμενε το μοντέλο
     NPC.ready = true;
   };
+  // Το σώμα του Grandpa (HUMAN.old, js/02b-human.js), με τα ίδια κομμάτια που έχουν και οι άλλοι. false: δεν ήρθε ακόμη.
+  function elder() {
+    if (BODY.pappous) return true;
+    const o = HUMAN.old;
+    if (!o || !o.hair || !NPC.ready) return false;
+    const b = {},
+      root = o.scene,
+      sk = o.body.skeleton;
+    root.traverse((m) => m.isBone && (b[m.name] = m));
+    [...root.children, ...o.body.parent.children].forEach((m) => m.isMesh && m.parent.remove(m));
+    root.updateMatrixWorld(true);
+    const C = fit(b.pelvis.position.length()),
+      tall = CLOTH.tailor(o.body, "man").tall,
+      z = 1.06 * tall;
+    HUMAN.stance((C.k = { Idle_Loop: C.Idle_Loop, Walk_Loop: C.Walk_Loop, Jog_Fwd_Loop: C.Jog_Fwd_Loop }), b, root, [0.099, 0.026], 0.6);
+    BODY.pappous = {
+      root,
+      x: { man: true },
+      own: "man", // τα ρούχα του ήρωα, ίδια με της μορφής
+      names: sk.bones.map((q) => q.name),
+      inv: sk.boneInverses.map((m) => m.clone()),
+      mat: { body: o.bodyM, brow: o.browM, eyes: o.eyesM, hair: o.hairM },
+      geo: { body: o.geo, brow: o.brow, eyes: o.eyes },
+      hair: { own: o.hair },
+      hat: new THREE.Matrix4().compose(new THREE.Vector3(0, -0.088 * tall, 0.059 * tall), new THREE.Quaternion(), new THREE.Vector3(z, z, z)), // όπως τα καπέλα του ήρωα
+      trim: (h, q) => [h * tall, q],
+      clips: C.k,
+    };
+    return true;
+  }
+  // Ο Στρατηγός περιμένει το σώμα του Grandpa· αν δεν κατέβηκε, μένει το παλιό του (stratigos)
+  const waits = (q) => {
+    const o = q.o;
+    if (!o || !o.gen || o.santa || elder() || HUMAN.old === false) return false;
+    const u = q.g.userData.body;
+    if (u) u.visible = false;
+    return true;
+  };
   // αντίγραφο των κινήσεων για σκελετό με λεκάνη σε ύψος h
   const fit = (h) => {
     const out = {},
@@ -214,7 +252,8 @@ const NPC = { list: [], ready: false, on: !/[?&]oldnpc\b/.test(location.search) 
     maker1: { b: "neos", tall: 1.76, skin: [0.95, 0.9, 0.86], hair: 0x2a1c12, st: "short02" },
     maker2: { b: "geros", tall: 1.71, skin: [1, 0.97, 0.94], hair: 0x9a9a9a, st: "short02" },
     maker3: { b: "gynaika", tall: 1.66, skin: [0.96, 0.92, 0.89], hair: 0x5a3a1a, st: "ponytail01" },
-    general: { b: "stratigos", tall: 2.02, skin: [1, 1, 1], hair: 0xb9b5ad, st: "short02" }, // ο πιο ψηλός άνθρωπος του παιχνιδιού
+    general: { b: "pappous", tall: 2.02, skin: [1, 1, 1], hair: 0xb9b5ad, st: "own" }, // ο Grandpa του μενού, με στολή· ο πιο ψηλός άνθρωπος του παιχνιδιού
+    general0: { b: "stratigos", tall: 2.02, skin: [1, 1, 1], hair: 0xb9b5ad, st: "short02" }, // εφεδρικό, αν δεν κατέβει το μοντέλο του άντρα
   };
   const DARK = [0.075, 0.08, 0.12]; // χέρια τυλιγμένα σε σκούρους επιδέσμους
   let crowd = 0;
@@ -244,9 +283,9 @@ const NPC = { list: [], ready: false, on: !/[?&]oldnpc\b/.test(location.search) 
     if (o.gen)
       return Object.assign({
         kind: "old",
-        wear: { coat: 0x3c4a30, pants: 0x2a3122, boots: 0x15110e, epaul: 0x8a6a24, beard: 0xaaa59c, fabric: { coat: "wool" } },
-        wide: 1.05,
-      }, PEOPLE.general);
+        wear: { coat: 0x3c4a30, pants: 0x2a3122, boots: 0x15110e, epaul: 0x8a6a24, beard: 0xcfcabf, fabric: { coat: "wool" } },
+        wide: BODY.pappous ? 1 : 1.05,
+      }, BODY.pappous ? PEOPLE.general : PEOPLE.general0);
     // Εργάτες και κρατούμενοι: ίδιο σώμα, αλλά όχι ίδια εμφάνιση. Σκούφος, τραγιάσκα, ποδιά ή τίποτα, ανάλογα με
     // τη σειρά τους, ώστε δύο διπλανοί να μη μοιάζουν.
     const i = q.i = crowd++,
@@ -642,7 +681,7 @@ const NPC = { list: [], ready: false, on: !/[?&]oldnpc\b/.test(location.search) 
         }
       });
     }
-    if (k === "grandpa") {
+    if (k === "grandpa" || n.L.b === "pappous") {
       // γυαλιά με λεπτό σκελετό
       const hd = A("Head");
       [-1, 1].forEach((s) => {
@@ -768,15 +807,16 @@ const NPC = { list: [], ready: false, on: !/[?&]oldnpc\b/.test(location.search) 
       q.n = n;
       return;
     }
-    const g = q.g,
-      L = lookOf(q),
+    const g = q.g;
+    if (g.userData.body) g.userData.body.visible = true;
+    const L = lookOf(q),
       wrap = new THREE.Group(),
       B = BODY[L.b],
       root = B.root.clone(true),
       n = { g, q, L, wrap, bones: {}, eyes: [], acts: {}, cur: null, sp: 0, clips: B.clips, hat: B.hat };
     root.traverse((m) => m.isBone && (n.bones[m.name] = m));
     root.updateMatrixWorld(true);
-    const sk = new THREE.Skeleton(names.map((k) => n.bones[k]), B.inv),
+    const sk = new THREE.Skeleton((B.names || names).map((k) => n.bones[k]), B.inv),
       put = (geo, m) => {
         const o = new THREE.SkinnedMesh(geo, m);
         o.castShadow = !!L.shadow;
@@ -785,13 +825,14 @@ const NPC = { list: [], ready: false, on: !/[?&]oldnpc\b/.test(location.search) 
         return o;
       };
     B.inv = sk.boneInverses;
-    const body = put(B.geo.body, skinOf(L.b, L.skin));
+    const M = B.mat,
+      body = put(B.geo.body, M ? M.body : skinOf(L.b, L.skin));
     if (!L.noFace) {
-      put(B.geo.brow, hairOf(L.hair));
-      put(B.geo.eyes, (PART.eyes = PART.eyes || new THREE.MeshStandardMaterial({ map: PART.eye, roughness: 0.2, metalness: 0, skinning: true })));
+      put(B.geo.brow, M ? M.brow : hairOf(L.hair));
+      put(B.geo.eyes, M ? M.eyes : (PART.eyes = PART.eyes || new THREE.MeshStandardMaterial({ map: PART.eye, roughness: 0.2, metalness: 0, skinning: true })));
     }
     // πραγματικά ρούχα, κομμένα από το ίδιο σώμα (js/02a-cloth.js)
-    n.T = CLOTH.tailor(body, "folk_" + L.b + (L.kind === "clean" ? "_polo" : ""), { lady: !B.x.man, collar: L.kind === "clean" ? 0.012 : 0.034, tuck: L.kind === "clean", loose: true, eye: B.x.eye });
+    n.T = B.own ? CLOTH.tailor(body, B.own) : CLOTH.tailor(body, "folk_" + L.b + (L.kind === "clean" ? "_polo" : ""), { lady: !B.x.man, collar: L.kind === "clean" ? 0.012 : 0.034, tuck: L.kind === "clean", loose: true, eye: B.x.eye });
     n.J = n.T.J;
     n.body = body;
     n.wear = Object.assign({}, L.wear);
@@ -830,7 +871,7 @@ const NPC = { list: [], ready: false, on: !/[?&]oldnpc\b/.test(location.search) 
     };
     dress(n, A);
     CLOTH.put(body, n.T, n.wear, false, n.cloth);
-    if (!L.noFace) put(n.trim ? CLOTH.trimHair(B.hair[L.st], ...B.trim(...n.trim)) : B.hair[L.st], hairOf(L.hair, L.st));
+    if (!L.noFace) put(n.trim ? CLOTH.trimHair(B.hair[L.st], ...B.trim(...n.trim)) : B.hair[L.st], M ? M.hair : hairOf(L.hair, L.st));
     pack(n, body, [L.kind, L.cap, L.beanie, L.apron, L.wide, L.b].join("_"));
     // όσα έχουν δική τους υφή (τραγιάσκα): ένα σχήμα ανά υλικό
     wrap.traverse((o) => o.isGroup && o.children.length > 1 && o !== root && fuse.push(o));
@@ -894,7 +935,7 @@ const NPC = { list: [], ready: false, on: !/[?&]oldnpc\b/.test(location.search) 
   NPC.buildAll = function () {
     if (!NPC.ready) return;
     NPCQ.forEach((q) => {
-      if (q.done) return;
+      if (q.done || waits(q)) return;
       q.done = true;
       try {
         build(q);
@@ -925,10 +966,11 @@ const NPC = { list: [], ready: false, on: !/[?&]oldnpc\b/.test(location.search) 
   }
   NPC.tick = function (dt) {
     if (!NPC.ready) return;
+    if (TK.s >= 9) HUMAN.needOld(); // λίγο πριν τη φυλακή (μόνο όταν παίζει κορίτσι, δες js/02b-human.js)
     // Τα αντίγραφα φτιάχνονται όταν ο χαρακτήρας πλησιάσει, ένα σε κάθε καρέ, για να μην κολλάει.
     for (let i = 0; i < NPCQ.length; i++) {
       const q = NPCQ[i];
-      if (q.done || !q.g.visible || !q.g.parent || far(q.g, 70)) continue;
+      if (q.done || !q.g.visible || !q.g.parent || far(q.g, 70) || waits(q)) continue;
       q.done = true;
       try {
         build(q);
