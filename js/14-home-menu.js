@@ -51,7 +51,7 @@
     plasma: { n: "Creature", i: "😈", c: { coat: 0x3a4048, pants: 0x1c1c1f } },
     shade: { n: "Shadow", i: "👻", c: { coat: 0x101014, pants: 0x101014 } },
   };
-  // Η σκοτεινή εμφάνιση κάθε τέρατος (js/02f-looks.js): δώρο-έκπληξη του δρόμου, ποτέ από απόδραση.
+  // Η σκοτεινή εμφάνιση κάθε τέρατος (js/02f-looks.js): δώρο-έκπληξη του δρόμου, όπως και η κανονική.
   const DARKS = ["nutcracker", "giatros", "archiereas", "chasapis", "thermastis", "plasma"];
   DARKS.forEach((k) => (FORMS[k + "2"] = Object.assign({ of: k }, FORMS[k])));
   let FORM = "survivor";
@@ -145,7 +145,7 @@
       b.className = "fm";
       b.dataset.f = k + "2";
       b.setAttribute("aria-label", FORMS[k].n);
-      b.innerHTML = "<i class=\"lkP\" style=\"--i:" + i + "\"></i><i class=\"of\">" + ICONS.html(FORMS[k].i) + "</i>";
+      b.innerHTML = "<i class=\"lkP\" style=\"--i:" + i + ";--r:1\"></i><i class=\"of\">" + ICONS.html(FORMS[k].i) + "</i>";
       b.onclick = () => (window.SG_PICK || setForm)(k + "2");
       row.appendChild(b);
     });
@@ -344,6 +344,7 @@
     hH = 2,
     hW = 0, // μέγεθος του καμβά την τελευταία φορά: αλλάζει μόνο όταν χρειάζεται
     hHt = 0,
+    hTall = 0, // 0–1: πόσο πίσω στέκεται η κάμερα, για κέρατα, στεφάνια και ό,τι ψηλώνει τον ήρωα
     hRel = -1e9;
   try {
     const cv = $("hCv");
@@ -579,9 +580,12 @@
     if (hInst) hInst.mixer.update(dt);
     {
       // το κάδρο πιάνει τον ήρωα και ολόκληρο το βάθρο με το μάτι
-      const R = hH * 2.86;
-      hcam.position.set(0, hH * 0.345 + R * Math.sin(hph + 0.05), R * Math.cos(hph + 0.05));
-      hcam.lookAt(0, hH * 0.345, 0);
+      const up = /2$/.test(HUMAN.form) ? 1 : typeof ROAD !== "undefined" && ROAD.on("hat") ? 0.55 : 0;
+      hTall += (up - hTall) * Math.min(1, dt * 5);
+      const R = hH * (2.86 + 0.62 * hTall),
+        y = hH * (0.345 + 0.085 * hTall);
+      hcam.position.set(0, y + R * Math.sin(hph + 0.05), R * Math.cos(hph + 0.05));
+      hcam.lookAt(0, y, 0);
     }
     hr.render(hsc, hcam);
   }

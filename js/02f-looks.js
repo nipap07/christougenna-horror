@@ -169,7 +169,7 @@ const LOOKS = {};
     glsl:
       "float v=lkN(p*7.)*.6+lkN(p*19.)*.4,up=smoothstep(-.1,.85,n.y+(v-.5)*.9),k=lkC(p*6.5,.09);" +
       "c=mix(vec3(.004,.014,.034),vec3(.035,.13,.24),clamp(L*1.8+v*.3,0.,1.));" +
-      "up*=smoothstep(.42,.72,v+up*.22);c=mix(c,vec3(.3,.46,.58),up*.75);" +
+      "up*=smoothstep(.42,.72,v+up*.22);c=mix(c,vec3(.19,.32,.43),up*.75);" +
       "c=mix(c,vec3(.4,.7,.85),k*.4);ro=mix(.16,.75,up);me=.05;" +
       // βαθύ φως μέσα από τον πάγο, δυνατό στις άκρες και μέσα στο κλουβί του κεφαλιού
       "float in_=smoothstep(1.5,1.62,p.y)*(1.-smoothstep(1.8,1.95,p.y));" +
@@ -213,7 +213,7 @@ const LOOKS = {};
       "float run=smoothstep(.62,.8,d)*smoothstep(.15,1.3,p.y);float s=clamp(max(top,run),0.,1.);s=smoothstep(.35,.6,s);" +
       "float b=lkN(p*34.-vec3(0.,uT*.12,0.));" +
       "c=mix(vec3(.018,.02,.016)+L*.12,mix(vec3(.012,.04,.002),vec3(.08,.2,.006),b),s);ro=mix(.7,.1,s);me=0.;" +
-      "float ed=s*(1.-s)*4.;e=(mix(vec3(.004,.02,0.),vec3(.1,.27,.006),b*b*b*1.6)*s+vec3(.16,.42,.01)*ed*.5)*(.85+.15*sin(uT*1.1+p.y*5.))+vec3(.6,1.,.08)*old*1.6;",
+      "float ed=s*(1.-s)*4.;e=(mix(vec3(.004,.02,0.),vec3(.1,.27,.006),b*b*b*1.6)*s+vec3(.16,.42,.01)*ed*.5)*(.5+.09*sin(uT*1.1+p.y*5.))+vec3(.6,1.,.08)*old*1.6;",
     more(K) {
       const goo = { c: [0x1c3203, 0x64960c], g: [0x0b1c00, 0x5c9a06], k: 0.6, pow: 0.55 };
       // φούσκα: τέσσερις δακτύλιοι μιας σφαίρας
@@ -246,7 +246,7 @@ const LOOKS = {};
           l = i % 2 ? 0.15 : 0.2,
           tin = { c: [0x2b2f2c, 0x59605a], s: 1 };
         K.tube([P(-0.03), P(0.1)], [0.004, 0.005], 5, tin, q.i);
-        K.tube([P(0.1), P(0.1 + l)], [0.026, 0.026], 9, { c: [0x24480a, 0x3f7010], g: [0x4f9a06, 0x1c4a02], k: 0.85, s: 1 }, q.i);
+        K.tube([P(0.1), P(0.1 + l)], [0.026, 0.026], 9, { c: [0x1c3a08, 0x2c500c], g: [0x4f9a06, 0x143a02], k: 0.6, s: 1 }, q.i);
         [0.1, 0.1 + l * 0.5, 0.1 + l].forEach((t) => K.tube([P(t - 0.006), P(t + 0.006)], [0.031, 0.031], 9, tin, q.i));
         K.tube([P(0.1 + l), P(0.18 + l)], [0.008, 0.008], 5, tin, q.i);
         K.tube([P(0.18 + l), P(0.192 + l)], [0.03, 0.03], 9, tin, q.i);
@@ -265,7 +265,7 @@ const LOOKS = {};
       "vec3 cl=floor(p*42.);float st=step(.982,lkH(cl))*(1.-smoothstep(.12,.42,length(fract(p*42.)-.5)))*(.6+.4*sin(uT*1.3+cl.x));" +
       "c=mix(vec3(.012,.006,.024)+L*vec3(.06,.03,.12),vec3(.035,.03,.045)+L*.28,g);ro=mix(.62,.24,g);me=g*.95;" +
       "float deep=smoothstep(1.2,.3,p.y)*smoothstep(.45,.75,v);" +
-      "e=vec3(.3,.03,.75)*k*.85+vec3(.07,.006,.2)*deep*.7+vec3(.75,.55,1.)*st*1.2*(1.-g)+vec3(.06,.008,.15)*fr+vec3(.8,.35,1.4)*old*1.5;",
+      "e=vec3(.3,.03,.75)*k*.85+vec3(.05,.004,.15)*deep*.55+vec3(.75,.55,1.)*st*1.2*(1.-g)+vec3(.06,.008,.15)*fr+vec3(.8,.35,1.4)*old*1.5;",
     more(K) {
       const h = K.at("Head"),
         o = V(0, h.y + 0.13, -0.16),

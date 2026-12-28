@@ -5,11 +5,13 @@
 // Το τοπίο ζωγραφίζεται σε έναν καμβά στο μέγεθος της οθόνης, μόνο όσο η οθόνη είναι ανοιχτή· τα δώρα είναι κουμπιά
 // από πάνω του. Χωρίς λέξεις: μόνο αριθμοί, εικονίδια και τα ονόματα των τόπων.
 const ROADV = (() => {
+  let ALL = [];
   const S = ROAD.S,
     BX = GIFTS.BOX,
-    A = S.concat(BX), // όλα τα βήματα: τα γνωστά δώρα, και μετά τα κλειστά κουτιά (js/33a-gifts.js)
-    from = (s) => (s && s.i ? A[s.i - 1].at : 0), // πόντοι του προηγούμενου βήματος
-    rank = (p) => A.filter((s) => s.at <= p).length,
+    // όλα τα βήματα με τη σειρά: τα γνωστά δώρα και τα κλειστά κουτιά (js/33a-gifts.js), όσα έχουν δώρο γι' αυτόν τον παίκτη
+    steps = () => S.concat(BX.slice(0, GIFTS.size())).sort((a, b) => a.at - b.at).map((s, a) => ((s.a = a), s)),
+    from = (s) => (s && s.a ? ALL[s.a - 1].at : 0), // πόντοι του προηγούμενου βήματος
+    rank = (p) => ALL.filter((s) => s.at <= p).length,
     box = $("road"),
     hex = (n) => "#" + n.toString(16).padStart(6, "0"),
     num = (n) => String(Math.round(n)).replace(/\B(?=(\d{3})+$)/g, " "),
@@ -114,6 +116,7 @@ const ROADV = (() => {
   // ---- Αρχική οθόνη: το κουμπί λέει μόνο του ποιο είναι το επόμενο δώρο και πόσο λείπει ----
   const bR = $("bRoad");
   function home() {
+    ALL = steps();
     const n = ROAD.next(),
       pts = ROAD.pts(),
       a = from(n),
@@ -131,10 +134,11 @@ const ROADV = (() => {
 
   // ---- Οθόνη τέλους: ο οδοιπόρος προχωρά, και ό,τι κέρδισε ανάβει ----
   function end(p0, to) {
+    ALL = steps();
     const n = ROAD.next(),
-      won = A.filter((s) => s.at > p0 && s.at <= to),
-      a = n ? from(n) : A[A.length - 2].at,
-      b = n ? n.at : A[A.length - 1].at,
+      won = ALL.filter((s) => s.at > p0 && s.at <= to),
+      a = n ? from(n) : ALL[ALL.length - 2].at,
+      b = n ? n.at : ALL[ALL.length - 1].at,
       pc = (v) => Math.max(0, Math.min(100, (100 * (v - a)) / (b - a))).toFixed(1),
       e = document.createElement("span");
     e.className = "rdE";
@@ -188,6 +192,7 @@ const ROADV = (() => {
   // τα έξι τέρατα στέκονται στον Πόλο, ο Στρατηγός στο τέλος του, η Σκιά στο τέλος της Λαπωνίας
   const BEAST = { 3: "nutcracker", 6: "giatros", 9: "archiereas", 12: "chasapis", 15: "thermastis", 18: "plasma", 21: "santa", 29: "shade" };
   function layout() {
+    ALL = steps();
     W = VW();
     H = VH();
     U = Math.max(0.78, Math.min(1.14, H / 393));
@@ -195,9 +200,10 @@ const ROADV = (() => {
     X = [];
     signs = [];
     beasts = [];
-    A.forEach((s, i) => {
+    ALL.forEach((s) => {
+      const i = s.i;
       if (s.slot === "box") {
-        if (!s.box) signs.push({ deep: true, x: x + 70 * U }), (x += 150 * U); // εδώ αρχίζει το βαθύ σκοτάδι
+        if (s.at > S[S.length - 1].at && !signs.some((q) => q.deep)) signs.push({ deep: true, x: x + 70 * U }), (x += 150 * U); // εδώ αρχίζει το βαθύ σκοτάδι
         x += 78 * U;
         X.push(x);
         x += 78 * U;
@@ -216,9 +222,9 @@ const ROADV = (() => {
   }
   const xOf = (p) => {
     const n = rank(p),
-      a = n ? A[n - 1].at : 0,
+      a = n ? ALL[n - 1].at : 0,
       xa = n ? X[n - 1] : 40 * U;
-    return n < A.length ? xa + ((X[n] - 30 * U - xa) * (p - a)) / (A[n].at - a) : xa + 40 * U;
+    return n < ALL.length ? xa + ((X[n] - 30 * U - xa) * (p - a)) / (ALL[n].at - a) : xa + 40 * U;
   };
   const clampX = (v) => Math.max(0, Math.min(LEN - W, v));
 
@@ -365,7 +371,7 @@ const ROADV = (() => {
       g.restore();
     });
   };
-  // τέρας δίπλα στον δρόμο: μια κουκουλωμένη σιλουέτα· όταν του έχεις ξεφύγει, το φως τη δείχνει
+  // τέρας δίπλα στον δρόμο: μια κουκουλωμένη σιλουέτα· got: το φως τη δείχνει (Στρατηγός και Σκιά, όταν έχουν ανοίξει)
   const beast = (x, y, h, won, k) => {
     const sw = Math.sin(now / 1500 + k) * 0.012,
       f = k % 2 ? 1 : -1, // προς τα πού γέρνει
@@ -408,7 +414,7 @@ const ROADV = (() => {
   };
   // φανάρι: στύλος με γάντζο, και το σώμα του γύρω από το δώρο
   const lamp = (s, x, lit, near) => {
-    const y = lampY(s.i),
+    const y = lampY(s.a),
       r = lampR(s),
       by = roadY(x + cx) - H * 0.062,
       px = x - r - 11 * U,
@@ -468,14 +474,14 @@ const ROADV = (() => {
   };
   // κουτί που κρέμεται με αλυσίδες από ένα ξερό κλαδί. Το ίδιο το κουτί είναι το κουμπί από πάνω (js/33a-gifts.js)
   const hung = (s, x, got, near) => {
-    const y = lampY(s.i) + Math.sin(now / 1700 + s.i * 1.7) * 1.5 * U,
+    const y = lampY(s.a) + Math.sin(now / 1700 + s.a * 1.7) * 1.5 * U,
       r = boxR(),
       wait = got && s.box >= seenN;
     if (wait) glow(glowT, x, y, r * 2.9, r * 2.9, 0.5 + 0.12 * Math.sin(now / 900)), glow(glowT, x, roadY(x + cx), r * 2.6, H * 0.06, 0.42);
     else if (got) glow(glowT, x, y, r * 2.2, r * 2.2, 0.26);
     else if (near) glow(glowC, x, y, r * 2.4, r * 2.4, 0.26 + 0.1 * Math.sin(now / 420));
     // το δέντρο: κορμός που χάνεται πάνω από την οθόνη και ένα κλαδί σαν χέρι
-    const f = s.i % 2 ? 1 : -1,
+    const f = s.a % 2 ? 1 : -1,
       tx = x - f * (r + 25 * U),
       by = roadY(tx + cx) - H * 0.05,
       top = y - r - H * 0.17,
@@ -719,8 +725,8 @@ const ROADV = (() => {
       const x = b.x - cx;
       if (x > -80 && x < W + 80) beast(x, roadY(b.x) - H * 0.05, H * 0.36, b.got, i + 3);
     });
-    const nx = A.findIndex((s) => s.at > shown);
-    A.forEach((s, i) => {
+    const nx = ALL.findIndex((s) => s.at > shown);
+    ALL.forEach((s, i) => {
       const x = X[i] - cx;
       if (x > -150 * U && x < W + 150 * U) (s.slot === "box" ? hung : lamp)(s, x, s.at <= shown, i === nx);
     });
@@ -770,7 +776,7 @@ const ROADV = (() => {
       g.fillRect(Math.max(0, d0), 0, W, H);
     }
     // ομίχλη στο τέλος του χτισμένου δρόμου
-    const e0 = X[A.length - 1] + 70 * U - cx;
+    const e0 = X[ALL.length - 1] + 70 * U - cx;
     if (e0 < W) {
       q = g.createLinearGradient(e0, 0, e0 + 330 * U, 0);
       q.addColorStop(0, "rgba(30,33,42,0)");
@@ -831,7 +837,7 @@ const ROADV = (() => {
       trip.t = Math.min(1, trip.t + dt / trip.d);
       const u = Math.max(0, trip.t);
       me = trip.a + (trip.b - trip.a) * u * u * (3 - 2 * u);
-      A.forEach((s, i) => s.at > shown && s.at <= trip.to && me >= X[i] - 30 * U && light(s));
+      ALL.forEach((s, i) => s.at > shown && s.at <= trip.to && me >= X[i] - 30 * U && light(s));
       cx = clampX(me - W * 0.36);
       if (trip.t >= 1) land_();
       mv = true;
@@ -844,7 +850,7 @@ const ROADV = (() => {
     shown = Math.max(shown, s.at);
     if (typeof snd === "function") snd(392 + 30 * (s.i % 8), 0.9, "sine", 0.1, 0);
     dressSteps();
-    const b = layer.querySelectorAll(".rdS")[s.i];
+    const b = layer.querySelector(".rdS[data-n=\"" + s.a + "\"]");
     if (b) b.classList.add("pop");
   };
   const land_ = () => {
@@ -854,10 +860,10 @@ const ROADV = (() => {
     dressSteps();
   };
   function dressSteps() {
-    const nx = A.findIndex((s) => s.at > shown);
+    const nx = ALL.findIndex((s) => s.at > shown);
     seenN = GIFTS.opened();
     layer.querySelectorAll(".rdS").forEach((b) => {
-      const s = A[b.dataset.n];
+      const s = ALL[b.dataset.n];
       if (s.slot === "box") {
         // κλειστό και σκοτεινό, κλειστό με φως στις χαραμάδες, ή ανοιχτό με το δώρο του μέσα
         const k = s.box < seenN ? 2 : s.at <= shown ? 1 : 0,
@@ -866,12 +872,12 @@ const ROADV = (() => {
         if (b.dataset.k !== h) (b.dataset.k = h), (b.querySelector(".in").innerHTML = it ? pic(it) : GIFTS.box(k));
         b.classList.toggle("wait", k === 1);
         b.classList.toggle("on", k === 2);
-        b.classList.toggle("nx", s.i === nx);
+        b.classList.toggle("nx", s.a === nx);
         b.classList.toggle("use", !!it && worn(it));
         return;
       }
       b.classList.toggle("on", s.at <= shown);
-      b.classList.toggle("nx", s.i === nx);
+      b.classList.toggle("nx", s.a === nx);
       b.classList.toggle("use", ROAD.on(s.slot) === s.id);
     });
   }
@@ -894,18 +900,19 @@ const ROADV = (() => {
     layer.style.width = LEN + "px";
     const px = (v) => v.toFixed(1) + "px";
     layer.innerHTML =
-      S.map((s, i) => {
+      S.map((s) => {
         const r = lampR(s);
-        return "<button class=\"rdS" + (s.big ? " big" : "") + "\" data-n=\"" + i + "\" aria-label=\"" + s.slot + " " + s.id + ", " + s.at + " points\" style=\"left:" + px(X[i] - r) + ";top:" + px(lampY(i) - r) + ";width:" + px(2 * r) + ";height:" + px(2 * r) + "\">" + pic(s) + "<i class=\"ck\">" + ICONS.svg("check") + "</i><span>" + num(s.at) + "</span></button>";
+        return "<button class=\"rdS" + (s.big ? " big" : "") + "\" data-n=\"" + s.a + "\" aria-label=\"" + s.slot + " " + s.id + ", " + s.at + " points\" style=\"left:" + px(X[s.a] - r) + ";top:" + px(lampY(s.a) - r) + ";width:" + px(2 * r) + ";height:" + px(2 * r) + "\">" + pic(s) + "<i class=\"ck\">" + ICONS.svg("check") + "</i><span>" + num(s.at) + "</span></button>";
       }).join("") +
-      BX.map((s) => {
+      ALL.filter((s) => s.slot === "box").map((s) => {
         const r = boxR();
-        return "<button class=\"rdS bx\" data-n=\"" + s.i + "\" aria-label=\"gift, " + s.at + " points\" style=\"left:" + px(X[s.i] - r) + ";top:" + px(lampY(s.i) - r) + ";width:" + px(2 * r) + ";height:" + px(2 * r) + "\"><em class=\"in\"></em><i class=\"ck\">" + ICONS.svg("check") + "</i><span>" + num(s.at) + "</span></button>";
+        return "<button class=\"rdS bx\" data-n=\"" + s.a + "\" aria-label=\"gift, " + s.at + " points\" style=\"left:" + px(X[s.a] - r) + ";top:" + px(lampY(s.a) - r) + ";width:" + px(2 * r) + ";height:" + px(2 * r) + "\"><em class=\"in\"></em><i class=\"ck\">" + ICONS.svg("check") + "</i><span>" + num(s.at) + "</span></button>";
       }).join("") +
-      beasts.map((b) => ((b.got = REW.has(b.k)), "<div class=\"rdM" + (b.got ? " on" : "") + "\" style=\"left:" + px(b.x) + ";top:" + px(roadY(b.x) - H * 0.41 - 15 * U) + "\">" + ICONS.html(window.SG_FORM.all[b.k].i) + ICONS.svg(b.got ? "check" : "padlock", "st") + "</div>")).join("") +
+      // μόνο ο Στρατηγός και η Σκιά έχουν σημάδι: ανοίγουν με την πίστα τους. Τα έξι τέρατα είναι σκέτες σιλουέτες
+      beasts.filter((b) => !REW.MONS.includes(b.k)).map((b) => ((b.got = REW.has(b.k)), "<div class=\"rdM" + (b.got ? " on" : "") + "\" style=\"left:" + px(b.x) + ";top:" + px(roadY(b.x) - H * 0.41 - 15 * U) + "\">" + ICONS.html(window.SG_FORM.all[b.k].i) + ICONS.svg(b.got ? "check" : "padlock", "st") + "</div>")).join("") +
       signs.filter((s) => !s.deep).map((s) => "<div class=\"rdSign\" style=\"left:" + px(s.x) + ";top:" + px(roadY(s.x) - H * 0.33) + "\"><span>" + LV.get(s.id).name + "</span>" + ICONS.html(s.soon ? "🚧" : LV.get(s.id).goal[0]) + "</div>").join("");
     $("rdBack").onclick = hide;
-    layer.querySelectorAll(".rdS").forEach((b) => (b.onclick = () => !moved && tap(A[b.dataset.n])));
+    layer.querySelectorAll(".rdS").forEach((b) => (b.onclick = () => !moved && tap(ALL[b.dataset.n])));
     const D = $("rdDrag");
     let lx = 0,
       lt = 0;
@@ -960,32 +967,33 @@ const ROADV = (() => {
       },
       big = b === n && n ? S.find((s) => s.big && s.at > n.at) : b,
       was = S.filter((s) => s.big && s.at <= p).pop(),
-      left = GIFTS.certain();
+      left = GIFTS.certain(),
+      boxed = GIFTS.earned(p) > 0 || !n || n.slot === "box"; // έφτασε στα κουτιά
     box.querySelector(".tot b").textContent = num(p);
     put(box.querySelector(".go.nx"), n, from(n));
     put(box.querySelector(".go.bg"), big, was ? was.at : 0);
-    // μετά το τελευταίο γνωστό δώρο: πόσα κουτιά ανοίχτηκαν, και σε πόσα το πολύ έρχεται σκοτεινή εμφάνιση
+    // μετά το τελευταίο γνωστό δώρο: πόσα κουτιά ανοίχτηκαν, και σε πόσα το πολύ έρχεται μορφή τέρατος
     const t = box.querySelector(".tot small");
-    t.style.display = p >= GIFTS.FROM ? "" : "none";
-    t.innerHTML = GIFTS.all() ? ICONS.svg("check") + GIFTS.box(2) + BX.length : GIFTS.box(2) + GIFTS.opened() + "/" + BX.length;
+    t.style.display = boxed ? "" : "none";
+    t.innerHTML = GIFTS.all() ? ICONS.svg("check") + GIFTS.box(2) + GIFTS.size() : GIFTS.box(2) + GIFTS.opened() + "/" + GIFTS.size();
     const q = box.querySelector(".go.bg");
-    if (!big && n && left && p >= GIFTS.FROM) {
+    if (!big && n && left && boxed) {
       q.style.display = "";
-      q.innerHTML = "<span class=\"pp\">" + GIFTS.art(GIFTS.chances()[0].items[0]) + "</span><span class=\"q\">" + pips(left) + "</span>";
-      q.onclick = () => goTo(BX[Math.min(BX.length - 1, GIFTS.opened())]);
-      q.setAttribute("aria-label", "New look within " + left + " gifts");
+      q.innerHTML = "<span class=\"pp\">" + GIFTS.art(GIFTS.chances().find((t) => /form|look/.test(t.slot) && t.items.length).items[0]) + "</span><span class=\"q\">" + pips(left) + "</span>";
+      q.onclick = () => goTo(BX[Math.min(GIFTS.size() - 1, GIFTS.opened())]);
+      q.setAttribute("aria-label", "A villain form within " + left + " gifts");
     }
   }
 
   const goTo = (s) => {
     if (trip) land_();
     vx = 0;
-    pan = clampX(X[s.i] - W * 0.5);
+    pan = clampX(X[s.a] - W * 0.5);
     tap(s);
   };
 
   // ---- Τα κουτιά: τι μπορεί να βγει, με τι πιθανότητα, και το άνοιγμα ----
-  // κουκίδες ως το σίγουρο: γεμάτες όσα κουτιά πέρασαν χωρίς σκοτεινή εμφάνιση, και ο αριθμός όσων μένουν το πολύ
+  // κουκίδες ως το σίγουρο: γεμάτες όσα κουτιά πέρασαν χωρίς μορφή τέρατος, και ο αριθμός όσων μένουν το πολύ
   const pips = (left) => "<span class=\"pips\">" + Array.from({ length: GIFTS.SURE }, (_, i) => "<i class=\"" + (i < GIFTS.SURE - left ? "f" : i === GIFTS.SURE - 1 ? "l" : "") + "\"></i>").join("") + "<b>" + (left > 1 ? "≤ " : "") + left + "</b></span>",
     worn = (it) => (it.big ? window.SG_FORM.now() === it.id : ROAD.on(it.slot) === it.id),
     wearIt = (it, off) => {
@@ -1005,16 +1013,18 @@ const ROADV = (() => {
       c = $("rdOdds"),
       left = GIFTS.certain(),
       got = GIFTS.got().slice(0, GIFTS.opened());
-    pan = clampX(X[s.i] - W * 0.5);
-    layer.querySelectorAll(".rdS").forEach((b) => b.classList.toggle("sel", +b.dataset.n === s.i));
+    pan = clampX(X[s.a] - W * 0.5);
+    layer.querySelectorAll(".rdS").forEach((b) => b.classList.toggle("sel", +b.dataset.n === s.a));
     // ό,τι έχει ήδη φαίνεται σβηστό με ✓· δεν ξαναβγαίνει
-    const cell = (t) =>
-      "<div class=\"kd" + (t.slot === "look" ? " lk" : "") + (t.pc ? "" : " no") + "\"><span class=\"its\">" +
-      GIFTS.POOL.filter((g) => g.slot === t.slot).map((g) => "<i class=\"" + (got.includes(g.key) ? "got" : "") + "\">" + pic(g) + (got.includes(g.key) ? ICONS.svg("check") : "") + "</i>").join("") +
-      "</span><b>" + t.pc + "%</b>" + (t.slot === "look" && left ? pips(left) : "") + "</div>";
+    const has = (g) => got.includes(g.key) || (g.slot === "form" && (PLAYERS.cur().won || []).includes(g.id)),
+      cell = (t) =>
+      "<div class=\"sort" + (/form|look/.test(t.slot) ? " lk" : "") + (t.pc ? "" : " no") + "\"><span class=\"its\">" +
+      GIFTS.POOL.filter((g) => g.slot === t.slot).map((g) => "<i class=\"" + (has(g) ? "got" : "") + "\">" + pic(g) + (has(g) ? ICONS.svg("check") : "") + "</i>").join("") +
+      "</span><b>" + t.pc + "%</b>" + "</div>";
     c.innerHTML =
       "<div class=\"hd\">" + GIFTS.box(s.at <= p ? 1 : 0) +
-      (s.at <= p ? "<button class=\"pri\" id=\"rdGo\">Open</button>" : "<span class=\"mis\"><b>" + num(s.at - p) + star + "</b><em><i style=\"width:" + Math.max(3, Math.min(100, (100 * (p - from(s))) / GIFTS.STEP)).toFixed(1) + "%\"></i></em></span>") +
+      (s.at <= p ? "<button class=\"pri\" id=\"rdGo\">Open</button>" : "<span class=\"mis\"><b>" + num(s.at - p) + star + "</b><em><i style=\"width:" + Math.max(3, Math.min(100, (100 * (p - from(s))) / (s.at - from(s)))).toFixed(1) + "%\"></i></em></span>") +
+      (left ? "<div class=\"by\">" + pic(T[0].items[0] || T[1].items[0]) + pips(left) + "</div>" : "") +
       "<button class=\"cls\" aria-label=\"Close\">" + ICONS.svg("x") + "</button></div><div class=\"ks\">" + T.map(cell).join("") + "</div>";
     c.classList.add("on");
     c.querySelector(".cls").onclick = shut;
@@ -1087,7 +1097,8 @@ const ROADV = (() => {
       used = worn(s),
       got = GIFTS.got().slice(0, GIFTS.opened()),
       kin = S.filter((q) => q.slot === s.slot && ROAD.has(q)).concat(GIFTS.POOL.filter((q) => q.slot === s.slot && GIFTS.has(q.key))),
-      sel = b ? b.i : s.gift ? (got.includes(s.key) ? S.length + got.indexOf(s.key) : -1) : s.i;
+      home_ = b || (s.gift ? BX[got.indexOf(s.key)] : s),
+      sel = home_ ? home_.a : -1;
     layer.querySelectorAll(".rdS").forEach((b) => b.classList.toggle("sel", +b.dataset.n === sel));
     c.innerHTML =
       "<span class=\"pv\">" + pic(s) + "</span>" +
@@ -1154,5 +1165,5 @@ const ROADV = (() => {
       paint(false);
     }, 180);
   });
-  return { home, end, toast, show, hide, pic, card, tap, go: (i) => (pan = null, (cx = clampX(X[i] - W * 0.5))), get open() { return open; } };
+  return { home, end, toast, show, hide, pic, card, tap, go: (i) => (pan = null, (cx = clampX(X[(i < S.length ? S[i] : BX[i - S.length]).a] - W * 0.5))), get open() { return open; } };
 })();

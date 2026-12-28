@@ -10,9 +10,9 @@
 // λιγότερο από το να συνεχίσεις. Κανένα σύνολο πίστας δεν είναι γραμμένο εδώ: στόχοι, σημεία και αστέρια μετριούνται
 // ζωντανά, και ό,τι άλλο ανεβάζει το ★ πιάνεται από τη διαφορά του.
 //
-// ΔΩΡΑ. Μόνο εμφάνιση: κανένα δεν κάνει το παιχνίδι ευκολότερο. Φαίνονται όλα από πριν. Οι μορφές των τεράτων
-// κερδίζονται όπως πάντα (js/32-rewards.js)· στον δρόμο φαίνονται σαν τοπίο. Μετά το τέλος του S έρχεται ένα
-// δώρο-έκπληξη κάθε 1.500 πόντους: js/33a-gifts.js.
+// ΔΩΡΑ. Μόνο εμφάνιση: κανένα δεν κάνει το παιχνίδι ευκολότερο. Φαίνονται όλα από πριν. Μετά το τέλος
+// του S έρχεται ένα δώρο-έκπληξη κάθε 1.500 πόντους (js/33a-gifts.js), και μόνο από εκεί βγαίνουν οι μορφές των τεράτων.
+// Οι σιλουέτες τους δίπλα στον δρόμο είναι σκέτο τοπίο. Η πρώτη φορά που ξεφεύγεις από το καθένα δίνει 150 πόντους (p.esc).
 //
 // Αποθήκευση, στον ενεργό παίκτη: p.road = { v, pts, first: {πίστα: [κλειδιά]}, run: {πίστα: {k, u, b, x}}, old, on, seen }
 const ROAD = (() => {
@@ -94,6 +94,9 @@ const ROAD = (() => {
   const blank = () => ({ v: 1, pts: 0, first: {}, run: {}, old: {}, on: {}, seen: 0 }),
     put = () => LV.test || PLAYERS.save();
 
+  // Από ποια τέρατα έχει ξεφύγει. Ως τις 28/12 η απόδραση χάριζε και τη μορφή, και γραφόταν μόνο εκεί (p.won).
+  const fled = (p) => REW.MONS.filter((k) => (p.esc || []).includes(k) || (p.won || []).includes(k));
+
   // Παλιός παίκτης, πριν υπάρξει ο δρόμος: παίρνει μία φορά ό,τι αποδεικνύει η αποθήκευσή του, με τις ίδιες αξίες.
   function convert(p) {
     const r = blank(),
@@ -123,7 +126,7 @@ const ROAD = (() => {
       add(l.id, [1, 2, 4].filter((b) => (q.md || 0) & b).map((b) => ["m" + b, 250]));
       if (q.done) add(l.id, [["win", l.id === "pole" ? 500 : 700]]);
     });
-    add("all", (p.won || []).filter((k) => REW.MONS.includes(k)).map((k) => ["e." + k, 150]));
+    add("all", fled(p).map((k) => ["e." + k, 150]));
     // ποτέ λιγότερα από τα ρεκόρ του
     r.pts = Math.max(r.pts, Object.keys(lv).reduce((k, id) => k + (lv[id].best || 0), 0), p.best || 0);
     r.from = r.seen = r.pts;
@@ -225,7 +228,7 @@ const ROAD = (() => {
     }
     was = w;
     // τέρατα που ξέφυγε: μία φορά το καθένα
-    (P().won || []).forEach((k) => REW.MONS.includes(k) && !(r.first.all || []).includes("e." + k) && (pay(r, "all", null, "e." + k, 150), (wrote = true)));
+    fled(P()).forEach((k) => !(r.first.all || []).includes("e." + k) && (pay(r, "all", null, "e." + k, 150), (wrote = true)));
     if (wrote || r.pts !== p0) put();
   }
   const tick = () => {
@@ -290,8 +293,7 @@ const ROAD = (() => {
   // ---- Διακριτικό μήνυμα μέσα στο παιχνίδι: μόνο σε ήσυχη στιγμή ----
   const calm = () =>
     !AW.length && !SUM.q.length && st !== "chase" && !(st !== "out" && seen > 0) && !SHOCK.on && !TLK.on && !INT.dlgOn && !WATCH.on && !PRI.al && !PRI.vph && !PRI.kp && hurt < 0.75 &&
-    $("scare").style.display !== "block" && !(LVL.on && LVL.foes.some((f) => f.g.visible && (f.chase > 0 || Math.hypot(f.g.position.x - PL.x, f.g.position.z - PL.z) < 9))) &&
-    !($("won") && $("won").classList.contains("on"));
+    $("scare").style.display !== "block" && !(LVL.on && LVL.foes.some((f) => f.g.visible && (f.chase > 0 || Math.hypot(f.g.position.x - PL.x, f.g.position.z - PL.z) < 9)));
   let quiet = 0,
     busy = 0;
   function toast() {

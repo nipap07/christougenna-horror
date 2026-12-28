@@ -1876,37 +1876,6 @@ html:not(.ready) #dCard .dBtns {
   height: 16px;
   color: var(--dim);
 }
-#won {
-  position: fixed;
-  top: calc(17 * var(--vh));
-  left: 50%;
-  z-index: 60;
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  padding: 10px 22px;
-  color: var(--gold-hi);
-  background: rgba(12, 8, 10, 0.86);
-  border: 1px solid var(--gold);
-  border-radius: 999px;
-  box-shadow: 0 0 34px rgba(217, 178, 90, 0.35);
-  opacity: 0;
-  transform: translate(-50%, -14px);
-  transition: opacity 0.5s, transform 0.5s;
-  pointer-events: none;
-}
-#won.on {
-  opacity: 1;
-  transform: translate(-50%, 0);
-}
-#won .ic {
-  width: 46px;
-  height: 46px;
-}
-#won .i-padlock-open {
-  width: 24px;
-  height: 24px;
-}
 /* οι τρεις προκλήσεις κάθε πίστας */
 .md .ic {
   opacity: 0.32;
@@ -2874,7 +2843,7 @@ html.hold #load {
 /* δώρα-έκπληξη (js/33a-gifts.js): κουτιά πάνω στον δρόμο, πιθανότητες, άνοιγμα */
 .lkP {
   display: block;
-  background: url(../assets/ui/looks.webp) calc(var(--i) * 20%) 0 / 600% 100%;
+  background: url(../assets/ui/looks.webp) calc(var(--i) * 20%) calc(var(--r) * 100%) / 600% 200%;
 }
 .rdS.bx > .in {
   display: block;
@@ -2983,8 +2952,7 @@ html.hold #load {
   bottom: calc(8px + var(--sab));
   display: flex;
   gap: 12px;
-  width: max-content;
-  max-width: calc(100% - 24px - var(--sal) - var(--sar));
+  width: min(780px, calc(100% - 24px - var(--sal) - var(--sar)));
   padding: 10px;
   background: rgba(9, 6, 11, 0.95);
   border: 1px solid #6a4a6e;
@@ -3014,7 +2982,7 @@ html.hold #load {
   width: 62px;
   min-height: 34px;
 }
-#rdOdds .hd button {
+#rdOdds .hd .pri {
   width: 100%;
   min-height: 44px;
   padding: 4px 8px;
@@ -3050,14 +3018,15 @@ html.hold #load {
 }
 #rdOdds .ks {
   display: grid;
-  grid-template-columns: repeat(16, 1fr);
+  flex: 1;
+  grid-template-columns: repeat(6, 1fr);
   gap: 7px;
   min-width: 0;
 }
-/* τα είδη: τρία κομμάτια ή δύο, ανάλογα με το πόσα δώρα έχει το καθένα */
-#rdOdds .kd {
+/* πάνω οι δύο ομάδες μορφών, κάτω τα έξι είδη των μικρών */
+#rdOdds .sort {
   display: flex;
-  grid-column: span 6;
+  grid-column: span 2;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
@@ -3067,51 +3036,74 @@ html.hold #load {
   border: 1px solid rgba(140, 110, 150, 0.28);
   border-radius: 8px;
 }
-#rdOdds .kd:nth-child(3n + 1) {
-  grid-column: span 4;
-}
-#rdOdds .kd.lk {
-  grid-column: 1 / -1;
-  justify-content: flex-start;
-  gap: 14px;
+#rdOdds .sort.lk {
+  grid-column: span 3;
   background: linear-gradient(90deg, #2c0f1c, #170d1c);
   border-color: #8a3a4a;
 }
-#rdOdds .kd > b {
+#rdOdds .sort > b {
   flex: none;
   font: 600 1.2rem/1 var(--ui);
   font-variant-numeric: tabular-nums;
   color: var(--ink);
 }
-#rdOdds .kd.lk > b {
-  font-size: 1.6rem;
+#rdOdds .sort.lk > b {
+  font-size: 1.45rem;
   color: var(--gold-hi);
 }
-#rdOdds .kd.lk .pips {
-  margin-left: auto;
+#rdOdds .by {
+  display: flex;
+  align-items: center;
+  gap: 5px;
 }
-#rdOdds .kd.no {
+#rdOdds .by .rdP {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border: 1px solid #8a3a4a;
+  border-radius: 5px;
+}
+#rdOdds .by .pips {
+  gap: 3px;
+}
+#rdOdds .by .pips i {
+  width: 7px;
+  height: 7px;
+}
+#rdOdds .by .pips i.l {
+  width: 10px;
+  height: 10px;
+}
+#rdOdds .cls {
+  position: absolute;
+  right: -10px;
+  top: -20px;
+  width: 44px;
+  min-width: 0;
+  height: 44px;
+  padding: 0;
+  border-radius: 50%;
+}
+#rdOdds .sort.no {
   opacity: 0.45;
 }
 #rdOdds .its {
   display: flex;
+  flex: 1;
   gap: 3px;
   min-width: 0;
 }
 #rdOdds .its i {
   position: relative;
-  flex: 0 1 38px;
-  width: 38px;
+  flex: 0 1 46px;
+  width: 46px;
   aspect-ratio: 1;
   min-width: 0;
   border: 0;
 }
-#rdOdds .lk .its {
-  gap: 6px;
-}
 #rdOdds .lk .its i {
-  flex-basis: 58px;
-  width: 58px;
+  flex-basis: 48px;
+  width: 48px;
 }
 #rdOdds .its .rdP {
   width: 100%;
@@ -3316,7 +3308,7 @@ html.hold #load {
   border-radius: 5px;
 }
 .fmX .lk .lkP {
-  filter: brightness(0) drop-shadow(0 0 1px rgba(200, 110, 110, 0.9));
+  filter: brightness(0) drop-shadow(0 0 1.5px rgba(235, 130, 120, 1));
 }
 .fmX .fm.on {
   box-shadow: 0 0 0 2px var(--gold);
@@ -3342,17 +3334,14 @@ html.hold #load {
   #rdOdds .hd {
     width: 96px;
   }
-  #rdOdds .kd > b {
+  #rdOdds .sort > b {
     font-size: 1.05rem;
   }
-  #rdOdds .kd.lk > b {
-    font-size: 1.4rem;
-  }
-  #rdOdds .lk .its i {
-    flex-basis: 48px;
+  #rdOdds .sort.lk > b {
+    font-size: 1.2rem;
   }
   #rdOdds .its i {
-    flex-basis: 32px;
+    flex-basis: 38px;
   }
   #rdTop .tot small {
     margin-left: 2px;
@@ -3367,11 +3356,12 @@ html.hold #load {
   #rdOdds .ks {
     gap: 5px;
   }
-  #rdOdds .kd {
+  #rdOdds .sort {
     padding-block: 2px;
   }
+  #rdOdds .its i,
   #rdOdds .lk .its i {
-    flex-basis: 50px;
+    flex-basis: 40px;
   }
 }
 

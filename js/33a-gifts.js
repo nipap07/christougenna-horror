@@ -1,12 +1,18 @@
 // Δώρα-έκπληξη: ό,τι έρχεται μετά το τέλος του δρόμου (js/33-road.js). Η οθόνη τους είναι στο js/33b-road-view.js.
 //
 // Μετά τους 18.000 πόντους, κάθε 1.500 κερδίζεται ένα κλειστό κουτί. Μόνο παίζοντας: ούτε χρήματα, ούτε χρόνος που
-// τελειώνει, και κανένα κουτί δεν χάνεται. Είναι ακριβώς όσα και τα δώρα (POOL): όταν ανοίξουν όλα, τελείωσαν.
+// τελειώνει, και κανένα κουτί δεν χάνεται. Είναι ακριβώς όσα και τα δώρα που λείπουν από τον παίκτη: όταν ανοίξουν
+// όλα, τελείωσαν.
+//
+// ΜΟΡΦΕΣ. Τα έξι τέρατα κερδίζονται ΜΟΝΟ από εδώ, ποτέ επειδή τους ξέφυγες: έξι κανονικές μορφές και έξι σκοτεινές
+// (js/02f-looks.js), δώδεκα χωριστά δώρα. Η σκοτεινή μπορεί να έρθει και πριν από την κανονική, και φοριέται μόνη της.
+// Όποιος είχε ανοίξει μια μορφή με τον παλιό κανόνα (p.won) την κρατά, και δεν του ξαναβγαίνει.
 //
 // ΠΙΘΑΝΟΤΗΤΕΣ. Το chances() δίνει ακέραια ποσοστά ανά είδος, που κάνουν πάντα 100. Τα ΙΔΙΑ νούμερα δείχνει η κάρτα και
 // με τα ΙΔΙΑ κληρώνει το draw(): δεν υπάρχει δεύτερος πίνακας πουθενά. Μέσα σε ένα είδος, όσα μένουν είναι ισόποσα.
-//   μια σκοτεινή εμφάνιση τέρατος (js/02f-looks.js): 25%, και 100% αν είναι το πέμπτο κουτί από την τελευταία
-//   τα υπόλοιπα είδη μοιράζονται ό,τι μένει, ανάλογα με το πόσα δώρα έχει ακόμη το καθένα
+//   μορφή τέρατος 45%: κανονική 30, σκοτεινή 15. Αν τελειώσει το ένα είδος, το άλλο παίρνει και τα 45
+//   το πέμπτο κουτί από την τελευταία μορφή είναι σίγουρα μορφή: 67 και 33
+//   τα μικρά δώρα μοιράζονται ό,τι μένει, ανάλογα με το πόσα έχει ακόμη το κάθε είδος
 // Ό,τι έχει ήδη ο παίκτης δεν ξαναβγαίνει ποτέ.
 //
 // Η κλήρωση γίνεται ΜΙΑ φορά και γράφεται πριν αρχίσει η σκηνή του ανοίγματος. Αν κλείσει η σελίδα στη μέση, το κουτί
@@ -14,21 +20,24 @@
 //
 // Αποθήκευση, στον ενεργό παίκτη: p.road.gf = { got: [κλειδιά με τη σειρά που βγήκαν], now: 1 όσο το τελευταίο δεν έχει φανεί }
 const GIFTS = (() => {
-  const FROM = 18000, // γραμμένο εδώ και όχι από το S: αν ο δρόμος αποκτήσει κι άλλα βήματα, τα κουτιά μένουν στη θέση τους
-    STEP = 1500,
-    LOOK = 25, // τοις εκατό
-    SURE = 5, // το πολύ κάθε τόσα κουτιά, μία σκοτεινή εμφάνιση
+  const SHAPE = 45, // τοις εκατό, μορφή τέρατος
+    SURE = 5, // το πολύ κάθε τόσα κουτιά, μία μορφή
+    MON6 = REW.MONS, // η σειρά τους είναι και η σειρά στα πορτρέτα
     POOL = [
-      ["look", "nutcracker2"], ["look", "giatros2"], ["look", "archiereas2"], ["look", "chasapis2"], ["look", "thermastis2"], ["look", "plasma2"],
+      ...MON6.map((k) => ["form", k]),
+      ...MON6.map((k) => ["look", k + "2"]),
       ["pal", "raven"], ["pal", "skull"], ["pal", "spider"],
       ["hat", "crown"], ["hat", "candles"], ["hat", "eye"],
       ["aura", "moths"], ["aura", "ash"], ["aura", "mist"],
       ["altar", "skulls"], ["altar", "roses"],
       ["knife", "bone"], ["knife", "key"],
       ["trail", "eye"],
-    ].map((a) => ({ slot: a[0], id: a[1], key: a[0] + "." + a[1], big: a[0] === "look", gift: true })),
+    ].map((a) => ({ slot: a[0], id: a[1], key: a[0] + "." + a[1], big: a[0] === "form" || a[0] === "look", gift: true })),
     KINDS = [...new Set(POOL.map((g) => g.slot))],
-    BOX = POOL.map((_, k) => ({ slot: "box", id: "" + k, key: "box." + k, box: k, i: ROAD.S.length + k, at: FROM + STEP * (k + 1) }));
+    // Σε πόσους πόντους κρέμεται κάθε κουτί: ο ΜΟΝΟΣ πίνακας. Μπορούν να μπουν και κουτιά πριν από τους 18.000, ανάμεσα στα
+    // γνωστά δώρα· η σειρά πρέπει να ανεβαίνει, και να είναι τόσα όσα και τα δώρα του POOL.
+    AT = Array.from(POOL, (_, k) => 19500 + 1500 * k),
+    BOX = AT.map((at, k) => ({ slot: "box", id: "" + k, key: "box." + k, box: k, at }));
   const D = () => {
       const r = ROAD.data();
       return (r.gf = r.gf || { got: [] });
@@ -36,14 +45,16 @@ const GIFTS = (() => {
     of = (k) => POOL.find((g) => g.key === k);
 
   // ---- Πόσα κουτιά ----
-  const earned = (pts) => Math.max(0, Math.min(BOX.length, Math.floor((pts - FROM) / STEP))),
+  // Όσα άνοιξε και όσα δώρα του λείπουν ακόμη: κουτί χωρίς δώρο μέσα δεν υπάρχει.
+  const size = () => D().got.length + left(D().got).length,
+    earned = (pts) => Math.min(size(), AT.filter((v) => v <= pts).length),
     opened = () => D().got.length - (D().now ? 1 : 0),
     owed = () => Math.max(0, earned(ROAD.pts()) - opened()),
-    next = (pts) => BOX.find((b) => b.at > pts) || null;
+    next = (pts) => BOX.slice(0, size()).find((b) => b.at > pts) || null;
 
   // ---- Πιθανότητες ----
-  const left = (G) => POOL.filter((g) => !G.includes(g.key));
-  // σε πόσα κουτιά το πολύ έρχεται σίγουρα σκοτεινή εμφάνιση· 1: στο επόμενο, 0: τις έχει όλες
+  const left = (G) => POOL.filter((g) => !G.includes(g.key) && !(g.slot === "form" && (PLAYERS.cur().won || []).includes(g.id)));
+  // σε πόσα κουτιά το πολύ έρχεται σίγουρα μορφή τέρατος· 1: στο επόμενο, 0: τις έχει όλες
   const sure = (G) => {
     if (!left(G).some((g) => g.big)) return 0;
     let n = 0;
@@ -54,11 +65,15 @@ const GIFTS = (() => {
   const table = (G) => {
     const L = left(G),
       T = KINDS.map((slot) => ({ slot, items: L.filter((g) => g.slot === slot), pc: 0 })),
-      look = T[0],
-      rest = T.slice(1).filter((t) => t.items.length);
+      form = T[0],
+      look = T[1],
+      rest = T.slice(2).filter((t) => t.items.length);
     if (!L.length) return T;
-    look.pc = !look.items.length ? 0 : !rest.length || sure(G) === 1 ? 100 : LOOK;
-    const of_ = 100 - look.pc,
+    const all = !form.items.length && !look.items.length ? 0 : !rest.length || sure(G) === 1 ? 100 : SHAPE;
+    // η σκοτεινή βγαίνει τις μισές φορές από την κανονική, όσο υπάρχουν και οι δύο
+    form.pc = !form.items.length ? 0 : !look.items.length ? all : Math.round((all * 2) / 3);
+    look.pc = all - form.pc;
+    const of_ = 100 - all,
       n = rest.reduce((k, t) => k + t.items.length, 0);
     if (!of_) return T;
     // ακέραια μέρη, και ό,τι περισσεύει σε όσα έχασαν τα περισσότερα στη στρογγυλοποίηση
@@ -99,6 +114,7 @@ const GIFTS = (() => {
       REW.paint();
     };
   // δικό του μόνο αφού ανοίξει το κουτί μπροστά του
+  // (οι μορφές του παλιού κανόνα είναι στο p.won: τις μετρά το REW.has)
   const has = (key) => LV.test || (D().got.includes(key) && !(D().now && D().got[D().got.length - 1] === key));
 
   // ==== Τα μικρά δώρα πάνω στο παιχνίδι ====
@@ -141,11 +157,11 @@ const GIFTS = (() => {
     hoop = (r, w, y) => new THREE.TorusGeometry(r, w, 7, 28).rotateX(Math.PI / 2).translate(0, y, 0);
   // κρανίο ύψους 1 περίπου, κοιτάζει προς το +z· g: φως μέσα στις κόγχες
   const skull = (g, s, m) => {
-    const bone = 0xc9bb9c,
+    const bone = 0xa89a7a,
       L = [
         [ball(0.42, 0, 0.12, -0.06, 0.92, 0.95, 1.08, 16), bone],
         [ball(0.24, 0, -0.16, 0.2, 1.05, 0.9, 0.9), bone],
-        [new THREE.BoxGeometry(0.34, 0.1, 0.26).translate(0, -0.4, 0.17), 0xb3a381],
+        [new THREE.BoxGeometry(0.34, 0.1, 0.26).translate(0, -0.4, 0.17), 0x8f8161],
         [ball(0.13, -0.155, 0.02, 0.31, 1, 0.95, 0.7), 0x080404],
         [ball(0.13, 0.155, 0.02, 0.31, 1, 0.95, 0.7), 0x080404],
         [new THREE.ConeGeometry(0.055, 0.12, 3).translate(0, -0.13, 0.41), 0x080404],
@@ -511,10 +527,10 @@ const GIFTS = (() => {
   };
   ["moths", "ash", "mist"].forEach((k) => (MAKE["aura." + k] = { at: "root", make: () => [air(k), null] }));
 
-  // Κορυφή του κεφαλιού και πλάτος, σε κάθε μορφή: εκεί κάθονται όσα μπαίνουν πάνω του [ύψος, κλίμακα, μπρος-πίσω]
+  // Κορυφή του κεφαλιού και πλάτος, σε κάθε μορφή: εκεί κάθονται όσα μπαίνουν πάνω του [ύψος, κλίμακα, μπρος-πίσω, πόσο φαρδύ είναι το ρούχο στην πλάτη]
   const TOP = {
-    survivor: [1.755, 1, 0], elf: [1.85, 1.1, 0], santa: [1.89, 1.15, 0], reindeer: [1.765, 1, 0], shade: [1.86, 1.05, 0],
-    nutcracker: [1.83, 1.12, 0.02], giatros: [1.88, 1, -0.03], archiereas: [1.96, 0.85, 0], chasapis: [1.77, 0.95, 0], thermastis: [1.88, 1.35, 0], plasma: [1.82, 0.9, 0],
+    survivor: [1.755, 1, 0], elf: [1.815, 1.1, 0], santa: [1.85, 1.15, 0, 0.07], reindeer: [1.765, 1, 0], shade: [1.83, 1.05, 0, 0.07],
+    nutcracker: [1.83, 1.12, 0.02], giatros: [1.88, 1, -0.03], archiereas: [1.91, 0.9, 0], chasapis: [1.77, 0.95, 0], thermastis: [1.88, 1.35, 0], plasma: [1.82, 0.9, 0],
   };
   const clock = () => (performance.now() / 1000) % 3600;
   // Βγάζει ό,τι φορούσε το σώμα I και του βάζει ό,τι είναι διαλεγμένο τώρα.
@@ -529,16 +545,16 @@ const GIFTS = (() => {
       const [o, live] = Q.make(),
         first = o.isMesh ? o : o.children.find((c) => c.isMesh) || o.children[0].children[0];
       let root = o;
+      const T = TOP[HUMAN.form.replace("2", "")] || TOP.survivor;
       if (Q.at === "root") I.root.add(o);
       else {
         root = I.at[Q.at].clone(false);
         root.add(o);
         I.bones[Q.at].add(root);
         if (Q.at === "Head") {
-          const T = TOP[HUMAN.form.replace("2", "")] || TOP.survivor;
           o.position.set(0, T[0], T[2]);
           o.scale.multiplyScalar(T[1]);
-        }
+        } else if (id === "spider") root.translateZ(-(T[3] || 0));
       }
       first.onBeforeRender = () => {
         const t = clock();
@@ -629,10 +645,10 @@ const GIFTS = (() => {
     "knife.bone": "<g transform='rotate(45 32 32)'><path d='M27 36Q24 12 36-8 40 14 37 36z' fill='#dccfae' stroke='#4a3a28'/><path d='M27 31l-6-3 6-3M27 23l-5-4 6-2M29 14l-4-4 6-1' fill='#dccfae' stroke='#4a3a28'/><rect x='21' y='36' width='22' height='5' rx='2.4' fill='#b7a57f' stroke='#2a1c12'/><rect x='28' y='41' width='8' height='14' rx='2' fill='#3a1914'/><path d='M28 45h8M28 50h8' stroke='#b01c18' stroke-width='1.6'/>" + SK(32, 61, 0.55, "#ff4a2a") + "</g>",
     "knife.key": "<g transform='rotate(45 32 32)' stroke='#1a1210' stroke-width='1'><path d='M29.5 42V4L32-9 34.5 4V42z' fill='#8c7c6c'/><path d='M34 2h12v5h-6v4h4v4h-4v4h6v5H34z' fill='#776757'/><rect x='27' y='38' width='10' height='4' rx='1.5' fill='#a5652f'/><path fill-rule='evenodd' d='M32 41q12 0 12 12T32 66 20 53t12-12zm0 6q-6 0-6 6.5t6 6.5 6-6.5-6-6.5z' fill='#8c7c6c'/></g>",
   };
-  // Πορτρέτο εμφάνισης (assets/ui/looks.webp: έξι τετράγωνα στη σειρά, φωτογραφίες των ίδιων των σχημάτων)
-  const looks = POOL.filter((g) => g.big).map((g) => g.id),
+  // Πορτρέτο μορφής (assets/ui/looks.webp: πάνω οι έξι κανονικές, κάτω οι σκοτεινές, φωτογραφίες των ίδιων των σχημάτων)
+  const face = (id) => "--i:" + MON6.indexOf(id.replace("2", "")) + ";--r:" + (/2$/.test(id) ? 1 : 0),
     art = (g) =>
-      g.big ? "<span class=\"rdP lkP\" style=\"--i:" + looks.indexOf(g.id) + "\"></span>"
+      g.big ? "<picture class=\"rdP lkP\" style=\"" + face(g.id) + "\"></picture>"
         : g.key === "trail.eye" ? ""
           : svg(ART[g.key]);
   // Το κουτί: σιδερένιο, με αλυσίδες. st 0 δεν κερδήθηκε ακόμη, 1 περιμένει να ανοίξει (φως στις χαραμάδες), 2 ανοιχτό
@@ -654,12 +670,12 @@ const GIFTS = (() => {
   };
 
   return {
-    POOL, KINDS, BOX, FROM, STEP, SURE,
-    earned, opened, owed, next, table, sure, draw, open, seen, has, dress, knife, art, box, of,
+    POOL, KINDS, BOX, AT, SURE,
+    size, earned, opened, owed, next, table, sure, draw, open, seen, has, dress, knife, art, box, of,
     got: () => D().got,
     waiting: () => !!D().now, // κληρώθηκε, αλλά η σκηνή του δεν τελείωσε
     chances: () => table(D().now ? D().got.slice(0, -1) : D().got), // όσο δεν έχει φανεί, τα νούμερα με τα οποία κληρώθηκε
     certain: () => sure(D().now ? D().got.slice(0, -1) : D().got),
-    all: () => opened() >= POOL.length,
+    all: () => opened() >= size(),
   };
 })();
