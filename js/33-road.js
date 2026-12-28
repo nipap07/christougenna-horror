@@ -10,8 +10,8 @@
 // λιγότερο από το να συνεχίσεις. Κανένα σύνολο πίστας δεν είναι γραμμένο εδώ: στόχοι, σημεία και αστέρια μετριούνται
 // ζωντανά, και ό,τι άλλο ανεβάζει το ★ πιάνεται από τη διαφορά του.
 //
-// ΔΩΡΑ. Μόνο εμφάνιση: κανένα δεν κάνει το παιχνίδι ευκολότερο. Φαίνονται όλα από πριν. Μετά το τέλος
-// του S έρχεται ένα δώρο-έκπληξη κάθε 1.500 πόντους (js/33a-gifts.js), και μόνο από εκεί βγαίνουν οι μορφές των τεράτων.
+// ΔΩΡΑ. Μόνο εμφάνιση: κανένα δεν κάνει το παιχνίδι ευκολότερο. Φαίνονται όλα από πριν. Στο τέλος κάθε
+// τόπου, και μετά το τέλος του S κάθε 1.500 πόντους, έρχεται ένα δώρο-έκπληξη (js/33a-gifts.js), και μόνο από εκεί βγαίνουν οι μορφές των τεράτων.
 // Οι σιλουέτες τους δίπλα στον δρόμο είναι σκέτο τοπίο. Η πρώτη φορά που ξεφεύγεις από το καθένα δίνει 150 πόντους (p.esc).
 //
 // Αποθήκευση, στον ενεργό παίκτη: p.road = { v, pts, first: {πίστα: [κλειδιά]}, run: {πίστα: {k, u, b, x}}, old, on, seen }
@@ -155,7 +155,8 @@ const ROAD = (() => {
     if (!(n > 0)) return;
     const a = rank(r.pts);
     r.pts += n;
-    const b0 = GIFTS.earned(r.pts - n);
+    const b0 = GIFTS.earned(r.pts - n),
+      q0 = queue.length;
     if (!queue.length && GIFTS.earned(r.pts) > b0) quiet = performance.now();
     for (let i = b0; i < GIFTS.earned(r.pts); i++) queue.push(GIFTS.BOX[i]);
     for (let i = a; i < rank(r.pts); i++) {
@@ -164,6 +165,7 @@ const ROAD = (() => {
       // το πρώτο δώρο κάθε είδους φοριέται μόνο του, ώστε να φαίνεται αμέσως ότι κάτι άλλαξε
       if (!own(r.on, S[i].slot)) (r.on[S[i].slot] = S[i].id), dress();
     }
+    if (queue.length > q0 + 1) queue.push(...queue.splice(q0).sort((s, t) => s.at - t.at)); // με τη σειρά του δρόμου
   }
   const pay = (r, id, u, key, val, whole) => {
     const F = (r.first[id] = r.first[id] || []);
@@ -577,7 +579,7 @@ const ROAD = (() => {
     data: R,
     pts: () => R().pts,
     put,
-    next: () => S.find((s) => s.at > R().pts) || GIFTS.next(R().pts),
+    next: () => [S.find((s) => s.at > R().pts), GIFTS.next(R().pts)].filter(Boolean).sort((a, b) => a.at - b.at)[0] || null,
     nextBig: () => S.find((s) => s.big && s.at > R().pts) || null,
     // βάζει ή βγάζει ένα κερδισμένο δώρο
     use(s, off) {

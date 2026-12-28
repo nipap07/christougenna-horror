@@ -1,6 +1,6 @@
 // Δώρα-έκπληξη: ό,τι έρχεται μετά το τέλος του δρόμου (js/33-road.js). Η οθόνη τους είναι στο js/33b-road-view.js.
 //
-// Μετά τους 18.000 πόντους, κάθε 1.500 κερδίζεται ένα κλειστό κουτί. Μόνο παίζοντας: ούτε χρήματα, ούτε χρόνος που
+// Τρία κλειστά κουτιά κρέμονται μέσα στον δρόμο, ένα στο τέλος κάθε τόπου, και μετά τους 18.000 πόντους ένα κάθε 1.500. Μόνο παίζοντας: ούτε χρήματα, ούτε χρόνος που
 // τελειώνει, και κανένα κουτί δεν χάνεται. Είναι ακριβώς όσα και τα δώρα που λείπουν από τον παίκτη: όταν ανοίξουν
 // όλα, τελείωσαν.
 //
@@ -18,7 +18,9 @@
 // Η κλήρωση γίνεται ΜΙΑ φορά και γράφεται πριν αρχίσει η σκηνή του ανοίγματος. Αν κλείσει η σελίδα στη μέση, το κουτί
 // φαίνεται ακόμη κλειστό και ανοίγει στο ίδιο ακριβώς δώρο.
 //
-// Αποθήκευση, στον ενεργό παίκτη: p.road.gf = { got: [κλειδιά με τη σειρά που βγήκαν], now: 1 όσο το τελευταίο δεν έχει φανεί }
+// Αποθήκευση, στον ενεργό παίκτη: p.road.gf = { got: [κλειδιά με τη σειρά που βγήκαν], at: [από ποιο κουτί βγήκε το καθένα, σε
+// πόντους], now: 1 όσο το τελευταίο δεν έχει φανεί }. Το κουτί γράφεται με τους πόντους του και όχι με τη σειρά του, ώστε ένα
+// καινούργιο κουτί στη μέση του δρόμου να μη μετακινεί ό,τι έχει ήδη ανοιχτεί.
 const GIFTS = (() => {
   const SHAPE = 45, // τοις εκατό, μορφή τέρατος
     SURE = 5, // το πολύ κάθε τόσα κουτιά, μία μορφή
@@ -34,13 +36,27 @@ const GIFTS = (() => {
       ["trail", "eye"],
     ].map((a) => ({ slot: a[0], id: a[1], key: a[0] + "." + a[1], big: a[0] === "form" || a[0] === "look", gift: true })),
     KINDS = [...new Set(POOL.map((g) => g.slot))],
-    // Σε πόσους πόντους κρέμεται κάθε κουτί: ο ΜΟΝΟΣ πίνακας. Μπορούν να μπουν και κουτιά πριν από τους 18.000, ανάμεσα στα
-    // γνωστά δώρα· η σειρά πρέπει να ανεβαίνει, και να είναι τόσα όσα και τα δώρα του POOL.
-    AT = Array.from(POOL, (_, k) => 19500 + 1500 * k),
+    // Σε πόσους πόντους κρέμεται κάθε κουτί: ο ΜΟΝΟΣ πίνακας. Πρώτα ένα στο τέλος κάθε τόπου, ανάμεσα στα γνωστά δώρα, και
+    // μετά ένα κάθε 1.500. Η σειρά πρέπει να ανεβαίνει, και να είναι τόσα όσα και τα δώρα του POOL.
+    EARLY = [9250, 13750, 17650],
+    AT = POOL.map((_, k) => (k < EARLY.length ? EARLY[k] : 19500 + 1500 * (k - EARLY.length))),
     BOX = AT.map((at, k) => ({ slot: "box", id: "" + k, key: "box." + k, box: k, at }));
   const D = () => {
-      const r = ROAD.data();
-      return (r.gf = r.gf || { got: [] });
+      const r = ROAD.data(),
+        d = (r.gf = r.gf || { got: [], at: [] });
+      return d.at && d.at.length === d.got.length ? d : place(d);
+    },
+    // Ως τις 28/12 δεν γραφόταν από ποιο κουτί βγήκε το κάθε δώρο: το νιοστό ήταν στους 19.500 + 1.500·ν. Μένει εκεί ακριβώς, και
+    // τα τρία πρώτα κουτιά τον περιμένουν κλειστά. Όποιος είχε ανοίξει και τα τελευταία, που δεν υπάρχουν πια, τα βρίσκει στα πρώτα.
+    place = (d) => {
+      const old = !d.at,
+        size = d.got.length + left(d.got).length,
+        A = (d.at = (d.at || []).slice(0, d.got.length));
+      for (let k = A.length; k < d.got.length; k++) {
+        const b = old ? EARLY.length + k : -1;
+        A.push(b > 0 && b < size ? AT[b] : AT.find((v) => !A.includes(v)));
+      }
+      return d;
     },
     of = (k) => POOL.find((g) => g.key === k);
 
@@ -50,6 +66,17 @@ const GIFTS = (() => {
     earned = (pts) => Math.min(size(), AT.filter((v) => v <= pts).length),
     opened = () => D().got.length - (D().now ? 1 : 0),
     owed = () => Math.max(0, earned(ROAD.pts()) - opened()),
+    // το δώρο που βγήκε από το κουτί b, αν έχει ανοίξει· και το κουτί ενός δώρου
+    inside = (b) => {
+      const i = D().at.indexOf(b.at);
+      return i >= 0 && i < opened() ? of(D().got[i]) : null;
+    },
+    whence = (key) => {
+      const i = D().got.indexOf(key);
+      return i >= 0 && i < opened() ? BOX.find((b) => b.at === D().at[i]) : null;
+    },
+    // ποιο ανοίγει τώρα: εκείνο που κληρώθηκε και δεν φάνηκε, αλλιώς το πρώτο κλειστό του δρόμου
+    turn = () => (D().now ? BOX.find((b) => b.at === D().at[D().got.length - 1]) : BOX.slice(0, size()).find((b) => !D().at.includes(b.at))),
     next = (pts) => BOX.slice(0, size()).find((b) => b.at > pts) || null;
 
   // ---- Πιθανότητες ----
@@ -103,7 +130,9 @@ const GIFTS = (() => {
       if (!owed()) return null;
       const g = draw(d.got, dice);
       if (!g) return null;
+      const b = turn();
       d.got.push(g.key);
+      d.at.push(b.at);
       d.now = 1;
       ROAD.put();
       return g;
@@ -764,7 +793,7 @@ const GIFTS = (() => {
   return {
     POOL, KINDS, BOX, AT, SURE,
     size, TURN: (id) => MAKE["pal." + id].turn,
-    earned, opened, owed, next, table, sure, draw, open, seen, has, dress, knife, art, box, of,
+    earned, opened, owed, next, inside, whence, turn, table, sure, draw, open, seen, has, dress, knife, art, box, of,
     got: () => D().got,
     waiting: () => !!D().now, // κληρώθηκε, αλλά η σκηνή του δεν τελείωσε
     chances: () => table(D().now ? D().got.slice(0, -1) : D().got), // όσο δεν έχει φανεί, τα νούμερα με τα οποία κληρώθηκε

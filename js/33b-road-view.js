@@ -188,7 +188,7 @@ const ROADV = (() => {
     lampY = (i) => H * (H < 330 ? 0.475 : 0.46) + (i % 2 ? 1 : -1) * H * 0.028,
     boxR = () => 33 * U,
     lampR = (s) => (s.slot === "box" ? boxR() : (s.big ? 35 : 25) * U);
-  let seenN = 0; // πόσα κουτιά έχουν ανοίξει
+  let inBox = []; // τι βγήκε από κάθε κουτί που έχει ανοίξει
   // τα έξι τέρατα στέκονται στον Πόλο, ο Στρατηγός στο τέλος του, η Σκιά στο τέλος της Λαπωνίας
   const BEAST = { 3: "nutcracker", 6: "giatros", 9: "archiereas", 12: "chasapis", 15: "thermastis", 18: "plasma", 21: "santa", 29: "shade" };
   function layout() {
@@ -476,7 +476,7 @@ const ROADV = (() => {
   const hung = (s, x, got, near) => {
     const y = lampY(s.a) + Math.sin(now / 1700 + s.a * 1.7) * 1.5 * U,
       r = boxR(),
-      wait = got && s.box >= seenN;
+      wait = got && !inBox[s.box];
     if (wait) glow(glowT, x, y, r * 2.9, r * 2.9, 0.5 + 0.12 * Math.sin(now / 900)), glow(glowT, x, roadY(x + cx), r * 2.6, H * 0.06, 0.42);
     else if (got) glow(glowT, x, y, r * 2.2, r * 2.2, 0.26);
     else if (near) glow(glowC, x, y, r * 2.4, r * 2.4, 0.26 + 0.1 * Math.sin(now / 420));
@@ -861,13 +861,13 @@ const ROADV = (() => {
   };
   function dressSteps() {
     const nx = ALL.findIndex((s) => s.at > shown);
-    seenN = GIFTS.opened();
+    inBox = BX.map(GIFTS.inside);
     layer.querySelectorAll(".rdS").forEach((b) => {
       const s = ALL[b.dataset.n];
       if (s.slot === "box") {
         // κλειστό και σκοτεινό, κλειστό με φως στις χαραμάδες, ή ανοιχτό με το δώρο του μέσα
-        const k = s.box < seenN ? 2 : s.at <= shown ? 1 : 0,
-          it = k === 2 && GIFTS.of(GIFTS.got()[s.box]),
+        const it = inBox[s.box],
+          k = it ? 2 : s.at <= shown ? 1 : 0,
           h = k + (it ? it.key : "");
         if (b.dataset.k !== h) (b.dataset.k = h), (b.querySelector(".in").innerHTML = it ? pic(it) : GIFTS.box(k));
         b.classList.toggle("wait", k === 1);
@@ -980,7 +980,7 @@ const ROADV = (() => {
     if (!big && n && left && boxed) {
       q.style.display = "";
       q.innerHTML = "<span class=\"pp\">" + GIFTS.art(GIFTS.chances().find((t) => /form|look/.test(t.slot) && t.items.length).items[0]) + "</span><span class=\"q\">" + pips(left) + "</span>";
-      q.onclick = () => goTo(BX[Math.min(GIFTS.size() - 1, GIFTS.opened())]);
+      q.onclick = () => goTo(GIFTS.turn());
       q.setAttribute("aria-label", "A villain form within " + left + " gifts");
     }
   }
@@ -1002,8 +1002,9 @@ const ROADV = (() => {
     };
   function tap(s) {
     if (s.slot !== "box") return card(s);
-    if (s.box < GIFTS.opened()) return card(GIFTS.of(GIFTS.got()[s.box]), s);
-    if (s.at <= ROAD.pts()) s = BX[GIFTS.opened()]; // τα κουτιά ανοίγουν με τη σειρά, ένα τη φορά
+    const it = GIFTS.inside(s);
+    if (it) return card(it, s);
+    if (s.at <= ROAD.pts()) s = GIFTS.turn(); // τα κουτιά ανοίγουν με τη σειρά, ένα τη φορά
     odds(s);
   }
   function odds(s) {
@@ -1070,7 +1071,7 @@ const ROADV = (() => {
       c.className = "";
       c.innerHTML = "";
       const more = GIFTS.owed() > 0;
-      if (more) odds(BX[GIFTS.opened()]); // το επόμενο περιμένει κλειστό, ώσπου να το πατήσει
+      if (more) odds(GIFTS.turn()); // το επόμενο περιμένει κλειστό, ώσπου να το πατήσει
     };
     c.onclick = () => (over ? 0 : show());
     $("rdOk").onclick = () => (over ? done() : 0);
@@ -1095,9 +1096,8 @@ const ROADV = (() => {
     const c = $("rdCard"),
       p = ROAD.pts(),
       used = worn(s),
-      got = GIFTS.got().slice(0, GIFTS.opened()),
       kin = S.filter((q) => q.slot === s.slot && ROAD.has(q)).concat(GIFTS.POOL.filter((q) => q.slot === s.slot && GIFTS.has(q.key))),
-      home_ = b || (s.gift ? BX[got.indexOf(s.key)] : s),
+      home_ = b || (s.gift ? GIFTS.whence(s.key) : s),
       sel = home_ ? home_.a : -1;
     layer.querySelectorAll(".rdS").forEach((b) => b.classList.toggle("sel", +b.dataset.n === sel));
     c.innerHTML =
