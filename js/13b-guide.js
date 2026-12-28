@@ -99,6 +99,13 @@ const GUIDE = { on: !/[?&]text\b/.test(location.search), t: 0, seen: {} };
     if (s === 19) return { x: 9, z: ZN + 5, y: 0, lvl: "down", ic: "🚪" };
     return null;
   }
+  // Όταν ο στόχος είναι στο ισόγειο και ο παίκτης στον όροφο, η στήλη στέκεται στη σκάλα του εξώστη που βγάζει πιο κοντά.
+  const way = (t) => {
+    if (!t || t.lvl !== "down" || lvl !== "up" || climb || cPipe || INT.on || PRI.on) return t;
+    const far = (x) => Math.abs(PL.x - x) + Math.hypot(t.x - x, t.z - 7),
+      x = LAD.F.reduce((a, b) => (far(b) < far(a) ? b : a));
+    return { x, z: 8.7, y: IY, lvl: "up", ic: "🪜", dn: true };
+  };
   // Φυλακή: κάθε βήμα της απόδρασης έχει τον δικό του στόχο.
   function prison() {
     const P = (x, z, ic) => ({ x, z, y: 0, ic });
@@ -116,6 +123,8 @@ const GUIDE = { on: !/[?&]text\b/.test(location.search), t: 0, seen: {} };
     }
     // επιθεώρηση ή συναγερμός: πίσω στο κελί
     if (PRI.free && !PRI.fac && (PRI.vph === 5 || PRI.vph === 1 || PRI.vph === 7)) return P(-3.5, -201, "🏃");
+    // επιθεώρηση με λυγισμένη μπάρα: στάσου ακριβώς μπροστά της· το σημάδι αλλάζει μόλις την κρύβεις
+    if (POLE.cell && PRI.vph && PRI.vph !== 3 && PRI.vph !== 6) return P(POLE.B[0], POLE.B[1], POLE.hides() ? "✔️" : "🫣");
     if (!PRI.free) return PRI.hold ? P(-2.3, -201, "🔨") : P(PRI.tp[0], PRI.tp[1], "🔩");
     if (!PRI.key) {
       const g = PRI.g[0];
@@ -317,7 +326,7 @@ const GUIDE = { on: !/[?&]text\b/.test(location.search), t: 0, seen: {} };
       chipEl.innerHTML = ICONS.html(c);
       chipEl.style.display = c ? "flex" : "none";
     }
-    const t = playing ? target() : null;
+    const t = playing ? way(target()) : null;
     if (!t) {
       grp.visible = false;
       arrow.style.display = "none";
@@ -370,7 +379,7 @@ const GUIDE = { on: !/[?&]text\b/.test(location.search), t: 0, seen: {} };
     arrow.style.top = ay * 100 + "%";
     arrow.children[0].style.transform = "rotate(" + Math.atan2(x, y) + "rad)";
     arrow.children[0].style.visibility = off ? "visible" : "hidden";
-    const ud = other ? (t.lvl === "up" ? "⬆" : "⬇") : "";
+    const ud = t.dn ? "⬇" : other ? (t.lvl === "up" ? "⬆" : "⬇") : "";
     if (ud !== lastUd) arrow.children[2].innerHTML = ICONS.html((lastUd = ud));
   };
 

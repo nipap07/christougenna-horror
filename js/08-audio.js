@@ -90,7 +90,7 @@ function drawFace(g, W, H, t, big) {
 let scareId = 0,
   scareEnd = 0;
 function scare(big, cb, kind) {
-  if (!big && (state !== "play" || performance.now() < scareEnd)) return;
+  if (!big && (state !== "play" || performance.now() < scareEnd || !POLE.face())) return;
   if (big) scareEnd = performance.now() + 1950;
   const id = ++scareId,
     cv = $("scare"),

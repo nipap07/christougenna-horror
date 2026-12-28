@@ -188,6 +188,7 @@ function bendBar() {
   PRI.bb++;
   snd(120, 0.5, "sawtooth", 0.3, -40);
   noise(0.4, 0.5);
+  if (PRI.bb < 2) POLE.crack(); // ο θόρυβος φέρνει αμέσως την επιθεώρηση (js/22b-pole.js)
   if (PRI.bb < 2) say("Crack! The first bar bends. One more.", 3500);
   else {
     PRI.free = true;
@@ -1135,7 +1136,9 @@ function priStep(dt) {
       say(
         PRI.free
           ? "Heavy footsteps! Get back to your cell, quick!"
-          : "Heavy footsteps... the guards are lining up.",
+          : POLE.cell
+            ? "Heavy footsteps... Hide the bent bar with your body!"
+            : "Heavy footsteps... the guards are lining up.",
         3500,
       );
     }
@@ -1143,9 +1146,9 @@ function priStep(dt) {
     PRI.vs += dt;
     let ok = true;
     PRI.g.forEach((f, i) => {
-      if (!guardGo(f, PRI.post[i], dt, 3.4)) ok = false;
+      if (!guardGo(f, PRI.post[i], dt, POLE.cell === 2 ? 5 : 3.4)) ok = false;
     });
-    if (ok || PRI.vs > 14) {
+    if ((ok && PRI.vs > POLE.warn()) || PRI.vs > 14) {
       PRI.g.forEach((f, i) => {
         const p = i ? [1.28, -198.8] : [-1.28, -196.2];
         f.g.position.set(p[0], 0, p[1]);
@@ -1214,12 +1217,13 @@ function priStep(dt) {
     }
   } else if (PRI.vph === 1) {
     PRI.vs += dt;
-    santa.position.z -= 1.7 * dt;
+    santa.position.z -= (POLE.cell === 2 ? 2.5 : 1.7) * dt;
     walk(santa, PRI.vs * 6, 1);
     if (PRI.vs % 0.65 < dt) snd(45, 0.25, "square", 0.4, 0);
     if (santa.position.z <= -201) {
       santa.position.z = -201;
-      if (PRI.free && PL.x > -2.1) {
+      if (POLE.stare(dt)); // σταμάτησε μπροστά στη λυγισμένη μπάρα
+      else if (PRI.free && PL.x > -2.1) {
         alarmStart();
       } else {
         PRI.vph = 2;
@@ -1232,6 +1236,7 @@ function priStep(dt) {
       }
     }
   } else if (PRI.vph === 2) {
+    POLE.bar(dt);
     santa.rotation.y += ad(santa.rotation.y, -Math.PI / 2) * Math.min(1, dt * 3);
     camYaw +=
       ad(camYaw, Math.atan2(santa.position.x - PL.x, santa.position.z - PL.z)) *
@@ -1240,7 +1245,7 @@ function priStep(dt) {
   } else if (PRI.vph === 3) {
     PRI.vs += dt;
     santa.rotation.y += ad(santa.rotation.y, 0) * Math.min(1, dt * 3);
-    santa.position.z += 1.9 * dt;
+    santa.position.z += (POLE.cell === 2 ? 3 : 1.9) * dt;
     walk(santa, PRI.vs * 6, 1);
     if (PRI.vs % 0.65 < dt) snd(45, 0.25, "square", 0.4, 0);
     if (santa.position.z > -192) {
