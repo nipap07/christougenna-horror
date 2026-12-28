@@ -73,7 +73,7 @@ const run = (G, form, o) => JSON.parse(G.ev(`(()=>{const o=${JSON.stringify(Obje
   const P=keep.map(([id,n,pal])=>({id,pal,L:PETM.pet(n,id),n,r:{}})),B=PETM.parts();let ph_=0;
   const go=(v)=>{sp=v;player.position.x+=Math.sin(player.rotation.y)*v/60;player.position.z+=Math.cos(player.rotation.y)*v/60;ph+=v>0?0.15:0.02};let sp=0,f=0;
   player.position.set(-6,0,2);player.rotation.set(0,0,0);crouchAmt=0;atk=0;PRI.on=false;INT.on=false;
-  const step=(fn,i,n)=>{const t=i/60,k=i/n;fn(t,k,i,go);CLK();player.position.y=climb&&!cPipe?player.position.y:jy;if(jy)player.position.y=jy;I.pal={dummy:1,seat:P.find((p)=>p.pal).pal.seat,k:[0,0,0,0,0],y:null,hop:0,root:new THREE.Group(),id:'raven'};HUMAN.tick(1/60,sp>0);I.pal=null;player.updateMatrixWorld(true);if(GIFTS.follow)P.forEach((p)=>{if(p.pal){I.pal=p.pal;GIFTS.follow(I,1/60,I.mode);I.pal=null}})};
+  const step=(fn,i,n)=>{const t=i/60,k=i/n;fn(t,k,i,go);CLK();player.position.y=climb&&!cPipe?player.position.y:jy;if(jy)player.position.y=jy;I.pal={dummy:1,seat:P.find((p)=>p.pal).pal.seat,k:[0,0,0,0,0],y:null,hop:0,run:0,root:new THREE.Group(),id:'raven'};HUMAN.tick(1/60,sp>0);I.pal=null;player.updateMatrixWorld(true);if(GIFTS.follow)P.forEach((p)=>{if(p.pal){I.pal=p.pal;GIFTS.follow(I,1/60,I.mode);I.pal=null}})};
   const CLK=()=>PETMclock();
   const ACT=[${ACT.map((a) => `[${JSON.stringify(a[0])},${a[1]},(t,k,i,go)=>{${a[2]}}]`).join()}];
   for(let i=0;i<60;i++)step(ACT[0][2],i,60);

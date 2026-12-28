@@ -224,7 +224,7 @@ const GIFTS = (() => {
               L.push([rod(V(s * 0.018, 0.05, 0), V(s * 0.02, 0.002, 0.012), 0.008, 0.0035, 5), 0x1c1714]);
               for (let i = -1; i <= 1; i++) L.push([rod(V(s * 0.02, 0.004, 0.012), V(s * 0.02 + i * 0.012, -0.004, 0.036), 0.0035, 0.001, 4), 0x2a2420]);
             });
-            for (let i = -2; i <= 2; i++) L.push(quill(V(0, 0.055, -0.06), V(i * 0.016, 0.004 - Math.abs(i) * 0.004, -0.185), 0.014, 0.4, i % 2 ? F : 0x141824));
+            for (let i = -2; i <= 2; i++) L.push(quill(V(0, 0.055, -0.06), V(i * 0.016, 0.022 - Math.abs(i) * 0.004, -0.185), 0.014, 0.4, i % 2 ? F : 0x141824));
             for (let i = 0; i < 9; i++) L.push(quill(V((i - 4) * 0.007, 0.142 - (i % 3) * 0.016, 0.054 - Math.abs(i - 4) * 0.004), V((i - 4) * 0.011, 0.088 - (i % 3) * 0.018, 0.066 - Math.abs(i - 4) * 0.007), 0.011, 0.6, 0x232a3e));
             return L;
           }),
@@ -612,45 +612,45 @@ const GIFTS = (() => {
   // Πέντε θέσεις ανά μορφή, σε εκατοστά: όρθιος | σκυφτός | άλμα | σκάλα | σωλήνας. Με ~ πετά δίπλα του, αλλιώς πατά: στον ώμο,
   // στην ωμοπλάτη όταν σκύβει, ή πάνω σε κέρατο όπου ο ώμος δεν έχει χώρο. Στο άλμα, στη σκάλα και στον σωλήνα πετά πάντα.
   // Ο πίνακας βγαίνει από το tools/sim/pets-seat.py· _f: το σώμα του κοριτσιού.
-  // Η αράχνη μένει δεμένη στην πλάτη: εκεί βρίσκει μόνη της δύο σημεία πάνω στο σχήμα.
+  // Η αράχνη μένει δεμένη στην πλάτη, με το κεφάλι προς το κεφάλι του ήρωα: δύο σημεία, χαμηλά | στον ώμο, στους άξονες του μοντέλου.
   // Καινούργιο κατοικίδιο: μία γραμμή στο POOL, το σχήμα του στο MAKE, οι θέσεις του στο SEAT, η εικόνα του στο ART.
   //   turn   προς τα πού στρίβει ο ήρωας στο βάθρο για να φανεί
   const SEAT = {
     /*SEAT*/
     raven: {
       survivor: "6 4 -2|-2 8 -10|30 28 -14|35 24 -26|5 49 -14",
-      survivor_f: "8 4 -4|-2 12 -10|30 28 -14|35 24 -26|5 45 -9",
+      survivor_f: "8 4 -2|-2 12 -10|30 28 -14|35 24 -26|5 45 -9",
       elf: "6 4 -2|-2 8 -10|30 28 -14|35 24 -26|5 53 -14",
-      elf_f: "8 4 -4|-2 12 -10|30 28 -19|35 24 -26|5 45 -9",
-      santa: "8 6 -6|0 30 -13|30 28 -14|35 24 -26|5 53 -14",
+      elf_f: "8 4 -2|-2 12 -10|30 28 -19|35 24 -26|5 45 -9",
+      santa: "8 6 -6|3 28 -13|30 28 -14|35 24 -26|5 53 -14",
       santa_f: "10 6 -4|0 28 -13|30 28 -19|35 24 -26|5 45 -14",
       reindeer: "6 4 -2|-2 8 -10|30 28 -14|35 24 -26|5 53 -14",
-      reindeer_f: "8 4 -4|-2 12 -10|30 28 -14|35 24 -26|5 45 -14",
-      shade: "8 6 -6|13 18 -13|30 28 -14|35 24 -26|-7 61 -9",
-      shade_f: "10 6 -4|-2 28 -16|30 28 -19|35 24 -26|-3 57 -9",
+      reindeer_f: "8 4 -2|-2 12 -10|30 28 -14|35 24 -26|5 45 -14",
+      shade: "8 6 -6|0 30 -13|30 28 -14|35 24 -26|-7 61 -9",
+      shade_f: "10 6 -4|0 28 -13|30 28 -19|35 24 -26|-3 57 -9",
       nutcracker: "8 6 -2|3 18 -10|30 28 -14|35 24 -26|-7 53 -9",
       nutcracker_f: "10 6 -6|5 18 -13|30 28 -14|35 24 -26|5 57 -14",
-      nutcracker2: "18 18 2|3 18 -10|30 28 -14|35 24 -26|21 53 -9",
-      nutcracker2_f: "24 16 2|5 18 -13|34 28 -19|35 24 -31|1 57 -14",
-      giatros: "10 10 -10|8 8 -13|30 28 -14|35 24 -26|-7 49 -24",
-      giatros_f: "14 10 -4|-2 18 -7|34 28 -14|35 24 -26|-3 53 -19",
+      nutcracker2: "20 16 0|3 18 -10|30 28 -14|35 24 -26|21 53 -9",
+      nutcracker2_f: "26 14 0|5 18 -13|34 28 -19|35 24 -31|1 57 -14",
+      giatros: "10 10 -8|8 8 -13|30 28 -14|35 24 -26|-7 49 -24",
+      giatros_f: "14 10 -2|-2 18 -7|34 28 -14|35 24 -26|-3 53 -19",
       giatros2: "~39 6 -9|8 8 -13|30 40 -14|31 32 -26|5 57 -19",
-      giatros2_f: "~43 10 1|8 10 -19|30 40 -14|43 32 -31|5 53 -14",
-      archiereas: "10 10 -10|5 12 -13|30 28 -19|35 24 -26|5 53 -14",
-      archiereas_f: "16 10 -6|-2 18 -13|30 28 -19|35 24 -26|5 45 -9",
-      archiereas2: "~35 14 -34|5 12 -13|38 24 -39|43 16 -36|13 61 -14",
+      giatros2_f: "~47 6 -4|13 8 -10|30 40 -14|43 32 -31|5 53 -14",
+      archiereas: "10 10 -8|5 12 -13|30 28 -19|35 24 -26|5 53 -14",
+      archiereas_f: "16 10 -4|-2 18 -13|30 28 -19|35 24 -26|5 45 -9",
+      archiereas2: "~35 22 -34|5 12 -13|38 24 -39|43 16 -36|9 61 -14",
       archiereas2_f: "~43 10 -34|-2 18 -13|38 24 -39|43 20 -36|9 61 1",
-      chasapis: "12 10 -8|3 20 -10|30 28 -14|35 24 -26|5 53 -14",
+      chasapis: "12 10 -6|3 20 -10|30 28 -14|35 24 -26|5 53 -14",
       chasapis_f: "18 8 -4|0 20 -10|30 28 -14|35 24 -26|5 45 -9",
       chasapis2: "~35 14 -14|3 20 -10|34 28 -19|35 24 -26|5 53 -19",
       chasapis2_f: "~35 14 -14|5 18 -16|30 36 -19|43 24 -21|1 53 -9",
       thermastis: "6 4 -2|0 20 -10|30 28 -14|35 24 -26|5 61 -14",
       thermastis_f: "12 4 -2|3 18 -10|30 32 -14|35 24 -26|13 61 -4",
       thermastis2: "4 18 -12|3 20 -7|30 28 -14|35 24 -26|9 53 -19",
-      thermastis2_f: "12 18 8|5 24 -16|34 28 -14|35 24 -26|17 53 -14",
-      plasma: "4 4 -2|0 14 -10|30 28 -14|35 24 -26|-3 41 -19",
+      thermastis2_f: "8 20 -10|5 24 -16|34 28 -14|35 24 -26|17 53 -14",
+      plasma: "6 4 -2|0 14 -10|30 28 -14|35 24 -26|-3 41 -19",
       plasma_f: "8 6 -6|-2 14 -7|30 28 -14|35 24 -26|-3 37 -19",
-      plasma2: "4 4 -2|0 14 -10|38 20 -14|35 24 -26|-7 65 -19",
+      plasma2: "6 4 -2|0 14 -10|38 20 -14|35 24 -26|-7 65 -19",
       plasma2_f: "8 6 -6|0 14 -7|30 24 -24|35 24 -26|-7 61 -9",
     },
     skull: {
@@ -689,13 +689,49 @@ const GIFTS = (() => {
       plasma2: "36 28 -9|25 35 -9|38 33 -14|42 30 -24|-15 70 -34",
       plasma2_f: "36 28 -9|25 35 -9|38 33 -14|42 30 -24|-11 70 -29",
     },
+    spider: {
+      survivor: "-4 132 -8|-10 146 -8",
+      survivor_f: "-4 130 -15|-8 146 -14",
+      elf: "-4 132 -8|-10 146 -8",
+      elf_f: "-4 130 -15|-8 146 -14",
+      santa: "-6 130 -26|-8 142 -26",
+      santa_f: "-6 130 -26|-6 138 -26",
+      reindeer: "-4 132 -8|-10 146 -8",
+      reindeer_f: "-4 130 -15|-8 146 -14",
+      shade: "-6 130 -26|-8 142 -26",
+      shade_f: "-6 130 -26|-6 138 -26",
+      nutcracker: "0 134 -27|-10 146 -28",
+      nutcracker_f: "-2 134 -23|-10 146 -24",
+      nutcracker2: "0 134 -29|0 146 -29",
+      nutcracker2_f: "-2 134 -25|-2 146 -25",
+      giatros: "-4 140 -24|-10 148 -24",
+      giatros_f: "-4 140 -20|-14 148 -19",
+      giatros2: "-6 138 -27|-10 146 -35",
+      giatros2_f: "-10 138 -20|-10 146 -29",
+      archiereas: "-4 130 -22|-8 146 -25",
+      archiereas_f: "-4 132 -17|-8 146 -20",
+      archiereas2: "-4 130 -24|-8 146 -27",
+      archiereas2_f: "-4 132 -19|-10 146 -22",
+      chasapis: "-4 138 -25|-10 146 -27",
+      chasapis_f: "-4 140 -21|-10 148 -22",
+      chasapis2: "8 128 -27|-12 146 -41",
+      chasapis2_f: "8 130 -22|-10 146 -42",
+      thermastis: "-4 138 -25|-8 146 -25",
+      thermastis_f: "-4 140 -20|-10 148 -20",
+      thermastis2: "2 134 -32|2 142 -32",
+      thermastis2_f: "2 134 -28|0 146 -28",
+      plasma: "-4 138 -19|-8 146 -20",
+      plasma_f: "-4 138 -14|-10 146 -15",
+      plasma2: "-10 138 -21|-10 146 -22",
+      plasma2_f: "-12 140 -17|-10 148 -17",
+    },
     /*END*/
   };
-  const seatOf = (id, I) => {
+  const seatOf = (id, I, tall) => {
     const A = SEAT[id],
       k = (A[HUMAN.form + (HUMAN.girl ? "_f" : "")] || A[HUMAN.form] || A["survivor" + (HUMAN.girl ? "_f" : "")]).split("|");
     return k.map((q, i) => {
-      const v = q.replace("~", "").split(" ").map((n) => (n / 100) * I.T.tall);
+      const v = q.replace("~", "").split(" ").map((n) => (n / 100) * (tall || I.T.tall));
       return { p: V(v[0], v[1], v[2]), air: i > 1 || q[0] === "~" ? 1 : 0 };
     });
   };
@@ -707,8 +743,8 @@ const GIFTS = (() => {
     mA = new THREE.Matrix4(),
     ease = (k) => k * k * (3 - 2 * k),
     lim = (k) => Math.max(0, Math.min(1, k)),
-    MODE = { Jump_Start: 2, Jump_Loop: 2, Swim_Fwd_Loop: 4, Sword_Attack: 5 };
-  // mode: 2 άλμα, 3 σκάλα, 4 σωλήνας, 5 χτύπημα, 0 ό,τι άλλο (το σκύψιμο το δείχνει η ίδια η κλίση του στήθους). dt 0: κατευθείαν στη θέση του
+    MODE = { Jog_Fwd_Loop: 1, Jump_Start: 2, Jump_Loop: 2, Swim_Fwd_Loop: 4, Sword_Attack: 5 };
+  // mode: 1 τρέξιμο, 2 άλμα, 3 σκάλα, 4 σωλήνας, 5 χτύπημα, 0 ό,τι άλλο (το σκύψιμο το δείχνει η ίδια η κλίση του στήθους). dt 0: κατευθείαν στη θέση του
   function follow(I, dt, mode) {
     const p = I.pal;
     if (!p) return;
@@ -725,9 +761,10 @@ const GIFTS = (() => {
     vB.y += 0.32 * low * (1 - low);
     vB.x += 0.2 * low * (1 - low);
     let air = S[0].air + (S[1].air - S[0].air) * low;
+    // στον σωλήνα το σώμα ξαπλώνει αμέσως, άρα κι εκείνο αλλάζει θέση αμέσως
     for (let i = 2; i < 5; i++) {
       const k = p.k[i];
-      p.k[i] = dt ? lim(k + (mode === i ? dt / 0.16 : -dt / 0.45)) : mode === i ? 1 : 0;
+      p.k[i] = dt ? lim(k + (mode === i ? dt / (i === 4 ? 0.02 : 0.16) : -dt / (i === 4 ? 0.12 : 0.45))) : mode === i ? 1 : 0;
       const e = ease(p.k[i]);
       vB.lerp(S[i].p, e);
       if (i === 4) (vB.x += e * (1 - e)), (vB.y += 0.8 * e * (1 - e));
@@ -735,8 +772,10 @@ const GIFTS = (() => {
     }
     // στο χτύπημα ο ώμος τινάζεται: ένα μικρό πήδημα στη θέση του
     p.hop = dt ? lim(p.hop + (mode === 5 ? dt / 0.1 : -dt / 0.35)) : 0;
-    vB.y += 0.11 * ease(p.hop);
-    vB.x += 0.05 * ease(p.hop);
+    // στο τρέξιμο ο ώμος ανεβαίνει σε κάθε βήμα: πατά πιο ανάλαφρα, τρία εκατοστά ψηλότερα
+    p.run = dt ? lim(p.run + (mode === 1 ? dt : -dt) / 0.2) : 0;
+    vB.y += 0.11 * ease(p.hop) + 0.032 * p.run;
+    vB.x += 0.05 * ease(p.hop) + 0.012 * p.run;
     // Όσο πατά είναι κολλημένο πάνω του. Όταν πετά, το τράνταγμα του βήματος φτάνει μαλακωμένο: το ύψος του ώμου περνά από φίλτρο.
     if (!dt || p.y === null) p.y = vA.y;
     p.y += (vA.y - p.y) * Math.min(1, dt * 14);
@@ -744,61 +783,6 @@ const GIFTS = (() => {
     p.root.position.copy(vA.add(vB));
     p.air = air;
   }
-  const cloud = (I) => {
-    const k = 1 / I.T.tall,
-      v = V(),
-      A = [], // [x, y, z, 1 αν είναι πρόσθετο: κέρατα, αγκάθια]
-      add = (m, M, x, q) => {
-        const p = m.geometry.attributes.position;
-        for (let i = 0; i < p.count; i += x ? 2 : 1) v.set(p.getX(i), p.getY(i), p.getZ(i)).applyMatrix4(M).multiplyScalar(q), v.y > 1.2 && Math.abs(v.x) < 0.95 && A.push([v.x, v.y, v.z, x]);
-      };
-    if (I.mon) add(I.mon.mesh, I.mon.mesh.bindMatrix, 0, k), I.mon.mesh.children.forEach((m) => m.isMesh && add(m, m.bindMatrix, 1, k));
-    else {
-      add(I.body, I.body.bindMatrix, 0, k);
-      for (const n in I.cloth) add(I.cloth[n], I.cloth[n].bindMatrix || I.body.bindMatrix, 0, k);
-      if (I.hair && I.hair.visible) add(I.hair, I.hair.bindMatrix, 0, k);
-      // καπέλα και ζώνες της στολής: κρέμονται ήδη από τα ίδια σημεία στήριξης
-      I.on.forEach((a) => {
-        a.updateMatrixWorld(true);
-        const inv = a.matrixWorld.clone().invert();
-        a.traverse((m) => m.isMesh && add(m, inv.clone().multiply(m.matrixWorld), 0, 1));
-      });
-    }
-    return A;
-  };
-  const near = (A, x, y, z, a, b, c) => A.filter((p) => Math.abs(p[0] - x) < a && Math.abs(p[1] - y) < b && Math.abs(p[2] - z) < c);
-  const SIT = {
-    // Δύο σημεία της πλάτης, και τα δύο πάνω από το κόκαλο που τα κρατά (1,31 μ.), ώστε να μη χάνει την επαφή όταν σκύβει. Στο καθένα
-    // πατά πάνω σε ό,τι εξέχει περισσότερο κάτω από την κοιλιά της, και διαλέγει εκεί που εξέχουν τα λιγότερα (πάγος, αγκάθια).
-    back(A) {
-      const B = A.filter((p) => p[2] < 0.05 && Math.abs(p[0]) < 0.35 && p[1] < 1.66),
-        out = (x, y) => {
-          let skin = -0.08,
-            all = -0.08;
-          for (const p of B)
-            if (Math.abs(p[0] - x) < 0.075 && p[1] > y - 0.1 && p[1] < y + 0.11) (all = Math.min(all, p[2])), p[3] || (skin = Math.min(skin, p[2]));
-          return [all, skin - all];
-        },
-        at = (X, Y, from) => {
-          let best = null;
-          for (const y of Y)
-            for (const x of X) {
-              const q = out(x, y),
-                m = from ? out((x + from[0]) / 2, (y + from[1]) / 2) : null,
-                n = q[1] + Math.abs(x - X[0]) * 0.15 + Math.abs(y - Y[0]) * 0.15 + (m ? Math.max(0, (q[0] + from[2]) / 2 - m[0]) : 0);
-              if (!best || n < best.n) best = { n, p: [x, y, q[0]] };
-            }
-          return best.p;
-        },
-        a = at([-0.04, -0.07, -0.1, 0, 0.04, 0.08], [1.34, 1.31, 1.37], null);
-      return a.concat(at([-0.11, -0.08, -0.14, -0.05, -0.02, 0.02, 0.06, 0.1, 0.14], [1.46, 1.43, 1.49], a));
-    },
-  };
-  const sat = {};
-  const sit = (I, id) => {
-    const k = [id, HUMAN.form].join();
-    return sat[k] || (sat[k] = SIT.back(cloud(I)));
-  };
   const clock = () => (performance.now() / 1000) % 3600;
   // Βγάζει ό,τι φορούσε το σώμα I και του βάζει ό,τι είναι διαλεγμένο τώρα.
   function wear(I) {
@@ -813,12 +797,12 @@ const GIFTS = (() => {
       const [o, live] = Q.make(),
         first = o.isMesh ? o : o.children.find((c) => c.isMesh) || o.children[0].children[0];
       let root = o;
-      if (Q.back) o.userData.seat = sit(I, id); // κινείται ανάμεσα στα δύο σημεία, το ξέρει ο ίδιος
+      if (Q.back) o.userData.seat = seatOf(id, I, 1).flatMap((q) => q.p.toArray()); // κινείται ανάμεσα στα δύο σημεία, το ξέρει ο ίδιος
       else if (slot === "pal") {
         root = new THREE.Group();
         root.add(o);
         o.scale.multiplyScalar(I.T.tall);
-        I.pal = { id, root, k: [0, 0, 0, 0, 0], hop: 0, y: null, air: 0, seat: seatOf(id, I) };
+        I.pal = { id, root, k: [0, 0, 0, 0, 0], hop: 0, run: 0, y: null, air: 0, seat: seatOf(id, I) };
       }
       const pal = slot === "pal" ? I.pal : null;
       const T = TOP[HUMAN.form.replace("2", "")] || TOP.survivor;
