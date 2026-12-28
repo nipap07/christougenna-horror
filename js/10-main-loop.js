@@ -33,6 +33,7 @@ function loop() {
   if (typeof NPC !== "undefined" && NPC.tick) NPC.tick(dt);
   if (state === "play") PROPS.tick(dt);
   WSHOP.tick(dt);
+  POLE.tick(dt);
   if (typeof WATCH !== "undefined") WATCH.tick(dt);
   if (typeof GUIDE !== "undefined" && GUIDE.tick) GUIDE.tick(dt);
   if (state === "play" && !INT.on && !PRI.on && typeof frontDoorStep === "function") frontDoorStep(dt);
@@ -390,7 +391,7 @@ function loop() {
       if (stp(door[0] * 0.84, door[1], 1.9 * DM(), dt)) {
         st = "in";
         tm = 14 + Math.random() * 6;
-        if (Math.random() < 0.4)
+        if (!POLE.lure() && Math.random() < 0.4)
           AL = new THREE.Vector3(
             TX + (Math.random() < 0.5 ? -4 : 4),
             0,
@@ -398,8 +399,10 @@ function loop() {
           );
       }
     } else if (st === "in") {
-      sm = 1;
-      if (AL) {
+      const own = POLE.hold(dt); // js/22b-pole.js
+      sm = own === 2 ? 0 : 1;
+      if (own);
+      else if (AL) {
         if (stp(AL.x, AL.z, 2.4 * DM(), dt)) AL = null;
       } else if (stp(WP[wpI][0], WP[wpI][1], 1.7 * DM(), dt)) wpI = (wpI + 1) % WP.length;
       tm -= dt;
@@ -409,9 +412,10 @@ function loop() {
       }
     } else if (st === "leave") {
       sm = 1;
-      if (stp(door[0] * 1.13, door[1], 2 * DM(), dt)) {
+      if (POLE.stays()); // κάνει πως φεύγει
+      else if (stp(door[0] * 1.13, door[1], 2 * DM(), dt)) {
         st = "out";
-        tm = (8 + Math.random() * 5) / DM();
+        tm = POLE.rest();
         santa.visible = false;
         say("The General has left. You have a little time.", 3000);
       }
@@ -615,7 +619,7 @@ function loop() {
         }
       }
       if (lvl === "up" && !climb && PL.z < 9.2 && PL.x > -12 && PL.x < 14.4 && msgT <= 0)
-        say("Space: jump onto the railing.", 2200);
+        say(LAD.can() ? "The ladder. Press E to go down." : "Space: jump onto the railing.", 2200);
       KEYS.ms.forEach((g, i) => {
         const q = KEYS.pos[i];
         const act = (i === 0 && TK.s === 0) || (i === 1 && TK.s === 4) || (i === 2 && TK.s === 7) || (i === 3 && TK.s >= 3 && TK.s < 21);

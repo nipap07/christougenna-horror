@@ -31,7 +31,6 @@ const FEAR = (() => {
       ],
     },
     iceland: {
-      off: true, // δεν είναι έτοιμη ακόμη: παίζεται όπως πριν. Για να ανοίξει, εδώ false και στο levels/iceland.json έξοδος (-25.5, 20.5)
       night: { moon: [1.2, 0.4], light: [1.1, 0.9], fog: [0.045, 0.058], at: { 0: 0, 2: 0.4, 4: 0.8, 8: 0.6, 10: 0.8 } },
       drip: [1.1, 2.6],
       answer: { need: 0.9, quiet: 1.5, from: 17, step: 5, min: 6, cool: 5 }, // θόρυβος ➜ σιωπή ➜ σύρσιμο, κάθε φορά πιο κοντά
@@ -40,7 +39,7 @@ const FEAR = (() => {
       valve: { r: 2.4, time: 6, stop: 2.3 },
       blast: { on: 4, off: 5.5, soon: 1 }, // ο σταθμός φυσάει ατμό: τότε δεν ακούγεται τίποτα
       shock: { hold: 0.6, dist: 1.0 },
-      run: { from: [21, -15], lead: 2.6, speed: 4.0, far: 9, fast: 4.9, close: 4.4, slow: 3.25, lost: 2.6, hit: 0.26, rest: 2.6, easier: 0.8, sleeper: [4.6, 18.8], wake: 1, last: 3.95, crossed: -2.6,
+      run: { from: [21, -15], lead: 2.6, speed: 4.0, far: 6.5, fast: 4.9, close: 4.4, slow: 3.25, lost: 2.6, hit: 0.26, rest: 2.6, easier: 0.8, sleeper: [4.6, 18.8], wake: 0.8, last: 3.95, crossed: -2.6,
         way: { turbine: [[-5, -7.4]], lift: [[21.6, -15]], valve: [[-1.6, 2]], gallery: [[6, 6.4], [14.4, 1]], control: [[21, 4.4], [13.6, 1]], pump: [[13.6, 10]], icehall: [[-2.4, 15]], tunnel: [[-14.6, 15]] } },
       rocks: [
         { x0: -11.2, x1: -9.8, z0: 12.1, z1: 14.8, alt: [15.2, 17.9], warn: 0.35 },
@@ -337,13 +336,18 @@ const FEAR = (() => {
   const lampList = () => {
     if (d.rt && d.rt.lamps) return d.rt.lamps;
     const L = LVL.lit.map((q) => ({ l: q.l, r: q.r, x: q.l.position.x, z: q.l.position.z, base: q.l.intensity, k: 1, to: 1, v: 1, sp: [], b: [] }));
+    const X0 = [];
     LVL.grp.traverse((o) => {
       const s = o.isSprite && o.material.map === GLOW && !o.parent.userData.dyn,
         b = o.isMesh && o.material === KIT.mats().bulb;
       if (!s && !b) return;
       const q = L.map((l) => [hyp(l.x - o.position.x, l.z - o.position.z), l]).sort((a, c) => a[0] - c[0])[0];
-      if (q && q[0] < 0.9) s ? q[1].sp.push([o, o.material.opacity]) : q[1].b.push(o);
+      if (q && q[0] < 0.9) return void (s ? q[1].sp.push([o, o.material.opacity]) : q[1].b.push(o));
+      // φωτιστικό χωρίς δικό του φως (τα περισσότερα κλουβιά): σβήνει κι αυτό μαζί με τον χώρο του
+      const m = d.rooms.find((r) => o.position.x > r.x0 && o.position.x < r.x1 && o.position.z > r.z0 && o.position.z < r.z1);
+      if (m) X0.push({ l: { intensity: 0 }, r: m.id, x: o.position.x, z: o.position.z, base: 0, k: 1, to: 1, v: 1, sp: s ? [[o, o.material.opacity]] : [], b: s ? [] : [o] });
     });
+    L.push(...X0);
     if (d.rt) d.rt.lamps = L;
     return L;
   };
@@ -886,10 +890,10 @@ const FEAR = (() => {
     if (!sh) return;
     sh.t += dt;
     const f = sh.f;
-    put(f, sh.x, sh.z);
-    face(f);
+    if (!ICE.lunge) put(f, sh.x, sh.z), face(f);
     f.g.visible = sh.t < sh.hold;
     if (sh.t >= sh.hold) {
+      if (ICE.lunge) (ICE.lunge = 0), (SHOCK.light.value = 0), (f.g.position.y = 0), f.m = null, put(f, -5, -20);
       hide(f);
       f.cool = Math.max(f.cool, 4);
       sh = null;
@@ -980,6 +984,8 @@ const FEAR = (() => {
       LVL.foes.forEach((f) => ((f.m = null), hide(f)));
       ICE.dr = 0.6;
       ICE.near = S.answer.from;
+      dim(inRoom("gallery", "pump", "valve"), 0.38, 0.01); // ο σταθμός μισοφωτισμένος από την αρχή
+      dim(inRoom("control", "turbine", "lift"), 0.4, 0.01);
       if (i > 3) dim(inRoom("icehall", "tunnel"), 0.12, 0.01);
       if (i > 6) dim(inRoom("valve"), 0.1, 0.01);
       const O = { answer: 1, cageout: 1, opened: 2, shadow: 2, wakes: 3, dark: 4, clang: 5, valve: 6, valve2: 6, valve3: 6, keydark: 7, blast: 99, fuse1: 9, shock: 9, dim: 9 };
@@ -1058,8 +1064,8 @@ const FEAR = (() => {
       ICE.sw += dt;
       const k = ICE.sw / 2.6,
         m = ICE.wall;
-      m.position.set(1 + k * 12.5, 1.5 + 0.25 * Math.sin(k * 16), 21.86);
-      m.material.opacity = 0.8 * Math.sin(Math.PI * Math.min(1, k));
+      m.position.set(13.82, 1.7 + 0.18 * Math.sin(k * 16), 15.6 - k * 8.4); // στον τοίχο απέναντι από την πόρτα που μπαίνει
+      m.material.opacity = 0.92 * Math.sin(Math.PI * Math.min(1, k)) ** 0.5;
       if (k >= 1) (m.visible = false), (ICE.sw = null);
     },
     tick(dt, i, mv) {
@@ -1094,13 +1100,14 @@ const FEAR = (() => {
           g.lineWidth = 10;
           g.strokeStyle = "#000";
           [[150, 62, 158, 28, 176, 122], [138, 62, 122, 30, 132, 122], [92, 60, 66, 34, 62, 122], [82, 60, 48, 48, 34, 122]].forEach((q) => (g.beginPath(), g.moveTo(q[0], q[1]), g.lineTo(q[2], q[3]), g.lineTo(q[4], q[5]), g.stroke()));
-          ICE.wall = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 2.3), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, opacity: 0, depthWrite: false }));
-          ICE.wall.rotation.y = Math.PI;
+          ICE.wall = new THREE.Mesh(new THREE.PlaneGeometry(6.6, 3.3), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, opacity: 0, depthWrite: false, fog: false, side: THREE.DoubleSide }));
+          ICE.wall.rotation.y = -Math.PI / 2; // το κεφάλι δείχνει εκεί που πάει
+          ICE.wall.scale.x = -1;
           mount(ICE.wall);
         }
         ICE.wall.visible = true;
         ICE.sw = 0;
-        after(0.3, () => play("plasma", 0.9, 6, 21, true));
+        after(0.3, () => play("plasma", 0.9, 13, 15, true));
       }
       // 3. κάθε κρύσταλλος κουδουνίζει. Στον δεύτερο έρχεται να δει
       if (i === 2 && parts > (ICE.pc || 0)) {
@@ -1121,16 +1128,9 @@ const FEAR = (() => {
       }
       if (i === 5) {
         if (once("clang")) play("clang", 1, px, pz), ICE.placeDoor(A), (A.stop = 0), after(0.5, () => bait(A, 23, 8)), GUIDE.say && GUIDE.say("hush");
-        if (parts > (ICE.vc || 0)) {
-          ICE.vc = parts;
-          once(["valve", "valve2", "valve3"][parts - 1]);
-          // η βάνα που γύρισε βγάζει ατμό: για λίγο δεν ακούγεται τίποτα εδώ μέσα, αλλά το πιο κοντινό έρχεται να δει
-          ICE.cloud(px, pz);
-          const f = [A, C].sort((a, b) => hyp(X(a) - px, Z(a) - pz) - hyp(X(b) - px, Z(b) - pz))[0];
-          f.stop = S.valve.stop;
-          bait(f, px, pz);
-        }
+        if (parts > (ICE.vc || 0)) (ICE.vc = parts), once(["valve", "valve2"][parts - 1], () => ICE.valve([A, C]));
       }
+      if (i === 6) once("valve3", () => ICE.valve([A, C])); // με την τρίτη ο στόχος αλλάζει στο ίδιο καρέ
       if (i === 5 || i === 6) listen(A, E.pipes, P.gal, dt), listen(C, E.pipes, P.valve, dt);
       // 6. το κλειδί του ελέγχου: σκοτάδι στο βανοστάσιο. Σύντομος δρόμος από τη στοά όπου περιφέρεται, ή γύρω από το αντλιοστάσιο
       if (i === 7) {
@@ -1145,9 +1145,9 @@ const FEAR = (() => {
         if (i === 8 && parts > (ICE.fc || 0)) {
           ICE.fc = parts;
           if (parts === 1 && once("fuse1")) play("clang", 0.8, px, pz), bait(B, px, pz);
-          if (parts === 2 && !done.has("shock")) (B.g.visible = false), (ICE.lunge = 1), shock(B, S.shock.dist, S.shock.hold), dim((q) => q.r === (LVL.here || {}).id, 0.15, 0.4);
-          if (parts === 3 && once("dim")) dim(inRoom("turbine", "control"), 0.3, 2);
+          if (parts === 2 && !done.has("shock")) (ICE.lunge = 1), shock(B, S.shock.dist, S.shock.hold), dim((q) => q.r === (LVL.here || {}).id, 0.15, 0.4);
         }
+        if (i === 9) once("dim"); // από εδώ, στη σιωπή ο σταθμός σκοτεινιάζει περισσότερο
         listen(A, E.station, P.gal, dt);
         if (!sh) listen(B, E.station, P.turb, dt);
         listen(C, E.station, P.valve, dt);
@@ -1160,6 +1160,13 @@ const FEAR = (() => {
       f.m = null;
       f.cool = 0;
       f.g.visible = true;
+    },
+    // Η βάνα που γύρισε βγάζει ατμό: για λίγο δεν ακούγεται τίποτα εκεί μέσα, αλλά το πιο κοντινό έρχεται να δει.
+    valve(L) {
+      ICE.cloud(px, pz);
+      const f = L.sort((a, b) => hyp(X(a) - px, Z(a) - pz) - hyp(X(b) - px, Z(b) - pz))[0];
+      f.stop = S.valve.stop;
+      bait(f, px, pz);
     },
     cloud(x, z) {
       if (!ICE.cl) ICE.cl = { m: KIT.steam(grp, x, z, S.valve.r, 3, 0xaebac8), t: 0 };
@@ -1181,7 +1188,7 @@ const FEAR = (() => {
         ICE.bon = on;
         if (on) play("hiss", 1, px + Math.sin(camYaw) * 3, pz + Math.cos(camYaw) * 3), ICE.puff();
         // και με εικόνα: οι λάμπες δυναμώνουν όσο φυσά και χαμηλώνουν στη σιωπή
-        lamps.filter(inRoom("turbine", "control", "gallery", "pump")).forEach((l) => ((l.to = on ? 1 : done.has("dim") ? 0.16 : 0.3), (l.v = 1.4)));
+        lamps.filter(inRoom("turbine", "control", "gallery", "pump")).forEach((l) => ((l.to = on ? 0.8 : done.has("dim") ? 0.1 : 0.2), (l.v = 1.4)));
       }
       ICE.deaf = on && !soon ? 1 : on ? 0.5 : 0;
       if (ICE.pf) KIT.steamTick(ICE.pf, F.t, on ? 0.34 : Math.max(0, 0.34 - (ICE.bl - q.on) * 0.4), 0.9);
@@ -1226,6 +1233,8 @@ const FEAR = (() => {
           put(A, X(B), Z(B));
           if (!east) (run.ph = 2), hide(A), hide(B), done.add("icefall"), done.add("hush"), behind(C, [0, 15], 8);
         }
+        // η πόρτα προς τον έλεγχο γκρεμίζεται: κανένα δεν βγαίνει μπροστά στον παίκτη, έρχονται όλα από πίσω
+        if (east) fall({ kind: "rock", R: { x0: 16.9, x1: 19.1, z0: -8.9, z1: -7.1 }, warn: 0.2 });
         play("cry", 1, X(B), Z(B), true);
         after(0.7, () => play("cry", 0.8, 25, -13, true));
         GUIDE.say && GUIDE.say("run");
@@ -1244,6 +1253,8 @@ const FEAR = (() => {
           pursue(B, T, dt, "plasma");
           if (run.t > lead + 0.7) pursue(A, Object.assign({}, T, { speed: T.speed - 0.2 }), dt, "plasma");
         } else face(B, dt);
+        // πήρε τον μακρύ δρόμο: το ίσιο πέρασμα κλείνει, ώστε να μη βγουν μπροστά του
+        if (!run.ph && inR("control") && once("detour")) fall({ kind: "ice", R: { x0: 4.9, z0: 5.4, x1: 7.1, z1: 6.6 }, warn: 0.2 });
         // μέσα στην αίθουσα πάγου: η πόρτα πίσω του κλείνει από πάγο
         if (inR("icehall") && !run.ph) {
           const w = px < 10 && pz < 10 ? [4.9, 5.4, 7.1, 6.6] : [13.4, 8.9, 14.6, 11.1];
@@ -1270,9 +1281,9 @@ const FEAR = (() => {
         }
       }
       if (run.woke) {
-        if ((run.wk -= dt) <= 0) pursue(C, Object.assign({}, R, { speed: R.last }), dt, "plasma");
+        if ((run.wk -= dt) <= 0) pursue(C, Object.assign({}, R, { speed: R.last, far: 4.5, fast: 5.1 }), dt, "plasma");
         else face(C, dt);
-      } else if (run.ph === 2) pursue(C, Object.assign({}, R, { speed: R.last }), dt, "plasma");
+      } else if (run.ph === 2) pursue(C, Object.assign({}, R, { speed: R.last, far: 4.5, fast: 5.1 }), dt, "plasma");
       if (run.ph === 2 && inR("mouth") && once("rock2")) rocks(1);
       apart();
     },
@@ -1286,6 +1297,32 @@ const FEAR = (() => {
     fall({ kind: "rock", R: { x0: q.x0, x1: q.x1, z0: z[0], z1: z[1] }, warn: q.warn });
   };
   const LEVEL = { lapland: LAP, iceland: ICE };
+
+  // Στην Ισλανδία το πρόσωπό του ορμά στο γυαλί, όπως στο js/08d-shock.js: ανάμεσα στην κάμερα και στον παίκτη, εκεί όπου
+  // δεν υπάρχει ποτέ τοίχος. Τρέχει αφού μπει η κάμερα στη θέση της.
+  const D3 = new THREE.Vector3(),
+    H3 = new THREE.Vector3(),
+    tick0 = SHOCK.tick;
+  SHOCK.tick = (dt) => {
+    tick0(dt);
+    if (!sh || !ICE.lunge || !F.on) return;
+    const f = sh.f,
+      k = clamp(sh.t / 0.2, 0, 1),
+      q = 2.2 - (2.2 - S.shock.dist) * (1 - Math.pow(1 - k, 3)),
+      n = NPC.list.find((n) => n.g === f.g),
+      b = n && n.bones && n.bones.Head;
+    cam.getWorldDirection(D3);
+    f.g.rotation.y = Math.atan2(-D3.x, -D3.z);
+    if (n && n.at) n.to.set(0, 0, 0), n.at.set(0, 0, 0), (n.tw = n.ct + 1);
+    f.g.position.set(cam.position.x, 0, cam.position.z);
+    f.g.updateMatrixWorld(true);
+    if (b) b.getWorldPosition(H3);
+    else H3.set(cam.position.x, 1.5, cam.position.z);
+    // το κεφάλι, όχι τα πόδια, πάει στη μέση της εικόνας
+    f.g.position.set(2 * cam.position.x + D3.x * q - H3.x, cam.position.y + D3.y * q - H3.y - 0.06, 2 * cam.position.z + D3.z * q - H3.z);
+    f.g.updateMatrixWorld(true);
+    SHOCK.light.value = 1;
+  };
 
   // ---- Σύνδεση με τη μηχανή ----
   F.has = (id) => !!LEVEL[id] && !SET[id].off;
@@ -1355,6 +1392,7 @@ const FEAR = (() => {
     F.hush = false;
     hT = 0;
     side.forEach((q) => ((q.k = q.to = q.op = 0), (q.e.style.opacity = 0)));
+    if (F.on) SHOCK.light.value = 0;
     if (F.on && sky0) [moon.intensity, rend.toneMappingExposure] = sky0;
     F.on = false;
     F.mood = "off";
