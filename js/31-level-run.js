@@ -130,7 +130,7 @@ const LVL = (() => {
     if (d.rooms.some((r) => r.outside)) {
       KIT.ground(g, d.bounds, snow);
       // και στα κενά ανάμεσα στους χώρους, ώστε οι δρόμοι να περνούν μέσα από δάσος
-      KIT.forest(g, d.bounds, 41, 90, null, cold && ((x, z) => !d.rooms.some((r) => x > r.x0 - 1.9 && x < r.x1 + 1.9 && z > r.z0 - 1.9 && z < r.z1 + 1.9)));
+      KIT.forest(g, d.bounds, 41, 90, null, cold && ((x, z) => !d.rooms.some((r) => inR(r, x, z, r.outside ? -1.9 : -3.8)))); // στα κτίρια πιο μακριά: τα κλαδιά έμπαιναν από τον τοίχο
       if (!cold) KIT.hill(g, d, snow, WH + 0.45);
     }
     // Τοίχοι. Κάθε ευθεία (x = σταθερό ή z = σταθερό) κόβεται στα σημεία όπου αλλάζει κάτι, ώστε δύο
