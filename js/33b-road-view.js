@@ -114,13 +114,14 @@ const ROADV = (() => {
       pts = ROAD.pts(),
       a = n && n.i ? S[n.i - 1].at : 0,
       fresh = ROAD.rank(pts) > ROAD.rank(ROAD.data().seen || 0);
+    // Πρώτα πόσους πόντους έχει ο παίκτης, πάντα. Μετά η μπάρα, και δεξιά πόσοι λείπουν για το επόμενο δώρο.
     bR.innerHTML =
-      ICONS.svg("footsteps") + "<span>Road</span>" +
+      ICONS.svg("footsteps") + "<span>Road</span><b>" + star + num(pts) + "</b>" +
       (n
-        ? "<em class=\"rb\"><i style=\"width:" + Math.max(3, (100 * (pts - a)) / (n.at - a)).toFixed(1) + "%\"></i></em><b>" + num(n.at - pts) + star + "</b><span class=\"rn\">" + pic(n) + "</span>"
-        : "<em class=\"rb\"><i style=\"width:100%\"></i></em><b>" + ICONS.svg("check") + "</b>");
+        ? "<em class=\"rb\"><i style=\"width:" + Math.max(3, (100 * (pts - a)) / (n.at - a)).toFixed(1) + "%\"></i></em><span class=\"rm\">+" + num(n.at - pts) + "</span><span class=\"rn\">" + pic(n) + "</span>"
+        : "<em class=\"rb\"><i style=\"width:100%\"></i></em>" + ICONS.svg("check"));
     bR.classList.toggle("new", fresh);
-    bR.setAttribute("aria-label", n ? "Road, next reward in " + (n.at - pts) + " points" : "Road, all rewards earned");
+    bR.setAttribute("aria-label", n ? "Road, " + pts + " points, next reward in " + (n.at - pts) : "Road, " + pts + " points, all rewards earned");
   }
 
   // ---- Οθόνη τέλους: ο οδοιπόρος προχωρά, και ό,τι κέρδισε ανάβει ----

@@ -17,7 +17,7 @@ const whole = async (G) => { for (let i = 0; i < 200 && G.ev("state") === "play"
   // ---- Καινούργιος παίκτης, Βόρειος Πόλος ----
   let S = new Map(), G = await home(S), a, b;
   ok("καινούργιος παίκτης: μηδέν", pts(G) === 0, pts(G));
-  a = G.$("bRoad").textContent; ok("το κουμπί λέει πόσο λείπει για το πρώτο δώρο", /^Road100/.test(a.trim()), a);
+  a = G.$("bRoad").textContent; ok("το κουμπί λέει πόσους πόντους έχει και πόσοι λείπουν", /^Road0\+100/.test(a.trim()), a);
   await pole(G);
   ok("μπήκε στο σπίτι: 50", pts(G) === 50, pts(G));
   G.ev("KEYS.has[0]=true"); await calm(G, 0.5); ok("πρώτο κλειδί: 100 ακόμη, πρώτο δώρο", pts(G) === 150 && G.ev("ROAD.on('torch')") === "amber", [pts(G), G.ev("ROAD.on('torch')")]);

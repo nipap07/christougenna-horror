@@ -198,7 +198,7 @@ const CLOTH = (() => {
       Y = {
         hem: J.pelvis.y + (own && lady ? -0.025 : lady ? 0.035 : -0.032) * tall, // ως πού κατεβαίνει το πουλόβερ
         waist: J.pelvis.y + (lady ? 0.13 : 0.1) * tall,
-        cuff: lady ? 0.3 : 0.075,
+        cuff: lady ? 0.3 : o && o.tuck ? 0.305 : 0.075, // tuck: παντελόνι μέσα στις μπότες
         boot: lady ? 0.36 : 0.19,
       };
     // θέση πάνω στο χέρι ή στο πόδι: απόσταση κατά μήκος (σε μέτρα) και το σημείο του άξονα
@@ -648,7 +648,7 @@ const CLOTH = (() => {
       shape: (P) => {
         girl
           ? tube(P, "leg", (t) => lerp(0.066, 0.04, smooth(0.1, 0.75, t)) * tall, 0.94, (t) => lerp(0.9, 0.82, smooth(0.35, 0.7, t)))
-          : tube(P, "leg", (t) => lerp(own ? 0.077 : 0.08, own ? 0.06 : 0.071, smooth(own ? 0.2 : 0.45, 1, t)) * tall, 0.9, (t) => lerp(0.93, 1, smooth(0.3, 0.6, t)));
+          : tube(P, "leg", (t) => lerp(own ? 0.077 : 0.08, own ? 0.06 : o && o.tuck ? 0.047 : 0.071, smooth(own ? 0.2 : 0.45, o && o.tuck ? 0.72 : 1, t)) * tall, 0.9, (t) => lerp(0.93, 1, smooth(0.3, 0.6, t)));
         const top = J.thigh_l.y;
         span(P, (q) => q.p[1] > top - 0.09, { k: (y) => 0.85 * smooth(top - 0.09, top - 0.05, y), add: (y) => (girl && !own ? 0.006 : -0.022) * smooth(Y.hem - (own && lady ? 0.03 : 0.012), Y.hem + (own && lady ? 0.005 : 0.03), y) });
       },
@@ -750,7 +750,7 @@ const CLOTH = (() => {
       let bib = clip(coat, (v) => v.arm - 0.3);
       bib = clip(bib, (v) => Y.waist - 0.035 - v.p[1]);
       bib = clip(bib, (v) => -v.p[2]);
-      bib = clip(bib, (v) => v.p[1] - bibTop + (o && o.loose ? 0.03 * Math.pow(Math.min(1, Math.abs(v.p[0]) / (0.11 * tall)), 5) : 0)); // στρογγυλεμένες γωνίες
+      bib = clip(bib, (v) => v.p[1] - bibTop + (o && o.loose ? 0.02 * Math.pow(Math.min(1, Math.abs(v.p[0]) / (0.11 * tall)), 2) : 0)); // στρογγυλεμένες γωνίες
       bib = clip(bib, (v) => Math.abs(v.p[0]) - lerp(0.155, 0.1, smooth(Y.waist, bibTop, v.p[1])) * tall);
       return sew(bib, { over: T.coat.on, relax: 14, rim: 40, off: 0.009, gap: 0.008 });
     });
@@ -983,7 +983,7 @@ const CLOTH = (() => {
         }
         if (e.fit) p.applyMatrix4(e.fit); // καπέλο: στα μέτρα του κεφαλιού που το φορά
         else p.multiplyScalar(T.tall);
-        p.x *= lerp(1, wide, 0.75 * smooth(1.18, 1.4, h) * smooth(1.68, 1.56, h));
+        if (!e.raw) p.x *= lerp(1, wide, 0.75 * smooth(1.18, 1.4, h) * smooth(1.68, 1.56, h));
         if (wide < 0.9 && !e.fit) {
           // πιο φαρδιοί γοφοί, πιο στενή μέση
           const k = 1 + 0.1 * smooth(1.1, 0.98, h) * smooth(0.6, 0.8, h) - 0.11 * smooth(1.0, 1.06, h) * smooth(1.3, 1.12, h);

@@ -242,16 +242,7 @@ const POLE = { to: -1, look: 0, at: [] };
   POLE.B = [-2.5, -201.14];
   POLE.hides = () => Math.abs(PL.z - POLE.B[1]) < 0.6 && PL.x > -3.05 && PL.x < -1.9;
   POLE.warn = () => [0, 3.2, 2][POLE.cell]; // τα βήματα ακούγονται πριν φανεί
-  const straighten = () => {
-    const d = new THREE.Object3D();
-    [53, 54].forEach((i) => {
-      d.position.set(-2, 2.2, -202.5 + ((i - 48) * 3) / 11);
-      d.updateMatrix();
-      PRI.bars.setMatrixAt(i, d.matrix);
-    });
-    PRI.bars.instanceMatrix.needsUpdate = true;
-    PRI.bb = 0;
-  };
+  const straighten = () => (PRI.bb = 0); // το φύλλο της πόρτας ζωγραφίζεται από το PRI.bb (js/17-prison-build.js)
   POLE.crack = () => {
     POLE.cell = ++POLE.tries > 1 ? 2 : 1;
     POLE.stop = 0;

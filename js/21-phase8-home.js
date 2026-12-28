@@ -259,6 +259,8 @@ function p8ToPrison() {
   PRI.on = true;
   PRI.free = true;
   PRI.key = true;
+  PRI.bb = 2;
+  cellsReset(true); // όλοι ελευθερώθηκαν: πόρτες ανοιχτές, κελιά άδεια
   PRI.done = false;
   PRI.vph = 0;
   PRI.vt = 1e9;
