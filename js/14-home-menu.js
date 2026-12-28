@@ -318,6 +318,7 @@
     hInst = null,
     hT0 = 0,
     hdrag = false,
+    pdm = null, // κομμάτια του βάθρου που αλλάζουν χρώμα (js/33-road.js)
     hlx = 0,
     hly = 0,
     hph = 0,
@@ -472,19 +473,21 @@
         x = c.getContext("2d");
       c.width = c.height = 256;
       const g = x.createRadialGradient(128, 128, 60, 128, 128, 128);
-      g.addColorStop(0, "rgba(255,30,20,0)");
-      g.addColorStop(0.52, "rgba(255,34,24,.5)");
-      g.addColorStop(0.66, "rgba(255,30,20,.32)");
-      g.addColorStop(1, "rgba(255,20,10,0)");
+      // λευκή εικόνα· το χρώμα το δίνει το υλικό, για να αλλάζει μαζί με το στεφάνι
+      g.addColorStop(0, "rgba(255,255,255,0)");
+      g.addColorStop(0.52, "rgba(255,255,255,.5)");
+      g.addColorStop(0.66, "rgba(255,255,255,.32)");
+      g.addColorStop(1, "rgba(255,255,255,0)");
       x.fillStyle = g;
       x.fillRect(0, 0, 256, 256);
       const hl = new THREE.Mesh(
         new THREE.PlaneGeometry(pr * 2.12, pr * 2.12),
-        new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }),
+        new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), color: 0xff1e14, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }),
       );
       hl.rotation.x = -Math.PI / 2;
       hl.position.y = ht * 0.006;
       hsc.add(hl);
+      pdm = { ring: rg.material, halo: hl.material, light: glow };
     }
     rg.rotation.x = Math.PI / 2;
     rg.position.y = ht * 0.004;
@@ -500,12 +503,21 @@
       eye.position.set(0, -ph_ * 0.47, pr * 1.1);
       ring.position.copy(eye.position);
       hsc.add(eye, ring);
+      pdm.eye = eye.material;
     }
     hH = ht;
     hcam.lookAt(0, ht * 0.36, 0);
   } catch (e) {
     hr = null;
   }
+  // χρώμα του στεφανιού και του ματιού στο βάθρο· χωρίς τιμή, το αρχικό κόκκινο
+  window.SG_PODIUM = (c, eye) => {
+    if (!pdm) return;
+    pdm.ring.color.setHex(c || 0xff0a06);
+    pdm.halo.color.setHex(c || 0xff1e14);
+    pdm.light.color.setHex(c || 0xff2418);
+    pdm.eye.color.setHex(eye || 0xffffff);
+  };
   window.HOME_FRAME = () => homeLoop("once");
   function homeLoop(t) {
     if (!hr) return;
@@ -518,6 +530,7 @@
     if (t !== "once") {
       requestAnimationFrame(homeLoop);
       if (!document.documentElement.classList.contains("ready")) return; // πίσω από την οθόνη φόρτωσης δεν ζωγραφίζουμε
+      if ($("home").classList.contains("rd")) return; // ούτε πίσω από τον δρόμο (js/33b-road-view.js)
     } else t = 0;
     const dt = Math.min(0.05, ((t || 0) - hT0) / 1000 || 0.016);
     hT0 = t || 0;

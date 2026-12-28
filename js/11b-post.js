@@ -11,7 +11,7 @@
 // Αν η συσκευή δεν υποστηρίζει τον πίνακα HDR (το ελέγχει το HDR_OK στο js/01-core.js, ζωγραφίζοντας και
 // διαβάζοντας μια δοκιμαστική εικόνα), το παιχνίδι ζωγραφίζει όπως πριν. Με ?nopost κλείνει για σύγκριση.
 const POST = (() => {
-  const P = { on: HDR_OK, danger: 0, beam: 0, pr: 1 };
+  const P = { on: HDR_OK, danger: 0, beam: 0, pr: 1, beamC: new THREE.Color(1, 0.9, 0.74) }; // beamC: χρώμα της δέσμης του φακού (js/33-road.js)
   if (!P.on) return P;
   rend.toneMapping = THREE.NoToneMapping; // ο τονισμός γίνεται εδώ, στο τέλος
   document.documentElement.classList.add("post"); // σβήνει τις παλιές στρώσεις CSS (σκοτεινές άκρες, κόκκινο πλαίσιο)
@@ -100,7 +100,7 @@ const POST = (() => {
   );
   // 5. Τελικό πέρασμα.
   const mEnd = mat(
-    `uniform sampler2D t,b,a,d;uniform vec2 px,ax,pj,nf;uniform float ex,time,danger,beam,sh,fog,bk,ak;uniform vec3 gain,lift;varying vec2 u;
+    `uniform sampler2D t,b,a,d;uniform vec2 px,ax,pj,nf;uniform float ex,time,danger,beam,sh,fog,bk,ak;uniform vec3 gain,lift,bc;varying vec2 u;
     vec3 fit(vec3 v){vec3 a=v*(v+.0245786)-.000090537,b=v*(.983729*v+.432951)+.238081;return a/b;}
     vec3 aces(vec3 c){
       const mat3 I=mat3(vec3(.59719,.076,.0284),vec3(.35458,.90834,.13383),vec3(.04823,.01566,.83777));
@@ -124,7 +124,7 @@ const POST = (() => {
         c*=o;}
       vec2 q=u-.5;q.x*=pj.x/pj.y;
       float r2=length(q-vec2(.012,-.012));
-      c+=vec3(1.,.9,.74)*beam*pow(max(0.,1.-r2*1.75),1.6)*(1.-exp(-max(0.,min(z,16.)-1.6)*.14));
+      c+=bc*beam*pow(max(0.,1.-r2*1.75),1.6)*(1.-exp(-max(0.,min(z,16.)-1.6)*.14));
       c+=texture2D(b,u).rgb*bk;
       c=aces(c);
       c=pow(c,vec3(1.)/(1.+lift))*gain;
@@ -137,7 +137,7 @@ const POST = (() => {
       gl_FragColor=vec4(c,1.);}`,
     {
       t: tx(), b: tx(), a: tx(), d: tx(), px: v2(), ax: v2(), pj: v2(), nf: v2(), ex: { value: 1 }, time: { value: 0 }, danger: { value: 0 },
-      beam: { value: 0 }, sh: { value: 0 }, fog: { value: 0 }, bk: { value: 0.5 }, ak: { value: 1 },
+      beam: { value: 0 }, bc: { value: P.beamC }, sh: { value: 0 }, fog: { value: 0 }, bk: { value: 0.5 }, ak: { value: 1 },
       gain: { value: new THREE.Vector3(1, 1, 1) }, lift: { value: new THREE.Vector3(0, 0, 0) },
     },
   );

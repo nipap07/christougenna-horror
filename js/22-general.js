@@ -96,11 +96,19 @@ function evzMove(f, dx, dz, dd, sp, dt) {
   let nx = g.position.x + ux * sp * dt,
     nz = g.position.z + uz * sp * dt;
   if (tall(nx, nz)) {
-    // Ψηλό εμπόδιο μπροστά: πλάγιο βήμα κατά μήκος του, πάντα προς την ίδια πλευρά, μέχρι να το περάσει.
+    // Ψηλό εμπόδιο μπροστά: περπατά κατά μήκος της πλευράς που τον σταμάτησε, πάντα με το ίδιο χέρι προς αυτήν, ώσπου να
+    // το περάσει. (Παλιά η πλευρά έβγαινε από την κατεύθυνσή του, και σε λοξό δρόμο πηγαινοερχόταν μπροστά σε ένα ράφι.)
     f.sd = f.sd || (Math.random() < 0.5 ? 1 : -1);
-    const alongX = Math.abs(uz) >= Math.abs(ux);
-    nx = g.position.x + (alongX ? f.sd * sp * dt : 0);
-    nz = g.position.z + (alongX ? 0 : f.sd * sp * dt);
+    const px = g.position.x,
+      pz = g.position.z,
+      bx = tall(nx, pz),
+      bz = tall(px, nz),
+      onX = bx === bz ? Math.abs(ux) > Math.abs(uz) : bx; // η πλευρά κοιτάζει κατά τον άξονα x
+    if (!bx && !bz) onX ? (nz = pz) : (nx = px); // ακριβώς στη γωνία
+    else {
+      nx = px + (onX ? 0 : f.sd * Math.sign(uz) * sp * dt);
+      nz = pz + (onX ? -f.sd * Math.sign(ux) * sp * dt : 0);
+    }
     if (tall(nx, nz)) {
       f.sd = -f.sd;
       nx = g.position.x;
