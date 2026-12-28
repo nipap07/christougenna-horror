@@ -178,9 +178,11 @@ const GIFTS = (() => {
     // ---- συντροφιά ----
     "pal.raven": {
       at: "spine_03",
+      sit: "shoulder",
+      turn: 0.35,
       make() {
         const g = new THREE.Group(),
-          B = 0x0c0c12,
+          B = 0x1a1e2c, // μπλε-μαύρο, αλλιώς χάνεται στο σκοτάδι
           // φτερά: πεπλατυσμένοι κώνοι ο ένας πάνω στον άλλο
           quill = (a, b, r, fl, c) => {
             const d = b.clone().sub(a),
@@ -190,23 +192,22 @@ const GIFTS = (() => {
           body = piece("raven", () => {
             const L = [[rod(V(0, 0.045, -0.055), V(0, 0.085, 0.01), 0.022, 0.043, 8), B], [rod(V(0, 0.085, 0.01), V(0, 0.145, 0.045), 0.043, 0.024, 8), B]];
             [-1, 1].forEach((s) => {
-              for (let i = 0; i < 6; i++) L.push(quill(V(s * (0.036 - i * 0.002), 0.118 - i * 0.011, 0.025 - i * 0.012), V(s * (0.026 - i * 0.003), 0.03 - i * 0.004, -0.095 - i * 0.011), 0.023, 0.35, i % 2 ? 0x14141f : 0x0a0a11));
+              for (let i = 0; i < 6; i++) L.push(quill(V(s * (0.036 - i * 0.002), 0.118 - i * 0.011, 0.025 - i * 0.012), V(s * (0.026 - i * 0.003), 0.03 - i * 0.004, -0.095 - i * 0.011), 0.023, 0.35, i % 2 ? 0x2a3148 : 0x161a26));
               L.push([rod(V(s * 0.018, 0.05, 0), V(s * 0.02, 0.002, 0.012), 0.008, 0.0035, 5), 0x1c1714]);
               for (let i = -1; i <= 1; i++) L.push([rod(V(s * 0.02, 0.004, 0.012), V(s * 0.02 + i * 0.012, -0.004, 0.036), 0.0035, 0.001, 4), 0x2a2420]);
             });
-            for (let i = -2; i <= 2; i++) L.push(quill(V(0, 0.055, -0.06), V(i * 0.016, 0.004 - Math.abs(i) * 0.004, -0.185), 0.014, 0.4, i % 2 ? 0x12121b : 0x08080d));
-            for (let i = 0; i < 9; i++) L.push(quill(V((i - 4) * 0.007, 0.142 - (i % 3) * 0.016, 0.054 - Math.abs(i - 4) * 0.004), V((i - 4) * 0.011, 0.088 - (i % 3) * 0.018, 0.066 - Math.abs(i - 4) * 0.007), 0.011, 0.6, 0x10101a));
+            for (let i = -2; i <= 2; i++) L.push(quill(V(0, 0.055, -0.06), V(i * 0.016, 0.004 - Math.abs(i) * 0.004, -0.185), 0.014, 0.4, i % 2 ? 0x2a3148 : 0x141824));
+            for (let i = 0; i < 9; i++) L.push(quill(V((i - 4) * 0.007, 0.142 - (i % 3) * 0.016, 0.054 - Math.abs(i - 4) * 0.004), V((i - 4) * 0.011, 0.088 - (i % 3) * 0.018, 0.066 - Math.abs(i - 4) * 0.007), 0.011, 0.6, 0x232a3e));
             return L;
           }),
           head = piece("ravenH", () => {
-            const L = [[ball(0.03, 0, 0, 0.004, 0.92, 0.95, 1.2, 8), B], [rod(V(0, 0.004, 0.026), V(0, -0.012, 0.098), 0.0145, 0.0015, 6), 0x1a1a20], [rod(V(0, -0.01, 0.024), V(0, -0.018, 0.082), 0.009, 0.001, 5), 0x24232b]];
+            const L = [[ball(0.03, 0, 0, 0.004, 0.92, 0.95, 1.2, 8), B], [rod(V(0, 0.004, 0.026), V(0, -0.012, 0.098), 0.0145, 0.0015, 6), 0x3a3a40], [rod(V(0, -0.01, 0.024), V(0, -0.018, 0.082), 0.009, 0.001, 5), 0x44424a]];
             [-1, 1].forEach((s) => L.push([ball(0.0062, s * 0.0245, 0.007, 0.02, 1, 1, 1, 6), 0, 0xff2a10]));
-            for (let i = -1; i <= 1; i++) L.push(quill(V(i * 0.01, 0.018, 0), V(i * 0.016, 0.014, -0.055), 0.012, 0.6, 0x12121a));
+            for (let i = -1; i <= 1; i++) L.push(quill(V(i * 0.01, 0.018, 0), V(i * 0.016, 0.014, -0.055), 0.012, 0.6, 0x232a3e));
             return L;
           });
         head.position.set(0, 0.162, 0.05);
         g.add(body, head);
-        g.position.set(0.17, 1.485, -0.03);
         g.rotation.y = 0.35;
         g.scale.setScalar(1.35);
         return [g, (t) => {
@@ -221,6 +222,8 @@ const GIFTS = (() => {
     },
     "pal.skull": {
       at: "root",
+      sit: "side",
+      turn: 0.2,
       make() {
         const g = new THREE.Group(),
           m = piece("ghost", () => {
@@ -237,13 +240,15 @@ const GIFTS = (() => {
           });
         g.add(m);
         return [g, (t) => {
-          m.position.set(0.44 + Math.sin(t * 0.7) * 0.05, 1.68 + Math.sin(t * 1.5) * 0.06, -0.12 + Math.cos(t * 0.5) * 0.06);
+          m.position.set(Math.sin(t * 0.7) * 0.03, Math.sin(t * 1.5) * 0.05, Math.cos(t * 0.5) * 0.04);
           m.rotation.set(Math.sin(t * 1.1) * 0.12, Math.sin(t * 0.43) * 0.7, Math.sin(t * 0.8) * 0.15);
         }];
       },
     },
     "pal.spider": {
       at: "spine_03",
+      sit: "back",
+      turn: 2.65,
       make() {
         const g = new THREE.Group(),
           H = 0x0e0a0a,
@@ -276,7 +281,9 @@ const GIFTS = (() => {
             u = c < 0.12 ? c / 0.12 : c < 0.5 ? 1 : c < 0.62 ? 1 - (c - 0.5) / 0.12 : 0,
             k = u * u * (3 - 2 * u),
             go = u > 0 && u < 1 ? 1 : 0;
-          g.position.set(-0.05 - 0.09 * k, 1.27 + 0.21 * k, -0.185 + 0.035 * k);
+          const s = g.userData.seat || [-0.05, 1.25, -0.15, -0.12, 1.43, -0.12];
+          g.position.set(...[0, 1, 2].map((i) => s[i] + (s[i + 3] - s[i]) * k));
+          g.position.z -= 0.042; // τόσο απέχει η κοιλιά του από τα πόδια
           g.rotation.set(-1.45 + 0.35 * k, 0, c > 0.5 && c < 0.62 ? Math.PI : 0);
           legs.forEach((m, i) => ((m.rotation.y = Math.sin(t * 26 + i * 3.14) * 0.16 * go), (m.position.y = go ? 0 : Math.max(0, Math.sin(t * 0.9 + i * 2)) * 0.003)));
         }];
@@ -527,10 +534,84 @@ const GIFTS = (() => {
   };
   ["moths", "ash", "mist"].forEach((k) => (MAKE["aura." + k] = { at: "root", make: () => [air(k), null] }));
 
-  // Κορυφή του κεφαλιού και πλάτος, σε κάθε μορφή: εκεί κάθονται όσα μπαίνουν πάνω του [ύψος, κλίμακα, μπρος-πίσω, πόσο φαρδύ είναι το ρούχο στην πλάτη]
+  // Κορυφή του κεφαλιού και πλάτος, σε κάθε μορφή: εκεί κάθονται όσα μπαίνουν πάνω του [ύψος, κλίμακα, μπρος-πίσω]
   const TOP = {
-    survivor: [1.755, 1, 0], elf: [1.815, 1.1, 0], santa: [1.85, 1.15, 0, 0.07], reindeer: [1.765, 1, 0], shade: [1.83, 1.05, 0, 0.07],
+    survivor: [1.755, 1, 0], elf: [1.815, 1.1, 0], santa: [1.85, 1.15, 0], reindeer: [1.765, 1, 0], shade: [1.83, 1.05, 0],
     nutcracker: [1.83, 1.12, 0.02], giatros: [1.88, 1, -0.03], archiereas: [1.91, 0.9, 0], chasapis: [1.77, 0.95, 0], thermastis: [1.88, 1.35, 0], plasma: [1.82, 0.9, 0],
+  };
+  // ---- Πού κάθεται το κατοικίδιο ----
+  // Καμία θέση δεν είναι γραμμένη ανά μορφή: μετριέται πάνω στο ίδιο το σχήμα που φορά ο ήρωας (σώμα, ρούχα, κράνος, κέρατα,
+  // αγκάθια), μία φορά για κάθε μορφή. Έτσι κάθε καινούργια μορφή ή κατοικίδιο βρίσκει μόνο του τη θέση του.
+  // Καινούργιο κατοικίδιο: μία γραμμή στο POOL, το σχήμα του στο MAKE με sit και turn, η εικόνα του στο ART.
+  //   sit    shoulder: πατά στον αριστερό ώμο   side: αιωρείται δίπλα στο κεφάλι   back: σκαρφαλώνει στην πλάτη
+  //   turn   προς τα πού στρίβει ο ήρωας στο βάθρο για να φανεί
+  const cloud = (I) => {
+    const k = 1 / I.T.tall,
+      v = V(),
+      A = [], // [x, y, z, 1 αν είναι πρόσθετο: κέρατα, αγκάθια]
+      add = (m, M, x, q) => {
+        const p = m.geometry.attributes.position;
+        for (let i = 0; i < p.count; i += x ? 2 : 1) v.set(p.getX(i), p.getY(i), p.getZ(i)).applyMatrix4(M).multiplyScalar(q), v.y > 1.2 && Math.abs(v.x) < 0.95 && A.push([v.x, v.y, v.z, x]);
+      };
+    if (I.mon) add(I.mon.mesh, I.mon.mesh.bindMatrix, 0, k), I.mon.mesh.children.forEach((m) => m.isMesh && add(m, m.bindMatrix, 1, k));
+    else {
+      add(I.body, I.body.bindMatrix, 0, k);
+      for (const n in I.cloth) add(I.cloth[n], I.cloth[n].bindMatrix || I.body.bindMatrix, 0, k);
+      if (I.hair && I.hair.visible) add(I.hair, I.hair.bindMatrix, 0, k);
+      // καπέλα και ζώνες της στολής: κρέμονται ήδη από τα ίδια σημεία στήριξης
+      I.on.forEach((a) => {
+        a.updateMatrixWorld(true);
+        const inv = a.matrixWorld.clone().invert();
+        a.traverse((m) => m.isMesh && add(m, inv.clone().multiply(m.matrixWorld), 0, 1));
+      });
+    }
+    return A;
+  };
+  const near = (A, x, y, z, a, b, c) => A.filter((p) => Math.abs(p[0] - x) < a && Math.abs(p[1] - y) < b && Math.abs(p[2] - z) < c);
+  const SIT = {
+    shoulder(A) {
+      let best = null;
+      for (let x = 0.15; x < 0.3; x += 0.02)
+        for (const z of [-0.03, 0.03, 0.08, -0.08]) {
+          const top = near(A, x, 1.45, z, 0.035, 0.13, 0.05).filter((p) => !p[3] && p[1] < 1.54).reduce((m, p) => Math.max(m, p[1]), 1.42);
+          for (const up of [0, 0.03, 0.06, 0.09]) {
+            // όσο λιγότερα μέσα στον χώρο του, και όσο πιο κοντά στον λαιμό και στον ώμο γίνεται· ψηλότερα μόνο αν έχει αγκάθια να πατήσει
+            const N = near(A, x + 0.01, top + up + 0.15, z, 0.05, 0.115, 0.12);
+            if (up && !near(A, x, top + up / 2, z, 0.06, 0.05, 0.08).some((p) => p[3])) break;
+            const n = N.length + up * 500 + (x - 0.15) * 60 + Math.abs(z + 0.03) * 60;
+            if (!best || n < best.n) best = { n, p: [x, top + up, z] };
+          }
+        }
+      return best.p;
+    },
+    side(A) {
+      let best = null;
+      for (let x = 0.42; x < 0.75; x += 0.04)
+        for (const y of [1.7, 1.78]) {
+          const n = near(A, x, y + 0.05, -0.1, 0.15, 0.17, 0.2).filter((p) => p[1] > 1.56).length + (x - 0.42) * 30 + (y - 1.7) * 20;
+          if (!best || n < best.n) best = { n, p: [x, y, -0.1] };
+        }
+      return best.p;
+    },
+    // δύο σημεία της πλάτης, και τα δύο πάνω από το κόκαλο που τα κρατά (1,31 μ.), ώστε να μη χάνει την επαφή όταν σκύβει, με το βάθος της επιφάνειας στο καθένα
+    back(A) {
+      const at = (x0, x1, y) => {
+        let best = null;
+        for (let x = x0; x > x1 - 0.001; x -= 0.02) {
+          const skin = near(A, x, y, -0.17, 0.05, 0.06, 0.17),
+            z = skin.filter((p) => !p[3]).reduce((m, p) => Math.min(m, p[2]), -0.08),
+            n = skin.filter((p) => p[3] && p[2] < z + 0.01).length;
+          if (!best || n < best.n) best = { n, p: [x, y, z] };
+        }
+        return best.p;
+      };
+      return at(-0.03, -0.12, 1.34).concat(at(-0.09, -0.17, 1.46));
+    },
+  };
+  const sat = {};
+  const sit = (I, id) => {
+    const k = [id, HUMAN.form].join();
+    return sat[k] || (sat[k] = SIT[MAKE["pal." + id].sit](cloud(I)));
   };
   const clock = () => (performance.now() / 1000) % 3600;
   // Βγάζει ό,τι φορούσε το σώμα I και του βάζει ό,τι είναι διαλεγμένο τώρα.
@@ -545,16 +626,27 @@ const GIFTS = (() => {
       const [o, live] = Q.make(),
         first = o.isMesh ? o : o.children.find((c) => c.isMesh) || o.children[0].children[0];
       let root = o;
+      if (slot === "pal") {
+        const p = sit(I, id);
+        if (Q.sit === "back") o.userData.seat = p; // κινείται ανάμεσα στα δύο σημεία, το ξέρει ο ίδιος
+        else {
+          root = new THREE.Group();
+          root.add(o);
+          root.position.fromArray(p);
+          if (Q.at === "root") root.position.multiplyScalar(I.T.tall);
+        }
+      }
       const T = TOP[HUMAN.form.replace("2", "")] || TOP.survivor;
-      if (Q.at === "root") I.root.add(o);
+      if (Q.at === "root") I.root.add(root);
       else {
+        const seat = root;
         root = I.at[Q.at].clone(false);
-        root.add(o);
+        root.add(seat);
         I.bones[Q.at].add(root);
         if (Q.at === "Head") {
           o.position.set(0, T[0], T[2]);
           o.scale.multiplyScalar(T[1]);
-        } else if (id === "spider") root.translateZ(-(T[3] || 0));
+        }
       }
       first.onBeforeRender = () => {
         const t = clock();
@@ -671,7 +763,8 @@ const GIFTS = (() => {
 
   return {
     POOL, KINDS, BOX, AT, SURE,
-    size, earned, opened, owed, next, table, sure, draw, open, seen, has, dress, knife, art, box, of,
+    size, TURN: (id) => MAKE["pal." + id].turn,
+    earned, opened, owed, next, table, sure, draw, open, seen, has, dress, knife, art, box, of,
     got: () => D().got,
     waiting: () => !!D().now, // κληρώθηκε, αλλά η σκηνή του δεν τελείωσε
     chances: () => table(D().now ? D().got.slice(0, -1) : D().got), // όσο δεν έχει φανεί, τα νούμερα με τα οποία κληρώθηκε
