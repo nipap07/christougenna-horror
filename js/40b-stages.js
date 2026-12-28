@@ -270,7 +270,7 @@ const STAGE = (() => {
       yield* warm(k, under(LVL.grp).concat(cast, under(player)), 0.3, 1);
     },
   };
-  const monOf = () => ({ nutcracker: "demios" })[HUMAN.form] || HUMAN.form;
+  const monOf = () => ((f) => ({ nutcracker: "demios" })[f] || f)(HUMAN.form.replace("2", "")); // «2»: η σκοτεινή του εμφάνιση
   const place = function* (k) {
     yield* files(k, 0.4);
     while (now() - posT < 500) yield 0;

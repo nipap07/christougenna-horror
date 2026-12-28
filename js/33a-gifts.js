@@ -1,0 +1,681 @@
+// Δώρα-έκπληξη: ό,τι έρχεται μετά το τέλος του δρόμου (js/33-road.js). Η οθόνη τους είναι στο js/33b-road-view.js.
+//
+// Μετά τους 18.000 πόντους, κάθε 1.500 κερδίζεται ένα κλειστό κουτί. Μόνο παίζοντας: ούτε χρήματα, ούτε χρόνος που
+// τελειώνει, και κανένα κουτί δεν χάνεται. Είναι ακριβώς όσα και τα δώρα που λείπουν από τον παίκτη: όταν ανοίξουν
+// όλα, τελείωσαν.
+//
+// ΜΟΡΦΕΣ. Τα έξι τέρατα κερδίζονται ΜΟΝΟ από εδώ, ποτέ επειδή τους ξέφυγες: έξι κανονικές μορφές και έξι σκοτεινές
+// (js/02f-looks.js), δώδεκα χωριστά δώρα. Η σκοτεινή μπορεί να έρθει και πριν από την κανονική, και φοριέται μόνη της.
+// Όποιος είχε ανοίξει μια μορφή με τον παλιό κανόνα (p.won) την κρατά, και δεν του ξαναβγαίνει.
+//
+// ΠΙΘΑΝΟΤΗΤΕΣ. Το chances() δίνει ακέραια ποσοστά ανά είδος, που κάνουν πάντα 100. Τα ΙΔΙΑ νούμερα δείχνει η κάρτα και
+// με τα ΙΔΙΑ κληρώνει το draw(): δεν υπάρχει δεύτερος πίνακας πουθενά. Μέσα σε ένα είδος, όσα μένουν είναι ισόποσα.
+//   μορφή τέρατος 45%: κανονική 30, σκοτεινή 15. Αν τελειώσει το ένα είδος, το άλλο παίρνει και τα 45
+//   το πέμπτο κουτί από την τελευταία μορφή είναι σίγουρα μορφή: 67 και 33
+//   τα μικρά δώρα μοιράζονται ό,τι μένει, ανάλογα με το πόσα έχει ακόμη το κάθε είδος
+// Ό,τι έχει ήδη ο παίκτης δεν ξαναβγαίνει ποτέ.
+//
+// Η κλήρωση γίνεται ΜΙΑ φορά και γράφεται πριν αρχίσει η σκηνή του ανοίγματος. Αν κλείσει η σελίδα στη μέση, το κουτί
+// φαίνεται ακόμη κλειστό και ανοίγει στο ίδιο ακριβώς δώρο.
+//
+// Αποθήκευση, στον ενεργό παίκτη: p.road.gf = { got: [κλειδιά με τη σειρά που βγήκαν], now: 1 όσο το τελευταίο δεν έχει φανεί }
+const GIFTS = (() => {
+  const SHAPE = 45, // τοις εκατό, μορφή τέρατος
+    SURE = 5, // το πολύ κάθε τόσα κουτιά, μία μορφή
+    MON6 = REW.MONS, // η σειρά τους είναι και η σειρά στα πορτρέτα
+    POOL = [
+      ...MON6.map((k) => ["form", k]),
+      ...MON6.map((k) => ["look", k + "2"]),
+      ["pal", "raven"], ["pal", "skull"], ["pal", "spider"],
+      ["hat", "crown"], ["hat", "candles"], ["hat", "eye"],
+      ["aura", "moths"], ["aura", "ash"], ["aura", "mist"],
+      ["altar", "skulls"], ["altar", "roses"],
+      ["knife", "bone"], ["knife", "key"],
+      ["trail", "eye"],
+    ].map((a) => ({ slot: a[0], id: a[1], key: a[0] + "." + a[1], big: a[0] === "form" || a[0] === "look", gift: true })),
+    KINDS = [...new Set(POOL.map((g) => g.slot))],
+    // Σε πόσους πόντους κρέμεται κάθε κουτί: ο ΜΟΝΟΣ πίνακας. Μπορούν να μπουν και κουτιά πριν από τους 18.000, ανάμεσα στα
+    // γνωστά δώρα· η σειρά πρέπει να ανεβαίνει, και να είναι τόσα όσα και τα δώρα του POOL.
+    AT = Array.from(POOL, (_, k) => 19500 + 1500 * k),
+    BOX = AT.map((at, k) => ({ slot: "box", id: "" + k, key: "box." + k, box: k, at }));
+  const D = () => {
+      const r = ROAD.data();
+      return (r.gf = r.gf || { got: [] });
+    },
+    of = (k) => POOL.find((g) => g.key === k);
+
+  // ---- Πόσα κουτιά ----
+  // Όσα άνοιξε και όσα δώρα του λείπουν ακόμη: κουτί χωρίς δώρο μέσα δεν υπάρχει.
+  const size = () => D().got.length + left(D().got).length,
+    earned = (pts) => Math.min(size(), AT.filter((v) => v <= pts).length),
+    opened = () => D().got.length - (D().now ? 1 : 0),
+    owed = () => Math.max(0, earned(ROAD.pts()) - opened()),
+    next = (pts) => BOX.slice(0, size()).find((b) => b.at > pts) || null;
+
+  // ---- Πιθανότητες ----
+  const left = (G) => POOL.filter((g) => !G.includes(g.key) && !(g.slot === "form" && (PLAYERS.cur().won || []).includes(g.id)));
+  // σε πόσα κουτιά το πολύ έρχεται σίγουρα μορφή τέρατος· 1: στο επόμενο, 0: τις έχει όλες
+  const sure = (G) => {
+    if (!left(G).some((g) => g.big)) return 0;
+    let n = 0;
+    for (let i = G.length - 1; i >= 0 && !of(G[i]).big; i--) n++;
+    return Math.max(1, SURE - n);
+  };
+  // [{ slot, items: όσα μένουν, pc: ακέραιο ποσοστό του είδους }]· G: όσα έχει ήδη
+  const table = (G) => {
+    const L = left(G),
+      T = KINDS.map((slot) => ({ slot, items: L.filter((g) => g.slot === slot), pc: 0 })),
+      form = T[0],
+      look = T[1],
+      rest = T.slice(2).filter((t) => t.items.length);
+    if (!L.length) return T;
+    const all = !form.items.length && !look.items.length ? 0 : !rest.length || sure(G) === 1 ? 100 : SHAPE;
+    // η σκοτεινή βγαίνει τις μισές φορές από την κανονική, όσο υπάρχουν και οι δύο
+    form.pc = !form.items.length ? 0 : !look.items.length ? all : Math.round((all * 2) / 3);
+    look.pc = all - form.pc;
+    const of_ = 100 - all,
+      n = rest.reduce((k, t) => k + t.items.length, 0);
+    if (!of_) return T;
+    // ακέραια μέρη, και ό,τι περισσεύει σε όσα έχασαν τα περισσότερα στη στρογγυλοποίηση
+    rest.forEach((t) => ((t.x = (of_ * t.items.length) / n), (t.pc = Math.floor(t.x))));
+    let more = of_ - rest.reduce((k, t) => k + t.pc, 0);
+    rest.slice().sort((a, b) => b.x - b.pc - (a.x - a.pc) || rest.indexOf(a) - rest.indexOf(b)).forEach((t) => more-- > 0 && t.pc++);
+    return T;
+  };
+  const dice = () => {
+    try {
+      return crypto.getRandomValues(new Uint32Array(1))[0] / 4294967296;
+    } catch (e) {
+      return Math.random();
+    }
+  };
+  const draw = (G, rnd) => {
+    let r = Math.floor(rnd() * 100); // 0 ως 99: κάθε μονάδα του πίνακα είναι ένας λαχνός
+    const t = table(G).find((q) => (r -= q.pc) < 0);
+    return t && t.items[Math.floor(rnd() * t.items.length)];
+  };
+
+  // ---- Άνοιγμα ----
+  // Κληρώνει και γράφει, ή δίνει πάλι το δώρο που είχε ήδη κληρωθεί και δεν πρόλαβε να φανεί.
+  const open = () => {
+      const d = D();
+      if (d.now) return of(d.got[d.got.length - 1]);
+      if (!owed()) return null;
+      const g = draw(d.got, dice);
+      if (!g) return null;
+      d.got.push(g.key);
+      d.now = 1;
+      ROAD.put();
+      return g;
+    },
+    seen = () => {
+      delete D().now;
+      ROAD.put();
+      REW.paint();
+    };
+  // δικό του μόνο αφού ανοίξει το κουτί μπροστά του
+  // (οι μορφές του παλιού κανόνα είναι στο p.won: τις μετρά το REW.has)
+  const has = (key) => LV.test || (D().got.includes(key) && !(D().now && D().got[D().got.length - 1] === key));
+
+  // ==== Τα μικρά δώρα πάνω στο παιχνίδι ====
+  // Όλα φτιάχνονται εδώ με πράξεις. Κανένα δεν φωτίζει, δεν κρύβει εχθρό και δεν αλλάζει τίποτα στο παιχνίδι.
+  const V = (x, y, z) => new THREE.Vector3(x, y, z),
+    col = (h) => new THREE.Color(h || 0).convertSRGBToLinear();
+  let seed = 5;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) & 0xffff) / 0xffff;
+  // Ενώνει κομμάτια [σχήμα, χρώμα, φως] σε ένα· το υλικό είναι κοινό με τις σκοτεινές εμφανίσεις.
+  const melt = (parts) => {
+    const P = parts.map(([g, c, e]) => ({ g: g.index ? g.toNonIndexed() : g, c: col(c), e: col(e) })),
+      n = P.reduce((k, q) => k + q.g.attributes.position.count, 0),
+      A = { position: new Float32Array(n * 3), normal: new Float32Array(n * 3), color: new Float32Array(n * 3), aGlow: new Float32Array(n * 3) },
+      out = new THREE.BufferGeometry();
+    let o = 0;
+    P.forEach(({ g, c, e }) => {
+      A.position.set(g.attributes.position.array, o);
+      A.normal.set(g.attributes.normal.array, o);
+      for (let i = 0; i < g.attributes.position.count; i++) c.toArray(A.color, o + i * 3), e.toArray(A.aGlow, o + i * 3);
+      o += g.attributes.position.array.length;
+    });
+    for (const k in A) out.setAttribute(k, new THREE.BufferAttribute(A[k], 3));
+    return out;
+  };
+  const geo = {}, // ένα από το καθένα, για αρχική και παιχνίδι μαζί
+    piece = (k, make) => {
+      const m = new THREE.Mesh((geo[k] = geo[k] || melt(make())), LOOKS.trim(false));
+      m.castShadow = true;
+      m.frustumCulled = false;
+      m.userData.dyn = true;
+      return m;
+    },
+    ball = (r, x, y, z, sx, sy, sz, d) => new THREE.SphereGeometry(r, d || 12, Math.round((d || 12) * 0.7)).scale(sx || 1, sy || 1, sz || 1).translate(x, y, z),
+    // κώνος ή κύλινδρος από το a ως το b
+    rod = (a, b, r0, r1, n) => {
+      const d = b.clone().sub(a),
+        g = new THREE.CylinderGeometry(r1, r0, d.length(), n || 6);
+      return g.applyMatrix4(new THREE.Matrix4().compose(a.clone().add(b).multiplyScalar(0.5), new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), d.normalize()), V(1, 1, 1)));
+    },
+    hoop = (r, w, y) => new THREE.TorusGeometry(r, w, 7, 28).rotateX(Math.PI / 2).translate(0, y, 0);
+  // κρανίο ύψους 1 περίπου, κοιτάζει προς το +z· g: φως μέσα στις κόγχες
+  const skull = (g, s, m) => {
+    const bone = 0xa89a7a,
+      L = [
+        [ball(0.42, 0, 0.12, -0.06, 0.92, 0.95, 1.08, 16), bone],
+        [ball(0.24, 0, -0.16, 0.2, 1.05, 0.9, 0.9), bone],
+        [new THREE.BoxGeometry(0.34, 0.1, 0.26).translate(0, -0.4, 0.17), 0x8f8161],
+        [ball(0.13, -0.155, 0.02, 0.31, 1, 0.95, 0.7), 0x080404],
+        [ball(0.13, 0.155, 0.02, 0.31, 1, 0.95, 0.7), 0x080404],
+        [new THREE.ConeGeometry(0.055, 0.12, 3).translate(0, -0.13, 0.41), 0x080404],
+      ];
+    [-1, 1].forEach((q) => L.push([ball(0.09, q * 0.29, -0.13, 0.17, 0.8, 0.6, 1.3), bone]));
+    if (g) [-1, 1].forEach((q) => L.push([ball(0.048, q * 0.155, 0.02, 0.41, 1, 1, 0.6, 8), 0, g]));
+    for (let i = -3; i <= 3; i++) L.push([new THREE.BoxGeometry(0.036, 0.085, 0.03).translate(i * 0.044, -0.315, 0.355 - Math.abs(i) * 0.012), 0xd9cdaa]);
+    return L.map(([q, c, e]) => [q.clone().scale(s, s, s).applyMatrix4(m || new THREE.Matrix4()), c, e]);
+  };
+  const flame = (x, y, z, h, r, c) => [[new THREE.ConeGeometry(r, h, 7).translate(x, y + h * 0.5, z), 0, c || 0xff9a2a], [ball(r, x, y, z, 1, 0.7, 1, 7), 0, c || 0xff7a12]];
+
+  // Κάθε κομμάτι: πού δένεται, και πώς ζει (t: δευτερόλεπτα). Οι θέσεις είναι σε μέτρα, στο όρθιο σώμα με τα πόδια στο 0.
+  const MAKE = {
+    // ---- συντροφιά ----
+    "pal.raven": {
+      at: "spine_03",
+      make() {
+        const g = new THREE.Group(),
+          B = 0x0c0c12,
+          // φτερά: πεπλατυσμένοι κώνοι ο ένας πάνω στον άλλο
+          quill = (a, b, r, fl, c) => {
+            const d = b.clone().sub(a),
+              q = new THREE.ConeGeometry(r, d.length(), 5, 1).scale(1, 1, fl);
+            return [q.applyMatrix4(new THREE.Matrix4().compose(a.clone().add(b).multiplyScalar(0.5), new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), d.normalize()), V(1, 1, 1))), c];
+          },
+          body = piece("raven", () => {
+            const L = [[rod(V(0, 0.045, -0.055), V(0, 0.085, 0.01), 0.022, 0.043, 8), B], [rod(V(0, 0.085, 0.01), V(0, 0.145, 0.045), 0.043, 0.024, 8), B]];
+            [-1, 1].forEach((s) => {
+              for (let i = 0; i < 6; i++) L.push(quill(V(s * (0.036 - i * 0.002), 0.118 - i * 0.011, 0.025 - i * 0.012), V(s * (0.026 - i * 0.003), 0.03 - i * 0.004, -0.095 - i * 0.011), 0.023, 0.35, i % 2 ? 0x14141f : 0x0a0a11));
+              L.push([rod(V(s * 0.018, 0.05, 0), V(s * 0.02, 0.002, 0.012), 0.008, 0.0035, 5), 0x1c1714]);
+              for (let i = -1; i <= 1; i++) L.push([rod(V(s * 0.02, 0.004, 0.012), V(s * 0.02 + i * 0.012, -0.004, 0.036), 0.0035, 0.001, 4), 0x2a2420]);
+            });
+            for (let i = -2; i <= 2; i++) L.push(quill(V(0, 0.055, -0.06), V(i * 0.016, 0.004 - Math.abs(i) * 0.004, -0.185), 0.014, 0.4, i % 2 ? 0x12121b : 0x08080d));
+            for (let i = 0; i < 9; i++) L.push(quill(V((i - 4) * 0.007, 0.142 - (i % 3) * 0.016, 0.054 - Math.abs(i - 4) * 0.004), V((i - 4) * 0.011, 0.088 - (i % 3) * 0.018, 0.066 - Math.abs(i - 4) * 0.007), 0.011, 0.6, 0x10101a));
+            return L;
+          }),
+          head = piece("ravenH", () => {
+            const L = [[ball(0.03, 0, 0, 0.004, 0.92, 0.95, 1.2, 8), B], [rod(V(0, 0.004, 0.026), V(0, -0.012, 0.098), 0.0145, 0.0015, 6), 0x1a1a20], [rod(V(0, -0.01, 0.024), V(0, -0.018, 0.082), 0.009, 0.001, 5), 0x24232b]];
+            [-1, 1].forEach((s) => L.push([ball(0.0062, s * 0.0245, 0.007, 0.02, 1, 1, 1, 6), 0, 0xff2a10]));
+            for (let i = -1; i <= 1; i++) L.push(quill(V(i * 0.01, 0.018, 0), V(i * 0.016, 0.014, -0.055), 0.012, 0.6, 0x12121a));
+            return L;
+          });
+        head.position.set(0, 0.162, 0.05);
+        g.add(body, head);
+        g.position.set(0.17, 1.485, -0.03);
+        g.rotation.y = 0.35;
+        g.scale.setScalar(1.35);
+        return [g, (t) => {
+          const k = Math.floor(t * 0.55), // στρίβει απότομα το κεφάλι και μένει, όπως τα πουλιά
+            f = Math.min(1, (t * 0.55 - k) * 9),
+            a = (i) => Math.sin(i * 12.9) * 0.95;
+          head.rotation.y = a(k) * f + a(k - 1) * (1 - f);
+          head.rotation.z = Math.sin(k * 7.7) * 0.3 * f;
+          body.rotation.x = Math.sin(t * 1.7) * 0.03;
+        }];
+      },
+    },
+    "pal.skull": {
+      at: "root",
+      make() {
+        const g = new THREE.Group(),
+          m = piece("ghost", () => {
+            const L = skull(0x49f0ff, 0.21);
+            // παγωμένη φλόγα που γέρνει προς τα πίσω
+            for (let i = 0; i < 15; i++) {
+              const a = (i / 15) * 6.28,
+                r = 0.05 + 0.025 * (i % 2),
+                o = V(Math.cos(a) * r, 0.035 + Math.sin(a) * r * 0.8, -0.03),
+                q = V(Math.cos(a) * r * 1.35, 0.13 + Math.sin(a) * r + rnd() * 0.05, -0.1 - rnd() * 0.05);
+              L.push([rod(o, q, 0.027, 0.017, 6), 0, 0x0b5f78], [rod(q, V(q.x * 0.9, q.y + 0.09 + rnd() * 0.09, q.z - 0.07), 0.017, 0.0008, 6), 0, 0x37c4e0]);
+            }
+            return L;
+          });
+        g.add(m);
+        return [g, (t) => {
+          m.position.set(0.44 + Math.sin(t * 0.7) * 0.05, 1.68 + Math.sin(t * 1.5) * 0.06, -0.12 + Math.cos(t * 0.5) * 0.06);
+          m.rotation.set(Math.sin(t * 1.1) * 0.12, Math.sin(t * 0.43) * 0.7, Math.sin(t * 0.8) * 0.15);
+        }];
+      },
+    },
+    "pal.spider": {
+      at: "spine_03",
+      make() {
+        const g = new THREE.Group(),
+          H = 0x0e0a0a,
+          body = piece("spider", () => {
+            const L = [[ball(0.055, 0, 0, -0.065, 1, 0.8, 1.25), H], [ball(0.034, 0, 0, 0.02, 1, 0.75, 1), 0x171010]];
+            [[-0.012, 0.012], [0.012, 0.012], [-0.022, 0.004], [0.022, 0.004]].forEach((q) => L.push([ball(0.0055, q[0], q[1] + 0.006, 0.049, 1, 1, 1, 6), 0, 0xff2410]));
+            [[-0.055], [-0.085], [-0.03]].forEach((q, i) => L.push([ball(0.013 - i * 0.003, 0, 0.042 - i * 0.004, q[0], 1, 0.35, 1.3, 7), 0x500606, 0x6a0503]));
+            return L;
+          }),
+          legs = [0, 1].map((k) => {
+            const m = piece("spiderL" + k, () => {
+              const L = [];
+              for (let i = k; i < 4; i += 2)
+                [-1, 1].forEach((s) => {
+                  const a = -0.95 + i * 0.6,
+                    d = V(s * Math.cos(a), 0, -Math.sin(a)),
+                    o = V(s * 0.022, 0.003, 0.03 - i * 0.012),
+                    kn = o.clone().addScaledVector(d, 0.07).add(V(0, 0.055, 0));
+                  L.push([rod(o, kn, 0.0065, 0.0055, 5), H], [rod(kn, o.clone().addScaledVector(d, 0.155).add(V(0, -0.03, 0)), 0.0055, 0.001, 5), 0x1c1212]);
+                });
+              return L;
+            });
+            return m;
+          });
+        g.add(body, ...legs);
+        g.scale.setScalar(1.5);
+        return [g, (t) => {
+          // ανεβαίνει ως τον ώμο, σταματά, ξανακατεβαίνει στην πλάτη
+          const c = (t % 14) / 14,
+            u = c < 0.12 ? c / 0.12 : c < 0.5 ? 1 : c < 0.62 ? 1 - (c - 0.5) / 0.12 : 0,
+            k = u * u * (3 - 2 * u),
+            go = u > 0 && u < 1 ? 1 : 0;
+          g.position.set(-0.05 - 0.09 * k, 1.27 + 0.21 * k, -0.185 + 0.035 * k);
+          g.rotation.set(-1.45 + 0.35 * k, 0, c > 0.5 && c < 0.62 ? Math.PI : 0);
+          legs.forEach((m, i) => ((m.rotation.y = Math.sin(t * 26 + i * 3.14) * 0.16 * go), (m.position.y = go ? 0 : Math.max(0, Math.sin(t * 0.9 + i * 2)) * 0.003)));
+        }];
+      },
+    },
+    // ---- πάνω από το κεφάλι ----
+    "hat.crown": {
+      at: "Head",
+      make() {
+        const m = piece("crown", () => {
+          const L = [[hoop(0.105, 0.009, 0), 0x241e1c], [hoop(0.108, 0.006, 0.022), 0x3a2c22]];
+          for (let i = 0; i < 13; i++) {
+            const a = (i / 13) * 6.283,
+              l = i % 2 ? 0.07 : 0.135,
+              o = V(Math.sin(a) * 0.106, 0, Math.cos(a) * 0.106);
+            L.push([rod(o, V(o.x * 1.32, l, o.z * 1.32), 0.012, 0.001, 5), 0x2c2523]);
+            if (i % 2 === 0) L.push([ball(0.0115, o.x * 1.07, 0.012, o.z * 1.07, 1, 1.3, 1, 7), 0x5a0208, 0xc20812]);
+            L.push([rod(o, V(o.x * 1.3 + 0.02, -0.018, o.z * 1.3), 0.005, 0.0008, 4), 0x2c2523]);
+          }
+          return L;
+        });
+        return [m, null];
+      },
+    },
+    "hat.candles": {
+      at: "Head",
+      make() {
+        const m = piece("wreath", () => {
+            const L = [[hoop(0.108, 0.011, 0), 0x191310]];
+            for (let i = 0; i < 26; i++) {
+              const a = (i / 26) * 6.283 + rnd() * 0.1,
+                o = V(Math.sin(a) * 0.108, 0, Math.cos(a) * 0.108);
+              L.push([rod(o, V(o.x * (1.22 + rnd() * 0.18), (rnd() - 0.4) * 0.05, o.z * (1.22 + rnd() * 0.18)), 0.006, 0.0008, 4), 0x231812]);
+            }
+            for (let i = 0; i < 7; i++) {
+              const a = (i / 7) * 6.283,
+                x = Math.sin(a) * 0.106,
+                z = Math.cos(a) * 0.106,
+                h = 0.055 + 0.03 * ((i * 3) % 4) * 0.5;
+              L.push([rod(V(x, 0, z), V(x, h, z), 0.014, 0.0125, 8), 0xb9a98a, 0x160a02], [ball(0.0145, x + 0.004, h - 0.012, z, 1, 1.4, 1, 7), 0xc7b896], [rod(V(x, h * 0.4, z), V(x * 1.12, -0.02, z * 1.12), 0.007, 0.002, 5), 0xb9a98a]);
+            }
+            return L;
+          }),
+          f = piece("wreathF", () => [].concat(...Array.from({ length: 7 }, (_, i) => flame(Math.sin((i / 7) * 6.283) * 0.106, 0.064 + 0.03 * ((i * 3) % 4) * 0.5, Math.cos((i / 7) * 6.283) * 0.106, 0.044, 0.0085))));
+        const g = new THREE.Group();
+        f.castShadow = false;
+        g.add(m, f);
+        return [g, (t) => f.scale.set(1, 1 + Math.sin(t * 5.3) * 0.045 + Math.sin(t * 3.1) * 0.04, 1)]; // γέρνει μαλακά, δεν τρεμοπαίζει
+      },
+    },
+    "hat.eye": {
+      at: "Head",
+      make() {
+        const g = new THREE.Group(),
+          b = piece("eyeB", () => {
+            const L = [[ball(0.07, 0, 0, 0, 1, 1, 1, 20), 0xd9cdb8, 0x0d0605], [ball(0.041, 0, 0, 0.041, 1, 1, 0.82, 16), 0x3a0502, 0xc92008], [ball(0.028, 0, 0, 0.0565, 0.32, 1, 0.7, 10), 0x000000]];
+            // φλέβες που σέρνονται πίσω του
+            for (let i = 0; i < 9; i++) {
+              const a = i * 2.4,
+                o = V(Math.sin(a) * 0.05, Math.cos(a) * 0.05, -0.045),
+                q = V(Math.sin(a) * 0.05, Math.cos(a) * 0.04 - 0.02, -0.12);
+              L.push([rod(o, q, 0.006, 0.004, 5), 0x5a0a08], [rod(q, V(Math.sin(a) * 0.03, -0.07 - rnd() * 0.05, -0.17 - rnd() * 0.05), 0.004, 0.001, 5), 0x3a0605]);
+            }
+            return L;
+          }),
+          lid = [0, 1].map((k) => piece("lid" + k, () => [[new THREE.SphereGeometry(0.076, 18, 8, 0, 6.283, 0, 1.5).rotateX(k ? Math.PI : 0), 0x3b1412]]));
+        g.add(b, ...lid);
+        const w = new THREE.Group();
+        w.add(g);
+        return [w, (t) => {
+          const k = Math.floor(t * 0.45),
+            f = Math.min(1, (t * 0.45 - k) * 5),
+            e = f * f * (3 - 2 * f),
+            a = (i) => Math.sin(i * 7.3) * 0.75,
+            q = t % 5.3,
+            s = q < 0.32 ? Math.sin((q / 0.32) * 3.1416) : 0; // κλείνει αργά
+          g.position.y = 0.17 + Math.sin(t * 1.2) * 0.02;
+          g.rotation.y = a(k) * e + a(k - 1) * (1 - e);
+          lid[0].rotation.x = -0.75 + 0.78 * s;
+          lid[1].rotation.x = 0.8 - 0.8 * s;
+        }];
+      },
+    },
+    // ---- γύρω από το βάθρο της αρχικής οθόνης ----
+    "altar.skulls": {
+      make() {
+        const E = new THREE.Euler();
+        return [piece("skulls", () => {
+          const L = [];
+          for (let i = 0; i < 15; i++) {
+            const a = 0.62 + (i / 14) * 5.05, // μπροστά μένει ανοιχτό
+              r = 0.845 + (i % 2) * 0.03,
+              m = new THREE.Matrix4().makeRotationFromEuler(E.set((rnd() - 0.5) * 0.3, a + (rnd() - 0.5) * 0.5, (rnd() - 0.5) * 0.4)).setPosition(Math.sin(a) * r, 0.072, Math.cos(a) * r);
+            L.push(...skull(i % 3 === 0 ? 0xff3a12 : 0, 0.16 + rnd() * 0.03, m));
+            if (i % 3 === 1) {
+              const x = Math.sin(a) * (r - 0.13),
+                z = Math.cos(a) * (r - 0.13),
+                h = 0.09 + rnd() * 0.08;
+              L.push([rod(V(x, 0, z), V(x, h, z), 0.024, 0.019, 9), 0xa8987a], [ball(0.03, x, 0.005, z, 1.3, 0.35, 1.2, 8), 0xa8987a], ...flame(x, h + 0.008, z, 0.06, 0.011));
+            }
+          }
+          return L;
+        }), null];
+      },
+    },
+    "altar.roses": {
+      make() {
+        return [piece("roses", () => {
+          const L = [];
+          // δύο κλαδιά με αγκάθια πλεγμένα γύρω από το στεφάνι
+          [0, 1].forEach((k) => {
+            const P = Array.from({ length: 65 }, (_, i) => {
+              const a = (i / 64) * 6.283,
+                q = a * 9 + k * 3.14;
+              return V(Math.sin(a) * (0.93 + Math.sin(q) * 0.035), 0.03 + Math.cos(q) * 0.028, Math.cos(a) * (0.93 + Math.sin(q) * 0.035));
+            });
+            for (let i = 0; i < 64; i++) {
+              L.push([rod(P[i], P[i + 1], 0.011, 0.011, 5), k ? 0x14100c : 0x1d1712]);
+              if (i % 2) L.push([rod(P[i], P[i].clone().multiplyScalar(1.035).add(V(0, 0.05 * (i % 4 ? 1 : 0.4), 0)), 0.007, 0.0006, 4), 0x33271c]);
+            }
+          });
+          for (let i = 0; i < 9; i++) {
+            const a = 0.35 + (i / 9) * 6.283,
+              o = V(Math.sin(a) * 0.9, 0.055, Math.cos(a) * 0.9),
+              s = 0.85 + rnd() * 0.45,
+              T = new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(Math.cos(a) * 0.55, rnd() * 6, -Math.sin(a) * 0.55)).setPosition(o);
+            for (let j = 0; j < 15; j++) {
+              const l = j < 3 ? 0 : j < 8 ? 1 : 2, // τρεις σειρές πέταλα
+                b = j * 2.4,
+                R = [0.012, 0.03, 0.05][l] * s,
+                p = new THREE.SphereGeometry(0.036 * s, 7, 5, 0, 3.14, 0.2, 1.5).scale(1, 1.25 - l * 0.2, 0.55).rotateX(-0.12 - l * 0.38).translate(0, [0.03, 0.018, 0][l] * s, R).rotateY(b);
+              L.push([p.applyMatrix4(T), [0x5a0610, 0x3d040b, 0x240308][l], [0x2a0104, 0x120002, 0][l]]);
+            }
+            [0.9, -0.9].forEach((q) => L.push([new THREE.ConeGeometry(0.026, 0.1, 4).scale(1, 1, 0.2).rotateX(1.35).translate(0, -0.012, 0.085).rotateY(q + i).applyMatrix4(T), 0x101a10]));
+          }
+          return L;
+        }), null];
+      },
+    },
+  };
+  // Σωματίδια γύρω από το σώμα: ένα σχήμα, όλη η κίνηση στην κάρτα γραφικών. aS: τέσσερις τυχαίοι αριθμοί ανά κομμάτι.
+  const AIR = {
+    // νυχτοπεταλούδες: δύο φτερά που ανοιγοκλείνουν, σε αργές κλειστές τροχιές
+    moths: { n: 13, c: 0xbfae93, tex: "wing", op: 0.95, add: false,
+      v: "float q=uT*(.35+aS.x*.35)+aS.y*6.283;vec3 o=vec3(sin(q)*(.42+aS.z*.3),.75+aS.w*1.05+sin(q*1.9+aS.x*9.)*.16,cos(q*1.13+aS.z*3.)*(.4+aS.x*.28));float fl=.35+.85*abs(sin(uT*(5.+aS.x*3.)+aS.w*9.));float yw=-q*1.05+aS.y;vec3 p=position*(.075+aS.w*.035);p=vec3(p.x*cos(fl),abs(p.x)*sin(fl),p.y);p=vec3(p.x*cos(yw)+p.z*sin(yw),p.y,p.z*cos(yw)-p.x*sin(yw));transformed=o+p;" },
+    // μαύρη στάχτη με αναμμένες άκρες, ανεβαίνει και σβήνει μικραίνοντας
+    ash: { n: 34, c: 0xff6a22, tex: "ash", op: 0.95, add: false,
+      v: "float f=fract(uT*(.09+aS.x*.08)+aS.y),a=aS.z*6.283+f*(1.5+aS.w*2.);vec3 o=vec3(sin(a)*(.24+aS.w*.34),.05+f*1.95,cos(a)*(.24+aS.w*.34));board=o;boardS=(.016+aS.x*.026)*sin(f*3.1416)*1.5;spin=uT*(aS.y-.5)*2.+aS.x*6.;" },
+    // ομίχλη που σέρνεται στα πόδια
+    mist: { n: 15, c: 0xb4c8d8, tex: "puff", op: 0.42, add: false,
+      v: "float a=aS.x*6.283+uT*(.1+aS.y*.12)*(aS.z>.5?1.:-1.),r=.2+aS.w*.52;board=vec3(sin(a)*r,.09+aS.y*.13+sin(uT*.6+aS.x*9.)*.03,cos(a)*r);boardS=.27+aS.z*.2;spin=uT*.12*(aS.y-.5)+aS.w*6.;" },
+  };
+  const uT = { value: 0 },
+    TEX = {
+      wing: (x) => {
+        // δύο φτερά με μάτι, η γραμμή του σώματος στη μέση
+        [-1, 1].forEach((s) => {
+          x.save();
+          x.translate(32, 32);
+          x.scale(s, 1);
+          const g = x.createRadialGradient(4, -2, 2, 6, 0, 30);
+          g.addColorStop(0, "#fff");
+          g.addColorStop(0.55, "#a08c6e");
+          g.addColorStop(1, "#4a3a2a");
+          x.fillStyle = g;
+          x.beginPath();
+          x.moveTo(1, -4);
+          x.quadraticCurveTo(18, -30, 30, -20);
+          x.quadraticCurveTo(30, -2, 14, 2);
+          x.quadraticCurveTo(26, 14, 15, 26);
+          x.quadraticCurveTo(4, 20, 1, 6);
+          x.fill();
+          x.fillStyle = "#120a06";
+          x.beginPath();
+          x.arc(19, -13, 4.4, 0, 7);
+          x.fill();
+          x.fillStyle = "#ff8a3a";
+          x.beginPath();
+          x.arc(19, -13, 1.8, 0, 7);
+          x.fill();
+          x.restore();
+        });
+        x.fillStyle = "#1a120c";
+        x.beginPath();
+        x.ellipse(32, 32, 2.4, 12, 0, 0, 7);
+        x.fill();
+      },
+      ash: (x) => {
+        // νιφάδα στάχτης: ακανόνιστη, με καρδιά που καίει ακόμη
+        const g = x.createRadialGradient(34, 30, 1, 32, 32, 25);
+        g.addColorStop(0, "#fff");
+        g.addColorStop(0.3, "#c86a4a");
+        g.addColorStop(0.62, "#3a1610");
+        g.addColorStop(1, "#120a0a");
+        x.fillStyle = g;
+        x.beginPath();
+        [[8, 26], [20, 22], [24, 8], [33, 17], [46, 6], [44, 22], [60, 27], [47, 34], [52, 50], [37, 44], [26, 60], [25, 45], [11, 46], [18, 35]].forEach((p) => x.lineTo(p[0], p[1]));
+        x.fill();
+      },
+      puff: (x) => {
+        const g = x.createRadialGradient(32, 32, 0, 32, 32, 32);
+        g.addColorStop(0, "rgba(255,255,255,1)");
+        g.addColorStop(0.45, "rgba(255,255,255,.45)");
+        g.addColorStop(1, "rgba(255,255,255,0)");
+        x.fillStyle = g;
+        x.fillRect(0, 0, 64, 64);
+      },
+    };
+  const air = (k) => {
+    const Q = AIR[k];
+    if (!Q.geo) {
+      const P = [],
+        U = [],
+        A = [],
+        c = document.createElement("canvas");
+      for (let i = 0; i < Q.n; i++) {
+        const s = [rnd(), rnd(), rnd(), rnd()];
+        // το φτερό διπλώνει στη μέση: δύο ορθογώνια ανά κομμάτι
+        [[-1, 0], [0, 1]].forEach(([a, b]) =>
+          [[a, -1], [b, -1], [b, 1], [a, -1], [b, 1], [a, 1]].forEach(([x, y]) => (P.push(x, y, 0), U.push((x + 1) / 2, (y + 1) / 2), A.push(...s))),
+        );
+      }
+      Q.geo = new THREE.BufferGeometry();
+      Q.geo.setAttribute("position", new THREE.Float32BufferAttribute(P, 3));
+      Q.geo.setAttribute("uv", new THREE.Float32BufferAttribute(U, 2));
+      Q.geo.setAttribute("aS", new THREE.Float32BufferAttribute(A, 4));
+      c.width = c.height = 64;
+      TEX[Q.tex](c.getContext("2d"));
+      const t = new THREE.CanvasTexture(c);
+      t.encoding = THREE.sRGBEncoding;
+      Q.mat = new THREE.MeshBasicMaterial({ map: t, color: col(Q.c), transparent: true, opacity: Q.op, depthWrite: false, side: THREE.DoubleSide, fog: false });
+      Q.mat.onBeforeCompile = (s) => {
+        s.uniforms.uT = uT;
+        s.vertexShader =
+          "attribute vec4 aS;uniform float uT;\n" +
+          s.vertexShader
+            .replace("#include <begin_vertex>", "vec3 transformed=position,board=vec3(0.);float boardS=0.,spin=0.;" + Q.v)
+            // όσα είναι επίπεδα κοιτούν πάντα την κάμερα
+            .replace("#include <project_vertex>", "if(boardS>0.)transformed=board;\n#include <project_vertex>\nif(boardS>0.){vec2 b=position.xy*boardS;mvPosition.xy+=vec2(b.x*cos(spin)-b.y*sin(spin),b.x*sin(spin)+b.y*cos(spin));gl_Position=projectionMatrix*mvPosition;}");
+      };
+      Q.mat.customProgramCacheKey = () => "air-" + k;
+    }
+    const m = new THREE.Mesh(Q.geo, Q.mat);
+    m.frustumCulled = false;
+    m.renderOrder = 3;
+    m.userData.dyn = true;
+    return m;
+  };
+  ["moths", "ash", "mist"].forEach((k) => (MAKE["aura." + k] = { at: "root", make: () => [air(k), null] }));
+
+  // Κορυφή του κεφαλιού και πλάτος, σε κάθε μορφή: εκεί κάθονται όσα μπαίνουν πάνω του [ύψος, κλίμακα, μπρος-πίσω, πόσο φαρδύ είναι το ρούχο στην πλάτη]
+  const TOP = {
+    survivor: [1.755, 1, 0], elf: [1.815, 1.1, 0], santa: [1.85, 1.15, 0, 0.07], reindeer: [1.765, 1, 0], shade: [1.83, 1.05, 0, 0.07],
+    nutcracker: [1.83, 1.12, 0.02], giatros: [1.88, 1, -0.03], archiereas: [1.91, 0.9, 0], chasapis: [1.77, 0.95, 0], thermastis: [1.88, 1.35, 0], plasma: [1.82, 0.9, 0],
+  };
+  const clock = () => (performance.now() / 1000) % 3600;
+  // Βγάζει ό,τι φορούσε το σώμα I και του βάζει ό,τι είναι διαλεγμένο τώρα.
+  function wear(I) {
+    if (!I.at) return;
+    (I.gf || []).forEach((o) => o.parent && o.parent.remove(o));
+    I.gf = [];
+    ["pal", "hat", "aura"].forEach((slot) => {
+      const id = ROAD.on(slot),
+        Q = id && MAKE[slot + "." + id];
+      if (!Q) return;
+      const [o, live] = Q.make(),
+        first = o.isMesh ? o : o.children.find((c) => c.isMesh) || o.children[0].children[0];
+      let root = o;
+      const T = TOP[HUMAN.form.replace("2", "")] || TOP.survivor;
+      if (Q.at === "root") I.root.add(o);
+      else {
+        root = I.at[Q.at].clone(false);
+        root.add(o);
+        I.bones[Q.at].add(root);
+        if (Q.at === "Head") {
+          o.position.set(0, T[0], T[2]);
+          o.scale.multiplyScalar(T[1]);
+        } else if (id === "spider") root.translateZ(-(T[3] || 0));
+      }
+      first.onBeforeRender = () => {
+        const t = clock();
+        uT.value = t;
+        if (live) live(t);
+      };
+      if (live) live(0);
+      I.gf.push(root);
+    });
+  }
+  let altar = null,
+    was = null;
+  const dress = (force) => {
+    const k = ["pal", "hat", "aura"].map(ROAD.on).join() + HUMAN.form;
+    HUMAN.list.forEach((I) => (force || I.gfK !== k) && ((I.gfK = k), wear(I)));
+    const id = ROAD.on("altar"),
+      S = window.SG_STAGE && SG_STAGE();
+    if (!S || id === was) return;
+    was = id;
+    if (altar) S.scene.remove(altar);
+    altar = null;
+    if (id) {
+      altar = MAKE["altar." + id].make()[0];
+      altar.scale.setScalar(S.r / 0.925);
+      altar.receiveShadow = true;
+      S.scene.add(altar);
+    }
+  };
+  {
+    const f = HUMAN.setForm;
+    if (f)
+      HUMAN.setForm = function () {
+        const r = f.apply(this, arguments);
+        dress(true);
+        return r;
+      };
+    let n = 0;
+    const t = setInterval(() => {
+      if (HUMAN.list.length > n) (n = HUMAN.list.length), dress(true);
+      if (n > 1 || performance.now() > 180000) clearInterval(t);
+    }, 150);
+  }
+
+  // ---- Τα δύο μαχαίρια: ίδιο μήκος με τα άλλα, δικό τους σχήμα. Η λεπίδα δείχνει προς το +z ----
+  const knife = (id) => {
+    const L = [];
+    if (id === "bone") {
+      // στιλέτο από κόκαλο: κυρτό, με δόντια, και ένα μικρό κρανίο στη λαβή
+      const P = Array.from({ length: 9 }, (_, i) => V(0, Math.pow(i / 8, 1.8) * 0.045, i * 0.031));
+      for (let i = 0; i < 8; i++) {
+        L.push([rod(P[i], P[i + 1], 0.0165 * (1 - i / 8.6), 0.0165 * (1 - (i + 1) / 8.6), 6).scale(0.5, 1, 1), i % 2 ? 0xcdbf9f : 0xd9ceb2]);
+        if (i > 0 && i < 7) L.push([rod(P[i].clone().add(V(0, -0.008, 0)), P[i].clone().add(V(0, -0.03 + i * 0.002, 0.016)), 0.006, 0.0006, 4), 0xe4dabf]);
+      }
+      L.push([rod(V(0, 0, -0.005), V(0, 0, -0.095), 0.011, 0.0125, 8), 0x2a1712]);
+      [-0.02, -0.045, -0.07].forEach((z) => L.push([new THREE.TorusGeometry(0.0125, 0.003, 5, 10).translate(0, 0, z), 0x6a0f10]));
+      L.push(...skull(0xff2a10, 0.052, new THREE.Matrix4().makeRotationX(-1.2).setPosition(0, 0.004, -0.115)));
+      L.push([rod(V(-0.034, 0.012, 0.004), V(0.034, 0.012, 0.004), 0.008, 0.008, 6), 0xb7a888]);
+    } else {
+      // παλιό κλειδί φυλακής, ακονισμένο
+      const I = 0x4b4038,
+        R = 0x7a4a26;
+      L.push([rod(V(0, 0, -0.06), V(0, 0, 0.2), 0.0095, 0.0085, 8), I], [rod(V(0, 0, 0.2), V(0, 0, 0.25), 0.0085, 0.0006, 8), 0x9a9088]);
+      L.push([new THREE.TorusGeometry(0.034, 0.0085, 7, 18).rotateY(Math.PI / 2).translate(0, 0, -0.1), I], [new THREE.TorusGeometry(0.014, 0.005, 6, 12).rotateY(Math.PI / 2).translate(0, 0.03, -0.07), R], [new THREE.TorusGeometry(0.014, 0.005, 6, 12).rotateY(Math.PI / 2).translate(0, -0.03, -0.07), R]);
+      [[0.185, 0.062], [0.162, 0.04], [0.139, 0.062]].forEach(([z, h]) => L.push([new THREE.BoxGeometry(0.011, h, 0.0135).translate(0, -h / 2, z), I]));
+      L.push([new THREE.BoxGeometry(0.011, 0.012, 0.055).translate(0, -0.03, 0.162), I]);
+      [-0.045, 0.02, 0.1].forEach((z) => L.push([new THREE.TorusGeometry(0.0105, 0.004, 5, 12).translate(0, 0, z), R]));
+    }
+    return melt(L);
+  };
+
+  // ==== Εικόνες 64×64 ====
+  const svg = (s, d) => "<svg class=\"rdP\" viewBox=\"0 0 64 64\" aria-hidden=\"true\">" + (d ? "<defs>" + d + "</defs>" : "") + s.replace(/'/g, "\"") + "</svg>",
+    eye = (x, y, r) => "<circle cx='" + x + "' cy='" + y + "' r='" + r * 2 + "' fill='#ff2a10' opacity='.3'/><circle cx='" + x + "' cy='" + y + "' r='" + r + "' fill='#ff4a2a'/>",
+    SK = (x, y, s, g) => "<g transform='translate(" + x + " " + y + ") scale(" + s + ")'><path d='M0-14Q14-14 14 0 14 7 9 9L8 16H-8L-9 9Q-14 7-14 0-14-14 0-14z' fill='#d3c5a4' stroke='#1a1210' stroke-width='1.2'/><circle cx='-5.6' cy='1' r='4' fill='#0c0606'/><circle cx='5.6' cy='1' r='4' fill='#0c0606'/><path d='M0 5l2 4h-4z' fill='#0c0606'/><path d='M-4 11v5M0 11v5M4 11v5' stroke='#0c0606' stroke-width='1.1'/>" + (g ? "<circle cx='-5.6' cy='1' r='1.7' fill='" + g + "'/><circle cx='5.6' cy='1' r='1.7' fill='" + g + "'/>" : "") + "</g>",
+    FL = (x, y, s) => "<g transform='translate(" + x + " " + y + ") scale(" + s + ")'><path d='M0-9Q5-2 3.4 1.6 2 5 0 5-2 5-3.4 1.6-5-2 0-9z' fill='#ff8a1e'/><path d='M0-4Q2.4 0 1.6 2 0 4-1.6 2-2.4 0 0-4z' fill='#ffe6a0'/></g>";
+  const ART = {
+    "pal.raven": "<path d='M9 47Q14 25 32 20 32 9 42 9 50 9 52 16L62 21 51 23Q52 40 37 47L24 50 5 60z' fill='#14141d' stroke='#7484ad' stroke-width='1.3'/><path d='M17 45Q24 32 40 29 40 41 28 46z' fill='#232434'/><path d='M36 47v11M30 49v9M27 60h13' stroke='#8a7a66' stroke-width='2'/>" + eye(44, 16, 1.8),
+    "pal.skull": "<path d='M18 34Q2 28 7 6 14 16 20 14 20 4 30 1 28 11 36 12 44 8 45 2 54 14 50 26 60 26 59 40 52 34 46 40z' fill='#0f93ab' opacity='.8'/><path d='M21 32Q11 26 14 15 20 22 26 19 30 13 34 19 42 20 43 28z' fill='#8ff4ff' opacity='.75'/>" + SK(33, 41, 1.25, "#7cf6ff"),
+    "pal.spider": "<path d='M32 0v18' stroke='#cfd6e8' stroke-width='1' opacity='.7'/><path d='M26 34 13 22 5 30M25 38 10 34 3 45M26 43 13 47 9 59M28 46 21 55 22 63M38 34l13-12 8 8M39 38l15-4 7 11M38 43l13 4 4 12M36 46l7 9-1 8' stroke='#8d7d7d' stroke-width='2.4' fill='none' stroke-linejoin='round'/><ellipse cx='32' cy='29' rx='11' ry='13' fill='#120c0d' stroke='#7d6a6a' stroke-width='1.2'/><path d='M32 21l4 6-4 6-4-6zM32 34l3 4-3 3-3-3z' fill='#c81810'/><circle cx='32' cy='45' r='6.6' fill='#1d1415' stroke='#7d6a6a' stroke-width='1.2'/>" + [[29.6, 47], [34.4, 47], [28, 44], [36, 44]].map((q) => "<circle cx='" + q[0] + "' cy='" + q[1] + "' r='1.3' fill='#ff4a2a'/>").join(""),
+    "hat.crown": "<path d='M8 48 3 20l10 14L16 9l9 22L32 2l7 29 9-22 3 25 10-14-5 28z' fill='#352c2b' stroke='#a08f80' stroke-width='1.5' stroke-linejoin='round'/><path d='M7 46h50v9H7z' fill='#4a3a30' stroke='#a08f80' stroke-width='1.3'/><path d='M4 57l6-4M60 57l-6-4M20 60l1-5M43 60l-1-5' stroke='#a08f80' stroke-width='1.6'/>" + [16, 32, 48].map((x) => "<ellipse cx='" + x + "' cy='50.5' rx='3.4' ry='3.8' fill='#e01624'/><circle cx='" + (x - 1) + "' cy='49' r='1' fill='#ffb0a8'/>").join(""),
+    "hat.candles": "<path d='M4 50q4-7 28-7t28 7q-3 9-28 9T4 50z' fill='#1d1512' stroke='#6d543f' stroke-width='1.6'/><path d='M4 46l5 4M12 40l4 5M60 46l-5 4M52 40l-4 5M16 61l3-5M45 61l-3-5' stroke='#8a6c50' stroke-width='1.7'/>" + [[11, 30], [21, 24], [32, 19], [43, 24], [53, 30]].map((q) => "<path d='M" + (q[0] - 3.2) + " " + q[1] + "h6.4V48h-6.4z' fill='#d8c7a3' stroke='#5a4834' stroke-width='.8'/>" + FL(q[0], q[1] - 5, 1.25)).join(""),
+    "hat.eye": "<path d='M32 46Q30 56 23 62M36 46q2 8 9 14M27 45q-4 8-13 11M42 44q3 6 11 7' stroke='#8f1d18' stroke-width='2.2' fill='none'/><circle cx='32' cy='28' r='20' fill='#e6dac4'/><path d='M14 22l9 3M16 36l8-3M49 20l-8 4M50 35l-8-2M30 47l1-7' stroke='#c23a30' stroke-width='1.2'/><circle cx='32' cy='28' r='11.5' fill='#d42a0e'/><circle cx='32' cy='28' r='8' fill='#ff7a26'/><ellipse cx='32' cy='28' rx='2.8' ry='9' fill='#120404'/><path d='M10 27Q14 5 32 5t22 22Q46 13 32 13T10 27zM10 30q5 20 22 20t22-20Q46 43 32 43T10 30z' fill='#4a1a17' stroke='#a5574c' stroke-width='1'/>",
+    "aura.moths": [[20, 22, 1.05, -20], [45, 15, 0.7, 25], [44, 45, 0.95, 12], [15, 50, 0.6, -35]].map((q) => "<g transform='translate(" + q[0] + " " + q[1] + ") rotate(" + q[3] + ") scale(" + q[2] + ")'><path d='M0-3Q8-17 17-11 17 0 7 1 13 8 7 14 1 10 0 3-1 10-7 14-13 8-7 1-17 0-17-11-8-17 0-3z' fill='#b9a37f' stroke='#3a2a1c'/><circle cx='-10' cy='-7' r='2.7' fill='#1a0e08'/><circle cx='10' cy='-7' r='2.7' fill='#1a0e08'/><circle cx='-10' cy='-7' r='1.1' fill='#ff8a3a'/><circle cx='10' cy='-7' r='1.1' fill='#ff8a3a'/><path d='M0-7V8' stroke='#1a120c' stroke-width='2.6' stroke-linecap='round'/></g>").join(""),
+    "aura.ash": "<path d='M32 60q-11-1-10-13 1-7 6-9-1-5 4-6 5 1 4 6 5 2 6 9 1 12-10 13z' fill='#0a0709' stroke='#6d3a22' stroke-width='1'/>" + [[12, 48, 4], [20, 32, 3], [10, 22, 2.6], [24, 12, 3.4], [40, 20, 4], [52, 34, 3], [46, 50, 3.6], [55, 14, 2.4], [35, 5, 2]].map((q, i) => "<path transform='translate(" + q[0] + " " + q[1] + ") rotate(" + i * 47 + ") scale(" + q[2] / 4 + ")' d='M-6-2-1-7 6-3 5 4-2 7z' fill='#160b08' stroke='#ff7a26' stroke-width='2.2'/>").join(""),
+    "aura.mist": "<path d='M27 8q5-3 10 0l2 12-1 30h-5l-1-18-1 18h-5l-1-30z' fill='#0a0a10' stroke='#53607c' stroke-width='1'/>" + [[2, 50, 44, 0.55], [14, 57, 48, 0.8], [8, 43, 34, 0.35], [30, 47, 30, 0.45]].map((q) => "<path d='M" + q[0] + " " + q[1] + "q" + q[2] / 4 + "-8 " + q[2] / 2 + "-1t" + q[2] / 2 + "-1' stroke='#c4d6e6' stroke-width='6.5' stroke-linecap='round' fill='none' opacity='" + q[3] + "'/>").join(""),
+    "altar.skulls": "<ellipse cx='32' cy='46' rx='30' ry='12' fill='#2c2a30' stroke='#0c0a0d'/><ellipse cx='32' cy='44' rx='24' ry='8' fill='none' stroke='#ff3a22' stroke-width='1.6'/>" + "<path d='M29 14h6v14h-6z' fill='#cbb994'/>" + FL(32, 9, 1.2) + SK(12, 40, 0.68) + SK(52, 40, 0.68) + SK(24, 48, 0.8, "#ff5a2a") + SK(42, 49, 0.8),
+    "altar.roses": "<path d='M4 45Q18 58 32 50T60 42M4 50q14-12 28-3t28 6' fill='none' stroke='#5a4a34' stroke-width='3'/><path d='M10 50l-4 7M20 54l0 7M46 48l5 6M55 44l6-4M28 50l-3-7' stroke='#8a7452' stroke-width='2'/>" + [[32, 26, 1.5], [13, 38, 0.85], [51, 36, 0.9]].map((q) => "<g transform='translate(" + q[0] + " " + q[1] + ") scale(" + q[2] + ")'><path d='M0-12Q9-13 11-5 14 4 5 10-5 13-10 6-14-3-7-9-4-12 0-12z' fill='#6d0914' stroke='#1d0205'/><path d='M-10-3Q-3 6 10-3M-7 7Q2 9 9 3' stroke='#2a0308' stroke-width='1.6' fill='none'/><path d='M0-7q6 0 5 5-4 5-8 1-1-5 3-6zM-2-3q3-2 4 1' fill='#a5101e' stroke='#2a0308'/></g>").join(""),
+    "knife.bone": "<g transform='rotate(45 32 32)'><path d='M27 36Q24 12 36-8 40 14 37 36z' fill='#dccfae' stroke='#4a3a28'/><path d='M27 31l-6-3 6-3M27 23l-5-4 6-2M29 14l-4-4 6-1' fill='#dccfae' stroke='#4a3a28'/><rect x='21' y='36' width='22' height='5' rx='2.4' fill='#b7a57f' stroke='#2a1c12'/><rect x='28' y='41' width='8' height='14' rx='2' fill='#3a1914'/><path d='M28 45h8M28 50h8' stroke='#b01c18' stroke-width='1.6'/>" + SK(32, 61, 0.55, "#ff4a2a") + "</g>",
+    "knife.key": "<g transform='rotate(45 32 32)' stroke='#1a1210' stroke-width='1'><path d='M29.5 42V4L32-9 34.5 4V42z' fill='#8c7c6c'/><path d='M34 2h12v5h-6v4h4v4h-4v4h6v5H34z' fill='#776757'/><rect x='27' y='38' width='10' height='4' rx='1.5' fill='#a5652f'/><path fill-rule='evenodd' d='M32 41q12 0 12 12T32 66 20 53t12-12zm0 6q-6 0-6 6.5t6 6.5 6-6.5-6-6.5z' fill='#8c7c6c'/></g>",
+  };
+  // Πορτρέτο μορφής (assets/ui/looks.webp: πάνω οι έξι κανονικές, κάτω οι σκοτεινές, φωτογραφίες των ίδιων των σχημάτων)
+  const face = (id) => "--i:" + MON6.indexOf(id.replace("2", "")) + ";--r:" + (/2$/.test(id) ? 1 : 0),
+    art = (g) =>
+      g.big ? "<picture class=\"rdP lkP\" style=\"" + face(g.id) + "\"></picture>"
+        : g.key === "trail.eye" ? ""
+          : svg(ART[g.key]);
+  // Το κουτί: σιδερένιο, με αλυσίδες. st 0 δεν κερδήθηκε ακόμη, 1 περιμένει να ανοίξει (φως στις χαραμάδες), 2 ανοιχτό
+  let gid = 0;
+  const box = (st) => {
+    const g = "bx" + ++gid,
+      I = st ? "#8f7a5a" : "#56607a",
+      F = st ? "#33231d" : "#171b28";
+    return svg(
+      (st ? "<ellipse cx='32' cy='36' rx='31' ry='27' fill='url(#" + g + ")'/>" : "") +
+        (st === 2 ? "<path d='M8 28 15 9h34l7 19z' fill='#1a110e' stroke='" + I + "' stroke-width='2'/><path d='M12 28h40l-4-3H16z' fill='#ffb04a'/>" : "<path d='M8 28 12 14q20-7 40 0l4 14z' fill='" + F + "' stroke='" + I + "' stroke-width='2'/><path d='M20 12v16M44 12v16' stroke='" + I + "' stroke-width='3.4'/>") +
+        "<path d='M8 29h48v27H8z' fill='" + F + "' stroke='" + I + "' stroke-width='2'/><path d='M20 29v27M44 29v27M8 51h48' stroke='" + I + "' stroke-width='3.4'/>" +
+        (st === 1 ? "<path d='M9 28.500h46' stroke='#ffcf78' stroke-width='2.4'/><path d='M24 33v15M40 33v15' stroke='#ff9a3a' stroke-width='1' opacity='.8'/>" : "") +
+        // κλειδαριά: ένα μάτι
+        "<circle cx='32' cy='39' r='8.500' fill='#0b080a' stroke='" + I + "' stroke-width='2.2'/>" +
+        (st ? "<path d='M25.500 39q6.500-6 13 0-6.500 6-13 0z' fill='#ff5a22'/><ellipse cx='32' cy='39' rx='1.300' ry='3.200' fill='#120404'/>" : "<path d='M25.500 39q6.500 3.500 13 0' stroke='#7d89a8' stroke-width='1.600' fill='none'/>"),
+      st ? "<radialGradient id=\"" + g + "\"><stop stop-color=\"#ffb04a\" stop-opacity=\".55\"/><stop offset=\"1\" stop-color=\"#ff7a1a\" stop-opacity=\"0\"/></radialGradient>" : "",
+    );
+  };
+
+  return {
+    POOL, KINDS, BOX, AT, SURE,
+    size, earned, opened, owed, next, table, sure, draw, open, seen, has, dress, knife, art, box, of,
+    got: () => D().got,
+    waiting: () => !!D().now, // κληρώθηκε, αλλά η σκηνή του δεν τελείωσε
+    chances: () => table(D().now ? D().got.slice(0, -1) : D().got), // όσο δεν έχει φανεί, τα νούμερα με τα οποία κληρώθηκε
+    certain: () => sure(D().now ? D().got.slice(0, -1) : D().got),
+    all: () => opened() >= size(),
+  };
+})();
