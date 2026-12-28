@@ -182,5 +182,13 @@ const at = (p, q, r) => Math.hypot(p[0] - q[0], p[1] - q[1]) < (r || 0.6);
     G.ev("TLK.on=PRI.done=false;state='play';startPrison()"); await G.run(0.2); ok("καινούργια αρχή: όλα ξανά κλειστά, όλοι μέσα", G.ev("PRI.cells.D.every((q)=>q.a===0)&&CEL.every((c)=>!c.fr)&&PRI.pr.every((q)=>!q.free&&q.g.visible&&Math.abs(q.g.position.x)>3)"), "");
     G.ev("PRI.on=false;TK.s=22;p8ToPrison()"); await G.run(0.2); ok("τελευταία νύχτα (και από αποθήκευση): ανοιχτές πόρτες, άδεια κελιά", G.ev("PRI.cells.D.filter((q)=>q.a===1).length===5&&PRI.pr.every((q)=>!q.g.visible)"), "");
   }
+  // ---- Ο Στρατηγός είναι ο Grandpa, οι άνθρωποι της στοίβας οι καθαριστές ----
+  for (const girl of [false, true]) {
+    G = boot({ stages: true, models: true, patch: [], store: new Map(girl ? [["sg_girl", "1"]] : []) }); for (let i = 0; i < 60 && !G.ev("STAGE.all()"); i++) await G.run(0.5);
+    const files = "Object.keys(LOAD.files).filter((u)=>/models.man/.test(u)).length", n0 = G.ev(files), gen = "NPC.list.some((n)=>n.g===PRI.gs&&n.L.b==='pappous'&&n.T.key==='man'&&n.L.kind==='old')";
+    G.click("#bPlay"); await G.run(0.5); G.ev("startPrison();PRI.vt=PRI.gt=1e9"); for (let i = 0; i < 30; i++) { await G.run(0.2); G.ev("TLK.on=false"); }
+    ok((girl ? "κορίτσι" : "αγόρι") + ": ο Στρατηγός έχει το σώμα του Grandpa", G.ev(gen) && (girl ? n0 === 0 : n0 === G.ev(files)), [n0, G.ev(files)]);
+    ok("και οι τέσσερις της στοίβας είναι καθαριστές, με τα δικά τους πρόσωπα", G.ev("elves.every((e)=>NPC.list.some((n)=>n.g===e.g&&n.L.kind==='clean'))&&new Set(elves.map((e)=>{const L=NPC.list.find((n)=>n.g===e.g).L;return L.b+L.skin})).size===4"), "");
+  }
   console.log(bad ? bad + " FAILED" : "ALL PASS"); process.exit(bad ? 1 : 0);
 })();
