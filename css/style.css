@@ -1822,8 +1822,22 @@ html:not(.ready) #dCard .dBtns {
 }
 #aForms {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+/* τρεις στήλες: όλες οι μορφές και η σειρά των σκοτεινών χωρούν χωρίς κύλιση, και στα τέσσερα μεγέθη οθόνης */
+#aForms > .fm {
+  min-width: 0;
+  min-height: 46px;
+  padding: 4px 5px;
+  gap: 6px;
+  font-size: 0.86rem;
+  letter-spacing: 0.05em;
+}
+#aForms > .fm > .ic {
+  width: 19px;
+  height: 19px;
+  margin: 0;
 }
 #aForms .on {
   border-color: var(--gold);
@@ -1842,29 +1856,71 @@ html:not(.ready) #dCard .dBtns {
 .fm.pk {
   border-color: var(--dim);
 }
-.fm .lkI {
+.fm .lkI,
+.pt .lkI {
   position: absolute;
   top: 4px;
   right: 6px;
   line-height: 0;
 }
-.fm .lkI .ic {
+.fm .lkI .ic,
+.pt .lkI .ic {
   width: 15px;
   height: 15px;
   margin: 0;
   color: var(--gold);
 }
+/* πώς κερδίζεται ό,τι είναι κλειδωμένο: κάτω από τον ήρωα, ώστε να μη σκεπάζει ποτέ τη λίστα */
 #aHow {
-  position: sticky;
-  bottom: -8px;
+  position: absolute;
+  right: calc(12px + var(--sar));
+  bottom: calc(10px + var(--sab));
   display: none;
   align-items: center;
   justify-content: center;
-  gap: 14px;
-  margin-top: 10px;
-  padding: 8px;
+  gap: 12px;
+  padding: 7px 14px;
   background: rgba(12, 8, 10, 0.94);
-  border: 1px solid var(--line);
+  border: 1px solid var(--gold);
+  border-radius: 8px;
+}
+/* κατοικίδια */
+#aPets {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+  gap: 10px;
+}
+.pt {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  aspect-ratio: 1;
+  padding: 9px;
+  background: radial-gradient(circle at 50% 62%, #3a1a22, #0d090d 80%);
+}
+.pt > .rdP {
+  width: 100%;
+  height: 100%;
+}
+.pt > .i-no,
+.pt[data-p=""] > .ic {
+  width: 44%;
+  height: 44%;
+  margin: 0;
+  color: var(--dim);
+}
+.pt.on {
+  border-color: var(--gold);
+  box-shadow: 0 0 0 2px var(--gold);
+}
+.pt.on > .ic {
+  color: var(--gold-hi);
+}
+.pt.lk > .rdP {
+  filter: brightness(0) drop-shadow(0 0 1.5px rgba(235, 130, 120, 1));
+}
+.pt.pk {
+  border-color: var(--dim);
 }
 #aHow .ic {
   width: 30px;
@@ -3349,6 +3405,21 @@ html.hold #load {
   height: 32px;
 }
 @media (orientation: landscape) and (max-width: 760px), (orientation: portrait) and (max-height: 760px) {
+  #aHow {
+    gap: 7px;
+    padding: 4px 9px;
+  }
+  /* στενή οθόνη: το εικονίδιο πάνω από το όνομα */
+  #aForms > .fm {
+    flex-direction: column;
+    gap: 1px;
+    font-size: 0.74rem;
+    letter-spacing: 0.03em;
+  }
+  #aForms > .fm > .ic {
+    width: 17px;
+    height: 17px;
+  }
   #rdOdds .hd {
     width: 96px;
   }
@@ -3367,6 +3438,21 @@ html.hold #load {
   }
 }
 @media (orientation: landscape) and (max-height: 340px), (orientation: portrait) and (max-width: 340px) {
+  #aPanel {
+    padding-block: 2px;
+  }
+  #aForms {
+    gap: 6px;
+  }
+  #aForms > .fm {
+    min-height: 42px;
+  }
+  .fmX {
+    gap: 6px;
+  }
+  #aTabs {
+    gap: 9px;
+  }
   #rdOdds {
     padding: 7px;
     bottom: calc(5px + var(--sab));

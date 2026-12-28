@@ -585,6 +585,7 @@ const ROAD = (() => {
       R().on[s.slot] = off ? "" : s.id;
       put();
       dress();
+      REW.paint(); // η οθόνη PET δείχνει το ίδιο
       return true;
     },
     saw: (n) => {
