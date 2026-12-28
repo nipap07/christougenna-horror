@@ -4,56 +4,6 @@
 // δίκτυο, ή άνοιγμα του index.html με διπλό κλικ), μένουν τα κουτιά και το παιχνίδι παίζει.
 // Οι συγκρούσεις (ob) και το σκαρφάλωμα (SH) δεν αλλάζουν: μετράνε τα ίδια κουτιά.
 const MODELS = { dir: "assets/models/", on: true, cache: {}, wait: {}, loaded: 0, failed: 0 };
-// Πόσα αρχεία έχουν κατεβεί από όσα ζητήθηκαν. idle: από πότε δεν εκκρεμεί κανένα. at: πότε κατέβηκε το τελευταίο.
-const LOAD = { n: 0, of: 0, idle: 0, at: 0 };
-THREE.DefaultLoadingManager.onStart = THREE.DefaultLoadingManager.onProgress = (u, n, of) => {
-  LOAD.n = n;
-  LOAD.of = of;
-  LOAD.at = performance.now();
-  LOAD.idle = n < of ? 0 : LOAD.at;
-};
-
-// Τα μοντέλα κατεβαίνουν συμπιεσμένα (.glb.gz, από το tools/pack-assets.py) και ξεδιπλώνονται στο κινητό. Όποιο ζητηθεί
-// από δύο μέρη κατεβαίνει μία φορά. Αν κάτι δεν γίνεται έτσι (παλιός φυλλομετρητής), κατεβαίνει το απλό .glb.
-if (THREE.GLTFLoader && typeof fetch === "function" && typeof DecompressionStream === "function" && /^http/.test(location.protocol)) {
-  const plain = THREE.GLTFLoader.prototype.load,
-    M = THREE.DefaultLoadingManager,
-    got = {};
-  THREE.GLTFLoader.prototype.load = function (url, done, prog, fail) {
-    const me = this;
-    M.itemStart(url);
-    got[url] =
-      got[url] ||
-      fetch(url + ".gz").then((r) => {
-        if (!r.ok) throw new Error(r.status + " " + url);
-        return new Response(r.body.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
-      });
-    got[url].then(
-      (b) =>
-        me.parse(
-          b,
-          THREE.LoaderUtils.extractUrlBase(url),
-          (g) => {
-            try {
-              done(g);
-            } catch (e) {
-              console.error(e);
-            }
-            M.itemEnd(url);
-          },
-          (e) => {
-            M.itemEnd(url);
-            fail ? fail(e) : console.error(e);
-          },
-        ),
-      () => {
-        plain.call(me, url, done, prog, fail);
-        M.itemEnd(url);
-      },
-    );
-  };
-}
-
 // group: το THREE.Group με τα κουτιά.  file: όνομα αρχείου .glb.
 // size: [πλάτος, ύψος, βάθος] που πρέπει να πιάσει το μοντέλο.
 // o.base: το y του πάτου μέσα στο group (0 αν το group ακουμπά στο πάτωμα).
@@ -98,7 +48,7 @@ function useModel(group, file, size, o) {
     (g) => {
       MODELS.cache[file] = g.scene;
       MODELS.loaded++;
-      MODELS.wait[file].forEach((f) => f(g.scene));
+      MODELS.wait[file].forEach((f) => JOBS.push(MODELS.dir + file, () => f(g.scene))); // ένα έπιπλο τη φορά
       delete MODELS.wait[file];
     },
     undefined,
@@ -129,9 +79,10 @@ function texSet(name, kinds, ready) {
           t.wrapS = t.wrapT = THREE.RepeatWrapping;
           t.anisotropy = Math.min(8, rend.capabilities.getMaxAnisotropy());
           if (k === "diff") t.encoding = THREE.sRGBEncoding;
+          if (rend.properties) rend.initTexture(t); // κάθε εικόνα ανεβαίνει στην κάρτα γραφικών σε δική της δόση
           if (--q.left || q.bad) return;
           q.ok = true;
-          q.wait.splice(0).forEach((f) => f(q.t));
+          q.wait.splice(0).forEach((f) => JOBS.push("assets/textures/" + name + "_diff.jpg", () => f(q.t)));
         },
         undefined,
         () => {
