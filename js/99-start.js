@@ -53,6 +53,18 @@ const ZONES = (() => {
   NP.userData.zone = true;
   roam.forEach((o) => o && o !== NP && (o.userData.dyn = true));
   NPCQ.forEach((q) => (q.g.userData.dyn = true));
+  // Ποιοι τόποι φαίνονται τώρα: αν κάποιος δεν είναι έτοιμος, το js/40b-stages.js κρατά το παιχνίδι ώσπου να γίνει.
+  Z.need = () => {
+    const h = !INT.on && !PRI.on,
+      n = [];
+    if (state !== "play") return n;
+    if (LVL.on) n.push("lvl");
+    else if (INT.on) n.push("yard"), elfN.visible && n.push("people"), INT.back && n.push("house");
+    if (h) n.push("house"), Z.ws.visible && n.push("ws"), Z.west.visible && n.push("west", "mon");
+    if (PRI.on) n.push("mon"), Z.pr.visible && n.push("pr"), Z.fac.visible && n.push("fac");
+    if (AW.length && !LVL.on) n.push("mon");
+    return n;
+  };
   Z.tick = () => {
     const h = !INT.on && !PRI.on;
     // το μαύρο άνοιγμα στο z = -170,6 χωρίζει φυλακή και εργοστάσιο: ποτέ δεν φαίνονται μαζί
@@ -66,6 +78,7 @@ const ZONES = (() => {
 })();
 
 // Εκκίνηση: τρέχει αφού έχουν φορτωθεί όλα τα αρχεία του Πόλου.
+STAGE.begin();
 loop();
 
 // Δεύτερη είσοδος για δοκιμές: με ?prison στη διεύθυνση το παιχνίδι, μόλις πατηθεί το Play,

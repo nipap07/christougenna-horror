@@ -519,6 +519,7 @@
     pdm.eye.color.setHex(eye || 0xffffff);
   };
   window.HOME_FRAME = () => homeLoop("once");
+  window.HOME_WARM = () => hr && (hr.compile(hsc, hcam), hr); // ζητά τα προγράμματα σχεδίασης του ήρωα, χωρίς να τα περιμένει
   function homeLoop(t) {
     if (!hr) return;
     if ($("home").style.display === "none") {
