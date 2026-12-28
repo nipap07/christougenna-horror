@@ -59,7 +59,7 @@ const GUIDE = { on: !/[?&]text\b/.test(location.search), t: 0, seen: {} };
         return INT.p >= 3 && !INT.enter ? { x: 0, z: 124.6, y: 0, ic: INT.back ? "🏃" : "🚪" } : null;
       }
       const c = LVL.objs[LVL.i];
-      return near((c ? c.pts.filter((p) => !p.got) : [LVL.d.exit]).map((p) => ({ x: p.x, z: p.z + 400, y: 0, ic: c ? c.o.icon : LVL.d.goal.icon })));
+      return near((c ? c.pts.filter((p) => !p.got) : FEAR.goal()).map((p) => ({ x: p.x, z: p.z + 400, y: 0, ic: c ? c.o.icon : LVL.d.goal.icon })));
     }
     if (s === 22) {
       if (P8.end) return null;

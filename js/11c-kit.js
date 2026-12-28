@@ -506,8 +506,8 @@ const KIT = (() => {
     geo.computeVertexNormals();
     mesh(g, geo, m, 0, 0, 0);
   };
-  // Δάσος γύρω από την πίστα, πυκνό κοντά στον φράχτη. free(x, z): προαιρετικά, πού επιτρέπεται δέντρο.
-  K.forest = (g, b, seed, n, free) => {
+  // Δάσος γύρω από την πίστα, πυκνό κοντά στον φράχτη. free(x, z): προαιρετικά, πού επιτρέπεται δέντρο. gaps(x, z): και μέσα στα όρια, στα κενά ανάμεσα στους χώρους.
+  K.forest = (g, b, seed, n, free, gaps) => {
     const R = rnd(seed),
       list = [];
     for (let i = 0; i < n * 6 && list.length < n; i++) {
@@ -519,6 +519,11 @@ const KIT = (() => {
       if (x > b.x0 - 1.8 && x < b.x1 + 1.8 && z > b.z0 - 1.8 && z < b.z1 + 1.8) continue;
       if (list.some((q) => Math.hypot(q[0] - x, q[2] - z) < 2.4) || (free && !free(x, z))) continue;
       list.push([x, K.at(x, z) - 0.25, z, 6.5 + R() * 6]);
+    }
+    for (let i = 0, k = 0; gaps && i < 400 && k < 60; i++) {
+      const x = b.x0 + R() * (b.x1 - b.x0),
+        z = b.z0 + R() * (b.z1 - b.z0);
+      if (gaps(x, z) && !list.some((q) => Math.hypot(q[0] - x, q[2] - z) < 2.4)) k++, list.push([x, -0.35, z, 6.5 + R() * 6]);
     }
     useTreeCards(g, ["fir_1.webp", "fir_2.webp", "fir_3.webp"], list, []);
   };
