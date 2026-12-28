@@ -2518,6 +2518,16 @@ html.ready #load {
   width: 14px;
   height: 14px;
 }
+#bRoad b {
+  white-space: nowrap;
+  font-size: 1.12em;
+}
+#bRoad .rm {
+  font-size: 0.86em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  opacity: 0.72;
+}
 #bRoad .rn {
   flex: none;
   width: 42px;
