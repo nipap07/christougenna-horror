@@ -1,162 +1,175 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1270 874" width="1270" height="874" font-family="Georgia, serif">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1718 874" width="1718" height="874" font-family="Georgia, serif">
 <rect width="100%" height="100%" fill="#0b0d14"/>
 <text x="30" y="30" fill="#e0b860" font-size="22">Lapland — 🛷 Φύγε με το έλκηθρο</text>
-<text x="30" y="52" fill="#9aa3b5" font-size="13">μηχανισμός: cold · ✓ ελέγχθηκε · Διαδρομή: 422 μ. βάδισμα, περίπου 1.7′ χωρίς στάσεις και χωρίς εχθρούς.</text>
-<circle cx="510" cy="684" r="64" fill="#ff8a2a" fill-opacity="0.3" stroke="#ff8a2a" stroke-dasharray="0"/>
-<circle cx="222" cy="476" r="80" fill="#ff8a2a" fill-opacity="0.14" stroke="#ff8a2a" stroke-dasharray="5 5"/>
-<circle cx="766" cy="476" r="64" fill="#ff8a2a" fill-opacity="0.14" stroke="#ff8a2a" stroke-dasharray="5 5"/>
-<rect x="30" y="588" width="960" height="256" fill="#16202b" fill-opacity="0.85" stroke="#8a7350" stroke-width="3"/>
+<text x="30" y="52" fill="#9aa3b5" font-size="13">μηχανισμός: cold · ✓ ελέγχθηκε · Διαδρομή: 499 μ. βάδισμα, περίπου 2′ χωρίς στάσεις και χωρίς εχθρούς.</text>
+<circle cx="926" cy="684" r="64" fill="#ff8a2a" fill-opacity="0.3" stroke="#ff8a2a" stroke-dasharray="0"/>
+<circle cx="638" cy="476" r="80" fill="#ff8a2a" fill-opacity="0.14" stroke="#ff8a2a" stroke-dasharray="5 5"/>
+<circle cx="1182" cy="476" r="64" fill="#ff8a2a" fill-opacity="0.14" stroke="#ff8a2a" stroke-dasharray="5 5"/>
+<circle cx="1415.6" cy="364" r="64" fill="#ff8a2a" fill-opacity="0.14" stroke="#ff8a2a" stroke-dasharray="5 5"/>
+<circle cx="1206" cy="623.2" r="64" fill="#ff8a2a" fill-opacity="0.14" stroke="#ff8a2a" stroke-dasharray="5 5"/>
+<circle cx="718" cy="756" r="64" fill="#ff8a2a" fill-opacity="0.14" stroke="#ff8a2a" stroke-dasharray="5 5"/>
+<circle cx="366" cy="652" r="64" fill="#ff8a2a" fill-opacity="0.14" stroke="#ff8a2a" stroke-dasharray="5 5"/>
+<rect x="446" y="588" width="960" height="256" fill="#16202b" fill-opacity="0.85" stroke="#8a7350" stroke-width="3"/>
 
-<rect x="446" y="540" width="128" height="48" fill="#221a17" fill-opacity="0.85" stroke="#8a7350" stroke-width="3"/>
+<rect x="862" y="540" width="128" height="48" fill="#221a17" fill-opacity="0.85" stroke="#8a7350" stroke-width="3"/>
 
-<rect x="30" y="476" width="96" height="112" fill="#221a17" fill-opacity="0.85" stroke="#8a7350" stroke-width="3"/>
+<rect x="446" y="476" width="96" height="112" fill="#221a17" fill-opacity="0.85" stroke="#8a7350" stroke-width="3"/>
 
-<rect x="286" y="316" width="384" height="224" fill="#221a17" fill-opacity="0.85" stroke="#8a7350" stroke-width="3"/>
+<rect x="702" y="316" width="384" height="224" fill="#221a17" fill-opacity="0.85" stroke="#8a7350" stroke-width="3"/>
 
-<rect x="126" y="380" width="160" height="160" fill="#221a17" fill-opacity="0.85" stroke="#8a7350" stroke-width="3"/>
+<rect x="542" y="380" width="160" height="160" fill="#221a17" fill-opacity="0.85" stroke="#8a7350" stroke-width="3"/>
 
-<rect x="670" y="412" width="192" height="128" fill="#221a17" fill-opacity="0.85" stroke="#8a7350" stroke-width="3"/>
+<rect x="1086" y="412" width="192" height="128" fill="#221a17" fill-opacity="0.85" stroke="#8a7350" stroke-width="3"/>
 
-<rect x="670" y="284" width="192" height="128" fill="#221a17" fill-opacity="0.85" stroke="#8a7350" stroke-width="3"/>
+<rect x="1086" y="284" width="192" height="128" fill="#221a17" fill-opacity="0.85" stroke="#8a7350" stroke-width="3"/>
 
-<rect x="286" y="188" width="160" height="128" fill="#221a17" fill-opacity="0.85" stroke="#8a7350" stroke-width="3"/>
+<rect x="702" y="188" width="160" height="128" fill="#221a17" fill-opacity="0.85" stroke="#8a7350" stroke-width="3"/>
 
-<rect x="446" y="188" width="224" height="128" fill="#221a17" fill-opacity="0.85" stroke="#8a7350" stroke-width="3"/>
+<rect x="862" y="188" width="224" height="128" fill="#221a17" fill-opacity="0.85" stroke="#8a7350" stroke-width="3"/>
 
-<rect x="670" y="108" width="256" height="176" fill="#221a17" fill-opacity="0.85" stroke="#8a7350" stroke-width="3"/>
+<rect x="1086" y="108" width="256" height="176" fill="#221a17" fill-opacity="0.85" stroke="#8a7350" stroke-width="3"/>
 
-<rect x="350" y="380" width="96" height="32" fill="#4a3a2c" stroke="#6b5640"><title>πάγκος 1</title></rect>
-<rect x="478" y="380" width="96" height="32" fill="#4a3a2c" stroke="#6b5640"><title>πάγκος 2</title></rect>
-<rect x="350" y="460" width="96" height="32" fill="#4a3a2c" stroke="#6b5640"><title>πάγκος 3</title></rect>
-<rect x="142" y="396" width="48" height="48" fill="#4a3a2c" stroke="#6b5640"><title>λέβητας</title></rect>
-<rect x="814" y="300" width="32" height="80" fill="#4a3a2c" stroke="#6b5640"><title>ράφια</title></rect>
-<rect x="782" y="156" width="96" height="48" fill="#4a3a2c" stroke="#6b5640"><title>έλκηθρο</title></rect>
-<rect x="46" y="492" width="24" height="48" fill="#4a3a2c" stroke="#6b5640"><title>στοίβα ξύλα</title></rect>
-<rect x="318" y="204" width="64" height="24" fill="#4a3a2c" stroke="#6b5640"><title>γραφείο</title></rect>
-<text x="494" y="225" text-anchor="middle" font-size="15">🧍</text>
-<text x="614" y="221.8" text-anchor="middle" font-size="15">🧍</text>
-<text x="638" y="281" text-anchor="middle" font-size="15">🧍</text>
-<rect x="34" y="593" width="55.599999999999994" height="18" rx="3" fill="#0b0d14" fill-opacity="0.8"/><text x="39" y="606" fill="#c9b48a" font-size="13">Ξέφωτο</text>
-<rect x="450" y="545" width="63.199999999999996" height="18" rx="3" fill="#0b0d14" fill-opacity="0.8"/><text x="455" y="558" fill="#c9b48a" font-size="13">Βεράντα</text>
-<rect x="34" y="481" width="86" height="18" rx="3" fill="#0b0d14" fill-opacity="0.8"/><text x="39" y="494" fill="#c9b48a" font-size="13">Ξυλαποθήκη</text>
-<rect x="290" y="321" width="78.39999999999999" height="18" rx="3" fill="#0b0d14" fill-opacity="0.8"/><text x="295" y="334" fill="#c9b48a" font-size="13">Εργαστήρι</text>
-<rect x="130" y="385" width="101.19999999999999" height="18" rx="3" fill="#0b0d14" fill-opacity="0.8"/><text x="135" y="398" fill="#c9b48a" font-size="13">Λεβητοστάσιο</text>
-<rect x="674" y="417" width="55.599999999999994" height="18" rx="3" fill="#0b0d14" fill-opacity="0.8"/><text x="679" y="430" fill="#c9b48a" font-size="13">Βαφείο</text>
-<rect x="674" y="289" width="63.199999999999996" height="18" rx="3" fill="#0b0d14" fill-opacity="0.8"/><text x="679" y="302" fill="#c9b48a" font-size="13">Αποθήκη</text>
-<rect x="290" y="193" width="63.199999999999996" height="18" rx="3" fill="#0b0d14" fill-opacity="0.8"/><text x="295" y="206" fill="#c9b48a" font-size="13">Γραφείο</text>
-<rect x="450" y="193" width="40.4" height="18" rx="3" fill="#0b0d14" fill-opacity="0.8"/><text x="455" y="206" fill="#c9b48a" font-size="13">Κελί</text>
-<rect x="674" y="113" width="93.6" height="18" rx="3" fill="#0b0d14" fill-opacity="0.8"/><text x="679" y="126" fill="#c9b48a" font-size="13">Αμαξοστάσιο</text>
-<line x1="494" y1="588" x2="526" y2="588" stroke="#7be08a" stroke-width="6"/>
-<line x1="497.2" y1="540" x2="522.8" y2="540" stroke="#ff4d4d" stroke-width="6"/><text x="516" y="534" fill="#ff8d8d" font-size="11">🔒 workshop-key</text>
-<line x1="66.8" y1="588" x2="89.2" y2="588" stroke="#7be08a" stroke-width="6"/>
-<line x1="286" y1="448.8" x2="286" y2="471.2" stroke="#7be08a" stroke-width="6"/>
-<line x1="670" y1="464.8" x2="670" y2="487.2" stroke="#7be08a" stroke-width="6"/>
-<line x1="670" y1="352.8" x2="670" y2="375.2" stroke="#7be08a" stroke-width="6"/>
-<line x1="754.8" y1="412" x2="777.2" y2="412" stroke="#7be08a" stroke-width="6"/>
-<line x1="354.8" y1="316" x2="377.2" y2="316" stroke="#7be08a" stroke-width="6"/>
-<line x1="546.8" y1="316" x2="569.2" y2="316" stroke="#ff4d4d" stroke-width="6"/><text x="564" y="310" fill="#ff8d8d" font-size="11">🔒 cell-key</text>
-<line x1="754.8" y1="284" x2="777.2" y2="284" stroke="#ff4d4d" stroke-width="6"/><text x="772" y="278" fill="#ff8d8d" font-size="11">🔒 garage-key</text>
-<polyline points="514,800 522,800 530,800 538,800 546,800 554,800 562,800 570,792 578,784 586,784 594,784 602,784 610,784 618,784 626,784 634,784 642,776 650,776 658,776 666,776 674,776 682,776 690,776 698,776 706,776 714,776 722,768 730,760 738,752" fill="none" stroke="#e0b860" stroke-width="2" stroke-opacity="0.55" stroke-dasharray="2 5" stroke-linecap="round"/>
-<polyline points="738,752 730,752 722,752 714,752 706,752 698,752 690,752 682,752 674,752 666,752 658,752 650,752 642,752 634,752 626,752 618,752 610,752 602,752 594,752 586,752 578,752 570,752 562,752 554,752 546,752 538,752 530,752 522,752 514,752 506,752 498,752 490,752 482,752 474,752 466,752 458,752 450,752 442,752 434,752 426,752 418,752 410,752 402,752 394,752 386,752 378,752 370,752 362,752 354,752 346,752 338,752 330,752 322,752 314,752 306,752 298,752 290,752 282,752 274,752 266,752 258,752 250,752 242,752 234,752 226,744 218,736 210,728 202,720 194,712 186,704 178,696 170,688 162,680 154,672 146,664 138,656 130,648 122,640 114,632 106,624 98,616 90,608 82,600 82,592 82,584 82,576 90,568 98,560" fill="none" stroke="#e0b860" stroke-width="2" stroke-opacity="0.55" stroke-dasharray="2 5" stroke-linecap="round"/>
-<polyline points="98,560 90,568 82,576 82,584 82,592 82,600 82,608 82,616 82,624 82,632 82,640 82,648 82,656 82,664 82,672 90,680 98,688 106,696 114,704 122,712 130,720 138,728 146,736 154,744 162,752 170,760 178,768 186,776 194,784" fill="none" stroke="#e0b860" stroke-width="2" stroke-opacity="0.55" stroke-dasharray="2 5" stroke-linecap="round"/>
-<polyline points="194,784 202,784 210,784 218,784 226,784 234,784 242,784 250,784 258,784 266,784 274,784 282,784 290,784 298,784 306,784 314,784 322,784 330,784 338,784 346,784 354,784 362,784 370,784 378,784 386,784 394,784 402,784 410,784 418,784 426,784 434,784 442,784 450,784 458,784 466,784 474,784 482,784 490,784 498,784 506,784 514,784 522,784 530,784 538,784 546,784 554,784 562,784 570,784 578,784 586,784 594,784 602,784 610,784 618,784 626,784 634,784 642,784 650,784 658,784 666,784 674,784 682,784 690,784 698,784 706,784 714,784 722,784 730,784 738,784 746,776 754,768 762,760 770,752 778,744 786,736 794,728 802,720 810,712 818,704 826,696 834,688 842,680 850,672 858,664 866,656 874,648 882,640" fill="none" stroke="#e0b860" stroke-width="2" stroke-opacity="0.55" stroke-dasharray="2 5" stroke-linecap="round"/>
-<polyline points="882,640 874,640 866,640 858,640 850,640 842,640 834,640 826,640 818,640 810,640 802,640 794,640 786,640 778,640 770,640 762,640 754,640 746,640 738,640 730,640 722,640 714,640 706,640 698,640 690,640 682,640 674,640 666,640 658,640 650,640 642,640 634,640 626,640 618,640 610,640 602,640 594,640 586,640 578,640 570,640 562,640 554,640 546,640 538,640 530,640 522,640 514,640 506,640 498,640 490,640 482,640 474,640 466,640 458,640 450,640 442,640 434,640 426,640 418,640 410,640 402,640 394,640 386,640 378,640 370,640 362,640 354,640 346,640 338,640 330,640 322,640 314,640 306,640 298,640 290,640 282,640 274,640 266,640 258,640 250,640 242,640 234,640 226,640 218,640 210,640 202,640 194,632 186,624 178,616 170,616 162,616 154,616 146,616 138,616 130,616 122,616 114,616 106,616 98,616 90,608 82,600 82,592 82,584 82,576 82,568 82,560 82,552 82,544 82,536 90,528 98,520 106,512" fill="none" stroke="#e0b860" stroke-width="2" stroke-opacity="0.55" stroke-dasharray="2 5" stroke-linecap="round"/>
-<polyline points="106,512 106,520 106,528 106,536 98,544 90,552 82,560 82,568 82,576 82,584 82,592 82,600 90,600 98,600 106,600 114,600 122,600 130,600 138,600 146,600 154,600 162,600 170,600 178,600 186,600 194,600 202,600 210,600 218,600 226,600 234,600 242,600 250,600 258,600 266,600 274,600 282,600 290,600 298,600 306,600 314,600 322,600 330,600 338,600 346,600 354,600 362,600 370,600 378,600 386,600 394,600 402,600 410,600 418,600 426,600 434,600 442,600 450,600 458,600 466,600 474,600 482,600 490,600 498,600 498,592 498,584 498,576 498,568 498,560 498,552 498,544 498,536 498,528 490,528 482,528 474,528 466,528 458,528 450,528 442,528 434,528 426,528 418,528 410,528 402,528 394,528 386,528 378,528 370,528 362,528 354,520 346,512 338,504 330,496 322,488 314,480 306,472 298,464 290,464 282,464 274,464 266,464 258,464 250,464 242,464 234,472 226,480" fill="none" stroke="#e0b860" stroke-width="2" stroke-opacity="0.55" stroke-dasharray="2 5" stroke-linecap="round"/>
-<polyline points="226,480 234,480 242,480 250,480 258,472 266,464 274,456 282,456 290,456 298,456 298,448 298,440 298,432 298,424 298,416 298,408 298,400 298,392 306,384 314,376 322,368 330,360 338,352 346,344 354,336 362,328 362,320 362,312 362,304 362,296 362,288 362,280 362,272 362,264 354,256" fill="none" stroke="#6fc3ff" stroke-width="2" stroke-opacity="0.55" stroke-dasharray="2 5" stroke-linecap="round"/>
-<polyline points="354,256 354,264 354,272 354,280 354,288 354,296 362,304 362,312 362,320 362,328 362,336 362,344 354,352 346,360 338,368 338,376 338,384 338,392 338,400 338,408 338,416 338,424 346,424 354,424 362,424 370,424 378,424 386,424 394,424 402,432" fill="none" stroke="#6fc3ff" stroke-width="2" stroke-opacity="0.55" stroke-dasharray="2 5" stroke-linecap="round"/>
-<polyline points="402,432 410,432 418,432 426,432 434,432 442,432 450,432 458,432 466,432 474,432 482,432 490,432 498,432 506,432 514,432 522,432 530,432" fill="none" stroke="#6fc3ff" stroke-width="2" stroke-opacity="0.55" stroke-dasharray="2 5" stroke-linecap="round"/>
-<polyline points="530,432 522,440 514,448 506,456 498,464 490,472 482,480 474,488 466,496 458,504 450,504 442,504 434,504 426,504 418,504 410,504 402,512" fill="none" stroke="#6fc3ff" stroke-width="2" stroke-opacity="0.55" stroke-dasharray="2 5" stroke-linecap="round"/>
-<polyline points="402,512 410,512 418,512 426,512 434,512 442,512 450,512 458,504 466,496 474,496 482,496 490,496 498,496 506,496 514,496 522,496 530,488 538,488 546,488 554,488 562,488 570,488 578,488 586,488 594,488 602,488 610,488 618,488 626,488 634,488 642,488 650,488 658,480 666,480 674,480 682,480 690,480 698,480 706,480 714,480 722,480 730,480 738,480 746,480 754,480 762,480 770,480 778,488 786,496 794,504 802,512" fill="none" stroke="#6fc3ff" stroke-width="2" stroke-opacity="0.55" stroke-dasharray="2 5" stroke-linecap="round"/>
-<polyline points="802,512 794,512 786,512 778,512 770,504 762,496 754,488 746,488 738,488 730,488 722,488 714,488 706,488 698,488 690,488 682,480 674,480 666,480 658,472 658,464 658,456 658,448 658,440 658,432 658,424 650,416 642,408 634,400 626,392 618,384 610,376 602,368 594,360 586,352 578,344 570,336 562,328 562,320 562,312 562,304 562,296 562,288 562,280 562,272 562,264 562,256" fill="none" stroke="#6fc3ff" stroke-width="2" stroke-opacity="0.55" stroke-dasharray="2 5" stroke-linecap="round"/>
-<polyline points="562,256 562,264 562,272 562,280 562,288 562,296 562,304 562,312 562,320 554,328 546,328 538,328 530,328 522,328 514,328 506,328 498,328 490,328 482,328 474,328 466,328 458,328 450,328 442,328 434,328 426,328 418,328 410,328 402,328 394,328 386,328 378,328 370,328 370,320 370,312 370,304 378,304 386,304 394,304 402,304 410,296 418,288" fill="none" stroke="#ff7a6b" stroke-width="2" stroke-opacity="0.55" stroke-dasharray="2 5" stroke-linecap="round"/>
-<polyline points="418,288 410,288 402,288 394,288 386,288 378,296 370,304 370,312 370,320 370,328 378,328 386,328 394,328 402,328 410,328 418,328 426,328 434,328 442,328 450,328 458,328 466,328 474,328 482,328 490,328 498,328 506,328 514,328 522,328 530,328 538,328 546,328 554,328 562,328 570,328 578,328 586,328 594,328 602,328 610,328 618,328 626,328 634,336 642,344 650,352 658,360 666,360 674,360 682,360 690,360 698,360 706,368 714,368 722,368 730,368 738,368 746,368 754,368 762,368 770,368 778,360 786,360 794,352" fill="none" stroke="#ff7a6b" stroke-width="2" stroke-opacity="0.55" stroke-dasharray="2 5" stroke-linecap="round"/>
-<polyline points="794,352 794,344 794,336 794,328 786,320 778,312 770,304 770,296 770,288 770,280 770,272 770,264 770,256 770,248 770,240 770,232 770,224 770,216 770,208 770,200 770,192 770,184" fill="none" stroke="#ff7a6b" stroke-width="2" stroke-opacity="0.55" stroke-dasharray="2 5" stroke-linecap="round"/>
-<polyline points="770,184 770,176 770,168 770,160 770,152 770,144 778,144 786,144 794,144 802,144 810,144 818,144 826,144 834,144 842,144 850,144 858,144 866,144 874,144 882,144 890,144 898,144 906,144" fill="none" stroke="#ffffff" stroke-width="2" stroke-opacity="0.55" stroke-dasharray="2 5" stroke-linecap="round"/>
-<text x="646" y="522" text-anchor="middle" font-size="18">🪜</text>
-<polygon points="190,644 830,644 830,812 190,812" fill="none" stroke="#c04bff" stroke-dasharray="7 5" stroke-opacity="0.7"/>
-<circle cx="830" cy="652" r="11" fill="#2a0f3a" stroke="#c04bff" stroke-width="2"/><text x="830" y="658" text-anchor="middle" font-size="15">👁</text>
-<polygon points="318,516 638,516 638,340 318,340" fill="none" stroke="#c04bff" stroke-dasharray="7 5" stroke-opacity="0.7"/>
-<circle cx="606" cy="348" r="11" fill="#2a0f3a" stroke="#c04bff" stroke-width="2"/><text x="606" y="354" text-anchor="middle" font-size="15">👁</text>
-<circle cx="638" cy="716" r="11.2" fill="#888f99" fill-opacity="0.5" stroke="#d0d4da"/><text x="638" y="721" text-anchor="middle" font-size="12">⚠️</text>
-<circle cx="318" cy="676" r="11.2" fill="#888f99" fill-opacity="0.5" stroke="#d0d4da"/><text x="318" y="681" text-anchor="middle" font-size="12">⚠️</text>
-<circle cx="158" cy="636" r="11.2" fill="#888f99" fill-opacity="0.5" stroke="#d0d4da"/><text x="158" y="641" text-anchor="middle" font-size="12">⚠️</text>
-<circle cx="558" cy="508" r="11.2" fill="#888f99" fill-opacity="0.5" stroke="#d0d4da"/><text x="558" y="513" text-anchor="middle" font-size="12">⚠️</text>
-<circle cx="726" cy="348" r="11.2" fill="#888f99" fill-opacity="0.5" stroke="#d0d4da"/><text x="726" y="353" text-anchor="middle" font-size="12">⚠️</text>
-<text x="838" y="450" text-anchor="middle" font-size="16">☕</text>
-<text x="302" y="290" text-anchor="middle" font-size="16">☕</text>
-<text x="966" y="826" text-anchor="middle" font-size="18">⭐</text>
-<text x="145.2" y="530" text-anchor="middle" font-size="18">⭐</text>
-<text x="694" y="130" text-anchor="middle" font-size="18">⭐</text>
-<circle cx="734" cy="748" r="13" fill="#10131c" stroke="#e0b860" stroke-width="2"/>
-<text x="734" y="754" text-anchor="middle" font-size="15">🔦</text>
-<text x="749" y="737" fill="#e0b860" font-size="13" font-weight="bold">1</text>
-<circle cx="94" cy="556" r="13" fill="#10131c" stroke="#e0b860" stroke-width="2"/>
-<text x="94" y="562" text-anchor="middle" font-size="15">🔑</text>
-<text x="109" y="545" fill="#e0b860" font-size="13" font-weight="bold">2</text>
-<circle cx="190" cy="780" r="13" fill="#10131c" stroke="#e0b860" stroke-width="2"/>
-<text x="190" y="786" text-anchor="middle" font-size="15">🪵</text>
-<text x="205" y="769" fill="#e0b860" font-size="13" font-weight="bold">3</text>
-<circle cx="878" cy="636" r="13" fill="#10131c" stroke="#e0b860" stroke-width="2"/>
-<text x="878" y="642" text-anchor="middle" font-size="15">🪵</text>
-<text x="893" y="625" fill="#e0b860" font-size="13" font-weight="bold">3</text>
-<circle cx="102" cy="508" r="13" fill="#10131c" stroke="#e0b860" stroke-width="2"/>
-<text x="102" y="514" text-anchor="middle" font-size="15">🪵</text>
-<text x="117" y="497" fill="#e0b860" font-size="13" font-weight="bold">3</text>
-<circle cx="222" cy="476" r="13" fill="#10131c" stroke="#e0b860" stroke-width="2"/>
-<text x="222" y="482" text-anchor="middle" font-size="15">🔥</text>
-<text x="237" y="465" fill="#e0b860" font-size="13" font-weight="bold">4</text>
-<circle cx="350" cy="252" r="13" fill="#10131c" stroke="#6fc3ff" stroke-width="2"/>
-<text x="350" y="258" text-anchor="middle" font-size="15">📜</text>
-<text x="365" y="241" fill="#6fc3ff" font-size="13" font-weight="bold">5</text>
-<circle cx="398" cy="431.2" r="13" fill="#10131c" stroke="#6fc3ff" stroke-width="2"/>
-<text x="398" y="437.2" text-anchor="middle" font-size="15">⚙️</text>
-<text x="413" y="420.2" fill="#6fc3ff" font-size="13" font-weight="bold">6</text>
-<circle cx="526" cy="431.2" r="13" fill="#10131c" stroke="#6fc3ff" stroke-width="2"/>
-<text x="526" y="437.2" text-anchor="middle" font-size="15">⚙️</text>
-<text x="541" y="420.2" fill="#6fc3ff" font-size="13" font-weight="bold">6</text>
-<circle cx="398" cy="514.4" r="13" fill="#10131c" stroke="#6fc3ff" stroke-width="2"/>
-<text x="398" y="520.4" text-anchor="middle" font-size="15">⚙️</text>
-<text x="413" y="503.4" fill="#6fc3ff" font-size="13" font-weight="bold">6</text>
-<circle cx="798" cy="508" r="13" fill="#10131c" stroke="#6fc3ff" stroke-width="2"/>
-<text x="798" y="514" text-anchor="middle" font-size="15">🔑</text>
-<text x="813" y="497" fill="#6fc3ff" font-size="13" font-weight="bold">7</text>
-<circle cx="558" cy="252" r="13" fill="#10131c" stroke="#6fc3ff" stroke-width="2"/>
-<text x="558" y="258" text-anchor="middle" font-size="15">🔓</text>
-<text x="573" y="241" fill="#6fc3ff" font-size="13" font-weight="bold">8</text>
-<circle cx="414" cy="284" r="13" fill="#10131c" stroke="#ff7a6b" stroke-width="2"/>
-<text x="414" y="290" text-anchor="middle" font-size="15">🪢</text>
-<text x="429" y="273" fill="#ff7a6b" font-size="13" font-weight="bold">9</text>
-<circle cx="790" cy="348" r="13" fill="#10131c" stroke="#ff7a6b" stroke-width="2"/>
-<text x="790" y="354" text-anchor="middle" font-size="15">🔑</text>
-<text x="805" y="337" fill="#ff7a6b" font-size="13" font-weight="bold">10</text>
-<circle cx="766" cy="180" r="17" fill="#10131c" stroke="#ff7a6b" stroke-width="4"/>
-<text x="766" y="186" text-anchor="middle" font-size="19">🛷</text>
-<text x="781" y="169" fill="#ff7a6b" font-size="13" font-weight="bold">11</text>
-<circle cx="510" cy="796" r="10" fill="#7be08a"/><text x="510" y="801" text-anchor="middle" font-size="12">▶</text>
-<rect x="892" y="130" width="20" height="20" fill="#ffffff"/><text x="902" y="145" text-anchor="middle" font-size="12">⚑</text>
-<text x="1026" y="90" fill="#e0b860" font-size="13">ΥΠΟΜΝΗΜΑ</text>
-<text x="1026" y="110" fill="#c9b48a" font-size="13">▶ αφετηρία   ⚑ έξοδος</text>
-<text x="1026" y="130" fill="#7be08a" font-size="13">— πράσινη: ανοιχτή πόρτα</text>
-<text x="1026" y="150" fill="#ff8d8d" font-size="13">— κόκκινη: κλειδωμένη πόρτα</text>
-<text x="1026" y="170" fill="#ff8a2a" font-size="13">○ πορτοκαλί: ζεστή ζώνη</text>
-<text x="1026" y="190" fill="#c04bff" font-size="13">👁 εχθρός και περιπολία</text>
-<text x="1026" y="210" fill="#ff8d8d" font-size="13">⚠️ παγίδα   ♨️ καυτός ατμός</text>
-<text x="1026" y="230" fill="#e0b860" font-size="13">⭐ αστέρι   ☕ ρόφημα (ζωή)</text>
-<text x="1026" y="258" fill="#e0b860" font-size="13">1. Το δάσος</text>
-<text x="1026" y="278" fill="#c9b48a" font-size="13">   1  🔦  lantern</text>
-<text x="1026" y="298" fill="#c9b48a" font-size="13">   2  🔑  key  → workshop-key</text>
-<text x="1026" y="318" fill="#c9b48a" font-size="13">   3  🪵  wood ×3</text>
-<text x="1026" y="338" fill="#c9b48a" font-size="13">   4  🔥  stove</text>
-<text x="1026" y="358" fill="#6fc3ff" font-size="13">2. Η παγίδα</text>
-<text x="1026" y="378" fill="#c9b48a" font-size="13">   5  📜  note</text>
-<text x="1026" y="398" fill="#c9b48a" font-size="13">   6  ⚙️  gears ×3</text>
-<text x="1026" y="418" fill="#c9b48a" font-size="13">   7  🔑  cellkey  → cell-key</text>
-<text x="1026" y="438" fill="#c9b48a" font-size="13">   8  🔓  makers</text>
-<text x="1026" y="458" fill="#ff7a6b" font-size="13">3. Το έλκηθρο</text>
-<text x="1026" y="478" fill="#c9b48a" font-size="13">   9  🪢  harness</text>
-<text x="1026" y="498" fill="#c9b48a" font-size="13">   10  🔑  garagekey  → garage-key</text>
-<text x="1026" y="518" fill="#c9b48a" font-size="13">   11  🛷  sled</text>
-<text x="1026" y="546" fill="#e0b860" font-size="13">ΣΤΟΧΟΣ ΠΙΣΤΑΣ</text>
-<text x="1026" y="566" fill="#ffffff" font-size="13">🛷  Φύγε με το έλκηθρο</text>
+<rect x="1342" y="108" width="96" height="480" fill="#16202b" fill-opacity="0.85" stroke="#8a7350" stroke-width="3"/>
+
+<rect x="30" y="620" width="416" height="192" fill="#16202b" fill-opacity="0.85" stroke="#8a7350" stroke-width="3"/>
+
+<rect x="766" y="380" width="96" height="32" fill="#4a3a2c" stroke="#6b5640"><title>πάγκος 1</title></rect>
+<rect x="894" y="380" width="96" height="32" fill="#4a3a2c" stroke="#6b5640"><title>πάγκος 2</title></rect>
+<rect x="766" y="460" width="96" height="32" fill="#4a3a2c" stroke="#6b5640"><title>πάγκος 3</title></rect>
+<rect x="558" y="396" width="48" height="48" fill="#4a3a2c" stroke="#6b5640"><title>λέβητας</title></rect>
+<rect x="1230" y="300" width="32" height="80" fill="#4a3a2c" stroke="#6b5640"><title>ράφια</title></rect>
+<rect x="1198" y="156" width="96" height="48" fill="#4a3a2c" stroke="#6b5640"><title>έλκηθρο</title></rect>
+<rect x="462" y="492" width="24" height="48" fill="#4a3a2c" stroke="#6b5640"><title>στοίβα ξύλα</title></rect>
+<rect x="734" y="204" width="64" height="24" fill="#4a3a2c" stroke="#6b5640"><title>γραφείο</title></rect>
+<text x="910" y="225" text-anchor="middle" font-size="15">🧍</text>
+<text x="1030" y="221.8" text-anchor="middle" font-size="15">🧍</text>
+<text x="1054" y="281" text-anchor="middle" font-size="15">🧍</text>
+<rect x="450" y="593" width="55.599999999999994" height="18" rx="3" fill="#0b0d14" fill-opacity="0.8"/><text x="455" y="606" fill="#c9b48a" font-size="13">Ξέφωτο</text>
+<rect x="866" y="545" width="63.199999999999996" height="18" rx="3" fill="#0b0d14" fill-opacity="0.8"/><text x="871" y="558" fill="#c9b48a" font-size="13">Βεράντα</text>
+<rect x="450" y="481" width="86" height="18" rx="3" fill="#0b0d14" fill-opacity="0.8"/><text x="455" y="494" fill="#c9b48a" font-size="13">Ξυλαποθήκη</text>
+<rect x="706" y="321" width="78.39999999999999" height="18" rx="3" fill="#0b0d14" fill-opacity="0.8"/><text x="711" y="334" fill="#c9b48a" font-size="13">Εργαστήρι</text>
+<rect x="546" y="385" width="101.19999999999999" height="18" rx="3" fill="#0b0d14" fill-opacity="0.8"/><text x="551" y="398" fill="#c9b48a" font-size="13">Λεβητοστάσιο</text>
+<rect x="1090" y="417" width="55.599999999999994" height="18" rx="3" fill="#0b0d14" fill-opacity="0.8"/><text x="1095" y="430" fill="#c9b48a" font-size="13">Βαφείο</text>
+<rect x="1090" y="289" width="63.199999999999996" height="18" rx="3" fill="#0b0d14" fill-opacity="0.8"/><text x="1095" y="302" fill="#c9b48a" font-size="13">Αποθήκη</text>
+<rect x="706" y="193" width="63.199999999999996" height="18" rx="3" fill="#0b0d14" fill-opacity="0.8"/><text x="711" y="206" fill="#c9b48a" font-size="13">Γραφείο</text>
+<rect x="866" y="193" width="40.4" height="18" rx="3" fill="#0b0d14" fill-opacity="0.8"/><text x="871" y="206" fill="#c9b48a" font-size="13">Κελί</text>
+<rect x="1090" y="113" width="93.6" height="18" rx="3" fill="#0b0d14" fill-opacity="0.8"/><text x="1095" y="126" fill="#c9b48a" font-size="13">Αμαξοστάσιο</text>
+<rect x="1346" y="113" width="63.199999999999996" height="18" rx="3" fill="#0b0d14" fill-opacity="0.8"/><text x="1351" y="126" fill="#c9b48a" font-size="13">Δρομάκι</text>
+<rect x="34" y="625" width="139.2" height="18" rx="3" fill="#0b0d14" fill-opacity="0.8"/><text x="39" y="638" fill="#c9b48a" font-size="13">Δρόμος του δάσους</text>
+<line x1="910" y1="588" x2="942" y2="588" stroke="#7be08a" stroke-width="6"/>
+<line x1="913.2" y1="540" x2="938.8" y2="540" stroke="#ff4d4d" stroke-width="6"/><text x="932" y="534" fill="#ff8d8d" font-size="11">🔒 workshop-key</text>
+<line x1="482.8" y1="588" x2="505.2" y2="588" stroke="#7be08a" stroke-width="6"/>
+<line x1="702" y1="448.8" x2="702" y2="471.2" stroke="#7be08a" stroke-width="6"/>
+<line x1="1086" y1="464.8" x2="1086" y2="487.2" stroke="#7be08a" stroke-width="6"/>
+<line x1="1086" y1="352.8" x2="1086" y2="375.2" stroke="#7be08a" stroke-width="6"/>
+<line x1="1170.8" y1="412" x2="1193.2" y2="412" stroke="#7be08a" stroke-width="6"/>
+<line x1="770.8" y1="316" x2="793.2" y2="316" stroke="#7be08a" stroke-width="6"/>
+<line x1="962.8" y1="316" x2="985.2" y2="316" stroke="#ff4d4d" stroke-width="6"/><text x="980" y="310" fill="#ff8d8d" font-size="11">🔒 cell-key</text>
+<line x1="1170.8" y1="284" x2="1193.2" y2="284" stroke="#ff4d4d" stroke-width="6"/><text x="1188" y="278" fill="#ff8d8d" font-size="11">🔒 garage-key</text>
+<line x1="1342" y1="151.2" x2="1342" y2="208.8" stroke="#ff4d4d" stroke-width="6"/><text x="1348" y="174" fill="#ff8d8d" font-size="11">🔒 lane-gate</text>
+<line x1="1361.2" y1="588" x2="1402.8" y2="588" stroke="#ff4d4d" stroke-width="6"/><text x="1388" y="582" fill="#ff8d8d" font-size="11">🔒 lane-gate</text>
+<line x1="446" y1="684" x2="446" y2="748" stroke="#ff4d4d" stroke-width="6"/><text x="452" y="710" fill="#ff8d8d" font-size="11">🔒 lane-gate</text>
+<polyline points="930,800 938,800 946,800 954,800 962,800 970,800 978,800 986,792 994,784 1002,784 1010,784 1018,784 1026,784 1034,784 1042,784 1050,784 1058,776 1066,776 1074,776 1082,776 1090,776 1098,776 1106,776 1114,776 1122,776 1130,776 1138,768 1146,760 1154,752" fill="none" stroke="#e0b860" stroke-width="2" stroke-opacity="0.55" stroke-dasharray="2 5" stroke-linecap="round"/>
+<polyline points="1154,752 1146,752 1138,752 1130,752 1122,752 1114,752 1106,752 1098,752 1090,752 1082,752 1074,752 1066,752 1058,752 1050,752 1042,752 1034,752 1026,752 1018,752 1010,752 1002,752 994,752 986,752 978,752 970,752 962,752 954,752 946,752 938,752 930,752 922,752 914,752 906,752 898,752 890,752 882,752 874,752 866,752 858,752 850,752 842,752 834,752 826,752 818,752 810,752 802,752 794,752 786,752 778,752 770,752 762,752 754,752 746,752 738,752 730,752 722,752 714,752 706,752 698,752 690,752 682,752 674,752 666,752 658,752 650,752 642,744 634,736 626,728 618,720 610,712 602,704 594,696 586,688 578,680 570,672 562,664 554,656 546,648 538,640 530,632 522,624 514,616 506,608 498,600 498,592 498,584 498,576 506,568 514,560" fill="none" stroke="#e0b860" stroke-width="2" stroke-opacity="0.55" stroke-dasharray="2 5" stroke-linecap="round"/>
+<polyline points="514,560 506,568 498,576 498,584 498,592 498,600 498,608 498,616 498,624 498,632 498,640 498,648 498,656 498,664 498,672 506,680 514,688 522,696 530,704 538,712 546,720 554,728 562,736 570,744 578,752 586,760 594,768 602,776 610,784" fill="none" stroke="#e0b860" stroke-width="2" stroke-opacity="0.55" stroke-dasharray="2 5" stroke-linecap="round"/>
+<polyline points="610,784 618,784 626,784 634,784 642,784 650,784 658,784 666,784 674,784 682,784 690,784 698,784 706,784 714,784 722,784 730,784 738,784 746,784 754,784 762,784 770,784 778,784 786,784 794,784 802,784 810,784 818,784 826,784 834,784 842,784 850,784 858,784 866,784 874,784 882,784 890,784 898,784 906,784 914,784 922,784 930,784 938,784 946,784 954,784 962,784 970,784 978,784 986,784 994,784 1002,784 1010,784 1018,784 1026,784 1034,784 1042,784 1050,784 1058,784 1066,784 1074,784 1082,784 1090,784 1098,784 1106,784 1114,784 1122,784 1130,784 1138,784 1146,784 1154,784 1162,776 1170,768 1178,760 1186,752 1194,744 1202,736 1210,728 1218,720 1226,712 1234,704 1242,696 1250,688 1258,680 1266,672 1274,664 1282,656 1290,648 1298,640" fill="none" stroke="#e0b860" stroke-width="2" stroke-opacity="0.55" stroke-dasharray="2 5" stroke-linecap="round"/>
+<polyline points="1298,640 1290,640 1282,640 1274,640 1266,640 1258,640 1250,640 1242,640 1234,640 1226,640 1218,640 1210,640 1202,640 1194,640 1186,640 1178,640 1170,640 1162,640 1154,640 1146,640 1138,640 1130,640 1122,640 1114,640 1106,640 1098,640 1090,640 1082,640 1074,640 1066,640 1058,640 1050,640 1042,640 1034,640 1026,640 1018,640 1010,640 1002,640 994,640 986,640 978,640 970,640 962,640 954,640 946,640 938,640 930,640 922,640 914,640 906,640 898,640 890,640 882,640 874,640 866,640 858,640 850,640 842,640 834,640 826,640 818,640 810,640 802,640 794,640 786,640 778,640 770,640 762,640 754,640 746,640 738,640 730,640 722,640 714,640 706,640 698,640 690,640 682,640 674,640 666,640 658,640 650,640 642,640 634,640 626,640 618,640 610,632 602,624 594,616 586,616 578,616 570,616 562,616 554,616 546,616 538,616 530,616 522,616 514,616 506,608 498,600 498,592 498,584 498,576 498,568 498,560 498,552 498,544 498,536 506,528 514,520 522,512" fill="none" stroke="#e0b860" stroke-width="2" stroke-opacity="0.55" stroke-dasharray="2 5" stroke-linecap="round"/>
+<polyline points="522,512 522,520 522,528 522,536 514,544 506,552 498,560 498,568 498,576 498,584 498,592 498,600 506,600 514,600 522,600 530,600 538,600 546,600 554,600 562,600 570,600 578,600 586,600 594,600 602,600 610,600 618,600 626,600 634,600 642,600 650,600 658,600 666,600 674,600 682,600 690,600 698,600 706,600 714,600 722,600 730,600 738,600 746,600 754,600 762,600 770,600 778,600 786,600 794,600 802,600 810,600 818,600 826,600 834,600 842,600 850,600 858,600 866,600 874,600 882,600 890,600 898,600 906,600 914,600 914,592 914,584 914,576 914,568 914,560 914,552 914,544 914,536 914,528 906,528 898,528 890,528 882,528 874,528 866,528 858,528 850,528 842,528 834,528 826,528 818,528 810,528 802,528 794,528 786,528 778,528 770,520 762,512 754,504 746,496 738,488 730,480 722,472 714,464 706,464 698,464 690,464 682,464 674,464 666,464 658,464 650,472 642,480" fill="none" stroke="#e0b860" stroke-width="2" stroke-opacity="0.55" stroke-dasharray="2 5" stroke-linecap="round"/>
+<polyline points="642,480 650,480 658,480 666,480 674,472 682,464 690,456 698,456 706,456 714,456 714,448 714,440 714,432 714,424 714,416 714,408 714,400 714,392 722,384 730,376 738,368 746,360 754,352 762,344 770,336 778,328 778,320 778,312 778,304 778,296 778,288 778,280 778,272 778,264 770,256" fill="none" stroke="#6fc3ff" stroke-width="2" stroke-opacity="0.55" stroke-dasharray="2 5" stroke-linecap="round"/>
+<polyline points="770,256 770,264 770,272 770,280 770,288 770,296 778,304 778,312 778,320 778,328 778,336 778,344 770,352 762,360 754,368 754,376 754,384 754,392 754,400 754,408 754,416 754,424 762,424 770,424 778,424 786,424 794,424 802,424 810,424 818,432" fill="none" stroke="#6fc3ff" stroke-width="2" stroke-opacity="0.55" stroke-dasharray="2 5" stroke-linecap="round"/>
+<polyline points="818,432 826,432 834,432 842,432 850,432 858,432 866,432 874,432 882,432 890,432 898,432 906,432 914,432 922,432 930,432 938,432 946,432" fill="none" stroke="#6fc3ff" stroke-width="2" stroke-opacity="0.55" stroke-dasharray="2 5" stroke-linecap="round"/>
+<polyline points="946,432 938,440 930,448 922,456 914,464 906,472 898,480 890,488 882,496 874,504 866,504 858,504 850,504 842,504 834,504 826,504 818,512" fill="none" stroke="#6fc3ff" stroke-width="2" stroke-opacity="0.55" stroke-dasharray="2 5" stroke-linecap="round"/>
+<polyline points="818,512 826,512 834,512 842,512 850,512 858,512 866,512 874,504 882,496 890,496 898,496 906,496 914,496 922,496 930,496 938,496 946,488 954,488 962,488 970,488 978,488 986,488 994,488 1002,488 1010,488 1018,488 1026,488 1034,488 1042,488 1050,488 1058,488 1066,488 1074,480 1082,480 1090,480 1098,480 1106,480 1114,480 1122,480 1130,480 1138,480 1146,480 1154,480 1162,480 1170,480 1178,480 1186,480 1194,488 1202,496 1210,504 1218,512" fill="none" stroke="#6fc3ff" stroke-width="2" stroke-opacity="0.55" stroke-dasharray="2 5" stroke-linecap="round"/>
+<polyline points="1218,512 1210,512 1202,512 1194,512 1186,504 1178,496 1170,488 1162,488 1154,488 1146,488 1138,488 1130,488 1122,488 1114,488 1106,488 1098,480 1090,480 1082,480 1074,472 1074,464 1074,456 1074,448 1074,440 1074,432 1074,424 1066,416 1058,408 1050,400 1042,392 1034,384 1026,376 1018,368 1010,360 1002,352 994,344 986,336 978,328 978,320 978,312 978,304 978,296 978,288 978,280 978,272 978,264 978,256" fill="none" stroke="#6fc3ff" stroke-width="2" stroke-opacity="0.55" stroke-dasharray="2 5" stroke-linecap="round"/>
+<polyline points="978,256 978,264 978,272 978,280 978,288 978,296 978,304 978,312 978,320 970,328 962,328 954,328 946,328 938,328 930,328 922,328 914,328 906,328 898,328 890,328 882,328 874,328 866,328 858,328 850,328 842,328 834,328 826,328 818,328 810,328 802,328 794,328 786,328 786,320 786,312 786,304 794,304 802,304 810,304 818,304 826,296 834,288" fill="none" stroke="#ff7a6b" stroke-width="2" stroke-opacity="0.55" stroke-dasharray="2 5" stroke-linecap="round"/>
+<polyline points="834,288 826,288 818,288 810,288 802,288 794,296 786,304 786,312 786,320 786,328 794,328 802,328 810,328 818,328 826,328 834,328 842,328 850,328 858,328 866,328 874,328 882,328 890,328 898,328 906,328 914,328 922,328 930,328 938,328 946,328 954,328 962,328 970,328 978,328 986,328 994,328 1002,328 1010,328 1018,328 1026,328 1034,328 1042,328 1050,336 1058,344 1066,352 1074,360 1082,360 1090,360 1098,360 1106,360 1114,360 1122,368 1130,368 1138,368 1146,368 1154,368 1162,368 1170,368 1178,368 1186,368 1194,360 1202,360 1210,352" fill="none" stroke="#ff7a6b" stroke-width="2" stroke-opacity="0.55" stroke-dasharray="2 5" stroke-linecap="round"/>
+<polyline points="1210,352 1210,344 1210,336 1210,328 1202,320 1194,312 1186,304 1186,296 1186,288 1186,280 1186,272 1186,264 1186,256 1186,248 1186,240 1186,232 1186,224 1186,216 1186,208 1186,200 1186,192 1186,184" fill="none" stroke="#ff7a6b" stroke-width="2" stroke-opacity="0.55" stroke-dasharray="2 5" stroke-linecap="round"/>
+<polyline points="1186,184 1186,192 1186,200 1186,208 1186,216 1186,224 1186,232 1186,240 1186,248 1186,256 1186,264 1186,272 1186,280 1186,288 1178,296 1170,296 1162,296 1154,296 1146,304 1138,312 1130,320 1122,328 1122,336 1114,344 1106,352 1098,360 1090,360 1082,360 1074,368 1066,376 1058,384 1050,392 1042,400 1034,408 1026,416 1018,424 1010,432 1002,440 994,448 986,456 978,464 970,472 962,480 954,488 954,496 954,504 954,512 946,520 938,528 938,536 938,544 938,552 938,560 938,568 938,576 930,584 922,592 914,600 906,600 898,600 890,600 882,600 874,600 866,600 858,600 850,600 842,600 834,600 826,600 818,600 810,600 802,600 794,600 786,600 778,600 770,600 762,600 754,600 746,600 738,600 730,600 722,600 714,600 706,600 698,600 690,600 682,600 674,600 666,600 658,600 650,600 642,608 634,616 626,624 618,632 610,640 602,648 594,656 586,656 578,656 570,656 562,656 554,656 546,656 538,656 530,656 522,656 514,664 506,672 498,680 490,688 482,696 474,696 466,696 458,696 450,696 442,696 434,696 426,696 418,696 410,696 402,696 394,696 386,696 378,696 370,696 362,696 354,696 346,696 338,696 330,696 322,696 314,696 306,696 298,696 290,696 282,696 274,696 266,696 258,696 250,696 242,696 234,696 226,696 218,696 210,696 202,696 194,696 186,696 178,696 170,696 162,696 154,696 146,696 138,696 130,696 122,696 114,696 106,704" fill="none" stroke="#ffffff" stroke-width="2" stroke-opacity="0.55" stroke-dasharray="2 5" stroke-linecap="round"/>
+<text x="1062" y="522" text-anchor="middle" font-size="18">🪜</text>
+<polygon points="606,644 1246,644 1246,812 606,812" fill="none" stroke="#c04bff" stroke-dasharray="7 5" stroke-opacity="0.7"/>
+<circle cx="1246" cy="652" r="11" fill="#2a0f3a" stroke="#c04bff" stroke-width="2"/><text x="1246" y="658" text-anchor="middle" font-size="15">👁</text>
+<polygon points="734,516 1054,516 1054,340 734,340" fill="none" stroke="#c04bff" stroke-dasharray="7 5" stroke-opacity="0.7"/>
+<circle cx="1022" cy="348" r="11" fill="#2a0f3a" stroke="#c04bff" stroke-width="2"/><text x="1022" y="354" text-anchor="middle" font-size="15">👁</text>
+<circle cx="1054" cy="716" r="11.2" fill="#888f99" fill-opacity="0.5" stroke="#d0d4da"/><text x="1054" y="721" text-anchor="middle" font-size="12">⚠️</text>
+<circle cx="734" cy="676" r="11.2" fill="#888f99" fill-opacity="0.5" stroke="#d0d4da"/><text x="734" y="681" text-anchor="middle" font-size="12">⚠️</text>
+<circle cx="574" cy="636" r="11.2" fill="#888f99" fill-opacity="0.5" stroke="#d0d4da"/><text x="574" y="641" text-anchor="middle" font-size="12">⚠️</text>
+<circle cx="974" cy="508" r="11.2" fill="#888f99" fill-opacity="0.5" stroke="#d0d4da"/><text x="974" y="513" text-anchor="middle" font-size="12">⚠️</text>
+<circle cx="1142" cy="348" r="11.2" fill="#888f99" fill-opacity="0.5" stroke="#d0d4da"/><text x="1142" y="353" text-anchor="middle" font-size="12">⚠️</text>
+<text x="1254" y="450" text-anchor="middle" font-size="16">☕</text>
+<text x="718" y="290" text-anchor="middle" font-size="16">☕</text>
+<text x="1382" y="826" text-anchor="middle" font-size="18">⭐</text>
+<text x="561.2" y="530" text-anchor="middle" font-size="18">⭐</text>
+<text x="1110" y="130" text-anchor="middle" font-size="18">⭐</text>
+<circle cx="1150" cy="748" r="13" fill="#10131c" stroke="#e0b860" stroke-width="2"/>
+<text x="1150" y="754" text-anchor="middle" font-size="15">🔦</text>
+<text x="1165" y="737" fill="#e0b860" font-size="13" font-weight="bold">1</text>
+<circle cx="510" cy="556" r="13" fill="#10131c" stroke="#e0b860" stroke-width="2"/>
+<text x="510" y="562" text-anchor="middle" font-size="15">🔑</text>
+<text x="525" y="545" fill="#e0b860" font-size="13" font-weight="bold">2</text>
+<circle cx="606" cy="780" r="13" fill="#10131c" stroke="#e0b860" stroke-width="2"/>
+<text x="606" y="786" text-anchor="middle" font-size="15">🪵</text>
+<text x="621" y="769" fill="#e0b860" font-size="13" font-weight="bold">3</text>
+<circle cx="1294" cy="636" r="13" fill="#10131c" stroke="#e0b860" stroke-width="2"/>
+<text x="1294" y="642" text-anchor="middle" font-size="15">🪵</text>
+<text x="1309" y="625" fill="#e0b860" font-size="13" font-weight="bold">3</text>
+<circle cx="518" cy="508" r="13" fill="#10131c" stroke="#e0b860" stroke-width="2"/>
+<text x="518" y="514" text-anchor="middle" font-size="15">🪵</text>
+<text x="533" y="497" fill="#e0b860" font-size="13" font-weight="bold">3</text>
+<circle cx="638" cy="476" r="13" fill="#10131c" stroke="#e0b860" stroke-width="2"/>
+<text x="638" y="482" text-anchor="middle" font-size="15">🔥</text>
+<text x="653" y="465" fill="#e0b860" font-size="13" font-weight="bold">4</text>
+<circle cx="766" cy="252" r="13" fill="#10131c" stroke="#6fc3ff" stroke-width="2"/>
+<text x="766" y="258" text-anchor="middle" font-size="15">📜</text>
+<text x="781" y="241" fill="#6fc3ff" font-size="13" font-weight="bold">5</text>
+<circle cx="814" cy="431.2" r="13" fill="#10131c" stroke="#6fc3ff" stroke-width="2"/>
+<text x="814" y="437.2" text-anchor="middle" font-size="15">⚙️</text>
+<text x="829" y="420.2" fill="#6fc3ff" font-size="13" font-weight="bold">6</text>
+<circle cx="942" cy="431.2" r="13" fill="#10131c" stroke="#6fc3ff" stroke-width="2"/>
+<text x="942" y="437.2" text-anchor="middle" font-size="15">⚙️</text>
+<text x="957" y="420.2" fill="#6fc3ff" font-size="13" font-weight="bold">6</text>
+<circle cx="814" cy="514.4" r="13" fill="#10131c" stroke="#6fc3ff" stroke-width="2"/>
+<text x="814" y="520.4" text-anchor="middle" font-size="15">⚙️</text>
+<text x="829" y="503.4" fill="#6fc3ff" font-size="13" font-weight="bold">6</text>
+<circle cx="1214" cy="508" r="13" fill="#10131c" stroke="#6fc3ff" stroke-width="2"/>
+<text x="1214" y="514" text-anchor="middle" font-size="15">🔑</text>
+<text x="1229" y="497" fill="#6fc3ff" font-size="13" font-weight="bold">7</text>
+<circle cx="974" cy="252" r="13" fill="#10131c" stroke="#6fc3ff" stroke-width="2"/>
+<text x="974" y="258" text-anchor="middle" font-size="15">🔓</text>
+<text x="989" y="241" fill="#6fc3ff" font-size="13" font-weight="bold">8</text>
+<circle cx="830" cy="284" r="13" fill="#10131c" stroke="#ff7a6b" stroke-width="2"/>
+<text x="830" y="290" text-anchor="middle" font-size="15">🪢</text>
+<text x="845" y="273" fill="#ff7a6b" font-size="13" font-weight="bold">9</text>
+<circle cx="1206" cy="348" r="13" fill="#10131c" stroke="#ff7a6b" stroke-width="2"/>
+<text x="1206" y="354" text-anchor="middle" font-size="15">🔑</text>
+<text x="1221" y="337" fill="#ff7a6b" font-size="13" font-weight="bold">10</text>
+<circle cx="1182" cy="180" r="17" fill="#10131c" stroke="#ff7a6b" stroke-width="4"/>
+<text x="1182" y="186" text-anchor="middle" font-size="19">🛷</text>
+<text x="1197" y="169" fill="#ff7a6b" font-size="13" font-weight="bold">11</text>
+<circle cx="926" cy="796" r="10" fill="#7be08a"/><text x="926" y="801" text-anchor="middle" font-size="12">▶</text>
+<rect x="92" y="690" width="20" height="20" fill="#ffffff"/><text x="102" y="705" text-anchor="middle" font-size="12">⚑</text>
+<text x="1474" y="90" fill="#e0b860" font-size="13">ΥΠΟΜΝΗΜΑ</text>
+<text x="1474" y="110" fill="#c9b48a" font-size="13">▶ αφετηρία   ⚑ έξοδος</text>
+<text x="1474" y="130" fill="#7be08a" font-size="13">— πράσινη: ανοιχτή πόρτα</text>
+<text x="1474" y="150" fill="#ff8d8d" font-size="13">— κόκκινη: κλειδωμένη πόρτα</text>
+<text x="1474" y="170" fill="#ff8a2a" font-size="13">○ πορτοκαλί: ζεστή ζώνη</text>
+<text x="1474" y="190" fill="#c04bff" font-size="13">👁 εχθρός και περιπολία</text>
+<text x="1474" y="210" fill="#ff8d8d" font-size="13">⚠️ παγίδα   ♨️ καυτός ατμός</text>
+<text x="1474" y="230" fill="#e0b860" font-size="13">⭐ αστέρι   ☕ ρόφημα (ζωή)</text>
+<text x="1474" y="258" fill="#e0b860" font-size="13">1. Το δάσος</text>
+<text x="1474" y="278" fill="#c9b48a" font-size="13">   1  🔦  lantern</text>
+<text x="1474" y="298" fill="#c9b48a" font-size="13">   2  🔑  key  → workshop-key</text>
+<text x="1474" y="318" fill="#c9b48a" font-size="13">   3  🪵  wood ×3</text>
+<text x="1474" y="338" fill="#c9b48a" font-size="13">   4  🔥  stove</text>
+<text x="1474" y="358" fill="#6fc3ff" font-size="13">2. Η παγίδα</text>
+<text x="1474" y="378" fill="#c9b48a" font-size="13">   5  📜  note</text>
+<text x="1474" y="398" fill="#c9b48a" font-size="13">   6  ⚙️  gears ×3</text>
+<text x="1474" y="418" fill="#c9b48a" font-size="13">   7  🔑  cellkey  → cell-key</text>
+<text x="1474" y="438" fill="#c9b48a" font-size="13">   8  🔓  makers</text>
+<text x="1474" y="458" fill="#ff7a6b" font-size="13">3. Το έλκηθρο</text>
+<text x="1474" y="478" fill="#c9b48a" font-size="13">   9  🪢  harness</text>
+<text x="1474" y="498" fill="#c9b48a" font-size="13">   10  🔑  garagekey  → garage-key</text>
+<text x="1474" y="518" fill="#c9b48a" font-size="13">   11  🛷  sled  → lane-gate</text>
+<text x="1474" y="546" fill="#e0b860" font-size="13">ΣΤΟΧΟΣ ΠΙΣΤΑΣ</text>
+<text x="1474" y="566" fill="#ffffff" font-size="13">🛷  Φύγε με το έλκηθρο</text>
 <line x1="30" y1="860" x2="190" y2="860" stroke="#9aa3b5" stroke-width="2"/><text x="198" y="864" fill="#9aa3b5" font-size="12">10 μέτρα</text>
 </svg>

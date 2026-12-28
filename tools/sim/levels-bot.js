@@ -1,0 +1,80 @@
+// Παίκτης-ρομπότ για τις πίστες, σε εικονικό ρολόι 60 βημάτων το δευτερόλεπτο. Το χρησιμοποιεί το levels.test.js.
+// Βλέπει μόνο ό,τι και ο παίκτης: τον τρέχοντα στόχο και τον χώρο. Κινείται με τα ίδια πλήκτρα, άρα με τα ίδια όρια.
+//   late   πόσο αργεί να ξεκινήσει μετά από κάθε στόχο    wob  πόσο λοξοδρομεί (0,15 = 15% μακρύτερος δρόμος)
+//   quiet  σκύβει όταν είναι κοντά κάτι που ακούει        via  σημεία από τα οποία περνά στο τελικό κυνηγητό
+"use strict";
+const boot = require("./boot.js");
+const BOT = `var BOT = (() => {
+  const B = { o: {}, D: null, path: null, t: 0, goal: "", wait: 0, warm: false, n: 0 }, C = 0.5, h = Math.hypot;
+  B.set = (o) => { Object.assign(B, { o, D: null, t: 0, goal: "", wait: 0, warm: false, n: 0, vi: 0 }); };
+  const field = (gx, gz, soft) => {
+    const b = LVL.d.bounds, W = Math.round((b.x1 - b.x0) / C), H = Math.round((b.z1 - b.z0) / C), D = new Int32Array(W * H).fill(-1),
+      X = (c) => b.x0 + ((c % W) + 0.5) * C, Z = (c) => b.z0 + (Math.floor(c / W) + 0.5) * C, o = LVL.open;
+    LVL.open = new Set([...o, ...LVL.keys]);
+    const hz = LVL.haz.filter((q) => soft || q.h.kind !== "vent"), ok = new Map(),
+      fine = (c) => { if (!ok.has(c)) { const x = X(c), z = Z(c); ok.set(c, LVL.body(x, z) && !hz.some((q) => h(x - q.h.x, z - q.h.z) < q.h.r + 0.4)); } return ok.get(c); };
+    let s = -1; for (let c = 0; c < W * H; c++) if (h(X(c) - gx, Z(c) - gz) < 1.4 && (s < 0 || h(X(c) - gx, Z(c) - gz) < h(X(s) - gx, Z(s) - gz)) && fine(c)) s = c;
+    const Q = [s]; D[s] = 0;
+    for (let i = 0; i < Q.length && s >= 0; i++) { const c = Q[i]; for (const e of [c - 1, c + 1, c - W, c + W]) if (e >= 0 && e < W * H && Math.abs((e % W) - (c % W)) < 2 && D[e] < 0 && fine(e)) (D[e] = D[c] + 1), Q.push(e); }
+    LVL.open = o;
+    return { D, W, X, Z, at: (x, z) => Math.floor((z - b.z0) / C) * W + Math.floor((x - b.x0) / C), hz };
+  };
+  const line = (F, ax, az, bx, bz) => { const l = h(bx - ax, bz - az), n = Math.ceil(l / 0.2); for (let i = 1; i <= n; i++) { const x = ax + ((bx - ax) * i) / n, z = az + ((bz - az) * i) / n; if (!LVL.body(x, z) || F.hz.some((q) => h(x - q.h.x, z - q.h.z) < q.h.r + 0.25)) return false; } return true; };
+  B.step = (dt) => {
+    const px = PL.x, pz = PL.z - 400, o = B.o, cur = LVL.objs[LVL.i];
+    keys.KeyW = false; keys.KeyC = false;
+    if (state !== "play" || !LVL.on) return;
+    let g = cur ? cur.pts.filter((p) => !p.got).sort((a, b) => h(a.x - px, a.z - pz) - h(b.x - px, b.z - pz))[0] : LVL.d.exit, id = LVL.i + "";
+    if (!g) return;
+    if (!cur && o.via && B.vi < o.via.length) { const v = o.via[B.vi]; if (h(v[0] - px, v[1] - pz) < 1.6) B.vi++; else (g = { x: v[0], z: v[1] }), (id = "v" + B.vi); }
+    if (LVL.d.mechanic.type === "cold" && cur) {
+      const w = LVL.warm.filter((w) => w.on).sort((a, b) => h(a.w.x - px, a.w.z - pz) - h(b.w.x - px, b.w.z - pz))[0];
+      if (w && (hurt > 0.5 || (B.warm && hurt > 0.12))) { B.warm = true; if (h(w.w.x - px, w.w.z - pz) < 1.9) return; g = { x: w.w.x, z: w.w.z }; id = "fire"; } else B.warm = false;
+    }
+    if (B.goal.split("v")[0] !== id.split("v")[0] && id !== "fire" && B.goal !== "fire") B.wait = o.late || 0;
+    B.t -= dt; B.n += dt;
+    if (id !== B.goal || g.x !== B.gx || B.t <= 0) { B.goal = id; B.gx = g.x; B.t = 0.5; let F = field(g.x, g.z, true); if (F.D[F.at(px, pz)] < 0) F = field(g.x, g.z, false); B.F = F; }
+    if ((B.wait -= dt) > 0) return;
+    const F = B.F; let c = F.at(px, pz);
+    if (F.D[c] < 0) { let b = -1; for (let j = -3; j < 4; j++) for (let i = -3; i < 4; i++) { const e = c + j * F.W + i; if (F.D[e] >= 0 && (b < 0 || F.D[e] + h(i, j) * 3 < F.D[b] + B.bd)) (b = e), (B.bd = h(i, j) * 3); } if (b < 0) return void (B.lost = (B.lost || 0) + 1); c = b; }
+    let to = [F.X(c), F.Z(c)];
+    for (let k = 0; k < 16 && F.D[c] > 0; k++) { let m = c; for (const e of [c - 1, c + 1, c - F.W, c + F.W]) if (F.D[e] >= 0 && F.D[e] < F.D[m]) m = e; if (m === c) break; c = m; if (k > 0 && !line(F, px, pz, F.X(c), F.Z(c))) break; to = [F.X(c), F.Z(c)]; }
+    // ο κανόνας της Ισλανδίας: ακίνητος δεν ακούγεσαι. Αν κάτι έρχεται πολύ κοντά, περιμένει να φύγει
+    if (o.quiet && LVL.d.mechanic.type === "noise" && cur && LVL.foes.some((f) => f.g.visible && h(f.g.position.x - px, f.g.position.z - 400 - pz) < 4.2)) { B.st = (B.st || 0) + dt; if (B.st < 7) return; if (B.st > 9) B.st = 0; } else B.st = Math.max(0, (B.st || 0) - dt);
+    const near = LVL.foes.some((f) => f.g.visible && h(f.g.position.x - px, f.g.position.z - 400 - pz) < 10);
+    if (o.quiet && LVL.d.mechanic.type === "noise" && (cur || (typeof FEAR !== "undefined" && FEAR.hush)) && near && !(typeof FEAR !== "undefined" && FEAR.deaf(px, pz))) keys.KeyC = true;
+    camYaw = Math.atan2(to[0] - px, to[1] - pz) + (o.wob ? Math.sin(B.n * 3.1) * Math.sqrt(o.wob) * 1.95 : 0);
+    keys.KeyW = true;
+  };
+  return B;
+})();`;
+const names = { lapland: "Lapland", iceland: "Iceland" };
+async function open(id, store) {
+  store = store || new Map();
+  store.set("sg_test", "1"); // όλες οι πίστες ανοιχτές
+  const G = boot({ patch: [], store });
+  await G.run(0.4);
+  G.ev(BOT);
+  G.click("#bMap");
+  const pin = G.D.document.querySelectorAll(".lk").find((g) => g.dataset.n === names[id]);
+  pin.dispatchEvent({ type: "click", clientX: 420, clientY: 200 });
+  G.click(G.$("dLvC") ? "#dLvC" : "#dLv");
+  for (let i = 0; i < 40 && !G.ev("LVL.on"); i++) await G.run(0.1);
+  return G;
+}
+// Παίζει ως το τέλος (ή ως max δευτερόλεπτα). each(t, κατάσταση) σε κάθε καρέ· αν γυρίσει false, σταματά.
+async function play(G, o, max, each) {
+  G.ctx.__o = o || {};
+  G.ev("BOT.set(__o)");
+  let t = 0, r = null;
+  await G.run(max || 600, () => {
+    t += 1 / 60;
+    G.ev("BOT.step(1/60)");
+    const s = G.ev("[state, LVL.on, LVL.i, hurt, PL.x, PL.z - 400, LVL.won]");
+    r = { t, state: s[0], on: s[1], i: s[2], hurt: s[3], x: s[4], z: s[5], won: s[6] };
+    if (each && each(t, r) === false) return false;
+    return s[0] === "play";
+  });
+  return r;
+}
+module.exports = { open, play };

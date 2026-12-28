@@ -174,7 +174,8 @@ function check(L) {
     let prev = [L.spawn.x, L.spawn.z],
       worst = 0;
     for (const o of objs) {
-      const warm = (L.warm || []).filter((w) => !w.after || act.has(w.after));
+      // after: τον στόχο που την ανάβει, until: εκείνον που τη σβήνει, again: εκείνον που την ξανανάβει
+      const warm = (L.warm || []).filter((w) => (!w.after || act.has(w.after)) && (!w.until || !act.has(w.until) || (w.again && act.has(w.again))));
       if (!warm.length) {
         E("Στον στόχο «" + o.id + "» δεν υπάρχει καμία ζεστή ζώνη ακόμη.");
         break;
