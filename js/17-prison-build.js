@@ -90,7 +90,7 @@ scene.add(prL);
     bars = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.03, 0.03, 1, 7), new THREE.MeshStandardMaterial({ color: 0x3a3d44, metalness: 0.8, roughness: 0.4 }), 144 + 48 + 4),
     parts = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 0.72, roughness: 0.5 }), 12 * 17 + 28),
     IRON = new THREE.Color(0x34383e).convertSRGBToLinear(),
-    LOCK = new THREE.Color(0x6e5230).convertSRGBToLinear();
+    LOCK = new THREE.Color(0x4d4337).convertSRGBToLinear();
   let nb = 144,
     np = 0;
   const at = (m, i, x, y, z, sx, sy, sz) => {
@@ -162,7 +162,7 @@ scene.add(prL);
       if (!b || (b === 1 && i === 6)) put(bars, n, u, 1.12, 0, 1, 2.04, 1);
       else if (b === 1) {
         // λυγισμένη στη μέση: δύο κομμάτια που σπάνε προς τα μέσα και προς το πλάι
-        [[0.6, 1], [1.64, -1]].forEach((w, j) => put(bars, j ? x : n, u - 0.1, w[0], -0.07, 1, 1.08, 1, -w[1] * 0.135, w[1] * 0.19));
+        [[0.63, 1], [1.61, -1]].forEach((w, j) => put(bars, j ? x : n, u - 0.13, w[0], -0.07, 1, 1.04, 1, -w[1] * 0.135, w[1] * 0.25));
       } else [[0.28, 0.4], [1.99, 0.3]].forEach((w, j) => put(bars, j ? x : n, u + (j ? 0.01 : -0.02), w[0], 0, 1, w[1], 1, 0.05 * (i - 5.5), j ? 0 : 0.12)); // κομμένη: μένουν οι δύο άκρες
       if (q.own && (!b || (b === 1 && i === 6)) && (i === 5 || i === 6)) put(bars, x, u, -5, 0, 0.001, 0.001, 0.001);
     }
