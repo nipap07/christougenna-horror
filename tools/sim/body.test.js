@@ -91,5 +91,96 @@ const at = (p, q, r) => Math.hypot(p[0] - q[0], p[1] - q[1]) < (r || 0.6);
     p = await walk(G, [p[0] > 12.25 ? [p[0], -147] : [13, -147], [13.3, -151]], "down", wk); ok("και φεύγει από εκεί", at(p, [13.3, -151]), p);
     G.ev("FAC.stop=true;PL.set(0,0.75,-147);jy=0.75;vy=0;" + wk); await G.run(1); ok("σταματημένος ιμάντας: μένει στη θέση του", Math.abs(G.ev("PL.x")) < 0.05, G.ev("PL.x"));
   }
+  // ---- Πάντα υπάρχει δρόμος να φύγει περπατώντας ----
+  // Από κάθε σημείο όπου μπορεί να βρεθεί (και με άλμα, και πάνω σε έπιπλα) ψάχνουμε δρόμο χωρίς άλμα ως την είσοδο του χώρου,
+  // με τους ίδιους κανόνες που σταματούν τον παίκτη. trapped: σημεία από όπου δεν φεύγει.
+  const REACH = `function REACH(x0,z0,B,g,free,sup,off){const N=new Map(),k=(i,j,h)=>i+","+j+","+h.toFixed(2),set=(i,j,h)=>{PL.x=i*g;PL.z=j*g;jy=h};
+    const land=(i,j,h)=>{set(i,j,h);let S=0;for(let q=0;q<4;q++){S=sup();if(S>=jy-.001)break;jy=S}
+      if(free(i*g,j*g,S))return [i,j,S];jy=S;const p=nearFree((x,z)=>free(x,z,S),i*g,j*g,off||1.2);if(!p)return [i,j,S];
+      const a=Math.round(p[0]/g),b=Math.round(p[1]/g);for(let u=-1;u<2;u++)for(let v=-1;v<2;v++)if(free((a+u)*g,(b+v)*g,S))return [a+u,b+v,S];return [i,j,S]};
+    const s=land(Math.round(x0/g),Math.round(z0/g),0),Q=[s];N.set(k(...s),{s,to:[]});
+    while(Q.length){const c=Q.pop(),n=N.get(k(...c));for(const up of [0,1.12])for(const [a,b] of [[1,0],[-1,0],[0,1],[0,-1]]){const i=c[0]+a,j=c[1]+b,x=i*g,z=j*g;
+      if(x<B[0]||x>B[1]||z<B[2]||z>B[3])continue;set(...c);jy=c[2]+up;if(!free(x,z,jy))continue;
+      const t=land(i,j,c[2]+up),q=k(...t);if(!up)n.to.push(q);if(!N.has(q))N.set(q,{s:t,to:[]}),Q.push(t)}}
+    const rev=new Map();for(const [q,n] of N)for(const t of n.to)(rev.get(t)||rev.set(t,[]).get(t)).push(q);
+    const ok=new Set([k(...s)]),W=[k(...s)];while(W.length)for(const f of rev.get(W.pop())||[])if(!ok.has(f))ok.add(f),W.push(f);
+    const T=[...N.values()].filter((n)=>!ok.has(k(...n.s))).map((n)=>[+(n.s[0]*g).toFixed(2),+(n.s[1]*g).toFixed(2),n.s[2]]);return JSON.stringify([N.size,T.length,T.slice(0,4)])}
+    var freeH=(x,z,h)=>homeFree(x,z,h),freeP=(x,z,h)=>{const o=jy;jy=h;const v=prOK(x,z,.3)&&!prBlk(x,z,.3);jy=o;return v};`;
+  const roam = (G, n, min, x, z, B, g, fr, sup, pre) => { const r = JSON.parse(G.ev(`${pre || ""};climb=false;onR=0;REACH(${x},${z},${JSON.stringify(B)},${g},${fr},${sup})`)); ok("φεύγει πάντα περπατώντας: " + n, r[0] > min && r[1] === 0, JSON.stringify(r)); };
+  {
+    G = await start(); G.ev("TK.s=8;WS.open=true;HALL.on=true;ROOMS.forEach((r)=>r.open=true)"); await G.run(1); G.ev(REACH);
+    // το ίδιο το σημείο του Πέτρου: γωνία με το σακί στο δωμάτιο με τα γράμματα (και στην απέναντι), από πολλές κατευθύνσεις
+    for (const [rx, sx] of [[24, -1], [33, -1], [24, 1], [33, 1]]) {
+      let stuck = [];
+      for (const [mode, k, h] of [["τρέχει", 1, 0], ["περπατά", 0.45, 0], ["σκύβει", 1, 0], ["πέφτει από άλμα", 1, 1.1]]) for (let a = -60; a <= 60; a += 20) {
+        const x0 = rx + sx * 1.55, z0 = 19.38, y = sx * (90 + a) * Math.PI / 180;
+        G.ev(`lvl='up';climb=false;onR=0;PL.set(${x0},IY+${h},${z0});jy=${h};vy=0;STICK.on=true;STICK.x=0;STICK.y=${k};keys.KeyC=${mode === "σκύβει"}`);
+        for (let i = 0; i < 70; i++) { G.ev(calm + "camYaw=" + y); G.frame(); }
+        const p = G.ev("[PL.x,PL.z]"); let out = false; G.ev("STICK.y=1;keys.KeyC=false");
+        for (const q of [Math.PI, Math.PI - sx, Math.PI + sx, -sx * Math.PI / 2]) { for (let i = 0; i < 45; i++) { G.ev(calm + "camYaw=" + q); G.frame(); } if (G.ev(`Math.hypot(PL.x-(${p[0]}),PL.z-(${p[1]}))`) > 0.8) { out = true; break; } }
+        if (!out) stuck.push(mode + " " + a + "° " + p.map((v) => v.toFixed(2)));
+      }
+      ok("γωνία πίσω στο δωμάτιο x=" + rx + (sx < 0 ? " αριστερά" : " δεξιά") + ": δεν κολλά ποτέ", !stuck.length, stuck.length + " " + stuck.slice(0, 3).join(" | "));
+    }
+    G.ev("STICK.on=false");
+    for (const [n, x, z, B] of [["κοιμώνας", 19, 9, [16.4, 21.6, 3.5, 11.5]], ["δωμάτιο 2", 28, 9, [25.4, 30.6, 3.5, 11.5]], ["δωμάτιο με τα γράμματα", 24, 14, [21.4, 26.6, 11.5, 19.6]], ["δωμάτιο 4", 33, 14, [30.4, 35.6, 11.5, 19.6]], ["πάνω διάδρομος", 20, 11.5, [14.45, 40, 9, 14]], ["εξώστης", 0, 12, [-14.4, 14.3, 8.3, 14.4]], ["δυτικός εξώστης", -13.5, 0, [-14.4, -12.75, -17, 14.4]]]) roam(G, n, 250, x, z, B, n === "εξώστης" ? 0.2 : 0.12, "freeH", "supportH", "lvl='up'");
+    roam(G, "αίθουσα", 9000, 6, -8, [-14.3, 14.3, -34.4, 7.3], 0.2, "freeH", "supportH", "lvl='down'");
+    roam(G, "εργαστήριο", 9000, 9, -45.5, [-19.4, 19.4, -69.6, -35.8], 0.2, "freeH", "supportH", "lvl='down'");
+    roam(G, "αίθουσα τεράτων", 4000, -20, -8, [-74, -15.7, -11.6, -4.4], 0.2, "freeH", "supportH", "lvl='down'");
+    G.ev("startPrison();PRI.vt=PRI.gt=1e9;TLK.on=false;PRI.free=PRI.key=true;CEL.forEach((c)=>c.fr=true);PRI.cells.sync(true)"); await G.run(0.2);
+    roam(G, "φυλακή, με όλα τα κελιά ανοιχτά", 6000, 0, -188, [-22, 22, -219, -170.8], 0.17, "freeP", "()=>prGround(PL.x,PL.z)");
+    p = G.ev("PRI.cells.D.filter((q)=>q.want).every((q)=>{const L=[[0,q.z],[q.s*2,q.z],[q.s*3.4,q.z]];jy=0;return L.every((a)=>prOK(...a,.3)&&!prBlk(...a,.3))})"); ok("και στα πέντε ανοιχτά κελιά μπαίνει και βγαίνει", p, p);
+    roam(G, "εργοστάσιο", 9000, 0, -166, [-17, 17, -170.5, -130.7], 0.2, "freeP", "()=>prGround(PL.x,PL.z)");
+    // άγαλμα που κινήθηκε πάνω του: βγαίνει μόνος του
+    G.ev("PRI.vt=PRI.gt=PRI.gp=1e9;PL.set(PRI.st[0].o[0]+.1,0,PRI.st[0].o[1]+.1);jy=vy=0"); await G.run(1); ok("άγαλμα πάνω στον παίκτη: βγαίνει", G.ev("prOK(PL.x,PL.z,.3)&&!prBlk(PL.x,PL.z,.3)"), [G.ev("PL.x"), G.ev("PL.z")]);
+  }
+  // ---- Αυλή ----
+  {
+    G = boot({ patch: [] }); await G.run(0.5); G.click("#bMap"); G.click("#pole"); G.click(G.$("dCont") ? "#dCont" : "#dNew"); await G.run(0.5);
+    let n = 0, worst = [], inHouse = 0; const T = JSON.parse(G.ev("JSON.stringify(TRE)")).filter((t) => t[1] > 50 && t[1] < 130 && Math.abs(t[0]) < 48);
+    for (const [ti, t] of T.entries()) for (let a = 0; a < 6; a++) {
+      const w = a + ti * 0.37, x = t[0] + Math.cos(w) * (t[2] + 0.3), z = t[1] + Math.sin(w) * (t[2] + 0.3);
+      if (Math.abs(x) > 44.5 || z < 55.5 || z > 124 || T.some((q) => Math.hypot(x - q[0], z - q[1]) < q[2])) continue;
+      G.ev(`INT.p=0;INT.dlgOn=INT.enter=false;PL.set(${x},PL.y,${z});STICK.on=true;STICK.x=0;STICK.y=1`);
+      for (let i = 0; i < 40; i++) { G.ev(`INT.dlgOn=false;camYaw=Math.atan2(${t[0]}+Math.sin(${i / 9})-PL.x,${t[1]}-PL.z)`); G.frame(); if (G.ev("PL.z") > 124.21) inHouse++; }
+      const p = G.ev("[PL.x,PL.z]"); let mv = 0;
+      for (let b = 0; b < 8 && mv < 0.5; b++) { for (let i = 0; i < 22; i++) { G.ev(`INT.dlgOn=false;camYaw=${b * Math.PI / 4 + 0.2}`); G.frame(); } mv = Math.max(mv, G.ev(`Math.hypot(PL.x-(${p[0]}),PL.z-(${p[1]}))`)); }
+      n++; if (mv < 0.5) worst.push(p.map((v) => v.toFixed(1)).join());
+    }
+    ok("αυλή: φεύγει από κάθε δέντρο, στύλο και ταφόπλακα", n > 60 && !worst.length, n + " δοκιμές, " + worst.slice(0, 4).join(" ")); ok("αυλή: τα δέντρα δεν τον σπρώχνουν μέσα στον τοίχο του σπιτιού", inHouse === 0, inHouse);
+  }
+  // ---- Λαπωνία, Ισλανδία: κάτι πέφτει ακριβώς εκεί που στέκεται ----
+  for (const id of ["lapland", "iceland"]) {
+    G = await require("./levels-bot.js").open(id); await G.run(0.5);
+    const put = "(()=>{const x=PL.x,z=PL.z-400;LVL.block.push({x0:x-.8,x1:x+.8,z0:z-.8,z1:z+.8})})()"; G.ev("STICK.on=false;" + put); const a = G.ev("LVL.walk(PL.x,PL.z-400,.3)"); await G.run(1.5);
+    ok(id + ": αντικείμενο πάνω στον παίκτη, βγαίνει μόνος του", !a && G.ev("LVL.walk(PL.x,PL.z-400,.3)"), [G.ev("PL.x"), G.ev("PL.z-400")]);
+  }
+  // ---- Πόρτες των κελιών ----
+  {
+    G = await start(); const quiet = "PRI.vt=PRI.gt=1e9;PRI.gp=1e9;PRI.mbT=1e9;"; G.ev("startPrison();TLK.on=false;" + quiet); await G.run(0.5);
+    ok("κελιά: στην αρχή όλες κλειστές", G.ev("PRI.cells.D.every((q)=>q.a===0&&!q.want)"), "");
+    p = await walk(G, [[-3.5, -201], [0.5, -201]], "down", quiet + "PRI.g.forEach((f)=>f.g.position.z=-216);"); ok("κλειστό κελί: δεν βγαίνει", p[0] < -2.2, p);
+    G.ev("PRI.bb=1"); await G.run(0.2); ok("λυγισμένη μπάρα: φαίνεται, και η πόρτα μένει κλειστή", G.ev("PRI.cells.D[4].bend===1&&PRI.cells.D[4].a===0"), "");
+    G.ev("PRI.bb=2;PRI.free=true;PL.set(-2.7,0,-201)"); let lo = 9; for (let i = 0; i < 24; i++) { G.ev(quiet); await G.run(0.1); lo = Math.min(lo, G.ev("PRI.cells.far(PRI.cells.D[4],PL.x,PL.z)")); }
+    ok("το κελί του παίκτη ανοίγει ολόκληρο", G.ev("PRI.cells.D[4].a") === 1, G.ev("PRI.cells.D[4].a"));
+    p = await walk(G, [[-3.5, -201], [0, -201], [0, -204], [-0.8, -204], [-0.6, -198]], "down", quiet + "PRI.g.forEach((f)=>f.g.position.z=-216);"); ok("και βγαίνει από την πόρτα", at(p, [-0.6, -198]), p);
+    G.ev("PRI.key=PRI.lever=PRI.mbGot=PRI.mbOn=true;PRI.g.forEach((f)=>f.g.position.set(0,0,-216))");
+    for (let c = 0; c < 4; c++) {
+      let near = 9, wall = 0, walls = 0, t = 0, seenHalf = false, thru = 0; const s = G.ev(`Math.sign(CEL[${c}].x)`), z = G.ev(`CEL[${c}].z`);
+      for (const [dx, dz] of [[1.5, 0], [1.45, -1.2], [1.5, 0.9], [0.2, 0]]) { // όπου κι αν στέκεται ο παίκτης
+        G.ev(`CEL[${c}].fr=false;CEL[${c}].go=null;{const g=CEL[${c}].pr>=0?PRI.pr[CEL[${c}].pr].g:PRI.gs;g.position.set(${s * 3.6},0,${z})};PRI.cells.sync(true);TLK.on=PRI.done=false;state='play';PRI.nfree=0;PL.set(${s * dx},0,${z + dz});${quiet}freeCell(CEL[${c}])`);
+        t = 0; for (; t < 120 && G.ev(`!!CEL[${c}].go`); t++) {
+          G.ev(quiet + "PRI.g.forEach((f)=>f.g.position.set(0,0,-216))"); await G.run(0.1);
+          const r = JSON.parse(G.ev(`(()=>{const c=CEL[${c}],q=PRI.cells.D.find((o)=>o.s*c.x>0&&Math.abs(o.z-c.z)<.1),g=(c.pr>=0?PRI.pr[c.pr].g:PRI.gs).position;return JSON.stringify([q.a,PRI.cells.far(q,PL.x,PL.z),prOK(PL.x,PL.z,.3),PRI.cells.far(q,g.x,g.z),Math.hypot(g.x-PL.x,g.z-PL.z)])})()`));
+          if (r[0] > 0.2 && r[0] < 0.8) seenHalf = true; near = Math.min(near, r[1]); if (!r[2]) wall++; if (r[3] < 0.22) thru++; if (r[4] < 0.5) walls++;
+        }
+        if (t >= 120) wall += 1000;
+      }
+      ok("κελί " + (c + 1) + ": ανοίγει σταδιακά, δεν αγγίζει τον παίκτη, δεν τον βάζει σε τοίχο, και βγαίνουν", seenHalf && near > 0.27 && !wall && !thru && !walls, [near.toFixed(2), wall, thru, walls, t]);
+      p = G.ev(`(()=>{const q=PRI.cells.D.find((o)=>o.s*CEL[${c}].x>0&&Math.abs(o.z-CEL[${c}].z)<.1),m=[q.hx+q.ux*.7,q.hz+q.uz*.7];jy=0;return prBlk(m[0],m[1],.3)&&Math.abs(q.ux)<.13&&Math.abs(q.uz)>.98})()`); ok("κελί " + (c + 1) + ": ανοιχτή ακουμπά στα διπλανά κάγκελα και είναι στερεή", p, p);
+    }
+    G.ev("TLK.on=PRI.done=false;state='play';startPrison()"); await G.run(0.2); ok("καινούργια αρχή: όλα ξανά κλειστά, όλοι μέσα", G.ev("PRI.cells.D.every((q)=>q.a===0)&&CEL.every((c)=>!c.fr)&&PRI.pr.every((q)=>!q.free&&q.g.visible&&Math.abs(q.g.position.x)>3)"), "");
+    G.ev("PRI.on=false;TK.s=22;p8ToPrison()"); await G.run(0.2); ok("τελευταία νύχτα (και από αποθήκευση): ανοιχτές πόρτες, άδεια κελιά", G.ev("PRI.cells.D.filter((q)=>q.a===1).length===5&&PRI.pr.every((q)=>!q.g.visible)"), "");
+  }
   console.log(bad ? bad + " FAILED" : "ALL PASS"); process.exit(bad ? 1 : 0);
 })();

@@ -66,22 +66,72 @@ const FIN = [
   ["GENERAL", "Then let us go home. This is not over."],
 ];
 function freeCell(c) {
-  const d = new THREE.Object3D();
-  d.scale.set(0, 0, 0);
-  d.updateMatrix();
-  for (let i = c.a; i <= c.b; i++) PRI.bars.setMatrixAt(i, d.matrix);
-  PRI.bars.instanceMatrix.needsUpdate = true;
-  c.fr = true;
+  c.fr = true; // ανοίγει η πόρτα του (js/17-prison-build.js)
   PRI.nfree++;
   snd(700, 0.25, "sine", 0.2, 200);
   const p = c.pr >= 0 ? PRI.pr[c.pr] : null,
-    g = p ? p.g : PRI.gs;
-  g.position.set(c.tx, 0, c.tz);
-  g.rotation.y = Math.atan2(PL.x - c.tx, PL.z - c.tz);
+    s = Math.sign(c.x);
+  // μόλις ανοίξει, βγαίνει περπατώντας από το άνοιγμα
+  c.go = { g: p ? p.g : PRI.gs, pts: [[s * 2.9, c.z], [s * 1.35, c.z], [c.tx, c.tz]], ph: 0 };
   if (p) p.free = true;
   talk(c.t, () => {
     if (PRI.nfree >= 4) talk(FIN, () => endGame());
   });
+}
+// Όσοι ελευθερώθηκαν βγαίνουν από την πόρτα του κελιού τους. Αν ο παίκτης στέκεται μπροστά, κάνει στην άκρη.
+function cellWalk(dt) {
+  for (const c of CEL) {
+    if (!c.go) continue;
+    const q = PRI.cells.D.find((o) => o.s * c.x > 0 && Math.abs(o.z - c.z) < 0.1),
+      w = c.go,
+      g = w.g,
+      P = g.position,
+      s = q.s;
+    q.way = 1;
+    if (PL.x * s > 0.2 && PL.x * s < 1.7 && Math.abs(PL.z - c.z) < 0.8 && P.x * s > 1.2) PRI.cells.aside(q, dt);
+    if (q.a < 0.98) continue;
+    const t = w.pts[0],
+      dx = t[0] - P.x,
+      dz = t[1] - P.z,
+      d = Math.hypot(dx, dz),
+      m = 1.5 * dt;
+    if (d <= m) {
+      P.x = t[0];
+      P.z = t[1];
+      w.pts.shift();
+    } else if (Math.hypot(PL.x - P.x - (dx / d) * 0.3, PL.z - P.z - (dz / d) * 0.3) > 0.62) {
+      P.x += (dx / d) * m;
+      P.z += (dz / d) * m;
+      g.rotation.y += ad(g.rotation.y, Math.atan2(dx, dz)) * Math.min(1, dt * 8);
+      w.ph += dt * 8;
+      walk(g, w.ph, 0.8);
+    } else {
+      walk(g, w.ph, 0);
+      if (w.pts.length === 1 && (w.wait = (w.wait || 0) + dt) > 1) w.pts.shift(); // βγήκε, και ο παίκτης στέκεται εκεί που πήγαινε
+    }
+    if (!w.pts.length) {
+      walk(g, 0, 0);
+      g.rotation.y = Math.atan2(PL.x - P.x, PL.z - P.z);
+      c.go = null;
+      q.way = 0;
+    }
+  }
+}
+// Κελιά και κρατούμενοι όπως στην αρχή του κεφαλαίου, ή όλα ανοιχτά και άδεια (τελευταία νύχτα)
+function cellsReset(open) {
+  CEL.forEach((c) => {
+    const p = c.pr >= 0 ? PRI.pr[c.pr] : null,
+      g = p ? p.g : PRI.gs;
+    c.fr = !!open;
+    c.go = null;
+    if (p) p.free = !!open;
+    g.visible = !open;
+    g.position.set(p ? p.x : 3.5, 0, p ? p.z : -201);
+    g.rotation.y = c.x < 0 ? Math.PI / 2 : -Math.PI / 2;
+    walk(g, 0, 0);
+  });
+  PRI.cells.D.forEach((q) => (q.way = 0));
+  PRI.cells.sync(true);
 }
 PRI.kp = false;
 PRI.mbGot = false;
@@ -172,19 +222,6 @@ function bendBar() {
     say("Too loud! A guard is close. Wait until it walks away.", 3000);
     return;
   }
-  const d = new THREE.Object3D();
-  if (PRI.bb === 0) {
-    d.position.set(-2, 2.2, -201.14);
-    d.rotation.z = 0.55;
-    d.updateMatrix();
-    PRI.bars.setMatrixAt(53, d.matrix);
-  } else {
-    d.scale.set(0, 0, 0);
-    d.updateMatrix();
-    PRI.bars.setMatrixAt(53, d.matrix);
-    PRI.bars.setMatrixAt(54, d.matrix);
-  }
-  PRI.bars.instanceMatrix.needsUpdate = true;
   PRI.bb++;
   snd(120, 0.5, "sawtooth", 0.3, -40);
   noise(0.4, 0.5);
@@ -327,7 +364,7 @@ function prHint() {
   else if (PRI.lever && !PRI.mbGot && Math.hypot(PL.x - 21, PL.z + 188.8) < 2.4)
     say((TOUCH ? "Tap Grab" : "Click") + " to open the safe", 1200);
   else if (keyNear()) say((TOUCH ? "Tap Grab" : "Click") + " to grab the key", 1200);
-  else if (PRI.pr.some((p) => Math.hypot(PL.x - p.x, PL.z - p.z) < 3)) say("Press E to talk", 1200);
+  else if (PRI.pr.some((p) => !p.free && Math.hypot(PL.x - p.x, PL.z - p.z) < 3)) say("Press E to talk", 1200);
   else if (!PRI.key && Math.hypot(PL.x, PL.z + 171.6) < 3.2)
     say("Take the key from the guard first. You will need it later.", 1500);
 }
@@ -404,6 +441,8 @@ function prNotes() {
     std2 = PROPS.std,
     ob = (x, z, a, b, h) => PRI.ob.push([x, z, a, b, h]);
   ob(-4.72, -201, 0.45, 0.95, 0.42);
+  CEL.forEach((c) => ob(Math.sign(c.x) * 4.72, c.z, 0.45, 0.95, 0.42)); // τα ράντζα στα κελιά που ανοίγουν
+  ob(4.85, -199.68, 0.17, 0.17, 0.34); // κουβάς
   skin(box(28.3, 0.3, 22.4, fl, 0, -0.15, -181.7), "pFloor");
   skin(box(28.3, 0.3, 22.4, 0x14100c, 0, HP + 0.15, -181.7), "pCeil");
   skin(box(12.35, HP, 0.3, wall, -7.975, HP / 2, -192.8), "pWall");
@@ -1004,6 +1043,7 @@ function startPrison() {
   if (PRI.tool) PRI.tool.visible = true;
   $("bAtk").textContent = "Grab";
   PRI.bb = 0;
+  cellsReset(false);
   PRI.key = false;
   PRI.done = false;
   PRI.vis = 0;
@@ -1066,6 +1106,8 @@ function priStep(dt) {
     fw = mvi.fw,
     sd = mvi.sd;
   let mv = false;
+  PRI.cells.tick(dt);
+  cellWalk(dt);
   // Το σκύψιμο δουλεύει και εδώ, όπως στο σπίτι: ο ήρωας χαμηλώνει και πάει πιο αργά.
   crouchAmt += ((keys.KeyC || keys.ShiftLeft ? 1 : 0) - crouchAmt) * Math.min(1, dt * 10);
   if (keys.ArrowUp) pitch = Math.min(1, pitch + 1.4 * dt);
@@ -1092,6 +1134,7 @@ function priStep(dt) {
     }
     mv = true;
   }
+  if (PRI.vph !== 2) slipOut((x, z) => prOK(x, z, 0.3) && !prBlk(x, z, 0.3), dt, 2); // π.χ. ένα άγαλμα κινήθηκε πάνω του
   INT.mv = mv;
   prL.position.set(PRI.free ? PL.x : 0, 3.4, PL.z);
   PRI.gp -= dt;
