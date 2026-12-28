@@ -507,7 +507,9 @@ function introStep(dt) {
   const mvi = moveIn(dt),
     fw = mvi.fw,
     sd = mvi.sd,
-    go = 4.2 * mvi.k * dt;
+    go = 4.2 * mvi.k * dt,
+    x0 = PL.x,
+    z0 = PL.z;
   let mv = false;
   if (keys.ArrowUp) pitch = Math.min(1, pitch + 1.4 * dt);
   if (keys.ArrowDown) pitch = Math.max(-1.1, pitch - 1.4 * dt);
@@ -544,15 +546,20 @@ function introStep(dt) {
     player.rotation.y += ad(player.rotation.y, 0) * Math.min(1, dt * 10);
     mv = true;
   }
-  TRE.forEach((t) => {
-    const dx = PL.x - t[0],
-      dz = PL.z - t[1],
-      d = Math.hypot(dx, dz);
-    if (d < t[2] && d > 0.001) {
-      PL.x = t[0] + (dx / d) * t[2];
-      PL.z = t[1] + (dz / d) * t[2];
+  // Δέντρα, στύλοι, ταφόπλακες: τα γλιστρά γύρω γύρω. Αν ο κύκλος τους τον έβγαζε έξω από την αυλή (ή μέσα στον τοίχο του
+  // σπιτιού) ή πάνω στο διπλανό τους, μένει εκεί που ήταν.
+  {
+    const hit = () => TRE.find((t) => Math.hypot(PL.x - t[0], PL.z - t[1]) < t[2] - 1e-4),
+      zMax = Math.max(124.2, z0);
+    for (let k = 0, t; k < 4 && (t = hit()); k++) {
+      const dx = PL.x - t[0],
+        dz = PL.z - t[1],
+        d = Math.hypot(dx, dz) || 1;
+      PL.x = clamp(t[0] + (dx / d) * t[2], -45, 45);
+      PL.z = clamp(t[1] + (dz / d) * t[2], 55, zMax);
     }
-  });
+    if (hit() && !TRE.some((t) => Math.hypot(x0 - t[0], z0 - t[1]) < t[2] - 1e-3)) PL.set(x0, PL.y, z0);
+  }
   INT.mv = mv;
   {
     // το σκαλί και η βεράντα ανεβαίνονται ομαλά, όχι με πήδημα

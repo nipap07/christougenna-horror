@@ -62,17 +62,12 @@ const BODY = (() => {
   let stuck = 0;
   function tick(dt) {
     leafs(lvl === "up" ? 1 : 0);
-    // Δίχτυ ασφαλείας: αν βρεθεί μέσα σε έπιπλο και δεν βγαίνει (π.χ. ανάμεσα σε τραπέζι και τοίχο), ανεβαίνει πάνω του.
-    const o = OB.find((q) => !!q[4] === (lvl === "up") && jy < q[5] - 0.05 && Math.abs(PL.x - q[0]) < q[2] - 0.06 && Math.abs(PL.z - q[1]) < q[3] - 0.06);
-    stuck = o ? stuck + dt : 0;
-    if (stuck > 0.35) {
-      stuck = 0;
-      if (o[5] < 2) (jy = o[5] + 0.01), (vy = 0);
-      else {
-        const p = pushOb([PL.x, PL.z], lvl === "up");
-        PL.x = p[0];
-        PL.z = p[1];
-      }
+    // Δίχτυ ασφαλείας: όποιος βρεθεί εκεί που δεν χωρά (έπεσε από την άκρη ενός επίπλου, τον έσπρωξε μια πόρτα), βγαίνει ήρεμα
+    // στο κοντινότερο ελεύθερο σημείο. Αν δεν υπάρχει κανένα κοντά, ανεβαίνει πάνω στο έπιπλο.
+    if (onR || slipOut(homeFree, dt)) stuck = 0;
+    else if ((stuck += dt) > 0.35) {
+      const o = OB.find((q) => !!q[4] === (lvl === "up") && jy < q[5] - 0.05 && Math.abs(PL.x - q[0]) < q[2] && Math.abs(PL.z - q[1]) < q[3]);
+      if (o && o[5] < 2) (jy = o[5] + 0.01), (vy = stuck = 0);
     }
     const m = 5 * dt;
     if (lvl === "down") {

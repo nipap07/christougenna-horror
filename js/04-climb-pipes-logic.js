@@ -349,30 +349,21 @@ function fallHit(d) {
   if (santa.visible && Math.hypot(santa.position.x - PL.x, santa.position.z - PL.z) < 8 + dmg * 12)
     alertAt(PL);
 }
+// Το ύψος του επίπλου κάτω από τα πόδια. Στην άκρη του (30 εκατοστά) ο παίκτης γλιστρά στο πάτωμα, εκτός αν δίπλα δεν χωράει
+// να σταθεί (τοίχος ή άλλο έπιπλο): τότε μένει πάνω του, αντί να σφηνώσει ανάμεσα.
 function supportH() {
-  let S = 0;
+  let S = 0,
+    near;
   const up = lvl === "up";
-  OB.forEach((o) => {
-    if (
-      !!o[4] === up &&
-      o[5] < 5 &&
-      Math.abs(PL.x - o[0]) < o[2] - 0.3 &&
-      Math.abs(PL.z - o[1]) < o[3] - 0.3 &&
-      jy >= o[5] - 0.05
-    )
-      S = Math.max(S, o[5]);
-  });
-  return S;
-}
-function pushOb(p, up, jj) {
-  OB.forEach((o) => {
-    if (!!o[4] !== up || (jj === undefined ? jy : jj) >= o[5] - 0.05) return;
-    const dx = p[0] - o[0],
-      dz = p[1] - o[1];
-    if (Math.abs(dx) < o[2] && Math.abs(dz) < o[3]) {
-      if (o[2] - Math.abs(dx) < o[3] - Math.abs(dz)) p[0] = o[0] + (dx < 0 ? -1 : 1) * o[2];
-      else p[1] = o[1] + (dz < 0 ? -1 : 1) * o[3];
+  for (const o of OB) {
+    const a = o[2] - Math.abs(PL.x - o[0]),
+      b = o[3] - Math.abs(PL.z - o[1]);
+    if (!!o[4] !== up || o[5] >= 5 || o[5] <= S || a <= 0 || b <= 0 || jy < o[5] - 0.05) continue;
+    if (a <= 0.3 || b <= 0.3) {
+      if (near === undefined) near = !!(homeFree(PL.x, PL.z, 0) || homeNear(0.4, 0));
+      if (near) continue;
     }
-  });
-  return p;
+    S = o[5];
+  }
+  return S;
 }
