@@ -127,6 +127,24 @@ const whole = async (G) => { for (let i = 0; i < 200 && G.ev("state") === "play"
   // μέσα στο παιχνίδι: ένα κουτί κερδίζεται όπως κάθε δώρο
   G = await home(new Map()); await pole(G); G.ev("ROAD.data().pts=19450"); G.ev("KEYS.has[0]=true"); await calm(G, 0.5); ok("πόντοι μέσα στο παιχνίδι φέρνουν κουτί", G.ev("GIFTS.owed()") === 1, pts(G)); { let t = 0; while (t < 40 && !(G.$("rdT") && G.$("rdT").classList.contains("on"))) { await calm(G, 0.25); t += 0.25; } ok("και το ίδιο διακριτικό σημάδι, σε ησυχία", t >= 3.5 && t < 40, t); }
 
+  // ---- Appearance ➜ PET ----
+  S = new Map(); G = await home(S); const pt = (Q) => Q.D.document.querySelectorAll(".pt"), tile = (Q, id) => pt(Q).find((q) => q.dataset.p === id), on_ = (Q) => pt(Q).filter((q) => q.classList.contains("on")).map((q) => q.dataset.p).join();
+  ok("PET: ένα πλακίδιο για κάθε κατοικίδιο του πίνακα, και ένα «κανένα»", pt(G).length === 1 + G.ev("GIFTS.POOL.filter((g)=>g.slot==='pal').length") && tile(G, "raven").innerHTML.length > 50 && on_(G) === "", pt(G).length);
+  G.click("#bApp"); G.D.document.querySelectorAll("#aTabs [data-t]").find((q) => q.dataset.t === "p").onclick(); tile(G, "raven").onclick();
+  ok("κλειδωμένο: δεν φοριέται, δείχνει πώς κερδίζεται μόνο με εικονίδια", G.ev("ROAD.on('pal')") === "" && tile(G, "raven").classList.contains("lk") && G.$("aHow").style.display === "flex" && !G.$("aHow").textContent.trim(), "");
+  G.ev("ROAD.data().pts=30000;ROAD.data().gf={got:['pal.raven','pal.spider']};PLAYERS.save();REW.paint()"); tile(G, "raven").onclick();
+  ok("κερδισμένο: ένα πάτημα και φοριέται", G.ev("ROAD.on('pal')") === "raven" && on_(G) === "raven" && G.$("aHow").style.display === "none" && tile(G, "skull").classList.contains("lk") && !tile(G, "spider").classList.contains("lk"), on_(G));
+  G.click("#aBack"); G.click("#bRoad"); await G.run(0.3); G.ev("ROADV.tap(GIFTS.BOX[1])"); G.click("#rdUse"); ok("Use στον δρόμο: το ίδιο φαίνεται και στο PET", G.ev("ROAD.on('pal')") === "spider" && on_(G) === "spider", on_(G));
+  G.click("#rdUse"); ok("Remove στον δρόμο: το PET δείχνει «κανένα»", G.ev("ROAD.on('pal')") === "" && on_(G) === "", on_(G)); G.click("#rdBack");
+  tile(G, "spider").onclick(); G = await home(S); a = G.ev("ROAD.on('pal')"); G.click("#bRoad"); await G.run(0.3); G.ev("ROADV.tap(GIFTS.BOX[1])"); ok("η επιλογή του PET μένει, και η κάρτα του δρόμου λέει Remove", a === "spider" && on_(G) === "spider" && G.$("rdUse").textContent === "Remove", a); G.click("#rdBack");
+  tile(G, "").onclick(); ok("το «κανένα» το βγάζει", G.ev("ROAD.on('pal')") === "" && on_(G) === "", on_(G)); tile(G, "raven").onclick();
+  G.ev("PLAYERS.add('Zoe')"); K = await home(S); ok("άλλος παίκτης: δικά του κατοικίδια", K.ev("ROAD.on('pal')") === "" && pt(K).filter((q) => q.classList.contains("lk")).length === 3, on_(K)); K.ev("PLAYERS.use(JSON.parse(localStorage.getItem('sg_players')).list[0].id)"); K = await home(S); ok("και ο πρώτος βρίσκει το δικό του", on_(K) === "raven" && !K.stats.errors.length, K.stats.errors[0] || on_(K));
+
+  // ---- Τι δεν δίνει πόντους (μετρήσεις 28/12) ----
+  { const S2 = done(["pole", "lapland", "iceland"]); let Q = await home(S2), p0; open(Q, "Lapland"); await Q.run(1.5); await whole(Q); await Q.run(0.5); p0 = pts(Q); Q = await home(S2); ok("μετά τη νίκη: η ίδια νίκη δεν ξαναπληρώνεται με επανεκκίνηση", pts(Q) === p0 && !Q.ev("!!LVL.saved('lapland')"), pts(Q) - p0);
+    open(Q, "Lapland"); await Q.run(1.5); for (let i = 0; i < 8; i++) await grab(Q); Q.ev("LVL.foes.forEach((f)=>(f.cool=99))"); p0 = pts(Q); for (let i = 0; i < 5; i++) { Q.ev("hurt=0;SG_HOLD_GAME()"); await Q.run(0.3); Q.click("#bPlay"); await Q.run(0.4); } ok("πέντε φορές Home και Continue: τίποτα", pts(Q) === p0, pts(Q) - p0);
+    for (let i = 0; i < 2; i++) { Q.ev("PLAYERS.add('q" + i + "')"); Q = await home(S2); Q.ev("PLAYERS.use('a')"); Q = await home(S2); } ok("αλλαγή παίκτη και πίσω, δύο φορές: τίποτα", pts(Q) === p0, pts(Q) - p0); }
+
   // ---- Πόσα λεπτά θέλει το κάθε βήμα ----
   // Εκτίμηση για κάποιον που παίζει πρώτη φορά: [λεπτά, τι κάνει, πόντοι]. Οι πόντοι βγαίνουν από τις ίδιες τις αξίες.
   const T = [[1.5, 50], [1.2, 100], [0.8, 100], [0.4, 150], ...Array(9).fill(0).map((_, i) => [0.7, i % 2 ? 200 : 100]), [0.4, 500], [1.2, 100], [0.8, 100], [0.4, 150], [1.8, 100], [1, 100], [0.7, 200],

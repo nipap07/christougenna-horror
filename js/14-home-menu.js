@@ -151,15 +151,14 @@
     });
     fg.appendChild(row);
   }
+  // καρτέλες: χρώματα, μορφές, κατοικίδια (τα γεμίζει το js/32-rewards.js)
+  const TABS = { c: ["aRows", ""], f: ["aForms", "grid"], p: ["aPets", "grid"] };
   document.querySelectorAll("#aTabs [data-t]").forEach(
     (b) =>
       (b.onclick = () => {
-        const c = b.dataset.t === "c";
-        document
-          .querySelectorAll("#aTabs [data-t]")
-          .forEach((x) => x.classList.toggle("on", x === b));
-        $("aRows").style.display = c ? "" : "none";
-        $("aForms").style.display = c ? "none" : "grid";
+        document.querySelectorAll("#aTabs [data-t]").forEach((x) => x.classList.toggle("on", x === b));
+        for (const k in TABS) $(TABS[k][0]).style.display = k === b.dataset.t ? TABS[k][1] : "none";
+        $("aPanel").scrollTop = 0;
       }),
   );
   // MAN / LADY στην αρχική οθόνη: η επιλογή αποθηκεύεται και η σελίδα ξαναφορτώνει με το άλλο σώμα.
@@ -345,6 +344,7 @@
     hW = 0, // μέγεθος του καμβά την τελευταία φορά: αλλάζει μόνο όταν χρειάζεται
     hHt = 0,
     hTall = 0, // 0–1: πόσο πίσω στέκεται η κάμερα, για κέρατα, στεφάνια και ό,τι ψηλώνει τον ήρωα
+    hTurn = null, // προς τα πού γυρίζει ο ήρωας για να φανεί το κατοικίδιό του· null: η κανονική του στάση
     hRel = -1e9;
   try {
     const cv = $("hCv");
@@ -540,6 +540,7 @@
   };
   // το βάθρο, για ό,τι στολίζεται πάνω του (js/33a-gifts.js)
   window.SG_STAGE = () => (pdm ? { scene: hsc, r: hH * 0.5 } : null);
+  window.SG_TURN = (a) => ((hTurn = a), (hRel = -1e9));
   window.HOME_FRAME = () => homeLoop("once");
   window.HOME_WARM = () => hr && (hr.compile(hsc, hcam), hr); // ζητά τα προγράμματα σχεδίασης του ήρωα, χωρίς να τα περιμένει
   function homeLoop(t) {
@@ -569,7 +570,7 @@
     }
     if (!hdrag && performance.now() - hRel > 3000) {
       const d =
-        ((((($("home").classList.contains("ap") ? -0.5 : 0.5) - hch.rotation.y + Math.PI) %
+        ((((($("home").classList.contains("ap") ? (hTurn === null ? -0.5 : hTurn) : 0.5) - hch.rotation.y + Math.PI) %
           (2 * Math.PI)) +
           2 * Math.PI) %
           (2 * Math.PI)) -

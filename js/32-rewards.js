@@ -5,6 +5,8 @@
 // Ο General ανοίγει με την κατάκτηση του Βόρειου Πόλου, η Shadow με της Λαπωνίας. Η κλειδωμένη μορφή φαίνεται στη
 // βιτρίνα, αλλά δεν παίζεται.
 //
+// ΚΑΤΟΙΚΙΔΙΑ (Appearance ➜ Pet). Βγαίνουν κι αυτά από τα κουτιά του δρόμου· εδώ διαλέγεται ποιο φαίνεται μαζί του.
+//
 // ΑΠΟΔΡΑΣΕΙΣ. Στο τέλος ενός κυνηγητού γράφεται σιωπηλά από ποιον ξέφυγες (p.esc): η πρώτη φορά για τον καθένα δίνει
 // 150 πόντους στον δρόμο (js/33-road.js), και τίποτα άλλο.
 //
@@ -147,10 +149,53 @@ const REW = (() => {
   });
 
   // ---- Οθόνη εμφάνισης ----
-  const how = document.createElement("div");
-  how.id = "aHow";
-  $("aPanel").appendChild(how);
-  let peek = null; // κλειδωμένη μορφή που φαίνεται τώρα στη βιτρίνα
+  const how = $("aHow"); // πάνω από το βάθρο: πώς κερδίζεται αυτό που πάτησε
+  let peek = null, // κλειδωμένη μορφή που φαίνεται τώρα στη βιτρίνα
+    petQ = null, // κλειδωμένο κατοικίδιο που μόλις πατήθηκε
+    pets = null;
+  // Κατοικίδια: ό,τι έχει το POOL με είδος «pal», και πρώτο ένα άδειο πλακίδιο. Η επιλογή είναι του δρόμου (ROAD.use), άρα
+  // εδώ και στην κάρτα του δώρου φαίνεται πάντα το ίδιο.
+  const PETS = () => GIFTS.POOL.filter((g) => g.slot === "pal");
+  function paintPets() {
+    if (!pets) {
+      pets = [null].concat(PETS()).map((g) => {
+        const b = document.createElement("button");
+        b.className = "pt";
+        b.dataset.p = g ? g.id : "";
+        b.setAttribute("aria-label", g ? g.id : "no pet");
+        b.innerHTML = g ? GIFTS.art(g) : ICONS.svg("no");
+        b.onclick = () => pickPet(g);
+        $("aPets").appendChild(b);
+        return b;
+      });
+    }
+    const on = ROAD.on("pal");
+    pets.forEach((b) => {
+      const id = b.dataset.p,
+        lk = !!id && !GIFTS.has("pal." + id),
+        q = b.querySelector(".lkI");
+      b.classList.toggle("on", id === on);
+      b.classList.toggle("lk", lk);
+      b.classList.toggle("pk", petQ === id && lk);
+      if (lk && !q) b.insertAdjacentHTML("beforeend", "<i class=\"lkI\">" + ICONS.html("🔒") + "</i>");
+      else if (!lk && q) q.remove();
+    });
+  }
+  function pickPet(g) {
+    petQ = g && !GIFTS.has(g.key) ? g.id : null;
+    if (petQ) return paint();
+    const now = PETS().find((q) => q.id === ROAD.on("pal"));
+    if (g) ROAD.use(g);
+    else if (now) ROAD.use(now, true);
+    turn();
+    paint();
+  }
+  // στην οθόνη PET ο ήρωας στρίβει ώστε να φαίνεται ο σύντροφός του, ακόμη και αν κάθεται στην πλάτη
+  const turn = () => {
+    const t = document.querySelector("#aTabs .on"),
+      id = ROAD.on("pal");
+    window.SG_TURN(t && t.dataset.t === "p" && id ? GIFTS.TURN(id) : null);
+  };
   function paint() {
     document.querySelectorAll(".fm").forEach((b) => {
       const lk = !has(b.dataset.f);
@@ -160,11 +205,14 @@ const REW = (() => {
       if (lk && !q) b.insertAdjacentHTML("beforeend", "<i class=\"lkI\">" + ICONS.html("🔒") + "</i>");
       else if (!lk && q) q.remove();
     });
-    how.style.display = peek ? "flex" : "none";
-    if (peek) how.innerHTML = BY[peek] ? ICONS.html("🗺" + LV.get(BY[peek]).goal[0] + "➜🔓") : ICONS.svg("footsteps") + ICONS.html("➜") + GIFTS.box(1) + ICONS.html("➜🔓"); // από τα κουτιά του δρόμου
+    paintPets();
+    how.style.display = peek || petQ ? "flex" : "none";
+    if (peek || petQ) how.innerHTML = BY[peek] ? ICONS.html("🗺" + LV.get(BY[peek]).goal[0] + "➜🔓") : ICONS.svg("footsteps") + ICONS.html("➜") + GIFTS.box(1) + ICONS.html("➜🔓"); // από τα κουτιά του δρόμου
   }
   function back() {
-    if (!peek) return;
+    petQ = null;
+    turn();
+    if (!peek) return paint();
     peek = null;
     window.SG_FORM.set(window.SG_FORM.now());
     paint();
