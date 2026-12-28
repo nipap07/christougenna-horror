@@ -7,6 +7,7 @@ const alexN = person({
   hair: 0xd0d0d0,
   elf: 1,
   s: 1.1,
+  who: "alex",
 });
 alexN.visible = false;
 alexN.position.set(14, 0, -50);

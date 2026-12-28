@@ -1,9 +1,11 @@
 // Οι υπόλοιποι χαρακτήρες με ρεαλιστικό σώμα: ο Στρατηγός, οι εργάτες και οι κρατούμενοι. Τα έξι τέρατα που φυλάνε
 // τον τόπο έχουν δικά τους σώματα (js/02e-monsters.js) και εδώ μόνο κινούνται.
 //
-// Όλοι μοιράζονται ΕΝΑ μοντέλο σώματος και τις ίδιες έτοιμες κινήσεις με τον ήρωα (αρχεία hero*.glb).
-// Το μοντέλο φορτώνει μία φορά και αντιγράφεται· αλλάζουν μόνο τα χρώματα των ρούχων (ίδια μέθοδος
-// με το js/02b-human.js) και τα εξαρτήματα που κρέμονται στα κόκαλα (πηλήκιο, μάσκα...).
+// Τέσσερις άνθρωποι σε ΕΝΑ αρχείο (assets/models/folk.glb, από το tools/lady/people.py): νέος, μεγάλος, γυναίκα και ο
+// Στρατηγός. Έχουν τα ίδια τρίγωνα και τον ίδιο χάρτη υφής· ο καθένας φέρνει μόνο το σχήμα και το πρόσωπό του. Τα ρούχα
+// κόβονται από το σώμα τους (js/02a-cloth.js) και τα εξαρτήματα κρέμονται στα κόκαλα (πηλήκιο, μάσκα...). Τόνος δέρματος,
+// χρώμα και χτένισμα μαλλιών αλλάζουν από άνθρωπο σε άνθρωπο (PEOPLE). Οι κινήσεις είναι οι έτοιμες του ήρωα, με το ίδιο
+// όρθιο παράστημα (HUMAN.stance).
 //
 // Το παιχνίδι συνεχίζει να κινεί τις παλιές φιγούρες όπως πάντα (θέση, στροφή, walk()). Εδώ απλώς
 // κρύβονται τα παλιά σχήματα και πάνω στην ίδια ομάδα κρέμεται το νέο σώμα. Αν τα αρχεία δεν
@@ -12,67 +14,144 @@ const NPC = { list: [], ready: false, on: !/[?&]oldnpc\b/.test(location.search) 
 (function () {
   if (!NPC.on || !THREE.GLTFLoader || !THREE.SkeletonUtils || typeof NPCQ === "undefined") return;
   const GL = new THREE.GLTFLoader(),
-    SKIN0 = 0xc68d62, // ο τόνος δέρματος που έχει ήδη η εικόνα του σώματος
-    GREY = 205,
-    N = 512, // οι εικόνες των αντιγράφων είναι μικρότερες από του ήρωα, για οικονομία μνήμης
-    TEX = {},
+    SKIN = {},
     HAIR = {},
-    MATS = {};
-  let base = null,
-    bodyMat = null,
-    srcData = null,
-    hairMesh = null,
+    MATS = {},
+    BODY = {}, // άνθρωπος ➜ { root, geo: σχήματα, clips, x: μέτρα }
+    HAIRS = {}, // χτένισμα ➜ υφή
+    PART = {}; // κοινές υφές: brow, eye
+  let base = null, // ο αρχικός σκελετός, για τα τέρατα
+    names = null,
     clips = null,
-    mask = null,
-    maskN = 0;
+    anims = null;
   const ok = () => {
-    if (!base || !clips || !mask || !srcData || !hairMesh || NPC.ready) return;
+    if (!base || !anims || NPC.ready) return;
     if (!MON.done) return void setTimeout(ok, 60);
-    MON.rig(base, clips);
+    clips = fit(base.getObjectByName("pelvis").position.length());
+    MON.rig(base, clips, names);
+    for (const k in BODY) {
+      const B = BODY[k],
+        b = {},
+        C = fit(B.x.pel);
+      B.root.traverse((o) => o.isBone && (b[o.name] = o));
+      B.clips = { Idle_Loop: C.Idle_Loop, Walk_Loop: C.Walk_Loop, Jog_Fwd_Loop: C.Jog_Fwd_Loop };
+      HUMAN.stance(B.clips, b, B.root, [B.x.foot, B.x.ball], B.x.man ? 0.7 : 1);
+    }
     if (HUMAN.waits && HUMAN.waits()) HUMAN.setForm(HUMAN.form); // η αποθηκευμένη μορφή του παίκτη περίμενε το μοντέλο
     NPC.ready = true;
   };
-  const mi = new Image();
-  mi.onload = () => {
-    const c = document.createElement("canvas");
-    c.width = c.height = maskN = mi.width;
-    const x = c.getContext("2d");
-    x.drawImage(mi, 0, 0);
-    mask = x.getImageData(0, 0, maskN, maskN).data;
-    ok();
+  // αντίγραφο των κινήσεων για σκελετό με λεκάνη σε ύψος h
+  const fit = (h) => {
+    const out = {},
+      src = anims.scene.getObjectByName("pelvis"),
+      k = h / ((src && src.position.length()) || 1);
+    anims.animations.forEach((a) => {
+      const c = a.clone();
+      c.tracks = c.tracks.filter((t) => /\.quaternion$/.test(t.name) || t.name === "pelvis.position");
+      const pt = c.tracks.find((t) => t.name === "pelvis.position");
+      if (pt) for (let i = 0; i < pt.values.length; i++) pt.values[i] *= k;
+      out[c.name] = c;
+    });
+    return out;
   };
-  mi.src = "assets/models/hero_mask.png";
-  GL.load("assets/models/hero.glb", (g) => {
-    g.scene.traverse((o) => {
-      if (o.isSkinnedMesh && /Superhero/.test(o.material.name)) {
-        bodyMat = o.material;
-        const c = document.createElement("canvas");
-        c.width = c.height = N;
-        const x = c.getContext("2d");
-        x.drawImage(o.material.map.image, 0, 0, N, N);
-        srcData = x.getImageData(0, 0, N, N);
-      }
-    });
+  GL.load("assets/models/hero_anims.glb", (a) => {
+    anims = a;
+    ok();
+  });
+  // Κάθε πίνακας του αρχείου είναι γραμμένος στήλη στήλη, ως διαφορά από την προηγούμενη τιμή, σε 8 ή 16 bit (έτσι
+  // συμπιέζεται πολύ καλύτερα). Εδώ γίνεται πάλι κανονικό σχήμα, σε μέτρα.
+  GL.load("assets/models/folk.glb", async (g) => {
+    const X = g.scene.userData,
+      F = X.folk,
+      P = g.parser,
+      raw = {},
+      need = new Set(),
+      IDX = ["p", "n", "uv", "ix", "j", "w"],
+      scan = (o) => {
+        for (const k in o) if (IDX.includes(k) && typeof o[k] === "number") need.add(o[k]);
+          else if (o[k] && typeof o[k] === "object" && !Array.isArray(o[k])) scan(o[k]);
+      };
+    scan(F);
+    await Promise.all([...need].map((i) => P.getDependency("accessor", i).then((a) => {
+      const v = a.array.slice();
+      for (let q = 1; q < v.length; q++) v[q] += v[q - 1];
+      raw[i] = v;
+    })));
+    const tex = async (i, an) => {
+        const t = await P.getDependency("texture", i);
+        t.encoding = THREE.sRGBEncoding;
+        t.anisotropy = an || 2;
+        return t;
+      },
+      // στήλες ➜ γραμμές
+      col = (i, k, T, f) => {
+        const v = raw[i],
+          n = v.length / k,
+          o = new T(v.length);
+        for (let c = 0; c < k; c++) for (let q = 0; q < n; q++) o[q * k + c] = f(v[c * n + q], c);
+        return o;
+      },
+      pos = (i) => col(i, 3, Float32Array, (v, c) => (v / 32767) * X.s + X.c[c]),
+      nor = (i) => col(i, 3, Float32Array, (v) => v / 127),
+      uvs = (i) => col(i, 2, Float32Array, (v) => v / 16384),
+      ids = (i) => col(i, 3, Uint16Array, (v) => v),
+      set = (g, n, a, k) => g.setAttribute(n, new THREE.BufferAttribute(a, k)),
+      head = X.names.indexOf("Head"),
+      // m: σχήμα του ανθρώπου, t: κοινά τρίγωνα. Χωρίς βάρη ακολουθεί ολόκληρο το κεφάλι.
+      shape = (m, t) => {
+        const g = new THREE.BufferGeometry(),
+          p = pos(m.p),
+          n = p.length / 3;
+        set(g, "position", p, 3);
+        set(g, "normal", nor(m.n), 3);
+        set(g, "uv", uvs(t.uv), 2);
+        const J = m.j != null ? m : t,
+          has = J.j != null;
+        set(g, "skinIndex", has ? col(J.j, 4, Uint16Array, (v) => v) : new Uint16Array(n * 4).map((_, i) => (i % 4 ? 0 : head)), 4);
+        set(g, "skinWeight", has ? col(J.w, 4, Float32Array, (v) => v / 255) : new Float32Array(n * 4).map((_, i) => (i % 4 ? 0 : 1)), 4);
+        g.setIndex(new THREE.BufferAttribute(ids(t.ix), 1));
+        return g;
+      },
+      join = (a, b) => {
+        const g = new THREE.BufferGeometry(),
+          n = a.attributes.position.count;
+        for (const k in a.attributes) {
+          const u = a.attributes[k].array,
+            v = b.attributes[k].array,
+            o = new u.constructor(u.length + v.length);
+          o.set(u);
+          o.set(v, u.length);
+          set(g, k, o, a.attributes[k].itemSize);
+        }
+        g.setIndex([...a.index.array, ...Array.from(b.index.array, (i) => i + n)]);
+        return g;
+      };
+    for (const k in F.hair) HAIRS[k] = await tex(F.hair[k].tex);
+    PART.brow = await tex(F.brow);
+    PART.eye = await tex(F.eye);
+    const E0 = new THREE.Vector3(...X.eye0);
+    for (const k in F.folk) {
+      const x = F.folk[k],
+        root = g.scene.clone(true),
+        hair = {},
+        E1 = new THREE.Vector3(...x.eye);
+      root.traverse((o) => o.isBone && x.J[o.name] && o.position.fromArray(x.J[o.name]));
+      for (const h in x.hair) hair[h] = shape(x.hair[h], F.hair[h]);
+      // τα καπέλα σχεδιάστηκαν για άλλο, πιο φαρδύ κεφάλι: μικραίνουν, με σταθερό σημείο τα μάτια
+      const z = x.hs * 0.93;
+      BODY[k] = {
+        root,
+        x,
+        hair,
+        tex: await tex(x.tex, 4),
+        geo: { body: join(shape(x.body, F.body), shape(x.boot, F.boot)), brow: shape(x.brow, x.brow), eyes: shape(x.eyes, x.eyes) },
+        hat: new THREE.Matrix4().compose(E1.clone().addScaledVector(E0, -z), new THREE.Quaternion(), new THREE.Vector3(z, z, z)),
+        trim: (h, q) => [E1.y + z * (h - E0.y + q * E0.z) - q * E1.z, q],
+      };
+    }
+    names = X.names;
     base = g.scene;
-    GL.load("assets/models/hero_hair.glb", (h) => {
-      h.scene.traverse((o) => o.isSkinnedMesh && (hairMesh = o));
-      ok();
-    });
-    GL.load("assets/models/hero_anims.glb", (a) => {
-      const pelvis = base.getObjectByName("pelvis"),
-        src = a.scene.getObjectByName("pelvis"),
-        k = pelvis.position.length() / ((src && src.position.length()) || 1);
-      clips = {};
-      a.animations.forEach((c) => {
-        c.tracks = c.tracks.filter(
-          (t) => /\.quaternion$/.test(t.name) || t.name === "pelvis.position",
-        );
-        const pt = c.tracks.find((t) => t.name === "pelvis.position");
-        if (pt) for (let i = 0; i < pt.values.length; i++) pt.values[i] *= k;
-        clips[c.name] = c;
-      });
-      ok();
-    });
+    ok();
   });
 
   // Σκουραίνει ένα χρώμα (k: 0 μαύρο, 1 όπως είναι).
@@ -92,60 +171,22 @@ const NPC = { list: [], ready: false, on: !/[?&]oldnpc\b/.test(location.search) 
       Math.round(b + (m - b) * k)
     );
   };
-  // Η εικόνα του σώματος βαμμένη για μια συγκεκριμένη εμφάνιση. Όσοι έχουν ίδια χρώματα τη μοιράζονται.
-  function texOf(L) {
-    const key = [L.coat, L.pants, L.skin, L.boots || 0].join("_");
-    if (TEX[key]) return TEX[key];
-    const c = document.createElement("canvas");
-    c.width = c.height = N;
-    const d = new ImageData(new Uint8ClampedArray(srcData.data), N, N),
-      p = d.data,
-      ch = (v, s) => ((v >> s) & 255) / 255,
-      coat = [ch(L.coat, 16), ch(L.coat, 8), ch(L.coat, 0)],
-      pants = [ch(L.pants, 16), ch(L.pants, 8), ch(L.pants, 0)],
-      skin = [16, 8, 0].map((s) => ch(L.skin, s) / ch(SKIN0, s)),
-      boots = L.boots == null ? null : [ch(L.boots, 16), ch(L.boots, 8), ch(L.boots, 0)],
-      k = maskN / N;
-    for (let y = 0; y < N; y++) {
-      const my = Math.floor(y * k) * maskN;
-      for (let x = 0; x < N; x++) {
-        const i = (y * N + x) * 4,
-          m = mask[(my + Math.floor(x * k)) * 4];
-        if (m < 43) {
-          p[i] = p[i] * skin[0];
-          p[i + 1] = p[i + 1] * skin[1];
-          p[i + 2] = p[i + 2] * skin[2];
-        } else if (m < 213) {
-          const q = m < 128 ? coat : pants,
-            g = p[i] / GREY;
-          p[i] = 255 * q[0] * g;
-          p[i + 1] = 255 * q[1] * g;
-          p[i + 2] = 255 * q[2] * g;
-        } else if (boots) {
-          const g = (p[i] + p[i + 1] + p[i + 2]) / 300;
-          p[i] = 255 * boots[0] * g;
-          p[i + 1] = 255 * boots[1] * g;
-          p[i + 2] = 255 * boots[2] * g;
-        }
-      }
-    }
-    c.getContext("2d").putImageData(d, 0, 0);
-    const t = new THREE.CanvasTexture(c);
-    t.flipY = false;
-    t.encoding = THREE.sRGBEncoding;
-    t.wrapS = bodyMat.map.wrapS;
-    t.wrapT = bodyMat.map.wrapT;
-    t.anisotropy = 2;
-    const m = bodyMat.clone();
-    m.map = t;
-    return (TEX[key] = m);
+  // Ο ίδιος άνθρωπος με άλλο τόνο δέρματος: ίδια εικόνα, άλλος συντελεστής. (Στον λαιμό και στον καρπό η εικόνα δείχνει μια σκούρα φανέλα.)
+  function skinOf(b, t) {
+    const k = b + t;
+    if (SKIN[k]) return SKIN[k];
+    const m = new THREE.MeshStandardMaterial({ map: BODY[b].tex, roughness: 0.6, metalness: 0, skinning: true });
+    m.color.setRGB(...t).convertSRGBToLinear();
+    return (SKIN[k] = m);
   }
-  // μαλλιά ή φρύδια (src: το αρχικό τους υλικό) στο χρώμα του χαρακτήρα
-  function hairOf(c, src) {
-    const k = c + (src ? "b" : "");
+  // μαλλιά (st: ποιο χτένισμα) ή φρύδια και βλεφαρίδες, στο χρώμα του χαρακτήρα
+  function hairOf(c, st) {
+    const k = c + (st || "");
     if (HAIR[k]) return HAIR[k];
-    const m = (src || hairMesh.material).clone();
-    m.color.setHex(c).multiplyScalar(src ? 0.35 : 0.7);
+    const m = st
+      ? new THREE.MeshStandardMaterial({ map: HAIRS[st], alphaTest: 0.4, side: THREE.DoubleSide, roughness: 0.62, metalness: 0, skinning: true })
+      : new THREE.MeshStandardMaterial({ map: PART.brow, transparent: true, depthWrite: false, side: THREE.DoubleSide, roughness: 0.8, metalness: 0, skinning: true });
+    m.color.setHex(c).convertSRGBToLinear().multiplyScalar(st ? 1.7 : 1.1);
     return (HAIR[k] = m);
   }
   const mat = (c, r, me, em) =>
@@ -160,6 +201,22 @@ const NPC = { list: [], ready: false, on: !/[?&]oldnpc\b/.test(location.search) 
         }));
 
   // Η εμφάνιση κάθε χαρακτήρα. Τα χρώματα είναι πιο σκοτεινά από τα παλιά και το δέρμα πιο χλωμό.
+  // b: ποιος από τους τέσσερις, tall: ύψος σε μέτρα, skin: τόνος (1,1,1: όπως η εικόνα), hair: χρώμα, st: χτένισμα.
+  const PEOPLE = {
+    dave: { b: "neos", tall: 1.75, skin: [1, 1, 1], hair: 0x3a2417, st: "short04" },
+    worker1: { b: "geros", tall: 1.7, skin: [1, 0.98, 0.96], hair: 0x8d8983, st: "short02" },
+    worker2: { b: "gynaika", tall: 1.65, skin: [0.9, 0.84, 0.79], hair: 0x1d1512, st: "ponytail01" },
+    worker3: { b: "neos", tall: 1.72, skin: [0.62, 0.57, 0.55], hair: 0x120e0c, st: "short02" },
+    alex: { b: "geros", tall: 1.76, skin: [0.96, 0.95, 0.95], hair: 0xc4c0b8, st: "short02" },
+    peter: { b: "geros", tall: 1.72, skin: [0.95, 0.87, 0.8], hair: 0x5a4636, st: "short02" },
+    marta: { b: "gynaika", tall: 1.67, skin: [1, 0.98, 0.97], hair: 0x7a4526, st: "ponytail01" },
+    tobias: { b: "neos", tall: 1.78, skin: [0.93, 0.86, 0.8], hair: 0x5b3a1e, st: "short02" },
+    maker1: { b: "neos", tall: 1.76, skin: [0.95, 0.9, 0.86], hair: 0x2a1c12, st: "short02" },
+    maker2: { b: "geros", tall: 1.71, skin: [1, 0.97, 0.94], hair: 0x9a9a9a, st: "short02" },
+    maker3: { b: "gynaika", tall: 1.66, skin: [0.96, 0.92, 0.89], hair: 0x5a3a1a, st: "ponytail01" },
+    general: { b: "stratigos", tall: 2.02, skin: [1, 1, 1], hair: 0xb9b5ad, st: "short02" }, // ο πιο ψηλός άνθρωπος του παιχνιδιού
+  };
+  const DARK = [0.075, 0.08, 0.12]; // χέρια τυλιγμένα σε σκούρους επιδέσμους
   let crowd = 0;
   function lookOf(q) {
     const o = q.o;
@@ -167,46 +224,40 @@ const NPC = { list: [], ready: false, on: !/[?&]oldnpc\b/.test(location.search) 
       return {
         kind: "shade",
         wear: { coat: 0x101016, pants: 0x08080b, boots: 0x060607, noHead: true, fabric: { coat: "wool" } },
-        skin: 0x0b0b0e,
-        hair: null,
+        b: "neos",
+        skin: DARK,
         noFace: true,
-        vis: 2.2 / 1.81, // ψηλότερος από άνθρωπο
+        tall: 2.2, // ψηλότερος από άνθρωπο
         wide: 0.88, // και πιο λιγνός
       };
     if (o.santa)
       return {
         kind: "gen",
         wear: { coat: 0x2c070d, pants: 0x0c0a0d, boots: 0x0a0707, noHead: true, fabric: { coat: "wool" } },
-        skin: 0x0e0e12, // χέρια τυλιγμένα σε σκούρους επιδέσμους
-        hair: null,
+        b: "neos",
+        skin: DARK,
         noFace: true,
+        tall: 1.81 * (o.s || 1),
         shadow: true,
         wide: 1.22,
       };
     if (o.gen)
-      return {
+      return Object.assign({
         kind: "old",
-        wear: { coat: 0x3c4a30, pants: 0x2a3122, boots: 0x15110e, epaul: 0x8a6a24, beard: 0xcfcabf, fabric: { coat: "wool" } },
-        skin: o.skin,
-        hair: 0xe6e6e6,
-        wide: 1.15,
-      };
+        wear: { coat: 0x3c4a30, pants: 0x2a3122, boots: 0x15110e, epaul: 0x8a6a24, beard: 0xaaa59c, fabric: { coat: "wool" } },
+        wide: 1.05,
+      }, PEOPLE.general);
     // Εργάτες και κρατούμενοι: ίδιο σώμα, αλλά όχι ίδια εμφάνιση. Σκούφος, τραγιάσκα, ποδιά ή τίποτα, ανάλογα με
     // τη σειρά τους, ώστε δύο διπλανοί να μη μοιάζουν.
     const i = q.i = crowd++,
       odd = i % 5;
-    return {
+    return Object.assign({
       kind: "worker",
       wear: { coat: dark(grey(o.coat, 0.4), 0.72), pants: dark(grey(o.pants, 0.45), 0.6), boots: 0x2a1c12, fabric: { coat: i % 2 ? "knit" : "wool" } },
       cap: odd === 1 ? [0x3a342c, 0x2d3238, 0x40352a][i % 3] : 0,
       beanie: odd === 3 ? [0x30363c, 0x4a2622, 0x2f3a30][i % 3] : 0,
       apron: odd === 2 || odd === 3 ? [0x5a4632, 0x4c4a42][i % 2] : 0,
-      skin: dark(o.skin, 0.86),
-      hair: o.hair == null ? 0x2a1c12 : o.hair,
-      // Οι παλιοί «εργάτες» ήταν μικροσκοπικοί (0,66). Με ανθρώπινες αναλογίες θα έμοιαζαν με
-      // μινιατούρες δίπλα στον ήρωα, γι' αυτό το νέο σώμα έχει ύψος κοντού ενήλικα.
-      vis: (o.s || 1) < 0.8 ? 0.88 / (o.s || 1) : 1 / (o.s || 1),
-    };
+    }, PEOPLE[o.who] || PEOPLE["maker" + ((i % 3) + 1)]);
   }
 
   // ---- Σχήματα για τις στολές ----
@@ -406,9 +457,18 @@ const NPC = { list: [], ready: false, on: !/[?&]oldnpc\b/.test(location.search) 
       BLK = mat(0x0b0b0c, 0.5, 0.1),
       STEEL = mat(0x8a929c, 0.32, 0.9),
       k = n.L.kind;
-    const wide = n.T.tall < 0.99 ? 1.08 : 1; // τα μαλλιά της κοπέλας πιάνουν πιο πολύ χώρο κάτω από το καπέλο
+    const wide = n.T.lady && n.L.hero ? 1.08 : 1; // τα μαλλιά της κοπέλας πιάνουν πιο πολύ χώρο κάτω από το καπέλο
     // κρεμαστό ύφασμα: γράφεται στη λίστα και το ράβει το CLOTH.put μαζί με τα υπόλοιπα ρούχα
     const hang = (geo, color, w, o) => n.cloth.push(Object.assign({ geo, color, w }, o)),
+      // Ζώνη (και ό,τι δένεται με αυτήν) στην περίμετρο αυτού του σώματος. Σχεδιάστηκε με μισό πλάτος 0,194, πίσω -0,184, μπροστά 0,16.
+      snug = (more) => {
+        if (n.L.hero || !n.hat) return null;
+        const t = n.T.tall,
+          [x, b, f] = n.T.girth(n.T.coat, 1.07 * t),
+          k = (f + more - b + 0.008) / 0.344;
+        n.buckle = (f + more) / t;
+        return new THREE.Matrix4().makeScale((x + 0.01) / 0.194, t, k).setPosition(0, 0, f + more - 0.16 * k);
+      },
       cuffs = (c, r, o) => ["l", "r"].forEach((q) => hang(cuffGeo(r), c, null, Object.assign({ bone: "lowerarm_" + q }, o))),
       // σημείο πάνω στο πουλόβερ (κουμπιά, πόρπες)
       chest = (x, y) => n.T.front(n.T.coat, x * n.T.tall, y * n.T.tall) / n.T.tall;
@@ -431,11 +491,11 @@ const NPC = { list: [], ready: false, on: !/[?&]oldnpc\b/.test(location.search) 
       // λερωμένη ποδιά με στήθος: το στήθος κόβεται πάνω στο πουλόβερ, η φούστα της ακολουθεί τα πόδια
       const c = n.L.apron || 0x8f8771;
       n.wear.bib = c;
-      hang(apronGeo(), c, onLegs(1.04, 0.8, 0.86));
-      hang(beltGeo(1.02), dark(c, 0.7), onWaist);
+      hang(apronGeo(), c, onLegs(1.04, 0.8, 0.86), { fit: snug(0.016), hips: n.L.hero ? 0 : n.T.lady ? 0.17 : 0.05 });
+      hang(beltGeo(1.02), dark(c, 0.7), onWaist, { fit: snug(0.02) });
     }
     if (n.L.beanie) {
-      hang(beanieGeo(), n.L.beanie, onHead);
+      hang(beanieGeo(), n.L.beanie, onHead, { fit: n.hat });
       n.trim = [1.752, 0];
     }
     if (k === "old") {
@@ -444,8 +504,8 @@ const NPC = { list: [], ready: false, on: !/[?&]oldnpc\b/.test(location.search) 
         cloth = CLOTH.mat("wool", 0x2c3722);
       // δύο σειρές κουμπιά, επωμίδες (κομμένες πάνω στον ώμο) και δερμάτινη ζώνη
       [-1, 1].forEach((s) => [1.38, 1.29, 1.2].forEach((y) => add(sh, S(0.011), GOLD, s * 0.05, y, chest(s * 0.05, y) + 0.003, 1, 1, 0.6)));
-      hang(beltGeo(1.05), 0x1a0f0a, onWaist);
-      add(A("pelvis"), Bx(0.058, 0.046, 0.012), GOLD, 0, 1.07, 0.171);
+      hang(beltGeo(1.05), 0x1a0f0a, onWaist, { fit: snug(0.008) });
+      add(A("pelvis"), Bx(0.058, 0.046, 0.012), GOLD, 0, 1.07, (n.buckle || 0.163) + 0.01);
       // πηλήκιο: στεφάνι, φαρδύς δίσκος που γέρνει μπροστά, γείσο, σήμα
       const cap = new THREE.Group();
       cap.position.set(0, 1.79, -0.008);
@@ -652,26 +712,27 @@ const NPC = { list: [], ready: false, on: !/[?&]oldnpc\b/.test(location.search) 
     const g = q.g,
       L = lookOf(q),
       wrap = new THREE.Group(),
-      root = THREE.SkeletonUtils.clone(base),
-      n = { g, q, L, wrap, bones: {}, eyes: [], acts: {}, cur: null, sp: 0 };
-    let body = null;
-    // Από το ζωγραφιστό ρούχο του σώματος φαίνεται μόνο λίγο στον λαιμό και στον καρπό: μια σκούρα φανέλα, ίδια
-    // για όλους. Έτσι όσοι έχουν ίδιο δέρμα μοιράζονται μία εικόνα.
-    if (L.coat == null) L.coat = L.pants = L.boots = 0x17171a;
-    root.traverse((m) => {
-      if (m.isBone) {
-        n.bones[m.name] = m;
-      }
-      if (!m.isSkinnedMesh) return;
-      m.castShadow = !!L.shadow;
-      if (/Superhero/.test(m.material.name)) {
-        body = m;
-        m.material = texOf(L);
-      } else if (L.noFace) m.visible = false;
-      else if (/^MI_Hair/.test(m.material.name) && L.hair != null) m.material = hairOf(L.hair, m.material);
-    });
+      B = BODY[L.b],
+      root = B.root.clone(true),
+      n = { g, q, L, wrap, bones: {}, eyes: [], acts: {}, cur: null, sp: 0, clips: B.clips, hat: B.hat };
+    root.traverse((m) => m.isBone && (n.bones[m.name] = m));
+    root.updateMatrixWorld(true);
+    const sk = new THREE.Skeleton(names.map((k) => n.bones[k]), B.inv),
+      put = (geo, m) => {
+        const o = new THREE.SkinnedMesh(geo, m);
+        o.castShadow = !!L.shadow;
+        root.add(o);
+        o.bind(sk, new THREE.Matrix4());
+        return o;
+      };
+    B.inv = sk.boneInverses;
+    const body = put(B.geo.body, skinOf(L.b, L.skin));
+    if (!L.noFace) {
+      put(B.geo.brow, hairOf(L.hair));
+      put(B.geo.eyes, (PART.eyes = PART.eyes || new THREE.MeshStandardMaterial({ map: PART.eye, roughness: 0.2, metalness: 0, skinning: true })));
+    }
     // πραγματικά ρούχα, κομμένα από το ίδιο σώμα (js/02a-cloth.js)
-    n.T = CLOTH.tailor(body, "hero");
+    n.T = CLOTH.tailor(body, "folk_" + L.b, { lady: !B.x.man, collar: 0.034, loose: true, eye: B.x.eye });
     n.J = n.T.J;
     n.wear = Object.assign({}, L.wear);
     n.cloth = [];
@@ -685,13 +746,16 @@ const NPC = { list: [], ready: false, on: !/[?&]oldnpc\b/.test(location.search) 
       m.visible = false;
     });
     old.forEach((m) => !m.children.length && m.parent.remove(m));
-    const v = L.vis || 1,
+    // στο ζητούμενο ύψος (tall), όσο μεγάλη κι αν είναι η ομάδα που τον κρατά
+    const v = L.tall / (1.81 * n.T.tall) / g.scale.y,
       w = v * (L.wide || 1);
     wrap.scale.set(w, v, w);
     wrap.add(root);
     g.add(wrap);
     g.updateMatrixWorld(true);
-    // Βοηθητικός κόμβος κάτω από ένα κόκαλο, με άξονες ίδιους με του μοντέλου σε όρθια στάση.
+    // Βοηθητικός κόμβος κάτω από ένα κόκαλο, με άξονες ίδιους με του μοντέλου σε όρθια στάση. Οι στολές σχεδιάστηκαν σε
+    // ύψος 1,81: μικραίνουν όσο κι ο άνθρωπος, και τα καπέλα κάθονται στα μέτρα του δικού του κεφαλιού.
+    const size = new THREE.Matrix4().makeScale(n.T.tall, n.T.tall, n.T.tall);
     const A = (name) => {
       const b = n.bones[name],
         a = new THREE.Group();
@@ -699,23 +763,20 @@ const NPC = { list: [], ready: false, on: !/[?&]oldnpc\b/.test(location.search) 
         .copy(b.matrixWorld)
         .invert()
         .multiply(wrap.matrixWorld)
+        .multiply(name === "Head" && !L.noFace ? B.hat : size)
         .decompose(a.position, a.quaternion, a.scale);
       b.add(a);
       return a;
     };
     dress(n, A);
     CLOTH.put(body, n.T, n.wear, false, n.cloth);
-    if (L.hair != null && hairMesh) {
-      const h = new THREE.SkinnedMesh(n.trim ? CLOTH.trimHair(hairMesh.geometry, ...n.trim) : hairMesh.geometry, hairOf(L.hair));
-      body.parent.add(h);
-      h.bind(body.skeleton, body.bindMatrix);
-    }
-    pack(n, body, [L.kind, L.cap, L.beanie, L.apron, L.wide, n.T.tall].join("_"));
+    if (!L.noFace) put(n.trim ? CLOTH.trimHair(B.hair[L.st], ...B.trim(...n.trim)) : B.hair[L.st], hairOf(L.hair, L.st));
+    pack(n, body, [L.kind, L.cap, L.beanie, L.apron, L.wide, L.b].join("_"));
     // όσα έχουν δική τους υφή (τραγιάσκα): ένα σχήμα ανά υλικό
     wrap.traverse((o) => o.isGroup && o.children.length > 1 && o !== root && fuse.push(o));
     fuse.splice(0).forEach((o) => SPEED.fuse(o, (m) => n.eyes.includes(m)));
     n.mixer = new THREE.AnimationMixer(root);
-    n.h = v * g.scale.y; // ύψος σε σχέση με κανονικό άνθρωπο
+    n.h = L.tall / 1.81; // ύψος σε σχέση με κανονικό άνθρωπο
     n.px = g.position.x;
     n.pz = g.position.z;
     play(n, "Idle_Loop", 1, 0);
@@ -768,6 +829,7 @@ const NPC = { list: [], ready: false, on: !/[?&]oldnpc\b/.test(location.search) 
   };
 
   // Όλα τα σώματα μαζί, πίσω από την οθόνη φόρτωσης, για να μη φτιάχνονται την ώρα που παίζεις.
+  NPC.clipOf = (n, k) => (n.clips || clips)[k];
   NPC.buildOne = build; // για το φωτογραφείο χαρακτήρων των δοκιμών
   NPC.buildAll = function () {
     if (!NPC.ready) return;

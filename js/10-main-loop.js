@@ -32,6 +32,7 @@ function loop() {
     sm = 0;
   if (typeof NPC !== "undefined" && NPC.tick) NPC.tick(dt);
   if (state === "play") PROPS.tick(dt);
+  WSHOP.tick(dt);
   if (typeof WATCH !== "undefined") WATCH.tick(dt);
   if (typeof GUIDE !== "undefined" && GUIDE.tick) GUIDE.tick(dt);
   if (state === "play" && !INT.on && !PRI.on && typeof frontDoorStep === "function") frontDoorStep(dt);
@@ -662,7 +663,7 @@ function loop() {
         roomL.intensity = rn ? 1.6 : 0;
         if (rn) roomL.position.set(rn.x, IY + 2.8, rn.s < 0 ? 6.5 : 16.5);
         else if (lvl === "down" && PL.z < ZN + 0.3) {
-          roomL.intensity = 2.2;
+          roomL.intensity = 0.35; // λίγο μόνο: τον χώρο τον φωτίζουν οι δικές του λάμπες (js/12g)
           roomL.position.set(PL.x, 3.6, PL.z);
         }
       }

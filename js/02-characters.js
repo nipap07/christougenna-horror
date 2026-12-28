@@ -427,6 +427,7 @@ const elves = [0, 1, 2, 3].map((i) => {
     hair: 0x6a3a1a,
     elf: 1,
     s: 0.66,
+    who: ["worker1", "worker2", "worker3", "dave"][i], // πρόσωπο: PEOPLE στο js/02c-npc.js
   });
   g.userData.eid = i;
   return { g, wait: 0, tgt: null, ph: 0, alert: 0, dead: false, fall: 0, scream: false };
