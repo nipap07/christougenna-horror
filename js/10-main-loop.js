@@ -411,9 +411,10 @@ function loop() {
       }
     } else if (st === "leave") {
       sm = 1;
-      if (stp(door[0] * 1.13, door[1], 2 * DM(), dt)) {
+      if (POLE.stays()); // κάνει πως φεύγει
+      else if (stp(door[0] * 1.13, door[1], 2 * DM(), dt)) {
         st = "out";
-        tm = (8 + Math.random() * 5) / DM();
+        tm = POLE.rest();
         santa.visible = false;
         say("The General has left. You have a little time.", 3000);
       }

@@ -434,8 +434,7 @@ function alertAt(p) {
   if (st === "out" || st === "leave") enter();
 }
 function enter() {
-  const i = Math.random() < 0.5 ? 0 : 1;
-  door = D[i];
+  door = D[POLE.side()];
   const s = door[0] < 0 ? -1 : 1;
   santa.position.set(s * 17, 0, door[1]);
   santa.rotation.y = s < 0 ? Math.PI / 2 : -Math.PI / 2;

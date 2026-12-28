@@ -70,17 +70,17 @@ T["δώρα"] = async () => {
   G.ev("var WH=0;{const p=VOICE.play;VOICE.play=function(k){if(k==='whisper')WH++;return p.apply(this,arguments)}}");
   // σημάδι μόνο στα καταραμένα, από κοντά
   G.ev("TK.s=3;reset();lvl='down';TK.s=3;kills=0");
-  let wrong = 0, right = 0, far = 0, shake = [0, 0];
+  let lit = 0, wrong = 0, right = 0, far = 0, shake = [0, 0];
   const cu = G.J("CU");
   for (let i = 0; i < 5; i++) {
     G.ev(`var A${i}=Math.atan2(gifts[${i}].position.z-TZ,gifts[${i}].position.x-TX)`);
     let mx = 0;
     for (let f = 0; f < 200; f++) { G.ev(calm + `lvl='down';climb=false;jy=vy=0;PL.set(TX+Math.cos(A${i})*6.4,0,TZ+Math.sin(A${i})*6.4)`); G.frame(); mx = Math.max(mx, G.ev(`Math.abs(gifts[${i}].rotation.z)`)); if (G.ev(`gifts.some((g,k)=>!CU[k]&&(POLE.at[k]||g.rotation.z))`)) wrong++; }
-    shake[cu[i]] = Math.max(shake[cu[i]], mx); if (cu[i] && G.ev(`POLE.at[${i}]`) && mx > 0.03) right++;
+    shake[cu[i]] = Math.max(shake[cu[i]], mx); if (cu[i] && G.ev(`POLE.at[${i}]`) && mx > 0.03) right++; if (cu[i] && G.ev("POLE.breath.some((s)=>s.visible&&s.material.opacity>0.3)")) lit++;
   }
-  ok("τρέμουν ακριβώς τα δύο καταραμένα", right === 2 && !wrong && shake[0] === 0, [cu.join(""), "τρέμουλο " + shake[1].toFixed(3), "λάθος " + wrong]);
+  ok("τρέμουν ακριβώς τα δύο καταραμένα", right === 2 && !wrong && lit === 2 && shake[0] === 0, [cu.join(""), "τρέμουλο " + shake[1].toFixed(3), "λάθος " + wrong]);
   ok("ψιθυρίζουν", G.ev("WH") > 2, G.ev("WH"));
-  for (let f = 0; f < 60; f++) { G.ev(calm + "PL.set(0,0,5)"); G.frame(); } far = G.ev("POLE.at.some(Boolean)||scene.children.some((s)=>s.isSprite&&s.visible&&s.material.color.getHex()===0xff1408)"); ok("από μακριά δεν φαίνεται τίποτα", !far, far);
+  for (let f = 0; f < 60; f++) { G.ev(calm + "PL.set(0,0,5)"); G.frame(); } far = G.ev("POLE.at.some(Boolean)||POLE.breath.some((s)=>s.visible)"); ok("από μακριά δεν φαίνεται τίποτα", !far, far);
   // ο Στρατηγός τα επισκέπτεται σε κάθε του είσοδο, από όποια πόρτα κι αν μπει
   let vis = 0, n = 0, stuck = 0; const near = {};
   let steps = 0, inOb = 0;
@@ -143,6 +143,56 @@ T["κελί"] = async () => {
   let t = 0; for (; t < 600 && !G.ev("POLE.hides()"); t++) { G.ev("camYaw=Math.atan2(POLE.B[0]-PL.x,POLE.B[1]-PL.z);manualT=99;STICK.on=true;STICK.x=0;STICK.y=1"); G.frame(); } G.ev("STICK.on=false"); G.frame();
   ok("  φτάνει περπατώντας πολύ πριν από το βλέμμα", t < 150 && [1, 5].includes(G.ev("PRI.vph")), (t / 60).toFixed(1) + "″"); ok("  και τότε το σημάδι γίνεται ✔", G.J("GUIDE.now").ic === "✔️", G.J("GUIDE.now").ic);
   done(G);
+};
+
+T["στρατηγός"] = async () => {
+  const G = await start();
+  G.ev("var LG=[];{const s0=GUIDE.say;GUIDE.say=function(t){if(/has left/.test(t))LG.push('gone');return s0.apply(this,arguments)};const n0=snd;snd=function(f,d,ty){if(f===92&&ty==='square')LG.push('shut');return n0.apply(this,arguments)}}");
+  const gaps = { 1: [], 2: [] }, fakes = [], warn = []; let unread = 0, seenOut = 0, noisy = 0, badDoor = 0;
+  for (let night = 1; night <= 5; night++) {
+    // ο παίκτης κάθεται στον εξώστη· 6 λεπτά κάθε νύχτα
+    G.ev(quiet + `dif=${night};reset();dif=${night};tStart=performance.now();TK.s=${night > 1 ? 10 : 3};state='play';lvl='up';PL.set(4,IY,12.5);LG.length=0`);
+    let last = 0, was = "out", nf = 0, inT = 0, fk = false, lastDoor = "", outAt = 0;
+    for (let f = 0; f < 60 * 360; f++) {
+      if (f % 20 === 0) G.ev(quiet + "scareT=blackT=1e9;PL.set(4,IY,12.5)");
+      G.frame();
+      const s = G.J("[st,santa.position.x,!!POLE.fake,santa.visible,door[0],LG]"), now = f / 60;
+      if (s[0] === "enter" && was === "out") { if (last) gaps[night > 1 ? 2 : 1].push(+(now - last).toFixed(1)); last = inT = now; if (now - outAt < 5 && outAt && s[4] === lastDoor) badDoor++; }
+      if (inT && Math.abs(s[1]) < 14) { warn.push(+(now - inT).toFixed(2)); inT = 0; }
+      if (s[2] && !fk) { nf++; G.ev("LG.length=0"); }
+      if (s[2] && fk) { if (s[5].length) noisy++; if (!s[3] || G.ev("POLE.eyes.filter((q)=>q.visible&&q.material.opacity>0.9).length") !== 2) unread++; }
+      if (s[0] === "out" && was === "leave") { outAt = now; lastDoor = s[4]; if (!s[5].includes("gone") || !s[5].includes("shut")) seenOut++; G.ev("LG.length=0"); }
+      fk = s[2]; was = s[0];
+    }
+    fakes.push(nf);
+  }
+  const st = (a) => { const b = a.slice().sort((x, y) => x - y); return b.length + " είσοδοι: " + b[0] + " / " + b[b.length >> 1] + " / " + b[b.length - 1] + "″"; };
+  ok("νύχτα 1: όπως πριν, σταθερός", Math.max(...gaps[1]) < 60, st(gaps[1]));
+  ok("από τη νύχτα 2: όχι πια ρολόι (μικρότερο / μεσαίο / μεγαλύτερο)", Math.max(...gaps[2]) - Math.min(...gaps[2]) > 25, st(gaps[2]));
+  ok("η προειδοποίηση δεν είναι ποτέ μικρότερη από πριν", Math.min(...warn) >= 3 / (1.9 * 1.48) - 0.05, [Math.min(...warn), Math.max(...warn)]);
+  ok("αν ξαναμπεί αμέσως, έρχεται από την άλλη πόρτα", !badDoor, badDoor);
+  ok("ψεύτικη έξοδος: ποτέ τη νύχτα 1, το πολύ μία κάθε νύχτα", fakes[0] === 0 && Math.max(...fakes) === 1, fakes.join(""));
+  ok("  χωρίς ήχο πόρτας και χωρίς σήμα, με μάτια που φέγγουν", !unread && !noisy, [unread, noisy]);
+  ok("αληθινή έξοδος: πάντα και ήχος και σήμα", !seenOut, seenOut);
+  // μικρά πρόσωπα: ίδια αφορμή κάθε 25″ για 20 λεπτά
+  G.ev("var FC=0,FD=0;{const s0=screamSnd;screamSnd=function(b){if(!b)FC++;return s0.apply(this,arguments)}}");
+  G.ev(calm + "lvl='up';PL.set(4,IY,12.5)"); for (let i = 0; i < 48; i++) { G.ev(calm + "scareT=blackT=1e9;scareCd=0;maybeScare(1,0)"); await G.run(25); }
+  const c = G.ev("FC"); ok("τα τυχαία μικρά πρόσωπα πέφτουν γύρω στο ένα τρίτο", c >= 9 && c <= 18, c + " από 48 αφορμές");
+  G.ev("FC=0;lvl='down';PL.set(-30,0,-8);scareCd=0;maybeScare(1,1)"); G.frame(); await G.run(1); G.ev("scareCd=0;maybeScare(1,1)"); ok("η αίθουσα των τεράτων μένει ίδια", G.ev("FC") === 2, G.ev("FC"));
+  done(G);
+};
+T["παλιό"] = async () => {
+  // αποθήκευση από την προηγούμενη έκδοση, σε κάθε βήμα της ιστορίας
+  const pl = (chap) => JSON.stringify({ active: "p1", list: [{ id: "p1", name: "A", best: 0, last: 0, games: 1, chap, hist: [], keys: {} }] });
+  let n = 0, fail = [];
+  for (const s of [1, 3, 4, 7, 10, 11, 12, 13, 14, 16, 17, 19, "φυλακή", "τέλος"]) {
+    const chap = s === "φυλακή" ? 1 : s === "τέλος" ? 2 : 0, v = chap ? 19 : s;
+    const store = new Map([["sg_players", pl(chap)], ["sg_ck", JSON.stringify({ s: v, d: v > 10 ? 3 : v > 3 ? 2 : 1, k: [1, 1, 1, 0], r: [true, v > 5, v > 8, false], n: [v > 2, v > 6, v > 9, false, false, false, v > 9], g: v > 16 ? 5 : 0, l: [0, 1, 2, 3, 4].map(() => v === 16), w: v > 14 })]]);
+    const G = await start(store); await G.run(6);
+    const r = G.J("[TK.s,PRI.on,state,PRI.bb]"), good = r[2] === "play" && (chap === 1 ? r[1] : chap === 2 ? r[0] === 22 : r[0] >= v);
+    if (good && !G.stats.errors.length) n++; else fail.push(s + ":" + r); done(G);
+  }
+  ok("παλιές αποθηκεύσεις φορτώνουν από κάθε σημείο", !fail.length, n + "/14 " + fail.join(" "));
 };
 
 (async () => {

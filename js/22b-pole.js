@@ -3,6 +3,8 @@
 //   πηγαίνει προς τα εκεί κάθε φορά που μπαίνει. Πότε θα το πάρει, το διαλέγει ο παίκτης.
 //   Κελί: η πρώτη μπάρα κάνει θόρυβο και φέρνει αμέσως την επιθεώρηση. Ο παίκτης στέκεται μπροστά της και την κρύβει. Αν
 //   δεν προλάβει, ο ψεύτικος Στρατηγός την ισιώνει και ξαναρχίζει, μία μόνο φορά και χωρίς να χάσει ζωή.
+//   Στρατηγός: από τη νύχτα 2 δεν μπαίνει πια σαν ρολόι, και μία φορά τη νύχτα κάνει πως φεύγει. Τον προδίδουν πάντα τρία
+//   πράγματα: η πόρτα δεν ακούγεται να κλείνει, το σήμα «έφυγε» δεν βγαίνει, και τα μάτια του φέγγουν.
 // Ο κύριος βρόχος (js/10-main-loop.js) ρωτά μόνο: POLE.lure() όταν μπει ο Στρατηγός, POLE.hold(dt) όσο γυρίζει μέσα.
 const POLE = { to: -1, look: 0, at: [] };
 (function () {
@@ -44,8 +46,9 @@ const POLE = { to: -1, look: 0, at: [] };
     scene.add(s);
     return s;
   });
+  POLE.breath = breath;
   const NEAR = 7.5, // από εδώ αρχίζει να φαίνεται
-    D = new THREE.Vector3();
+    V = new THREE.Vector3();
   let t = 0,
     wh = 1;
   function signs(dt) {
@@ -68,16 +71,16 @@ const POLE = { to: -1, look: 0, at: [] };
         s = breath[k++];
       g.rotation.set(Math.sin(t * 41) * 0.045 * e * n, 0, Math.sin(t * 33 + 1) * 0.06 * e * n);
       if (!s) return;
-      D.subVectors(cam.position, g.position).normalize().multiplyScalar(1.3); // μπροστά από τα διπλανά κουτιά, όχι μέσα τους
+      V.subVectors(cam.position, g.position).normalize().multiplyScalar(1.3); // μπροστά από τα διπλανά κουτιά, όχι μέσα τους
       s.visible = true;
-      s.position.set(g.position.x + D.x, 0.6 + 0.1 * e + D.y, g.position.z + D.z);
+      s.position.set(g.position.x + V.x, 0.6 + 0.1 * e + V.y, g.position.z + V.z);
       s.scale.set(1.9 + 0.9 * e, 1.7 + 1.1 * e, 1);
       s.material.opacity = n * (0.35 + 0.6 * e);
       if (wh <= 0 && e > 0 && c < 0.12 && hush <= 0 && !TLK.on) {
         wh = 2.2;
-        cam.getWorldDirection(D);
-        const l = Math.hypot(D.x, D.z) || 1,
-          side = ((g.position.x - PL.x) * -D.z + (g.position.z - PL.z) * D.x) / (l * Math.max(d, 0.5));
+        cam.getWorldDirection(V);
+        const l = Math.hypot(V.x, V.z) || 1,
+          side = ((g.position.x - PL.x) * -V.z + (g.position.z - PL.z) * V.x) / (l * Math.max(d, 0.5));
         VOICE.play("whisper", 0.08 + 0.3 * n * (1 - d / NEAR), clamp(side, -1, 1) * 0.8);
       }
     });
@@ -100,6 +103,7 @@ const POLE = { to: -1, look: 0, at: [] };
   };
   // Όσο είναι μέσα. 0: συνεχίζει κανονικά, 1: περπατά με δική μας εντολή, 2: στέκεται
   POLE.hold = (dt) => {
+    if (POLE.fake) return stand(dt);
     if (POLE.look > 0) {
       POLE.look -= dt;
       const g = gifts[POLE.li].position;
@@ -124,6 +128,114 @@ const POLE = { to: -1, look: 0, at: [] };
     }
     return 0;
   };
+  // ---- Ο Στρατηγός χωρίς ρολόι ----
+  let other = -1, // αν ξαναμπεί αμέσως, από ποια πόρτα
+    night = "",
+    used = false; // η ψεύτικη έξοδος αυτής της νύχτας
+  const wild = () => dif > 1 && TK.s !== 12 && TK.s !== 13; // όταν ο παίκτης περιμένει κρυμμένος, κρατά τον παλιό ρυθμό
+  POLE.side = () => {
+    const i = other < 0 ? (Math.random() < 0.5 ? 0 : 1) : other;
+    other = -1;
+    return i;
+  };
+  // Έφυγε στ' αλήθεια: κλείνει η πόρτα. Επιστρέφει σε πόσα δευτερόλεπτα θα ξανανοίξει κάποια.
+  POLE.rest = () => {
+    const v = Math.max(0.12, 1 - Math.hypot(santa.position.x - PL.x, santa.position.z - PL.z) / 34);
+    snd(92, 0.38, "square", 0.3 * v, -48);
+    noise(0.16, 0.34 * v);
+    const old = (8 + Math.random() * 5) / DM(),
+      r = Math.random();
+    if (!wild()) return old;
+    if (r < 0.26 && !POLE.quick) {
+      POLE.quick = true; // ποτέ δύο φορές στη σειρά
+      other = door === D[0] ? 1 : 0;
+      return 2.2 + Math.random() * 1.6;
+    }
+    POLE.quick = false;
+    return r < 0.58 ? old : 24 + Math.random() * 30;
+  };
+  const eyes = [-1, 1].map(() => {
+    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: GLOW, color: 0xff2408, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, fog: false }));
+    s.visible = false;
+    scene.add(s);
+    return s;
+  });
+  let head = null;
+  // Φτάνοντας στην πόρτα: αυτή τη φορά θα μείνει;
+  POLE.eyes = eyes;
+  POLE.stays = () => {
+    if (used || !wild() || Math.abs(santa.position.x) < 12.2 || Math.abs(santa.position.x) > 13.6) return false;
+    if (POLE.ask === undefined) POLE.ask = Math.random() < 0.55;
+    if (!POLE.ask) return false;
+    used = true;
+    const s = Math.sign(door[0]);
+    POLE.fake = { x: s * 12.9, z: door[1] - 2, t: 9 + Math.random() * 4 }; // δίπλα στην πόρτα, όχι μπροστά της
+    st = "in";
+    tm = 40;
+    AL = null;
+    return true;
+  };
+  function stand(dt) {
+    const f = POLE.fake,
+      p = santa.position;
+    if (AL || (f.t -= dt) <= 0) {
+      POLE.fake = null; // άκουσε κάτι, ή φεύγει κανονικά
+      tm = AL ? 10 : 0;
+      return 0;
+    }
+    // ακίνητος βλέπει μόνο ως τα 11 μέτρα· πιο μακριά, όποιος δεν τον πρόσεξε έχει χρόνο να γυρίσει πίσω
+    if (Math.hypot(PL.x - p.x, PL.z - p.z) > 11) seen = Math.max(0, seen - 2 * dt);
+    if (!f.on) {
+      if (!stp(f.x, f.z, 1.7, dt)) return 1;
+      f.on = true;
+    }
+    santa.rotation.y += ad(santa.rotation.y, Math.atan2(TX - p.x, TZ + 9 - p.z)) * Math.min(1, dt * 2.5);
+    return 2;
+  }
+  function glare() {
+    const on = !!POLE.fake && santa.visible;
+    if (on && !head) {
+      const n = NPC.list.find((q) => q.g === santa);
+      head = n && n.bones && n.bones.Head;
+    }
+    if (on) {
+      head ? head.getWorldPosition(V) : V.set(santa.position.x, 1.75, santa.position.z);
+      V.y += 0.07;
+    }
+    eyes.forEach((e, i) => {
+      e.visible = on;
+      if (!on) return;
+      const a = santa.rotation.y,
+        far = V.distanceTo(cam.position), // λίγο μεγαλύτερα από μακριά, για να ξεχωρίζουν μέσα στην ομίχλη
+        s = (i ? 1 : -1) * (0.06 + 0.009 * far);
+      e.position.set(V.x + Math.sin(a) * 0.26 + Math.cos(a) * s, V.y, V.z + Math.cos(a) * 0.26 - Math.sin(a) * s);
+      const k = clamp(0.075 * far, 0.45, 1.5) * (1 + 0.1 * Math.sin(t * 2));
+      e.scale.set(k, k * 0.6, 1);
+    });
+  }
+
+  // ---- Μικρά πρόσωπα ----
+  // Μετά από ένα, τα επόμενα περιμένουν ένα με δύο λεπτά· έτσι μένουν περίπου το ένα τρίτο. Δεν αγγίζει τα τέρατα της
+  // αίθουσας, την κατάρα, ούτε το μεγάλο χτύπημα (js/08d-shock.js).
+  let faceAt = 0,
+    pass = false;
+  POLE.face = () => {
+    if (pass || INT.on || (lvl === "down" && PL.x < -15.5 && !PRI.on)) return true;
+    const n = performance.now();
+    if (n < faceAt) return false;
+    faceAt = n + 70000 + Math.random() * 45000;
+    return true;
+  };
+  const curse0 = curse;
+  curse = function () {
+    pass = true;
+    try {
+      return curse0.apply(this, arguments);
+    } finally {
+      pass = false;
+    }
+  };
+
   // ---- Κελί: η πρώτη μπάρα ----
   // cell: 0 τίποτα, 1 πρώτη επιθεώρηση, 2 η δεύτερη, πιο σύντομη (εκεί δεν ισιώνει ποτέ την μπάρα, άρα δεν εγκλωβίζει)
   POLE.cell = POLE.tries = 0;
@@ -214,14 +326,25 @@ const POLE = { to: -1, look: 0, at: [] };
     // αχνή κόκκινη λάμψη στη λυγισμένη μπάρα, όσο δεν την κρύβει
     const s = breath[0];
     s.visible = PRI.bb === 1 && PRI.vph !== 3 && !POLE.hides();
-    s.position.set(-2.05, 1.5, POLE.B[1]);
-    s.scale.set(1.1, 1.9, 1);
-    s.material.opacity = 0.4 + 0.15 * Math.sin(t * 4);
+    s.position.set(-2.15, 1.5, POLE.B[1]);
+    s.scale.set(1.2, 2.4, 1);
+    s.material.opacity = 0.75 + 0.15 * Math.sin(t * 4);
   }
   POLE.tick = (dt) => {
     if (state !== "play") return;
     signs(dt);
     cell(dt);
-    if (st !== "in") POLE.to = -1, (POLE.look = 0);
+    if (st !== "in") POLE.to = -1, (POLE.look = 0), (POLE.fake = null);
+    if (st === "enter") POLE.ask = undefined;
+    glare();
+    // καινούργια νύχτα: ξανά μία ψεύτικη έξοδος, και η πρώτη του είσοδος όχι πια πάντα στα 6 δευτερόλεπτα
+    const k = dif + "/" + tStart;
+    if (k !== night) {
+      night = k;
+      used = POLE.quick = false;
+      other = -1;
+      POLE.ask = undefined;
+      if (wild() && st === "out" && tm > 4 && tm <= 6) tm = 6 + Math.random() * 14;
+    }
   };
 })();
