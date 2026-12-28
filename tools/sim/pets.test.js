@@ -10,7 +10,7 @@ const pc = (v) => (v * 100).toFixed(1) + "%", cm = (v) => (v * 100).toFixed(1) +
     const G = await M.load(girl); G.ctx.PETMclock = () => { G.clock.now += 1000 / 60; };
     G.ctx.PETMnow = () => performance.now();
     const T = JSON.parse(G.ev("JSON.stringify(GIFTS.SEAT)"));
-    if (!girl) for (const id in T) ok(id + ": δική του θέση σε κάθε μορφή, στα δύο σώματα", M.FORMS.every((f) => [f, f + "_f"].every((k) => T[id][k] && T[id][k].split("|").length === 5)), Object.keys(T[id]).length);
+    if (!girl) for (const id in T) ok(id + ": δική του θέση σε κάθε μορφή, στα δύο σώματα", M.FORMS.every((f) => [f, f + "_f"].every((k) => T[id][k] && T[id][k].split("|").length === 6)), Object.keys(T[id]).length);
     for (const [f, hat] of L)
       for (const [id, r] of M.run(G, f, { hat, eye: 10, gap: 4 })) {
         const s = M.sum(r), n = (girl ? "κορίτσι " : "αγόρι ") + f + (hat ? "+" + hat : "") + ", " + id;
