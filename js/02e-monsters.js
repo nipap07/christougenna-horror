@@ -7,6 +7,9 @@
 // (prop), πώς κλείνουν τα δάχτυλα γύρω από το όπλο (fingers), πώς στέκεται (stance) και πόσο ψηλός είναι (vis).
 const MON = {
   KINDS: ["demios", "giatros", "archiereas", "chasapis", "thermastis", "plasma"],
+  // Πλάσματα μίας μόνο πίστας: δεν κατεβαίνουν στο ξεκίνημα, δεν είναι στο Appearance ούτε στα δώρα (js/02g-drowned.js).
+  EXTRA: { drowned: "drowned" }, // είδος ➜ αρχείο στο assets/models
+  FOR: { greenland: ["drowned"] }, // πίστα ➜ ποια ζητά· το js/40b-stages.js τα περιμένει πριν τη χτίσει
   G: {}, // είδος ➜ { geo, mat, x }
   left: 0,
   done: false,
@@ -58,15 +61,18 @@ const MON = {
     g.boundingBox = g.boundingSphere = null;
     return g;
   };
-  MON.KINDS.forEach((k) => {
-    MON.left++;
-    const end = () => --MON.left || (MON.done = true);
+  const fetch1 = (k, file, end) =>
     GL.load(
-      "assets/models/mon_" + k + ".glb",
+      "assets/models/" + file + ".glb",
       (f) => {
         f.scene.traverse((o) => {
           if (o.isMesh) MON.G[k] = { geo: metres(o), mat: finish(o.material, o.userData.rim), x: o.userData };
         });
+        if (MON.G[k] && f.animations.length) {
+          // δικές του κινήσεις, μέσα στο ίδιο αρχείο
+          MON.G[k].clips = {};
+          f.animations.forEach((a) => (MON.G[k].clips[a.name] = a));
+        }
         end();
       },
       undefined,
@@ -75,7 +81,21 @@ const MON = {
         end();
       },
     );
+  MON.KINDS.forEach((k) => {
+    MON.left++;
+    fetch1(k, "mon_" + k, () => --MON.left || (MON.done = true));
   });
+  // Κατεβάζει ένα πλάσμα πίστας, μία φορά. Υπόσχεση ➜ true αν ήρθε.
+  const asked = {};
+  MON.need = (k) =>
+    asked[k] ||
+    (asked[k] = new Promise((ok) => {
+      fetch1(k, MON.EXTRA[k], () => {
+        if (!MON.G[k]) delete asked[k];
+        ok(!!MON.G[k]);
+      });
+      if (typeof PREP !== "undefined" && typeof VOICE !== "undefined") PREP.run("voice", k).then((v) => (VOICE.B[k] = VOICE.B[k] || Object.assign(v, { buf: null })), () => {}); // η φωνή του, στο δεύτερο νήμα
+    }));
 
   // Μόνο τα κόκαλα (N: με ποια σειρά τα έχουν τα αρχεία), και οι κινήσεις χωρίς δάχτυλα: η λαβή μένει σταθερή και ο υπολογισμός γίνεται ο μισός.
   MON.rig = (base, C, N) => {
@@ -90,6 +110,7 @@ const MON = {
   };
   // k: όνομα ή αριθμός (0–5). Αν κάποιο αρχείο δεν κατέβηκε, παίρνει τη θέση του το επόμενο.
   MON.kind = (k) => {
+    if (MON.EXTRA[k] && MON.G[k]) return k;
     const i = typeof k === "number" ? k % MON.KINDS.length : Math.max(0, MON.KINDS.indexOf(k));
     for (let j = 0; j < MON.KINDS.length; j++) {
       const q = MON.KINDS[(i + j) % MON.KINDS.length];
@@ -120,6 +141,15 @@ const MON = {
       B = {};
     root.traverse((o) => o.isBone && (B[o.name] = o));
     for (const n in X.prop) B[n].position.multiplyScalar(X.prop[n]);
+    // δικός του σκελετός: θέσεις των αρθρώσεων, και κόκαλα που οι άλλοι δεν έχουν (σαγόνι, μαλλιά, κουρέλια)
+    for (const n in X.bones) B[n].position.fromArray(X.bones[n]);
+    (X.more || []).forEach(([n, up, p, q]) => {
+      const b = (B[n] = new THREE.Bone());
+      b.name = n;
+      b.position.fromArray(p);
+      b.quaternion.fromArray(q);
+      B[up].add(b);
+    });
     root.updateMatrixWorld(true);
     // όρθια στάση των χεριών, για όσους λύνουν τα χέρια τους μόνοι τους (crawl)
     ["upperarm", "lowerarm", "hand"].forEach((k) =>
@@ -151,7 +181,7 @@ const MON = {
         B.Head.add(e);
       });
     }
-    const sk = new THREE.Skeleton(names.map((n) => B[n]));
+    const sk = new THREE.Skeleton(names.concat((X.more || []).map((q) => q[0])).map((n) => B[n]));
     for (const n in X.fingers) B[n].quaternion.fromArray(X.fingers[n]);
     const m = new THREE.SkinnedMesh(M.geo, M.mat);
     m.frustumCulled = false; // κρύβεται μαζί με όλο το σώμα (NPC.tick)
@@ -237,8 +267,10 @@ const MON = {
     wrap.scale.set(w, X.vis, w);
     wrap.add(P.root);
     g.add(wrap);
-    const n = { g, q, L: { kind: "mon" }, mon: kind, wrap, bones: P.B, fix: P.fix, bow: P.bow, eyes: [], acts: {}, clips, cur: null, sp: 0, sal: 0 };
+    const n = { g, q, L: { kind: "mon" }, mon: kind, wrap, bones: P.B, fix: P.fix, bow: P.bow, eyes: [], acts: {}, clips: MON.G[kind].clips || clips, cur: null, sp: 0, sal: 0 };
     n.mixer = new THREE.AnimationMixer(P.root);
+    n.root = P.root;
+    n.mesh = P.mesh;
     n.h = X.vis * g.scale.y;
     n.gait = X.gait || {};
     if (n.gait.crawl) Object.assign(n, { crawl: true, cm: 0, arm: 0.12 });
@@ -347,5 +379,6 @@ const MON = {
     }
     if (n.gait.tic) tic(n, dt);
     if (n.crawl) crawl(n, dt);
+    if (n.drift) n.drift(dt);
   };
 })();

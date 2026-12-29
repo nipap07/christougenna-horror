@@ -17,6 +17,8 @@ const MECH = {
   dark: ["battery"],
   // χρόνος: όλη η πίστα σε limit δευτερόλεπτα
   timer: ["limit"],
+  // λεπτός πάγος: run δευτερόλεπτα τρεξίματος ή still ακινησίας ως το ράγισμα, warn προειδοποίηση πριν σπάσει
+  ice: ["run", "still", "warn"],
   none: [],
 };
 
@@ -69,6 +71,7 @@ function check(L) {
     }
   const R = (id) => L.rooms.find((r) => r.id === id);
   const keys = new Set(objs.filter((o) => o.gives).map((o) => o.gives));
+  (L.links || []).forEach((l) => l.locked && !keys.has(l.locked) && E("Η σκάλα «" + l.id + "» θέλει «" + l.locked + "», αλλά κανένας στόχος δεν το δίνει."));
   (L.doors || []).forEach((d) => {
     const p = R(d.a),
       q = R(d.b);
@@ -157,6 +160,7 @@ function check(L) {
   });
 
   // 6. Σκάλες, ζεστές ζώνες, εχθροί
+  (L.links || []).forEach((l) => [l.a, l.b].forEach((q) => !walk(q.x, q.z) && E("Η σκάλα «" + l.id + "» στο (" + q.x + ", " + q.z + ") δεν έχει πάτημα μπροστά της.")));
   (L.ladders || []).forEach((l) => !walk(l.x, l.z) && E("Η σκάλα στο (" + l.x + ", " + l.z + ") δεν έχει πάτημα μπροστά της."));
   (L.enemies || []).forEach((e, i) => {
     const nm = e.kind + " #" + (i + 1);
@@ -219,6 +223,30 @@ function check(L) {
       if (pc < 10) W("Θόρυβος: μόνο το " + pc + "% της διαδρομής είναι κοντά σε εχθρό· ο μηχανισμός δεν θα γίνει αισθητός.");
       if (pc > 75) W("Θόρυβος: το " + pc + "% της διαδρομής είναι κοντά σε εχθρό· η πίστα θα παίζεται σχεδόν όλη σκυφτά.");
     }
+  }
+  // 9. Λεπτός πάγος: προλαβαίνει να αντιδράσει; νιώθει τον μηχανισμό; πατά κάπου ασφαλής ανά λίγα μέτρα;
+  if (m.type === "ice") {
+    const thin = (x, z) => T.thinAt(L, x, z);
+    if (m.warn < 0.9) E("Πάγος: η προειδοποίηση κρατά " + m.warn + "″· θέλει τουλάχιστον 0,9″.");
+    if (m.still < 2) E("Πάγος: η ακινησία τιμωρείται σε " + m.still + "″· δεν προλαβαίνει κανείς να σκεφτεί.");
+    if (thin(L.spawn.x, L.spawn.z)) E("Πάγος: η αφετηρία είναι πάνω σε λεπτό πάγο.");
+    objs.forEach((o) => T.points(o).forEach((q) => thin(q.x, q.z) && E("Πάγος: ο στόχος «" + o.id + "» είναι πάνω σε λεπτό πάγο· εκεί δεν μπορεί να σταθεί.")));
+    (L.links || []).forEach((l) => [l.a, l.b].forEach((q) => thin(q.x, q.z) && E("Πάγος: η σκάλα «" + l.id + "» ξεκινά από λεπτό πάγο.")));
+    let far = 0,
+      on = 0,
+      all = 0;
+    route.forEach((leg) => {
+      let run = 0;
+      (leg.pts || []).forEach((p, i) => {
+        all++;
+        if (thin(p[0], p[1])) on++, (run += i ? Math.hypot(p[0] - leg.pts[i - 1][0], p[1] - leg.pts[i - 1][1]) : 0);
+        else run = 0;
+        far = Math.max(far, run);
+      });
+    });
+    info.push("Πάγος: " + Math.round((100 * on) / Math.max(1, all)) + "% της πιο σύντομης διαδρομής είναι λεπτός πάγος, το μακρύτερο κομμάτι " + far.toFixed(0) + " μ.");
+    if (!on) W("Πάγος: η διαδρομή δεν περνά από λεπτό πάγο· ο μηχανισμός δεν θα γίνει αισθητός.");
+    if (far > 14) W("Πάγος: " + far.toFixed(0) + " μ. χωρίς ασφαλές σημείο· θέλει ένα νησί στη μέση.");
   }
   if (m.type === "timer") {
     const need = total / T.WALK;

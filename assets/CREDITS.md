@@ -25,7 +25,8 @@
 | `textures/pipe_*.jpg` | Rusty Metal Sheet | Amal Kumar | https://polyhaven.com/a/rusty_metal_sheet | CC0 |
 | `models/woman.glb`, `models/woman_hair.glb`, `models/man.glb`, `models/man_hair.glb` | Βασικό σώμα, δέρματα young_caucasian_female2 και young_caucasian_male2, μαλλιά long01 και short01, eyebrow009/010, eyelashes01/02, μάτια | MakeHuman Community (Data Collection AB, Joel Palmius, Jonas Hauquier) | https://github.com/makehumancommunity/makehuman και https://github.com/Makehuman-2/MH2_Asset_Repository_CCO | CC0 |
 | `models/folk.glb` | Βασικό σώμα και μορφοποιήσεις, δέρματα young_caucasian_male, old_caucasian_male, old_asian_male, middleage_caucasian_female, μαλλιά short02, short04, ponytail01, eyebrow001/009, eyelashes01, μάτια | MakeHuman Community (Data Collection AB, Joel Palmius, Jonas Hauquier) | https://github.com/makehumancommunity/makehuman και https://github.com/Makehuman-2/MH2_Asset_Repository_CCO | CC0 |
-| σκελετός μέσα στα `models/folk.glb`, `man.glb`, `woman.glb`, `mon_*.glb` | Universal Base Characters (Standard): Superhero Male και Female | Quaternius | https://quaternius.com/packs/universalbasecharacters.html | CC0 |
+| `models/drowned.glb` | Βασικό σώμα και μορφοποιήσεις, δέρμα old_caucasian_male (μόνο για πόρους και ρυτίδες), δόντια teeth_shape01 | MakeHuman Community (Data Collection AB, Joel Palmius, Jonas Hauquier) | https://github.com/makehumancommunity/makehuman και https://github.com/Makehuman-2/MH2_Asset_Repository_CCO | CC0 |
+| σκελετός μέσα στα `models/folk.glb`, `man.glb`, `woman.glb`, `mon_*.glb`, `drowned.glb` | Universal Base Characters (Standard): Superhero Male και Female | Quaternius | https://quaternius.com/packs/universalbasecharacters.html | CC0 |
 | `models/hero_anims.glb` | Universal Animation Library (Standard), 18 κινήσεις | Quaternius | https://quaternius.com/packs/universalanimationlibrary.html | CC0 |
 | `../js/01b-icons.js` | Εικονίδια, απλοποιημένα και με δικά μας χρώματα· λίγα είναι εξ ολοκλήρου δικά μας | Lorc, Delapouite και συνεργάτες | https://game-icons.net | CC BY 3.0 (θέλει αναφορά: `credits.html`) |
 | `ui/arctic-map.webp` | Ακτογραμμές του χάρτη | Natural Earth | https://www.naturalearthdata.com | Κοινό κτήμα |
@@ -54,6 +55,10 @@
 ## Τα έξι τέρατα
 
 `models/mon_*.glb`: δικά μας, φτιαγμένα από την αρχή με κώδικα στο Blender (`tools/monsters`), ρούχα, κράνη, όπλα και υφές. Σκελετός και βασικό σώμα: Quaternius (CC0), όπως του ήρωα. Οδηγός για το ύφος ήταν μια εικόνα που έδωσε ο Νίκος στις 23/12/2026· δεν αντιγράφηκε, δεν υπάρχει στο αποθετήριο και δεν δόθηκε σε κανένα εργαλείο.
+
+## Ο Πνιγμένος
+
+`models/drowned.glb` (Greenland): δικό μας σχέδιο, φτιαγμένο με κώδικα στο Blender (`tools/monsters/drowned*.py`). Αναλογίες, πρόσωπο, ρούχα, σχοινί, μαλλιά, πάγος, χρώματα και οι δέκα κινήσεις είναι δικά μας, χωρίς εικόνα-οδηγό. Από έξω ήρθαν μόνο το βασικό σώμα, η φωτογραφία του δέρματος και τα δόντια του MakeHuman (CC0) και ο σκελετός του Quaternius (CC0). Η φωνή του φτιάχνεται με κώδικα (`js/08b-voices.js`). Δεν απεικονίζει πραγματικό πρόσωπο.
 
 ## Λόγκο
 

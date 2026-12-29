@@ -266,7 +266,7 @@ const STAGE = (() => {
       if (!LVL.on || !LVL.grp) return;
       NPC.number();
       yield* crew(k);
-      const cast = NPCQ.filter((q) => !home.has(q)).flatMap((q) => under(q.g));
+      const cast = NPCQ.filter((q) => !home.has(q)).flatMap((q) => under(q.g)).concat((MON.actors || []).flatMap((q) => under(q.g))); // και όσα οδηγεί η πίστα (js/02g-drowned.js)
       yield* warm(k, under(LVL.grp).concat(cast, under(player)), 0.3, 1);
     },
   };
@@ -470,6 +470,7 @@ const STAGE = (() => {
         S.want("mon");
         S.want("people");
         S.want("lvl");
+        if (MON.ask) MON.ask(id); // πλάσματα που υπάρχουν μόνο σε αυτή την πίστα
         const t0 = now();
         while (!(LOAD.done("lvl") && NPC.ready && MON.done) && now() - t0 < 30000 && (NPC.on || !LOAD.done("lvl"))) {
           if (LOAD.done("lvl") && (now() - t0 > 12000 || (LOAD.files["assets/models/folk.glb"] || {}).st === "bad")) break; // κάτι χάθηκε: η πίστα παίζεται με τις απλές φιγούρες
