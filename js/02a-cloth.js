@@ -88,6 +88,7 @@ const CLOTH = (() => {
     },
     DEPTH = { knit: 1.7, twill: 1.0, leather: 1.5, wool: 1.5, hair: 1.7 }, // πόσο ανάγλυφο
     TONE = { knit: 0.2, twill: 0.3, leather: 0.34, wool: 0.24, hair: 0.34 }, // πόσο σκουραίνουν οι κλωστές
+    YARN = { knit: [14, 18], twill: [52, 26], leather: [9, 9], wool: [40, 40], hair: [64, 2] }, // πόσα νήματα στο πλάτος και στο ύψος
     TEX = {};
   function fabric(kind) {
     if (TEX[kind]) return TEX[kind];
@@ -112,7 +113,13 @@ const CLOTH = (() => {
           dy = (at(x, y + 1) - at(x, y - 1)) * DEPTH[kind],
           l = Math.hypot(dx, dy, 1),
           g = 255 * sat(0.94 - TONE[kind] * (1 - at(x, y)) + (h3(x, y, 5) - 0.5) * 0.08);
-        d1.data[k] = d1.data[k + 1] = d1.data[k + 2] = g;
+        // κάθε νήμα έχει τη δική του απόχρωση, λίγο πιο ζεστή ή πιο ψυχρή, και μερικά είναι πιο ανοιχτά
+        const [ya, yb] = YARN[kind],
+          t = h3(Math.floor((x / N) * ya), Math.floor((y / N) * yb), 11) - 0.5,
+          q = Math.abs(t) > 0.485 ? 1.1 : 1;
+        d1.data[k] = g * q * (1 + 0.1 * t);
+        d1.data[k + 1] = g * q;
+        d1.data[k + 2] = g * q * (1 - 0.13 * t);
         d2.data[k] = 127.5 + (127.5 * dx) / l;
         d2.data[k + 1] = 127.5 + (127.5 * dy) / l;
         d2.data[k + 2] = 127.5 + 127.5 / l;
@@ -1032,7 +1039,8 @@ const CLOTH = (() => {
   // σχήμα με τα χρώματα στις κορυφές: μία εντολή σχεδίασης ανά χαρακτήρα αντί για δέκα.
   const PARTS = ["coat", "pants", "boots", "vest", "trim", "bib", "epaul"],
     ONE = {};
-  function merge(key, list) {
+  // list: [σχήμα, χρώμα, κομμάτι]. st: στιλ των ρούχων (js/02g-tones.js)
+  function merge(key, list, T, st) {
     if (ONE[key]) return ONE[key];
     const g = new THREE.BufferGeometry(),
       ix = [],
@@ -1053,6 +1061,7 @@ const CLOTH = (() => {
     });
     g.setAttribute("color", new THREE.Float32BufferAttribute(cols, 3));
     g.setIndex(ix);
+    TONES.join(list, T, st).forEach((a, i) => g.setAttribute(i ? "cut" : "tone", new THREE.BufferAttribute(a, 4)));
     return (ONE[key] = g);
   }
   const plain = (kind, own) => {
@@ -1061,7 +1070,7 @@ const CLOTH = (() => {
       m.color.setRGB(1, 1, 1);
       m.vertexColors = true;
       m.side = THREE.DoubleSide;
-      return m;
+      return TONES.crowd(m);
     };
     return own ? mk() : (MATS["one" + kind] = MATS["one" + kind] || mk());
   };
@@ -1081,19 +1090,20 @@ const CLOTH = (() => {
         return o;
       },
       E = extra || [],
-      eKey = (L) => T.key + L.map((e) => e.geo.uuid + (e.bone || "") + (own && e.k ? "k" + e.k : e.color)).join();
+      st = look.style || (F.coat === "leather" ? 3 : 0), // μουσαμάς: χωρίς λάστιχα και πουκάμισο
+      eKey = (L) => T.key + st + L.map((e) => e.geo.uuid + (e.bone || "") + (own && e.k ? "k" + e.k : e.color)).join();
     body.geometry = look.noHead ? T.hands : look.pants == null ? T.skinLegs : T.skin;
     if (look.beard != null) on.beard = sewOn(T.beard, C.mat("hair", look.beard, false, true));
     if (own) {
       use.forEach((k) => (on[k] = sewOn(geoOf(k), k === "trim" ? C.gold(look.trim, true) : C.mat(F[k], look[k], true, true))));
       const dyed = E.filter((e) => e.k),
         fixed = E.filter((e) => !e.k);
-      if (dyed.length) on.hung = sewOn(merge(eKey(dyed), dyed.map((e) => [hang(body, T, e), new THREE.Color(e.k, e.k, e.k)])), plain("wool", true));
-      if (fixed.length) on.fixed = sewOn(merge(eKey(fixed), fixed.map((e) => [hang(body, T, e), tone(e.color)])), plain("wool"));
+      if (dyed.length) on.hung = sewOn(merge(eKey(dyed), dyed.map((e) => [hang(body, T, e), new THREE.Color(e.k, e.k, e.k)]), T, st), plain("wool", true));
+      if (fixed.length) on.fixed = sewOn(merge(eKey(fixed), fixed.map((e) => [hang(body, T, e), tone(e.color)]), T, st), plain("wool"));
       return on;
     }
-    const key = use.map((k) => k + look[k]).join() + eKey(E); // το eKey ξεχωρίζει και το σώμα
-    on.all = sewOn(merge(key, use.map((k) => [geoOf(k), tone(look[k], k === "trim" ? 1.9 : 1.5)]).concat(E.map((e) => [hang(body, T, e), tone(e.color)]))), plain(F.coat));
+    const key = st + use.map((k) => k + look[k]).join() + eKey(E); // το eKey ξεχωρίζει και το σώμα
+    on.all = sewOn(merge(key, use.map((k) => [geoOf(k), tone(look[k], k === "trim" ? 1.9 : 1.5), k]).concat(E.map((e) => [hang(body, T, e), tone(e.color)])), T, st), plain(F.coat));
     return on;
   };
   C.gold = (c, skin) =>
