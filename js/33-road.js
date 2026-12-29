@@ -33,7 +33,7 @@ const ROAD = (() => {
       // Ισλανδία
       [14000, "torch", "moon"], [14500, "trail", "ember"], [15050, "podium", "lava"], [15600, "cloth", "scale"], [16150, "knife", "lava"], [16700, "frame", "lava"],
       [17300, "mood", "volcano", 1], [18000, "cloth", "magma", 1],
-    ].map((a, i) => ({ i, at: a[0], slot: a[1], id: a[2], big: !!a[3], key: a[1] + "." + a[2] })),
+    ].map((a, i) => ({ i, at: a[0], slot: a[1], id: a[2], big: !!a[3], key: a[1] + "." + a[2] })).map((s) => ((s.r = RARITY.of(s)), s)),
     // ποια πίστα δείχνει το κάθε κομμάτι του δρόμου· η επόμενη που δεν έχει χτιστεί φαίνεται στην ομίχλη
     LAND = [["pole", 0], ["lapland", 9000], ["iceland", 13500]],
     AGAIN = 0.2, // ξανά, αμέσως

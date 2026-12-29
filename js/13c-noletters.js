@@ -65,7 +65,7 @@
     [/^(Tap|Click) /, "👆"],
   ];
   // πού ΔΕΝ πειράζουμε το κείμενο
-  const SKIP = "button, a, .tb, #hT, .plN b, #dCard .dT, #dCard .dS, svg, #note, #touch, .gx, script, style, input, textarea, #gChip, #gToast, #gArrow, #lvChip, .rdSign, #ldRep";
+  const SKIP = "button, a, .tb, #hT, .plN b, #dCard .dT, #dCard .dS, svg, #note, #touch, .gx, script, style, input, textarea, #gChip, #gToast, #gArrow, #lvChip, .rdSign, .hN, #ldRep";
   // κείμενα που απλώς εξαφανίζονται: οδηγίες πληκτρολογίου, η παλιά περιγραφή της οθόνης έναρξης
   const DROP = "#hint, #op, #aTit";
   const LET = /[A-Za-z\u0370-\u03ff\u1f00-\u1fff]/;

@@ -419,6 +419,7 @@ const ROADV = (() => {
       by = roadY(x + cx) - H * 0.062,
       px = x - r - 11 * U,
       iron = lit ? "#4a3a30" : "#1c202c",
+      rar = "rgba(" + RARITY.RGB[s.r].join() + ",", // το σίδερο γύρω από το τζάμι έχει το χρώμα της σπανιότητας
       edge = lit ? "rgba(255,190,110,.75)" : "rgba(138,160,208,.36)",
       f = lit ? 0.9 + 0.1 * Math.sin(now / 190 + s.i * 2.1) * Math.sin(now / 430 + s.i) : 0;
     if (lit) {
@@ -454,11 +455,11 @@ const ROADV = (() => {
     g.closePath();
     g.fill();
     g.lineWidth = (s.big ? 3 : 2) * U;
-    g.strokeStyle = s.big ? (lit ? "#f3d996" : "rgba(217,178,90,.72)") : edge;
+    g.strokeStyle = rar + (lit ? ".95)" : ".6)");
     g.stroke();
     if (!s.big) return;
     // τα μεγάλα δώρα: αγκάθινο στεφάνι γύρω από το φανάρι
-    g.strokeStyle = lit ? "rgba(243,217,150,.85)" : "rgba(217,178,90,.42)";
+    g.strokeStyle = rar + (lit ? ".85)" : ".42)");
     g.lineWidth = 2.2 * U;
     g.beginPath();
     for (let i = 0; i < 18; i++) {
@@ -869,7 +870,7 @@ const ROADV = (() => {
         const it = inBox[s.box],
           k = it ? 2 : s.at <= shown ? 1 : 0,
           h = k + (it ? it.key : "");
-        if (b.dataset.k !== h) (b.dataset.k = h), (b.querySelector(".in").innerHTML = it ? pic(it) : GIFTS.box(k));
+        if (b.dataset.k !== h) (b.dataset.k = h), (b.querySelector(".in").innerHTML = it ? pic(it) + RARITY.stars(it.r) : GIFTS.box(k)), [1, 2, 3].forEach((r) => b.classList.toggle("r" + r, !!it && it.r === r));
         b.classList.toggle("wait", k === 1);
         b.classList.toggle("on", k === 2);
         b.classList.toggle("nx", s.a === nx);
@@ -902,7 +903,7 @@ const ROADV = (() => {
     layer.innerHTML =
       S.map((s) => {
         const r = lampR(s);
-        return "<button class=\"rdS" + (s.big ? " big" : "") + "\" data-n=\"" + s.a + "\" aria-label=\"" + s.slot + " " + s.id + ", " + s.at + " points\" style=\"left:" + px(X[s.a] - r) + ";top:" + px(lampY(s.a) - r) + ";width:" + px(2 * r) + ";height:" + px(2 * r) + "\">" + pic(s) + "<i class=\"ck\">" + ICONS.svg("check") + "</i><span>" + num(s.at) + "</span></button>";
+        return "<button class=\"rdS" + (s.big ? " big" : "") + "\" data-n=\"" + s.a + "\" aria-label=\"" + s.slot + " " + s.id + ", " + s.at + " points\" style=\"left:" + px(X[s.a] - r) + ";top:" + px(lampY(s.a) - r) + ";width:" + px(2 * r) + ";height:" + px(2 * r) + "\">" + pic(s) + RARITY.stars(s.r) + "<i class=\"ck\">" + ICONS.svg("check") + "</i><span>" + num(s.at) + "</span></button>";
       }).join("") +
       ALL.filter((s) => s.slot === "box").map((s) => {
         const r = boxR();
@@ -979,12 +980,13 @@ const ROADV = (() => {
     const q = box.querySelector(".go.bg");
     if (!big && n && left && boxed) {
       q.style.display = "";
-      q.innerHTML = "<span class=\"pp\">" + GIFTS.art(GIFTS.chances().find((t) => /form|look/.test(t.slot) && t.items.length).items[0]) + "</span><span class=\"q\">" + pips(left) + "</span>";
+      q.innerHTML = "<span class=\"pp\">" + GIFTS.art(villain()) + "</span><span class=\"q\">" + pips(left) + "</span>";
       q.onclick = () => goTo(GIFTS.turn());
       q.setAttribute("aria-label", "A villain form within " + left + " gifts");
     }
   }
 
+  const villain = () => GIFTS.chances().flatMap((t) => t.items).find((g) => g.big); // μια μορφή τέρατος που του λείπει
   const goTo = (s) => {
     if (trip) land_();
     vx = 0;
@@ -1018,22 +1020,23 @@ const ROADV = (() => {
     // ό,τι έχει ήδη φαίνεται σβηστό με ✓· δεν ξαναβγαίνει
     const has = (g) => GIFTS.mine(g.key) || (g.slot === "form" && (PLAYERS.cur().won || []).includes(g.id)),
       cell = (t) =>
-      "<div class=\"sort" + (/form|look/.test(t.slot) ? " lk" : "") + (t.pc ? "" : " no") + "\" data-k=\"" + t.slot + "\"><span class=\"its\">" +
-      GIFTS.POOL.filter((g) => g.slot === t.slot).map((g) => "<i class=\"" + (has(g) ? "got" : "") + "\">" + pic(g) + (has(g) ? ICONS.svg("check") : "") + "</i>").join("") +
-      "</span><b>" + t.pc + "%</b>" + "</div>";
+        "<div class=\"sort r" + t.r + (t.pc ? "" : " no") + "\"><span class=\"hd_\"><b>" + t.pc + "%</b>" + RARITY.stars(t.r) + "</span><span class=\"its\">" +
+        // nt: δεν το έχει, αλλά δεν μπορεί να βγει από αυτό το κουτί (το σίγουρο έχει μόνο μορφές)
+        GIFTS.POOL.filter((g) => g.r === t.r).map((g) => "<i data-g=\"" + g.key + "\" class=\"" + (has(g) ? "got" : t.items.includes(g) ? "" : "nt") + "\">" + pic(g) + (has(g) ? ICONS.svg("check") : "") + "</i>").join("") +
+        "</span></div>";
     c.innerHTML =
       "<div class=\"hd\">" + GIFTS.box(s.at <= p ? 1 : 0) +
       (s.at <= p ? "<button class=\"pri\" id=\"rdGo\">Open</button>" : "<span class=\"mis\"><b>" + num(s.at - p) + star + "</b><em><i style=\"width:" + Math.max(3, Math.min(100, (100 * (p - from(s))) / (s.at - from(s)))).toFixed(1) + "%\"></i></em></span>") +
-      (left ? "<div class=\"by\">" + pic(T[0].items[0] || T[1].items[0]) + pips(left) + "</div>" : "") +
+      (left ? "<div class=\"by\">" + pic(villain()) + pips(left) + "</div>" : "") +
       "<button class=\"cls\" aria-label=\"Close\">" + ICONS.svg("x") + "</button></div><div class=\"ks\">" + T.map(cell).join("") + "</div>";
     c.classList.add("on");
     c.querySelector(".cls").onclick = shut;
     // με το κλειδί δοκιμών κάθε δώρο δοκιμάζεται από εδώ, χωρίς να γραφτεί τίποτα
-    if (LV.test) c.querySelectorAll(".its i").forEach((q, i) => (q.onclick = () => card(GIFTS.KINDS.flatMap((k) => GIFTS.POOL.filter((g) => g.slot === k))[i])));
+    if (LV.test) c.querySelectorAll(".its i").forEach((q) => (q.onclick = () => card(GIFTS.of(q.dataset.g))));
     const b = $("rdGo");
     if (b) b.onclick = () => ceremony(s);
   }
-  // Η σκηνή, κάτω από τέσσερα δευτερόλεπτα· ένα πάτημα την τελειώνει. Το δώρο έχει ήδη γραφτεί πριν αρχίσει.
+  // Η σκηνή, κάτω από τέσσερα δευτερόλεπτα (πέντε και κάτι για ένα Mythic)· ένα πάτημα την τελειώνει. Το δώρο έχει ήδη γραφτεί πριν αρχίσει.
   // Σκοτάδι, τα μάτια πλησιάζουν γύρω από το κουτί, οι αλυσίδες πέφτουν, και το φως δείχνει τι έχει μέσα.
   let cerT = [];
   function ceremony(s) {
@@ -1042,10 +1045,10 @@ const ROADV = (() => {
     if (!it) return shut();
     shut();
     let over = false;
-    c.className = it.big ? "on big" : "on";
+    c.className = "on r" + it.r + (it.big ? " big" : "");
     c.innerHTML =
       "<div class=\"ey\">" + Array.from({ length: 9 }, (_, i) => "<i style=\"--a:" + (i * 40 + 12 + rnd(i, 71) * 18).toFixed(0) + "deg;--d:" + (0.15 + rnd(i, 72) * 0.9).toFixed(2) + "s;--s:" + (0.7 + rnd(i, 73) * 0.8).toFixed(2) + "\"></i>").join("") + "</div>" +
-      "<div class=\"lt\"></div><div class=\"bxA\">" + GIFTS.box(0) + "</div><div class=\"bxB\">" + GIFTS.box(1) + "</div><div class=\"ch\"><i></i><i></i></div><div class=\"gf\">" + pic(it) + "</div>" +
+      "<div class=\"lt\"></div><div class=\"bxA\">" + GIFTS.box(0) + "</div><div class=\"bxB\">" + GIFTS.box(1) + "</div><div class=\"ch\"><i></i><i></i></div><div class=\"gf\">" + pic(it) + "</div><div class=\"sr\">" + RARITY.stars(it.r) + "</div>" +
       "<div class=\"bt\"><button class=\"pri\" id=\"rdPut\">" + ICONS.svg("check") + "Use</button><button id=\"rdOk\">" + ICONS.svg(GIFTS.earned(ROAD.pts()) > GIFTS.opened() + 1 ? "next" : "x") + "</button></div>";
     void c.offsetWidth;
     c.classList.add("go");
@@ -1055,17 +1058,27 @@ const ROADV = (() => {
       if (over) return;
       over = true;
       cerT.splice(0).forEach(clearTimeout);
+      c.classList.remove("hush");
       c.classList.add("end");
       GIFTS.seen();
       dressSteps();
       head();
       tone(it.big ? 98 : 196, 2.4, "sine", 0.16);
       tone(it.big ? 147 : 294, 2, "sine", 0.1);
+      // ένας τόνος για κάθε αστέρι
+      for (let i = 0; i < it.r; i++) cerT.push(setTimeout(() => tone([392, 466, 370][i], 1.6, "sine", 0.07), 60 + 400 * i));
+      if (it.r === 3) tone(41, 3.6, "sine", 0.24), tone(49, 3.2, "triangle", 0.08);
     };
     tone(46, 2.6, "sine", 0.22);
     S_(900, () => tone(61, 0.5, "triangle", 0.16));
     S_(1700, () => tone(55, 0.5, "triangle", 0.2));
-    S_(3200, show);
+    if (it.r < 3) S_(3200, show);
+    else {
+      // Mythic: το φως σβήνει, δύο χτύποι καρδιάς, και μετά
+      S_(3200, () => c.classList.add("hush"));
+      [3500, 3780, 4500, 4780].forEach((t, i) => S_(t, () => tone(i % 2 ? 44 : 52, 0.35, "sine", 0.26)));
+      S_(5300, show);
+    }
     const done = () => {
       c.className = "";
       c.innerHTML = "";
@@ -1100,9 +1113,9 @@ const ROADV = (() => {
       sel = home_ ? home_.a : -1;
     layer.querySelectorAll(".rdS").forEach((b) => b.classList.toggle("sel", +b.dataset.n === sel));
     c.innerHTML =
-      "<span class=\"pv\">" + pic(s) + "</span>" +
+      "<span class=\"pv\">" + pic(s) + RARITY.stars(s.r) + "</span>" +
       (ROAD.has(s)
-        ? (kin.length > 1 ? "<span class=\"kin\">" + kin.map((q, i) => "<button data-k=\"" + i + "\" class=\"" + (q === s ? "me " : "") + (worn(q) ? "use" : "") + "\" aria-label=\"" + q.slot + " " + q.id + "\">" + pic(q) + "</button>").join("") + "</span>" : "") +
+        ? (kin.length > 1 ? "<span class=\"kin\">" + kin.map((q, i) => "<button data-k=\"" + i + "\" class=\"r" + q.r + " " + (q === s ? "me " : "") + (worn(q) ? "use" : "") + "\" aria-label=\"" + q.slot + " " + q.id + "\">" + pic(q) + "</button>").join("") + "</span>" : "") +
           "<button class=\"" + (used ? "off" : "pri") + "\" id=\"rdUse\">" + (used ? "Remove" : ICONS.svg("check") + "Use") + "</button>"
         : "<span class=\"mis\"><b>" + num(s.at - p) + star + "</b><em><i style=\"width:" + ((100 * p) / s.at).toFixed(1) + "%\"></i></em></span>") +
       "<button class=\"cls\" aria-label=\"Close\">" + ICONS.svg("x") + "</button>";
