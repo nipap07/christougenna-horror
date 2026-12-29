@@ -32,6 +32,10 @@
   --panel: linear-gradient(170deg, rgba(30, 13, 14, 0.97), rgba(9, 5, 7, 0.98));
   --line: rgba(217, 178, 90, 0.38);
   --line-soft: rgba(239, 228, 207, 0.14);
+  /* σπανιότητα (js/31f-rarity.js): Common, Legendary, Mythic */
+  --r1: #b0b8c4;
+  --r2: #f0bc54;
+  --r3: #ff4a3e;
   --title: "Fell SC", "IM Fell English SC", Georgia, serif;
   --ui: "Barlow C", "Barlow Condensed", system-ui, -apple-system, "Segoe UI", sans-serif;
   --vw: 1vw;
@@ -1949,55 +1953,347 @@ html:not(.ready) #dCard .dBtns {
     0 0 0 2px var(--gold),
     0 0 14px rgba(217, 178, 90, 0.7);
 }
-#aForms {
+/* σπανιότητα: ένα χρώμα και τόσα αστέρια. Ό,τι έχει κλάση r1, r2 ή r3 το παίρνει από εδώ */
+.r1 {
+  --rc: var(--r1);
+  --rb: #3b4048;
+}
+.r2 {
+  --rc: var(--r2);
+  --rb: #5d3f12;
+}
+.r3 {
+  --rc: var(--r3);
+  --rb: #6d0f12;
+}
+.rs {
+  display: inline-flex;
+  gap: 1px;
+  line-height: 0;
+  color: var(--rc);
+}
+.rs .ic,
+button .rs .ic {
+  width: 11px;
+  height: 11px;
+  margin: 0;
+  color: var(--rc);
+  filter: drop-shadow(0 1px 1px #000);
+}
+/* ---- Παίκτες (js/33c-heroes.js) ---- */
+.hG {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(4, 1fr);
   gap: 8px;
 }
-/* τρεις στήλες: όλες οι μορφές και η σειρά των σκοτεινών χωρούν χωρίς κύλιση, και στα τέσσερα μεγέθη οθόνης */
-#aForms > .fm {
+.hc {
+  position: relative;
+  display: block;
   min-width: 0;
-  min-height: 46px;
-  padding: 4px 5px;
-  gap: 6px;
-  font-size: 0.86rem;
-  letter-spacing: 0.05em;
+  min-height: 0;
+  height: min(114px, calc((94 * var(--vh) - 34px) / 3));
+  padding: 0;
+  overflow: hidden;
+  background:
+    linear-gradient(180deg, transparent 52%, rgba(4, 2, 4, 0.55)),
+    radial-gradient(ellipse at 50% 78%, var(--rb), #0d090d 82%);
+  border: 1px solid color-mix(in srgb, var(--rc) 55%, #120a0c);
+  border-bottom: 3px solid var(--rc);
+  border-radius: 6px;
 }
-#aForms > .fm > .ic {
-  width: 19px;
-  height: 19px;
+.pt_ {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  height: 100%;
+  aspect-ratio: 1;
+  transform: translateX(-50%);
+}
+.fcP {
+  background: url(../assets/ui/faces_c.webp) calc(var(--i) * 25%) calc(var(--r) * 100%) / 500% 200%;
+}
+.hc > .nm {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 16px 2px 5px;
+  font-weight: 600;
+  font-size: 0.86rem;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+  text-align: center;
+  text-shadow: 0 1px 3px #000;
+  background: linear-gradient(transparent, rgba(5, 3, 5, 0.88) 62%);
+}
+.hc > .rs {
+  position: absolute;
+  left: 6px;
+  top: 6px;
+}
+.hc > .hrt {
+  position: absolute;
+  right: 5px;
+  top: 5px;
+  width: 17px;
+  height: 17px;
   margin: 0;
 }
-#aForms .on {
-  border-color: var(--gold);
-  color: var(--gold-hi);
+.hrt path {
+  fill: rgba(8, 4, 6, 0.5);
+  stroke: var(--ink);
+  stroke-width: 34;
 }
-/* μορφές που κερδίζονται (js/32-rewards.js) */
-.fm {
-  position: relative;
+.fv .hrt path,
+.hF.on .hrt path {
+  fill: #e2303a;
+  stroke: #ffd9cf;
+  stroke-width: 22;
 }
-.fm.lk {
+/* κλειδωμένος: μαύρη σιλουέτα με ένα λεπτό περίγραμμα, και λουκέτο */
+.hc.lk > .pt_ {
+  filter: brightness(0) drop-shadow(0 0 1px color-mix(in srgb, var(--rc) 70%, #888)) drop-shadow(0 0 5px var(--rb));
+}
+/* μάτια της σιλουέτας, στα ίδια σημεία με το πορτρέτο */
+.ey_ {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  height: 100%;
+  aspect-ratio: 1;
+  transform: translateX(-50%);
+  --e: #f2f6ff;
+}
+.ey_.am {
+  --e: #ffb63c;
+  --t: 16deg;
+}
+.ey_::before,
+.ey_::after {
+  content: "";
+  position: absolute;
+  left: 40.4%;
+  top: 34%;
+  width: 7%;
+  height: 4%;
+  background: var(--e);
+  border-radius: 50%;
+  box-shadow: 0 0 7px 1px var(--e);
+  transform: translate(-50%, -50%) rotate(var(--t, 0deg));
+}
+.ey_::after {
+  left: 49.5%;
+  transform: translate(-50%, -50%) rotate(calc(-1 * var(--t, 0deg)));
+}
+.ey_.la::before,
+.ey_.la::after {
+  top: 35.5%;
+}
+.hc.lk {
+  background: radial-gradient(ellipse at 50% 70%, color-mix(in srgb, var(--rb) 55%, #0b0809), #08060a 84%);
+  border-color: color-mix(in srgb, var(--rc) 26%, #120a0c);
+  border-bottom-color: color-mix(in srgb, var(--rc) 50%, #120a0c);
+}
+.hc.lk > .nm {
   color: var(--dim);
 }
-.fm.lk > .ic {
-  opacity: 0.45;
+/* αυτός που παίζει, ή η εμφάνιση που φορά: φωτεινό δαχτυλίδι στο χρώμα του χαρτιού, ώστε να μη μοιάζει με σπανιότητα */
+.hc.on {
+  border-color: #fff4dc;
+  box-shadow:
+    0 0 0 2px #fff4dc,
+    0 0 18px rgba(255, 236, 200, 0.35);
 }
-.fm.pk {
-  border-color: var(--dim);
-}
-.fm .lkI,
-.pt .lkI {
+.lkI,
+.ckI {
   position: absolute;
-  top: 4px;
+  top: 5px;
   right: 6px;
   line-height: 0;
 }
-.fm .lkI .ic,
-.pt .lkI .ic {
+.lkI .ic,
+button .lkI .ic {
   width: 15px;
   height: 15px;
   margin: 0;
-  color: var(--gold);
+  color: #d8cdbb;
+}
+/* η σελίδα ενός παίκτη: οι καρτέλες φεύγουν, μένει αυτός και ό,τι τον αφορά */
+#apr.pg #aTabs {
+  display: none;
+}
+#apr.pg #aPanel {
+  align-self: stretch;
+  position: relative;
+  width: calc(56 * var(--vw) - var(--sal));
+  max-height: none;
+  margin-left: calc(22px + var(--sal));
+  padding: calc(14px + var(--sat)) 0 calc(16px + var(--sab));
+}
+#apr.pg #aForms {
+  height: 100%;
+}
+/* το χρώμα της σπανιότητας ανεβαίνει σαν ανταύγεια γύρω από το βάθρο */
+#apr[data-r="1"] {
+  --glow: rgba(150, 165, 190, 0.16);
+}
+#apr[data-r="2"] {
+  --glow: rgba(240, 170, 60, 0.2);
+}
+#apr[data-r="3"] {
+  --glow: rgba(230, 24, 22, 0.32);
+}
+#apr.pg {
+  background:
+    radial-gradient(ellipse 34% 60% at 78% 100%, var(--glow), transparent),
+    linear-gradient(90deg, rgba(5, 3, 4, 0.92) 30%, rgba(5, 3, 4, 0.7) 54%, transparent 74%);
+}
+.hP {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  height: 100%;
+}
+.hB {
+  min-height: 46px;
+}
+.hP > .hN {
+  margin: auto 0 0;
+  font: 400 clamp(2.4rem, calc(15 * var(--vh)), 4rem) / 1 var(--title);
+  letter-spacing: 0.02em;
+  color: #f6ead3;
+  text-shadow: 0 0 26px color-mix(in srgb, var(--rc) 55%, transparent), 0 2px 6px #000;
+}
+.hP > .rs {
+  gap: 4px;
+  margin: 8px 0 auto 3px;
+}
+.hP > .rs .ic {
+  width: 24px;
+  height: 24px;
+}
+.hR {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  margin-bottom: 12px;
+}
+.hR button {
+  min-height: 52px;
+}
+.hS u {
+  margin-left: 4px;
+  text-decoration: none;
+  letter-spacing: 0.04em;
+  color: var(--dim);
+}
+.hF {
+  width: 58px;
+  padding: 0;
+}
+.hF .ic {
+  width: 25px;
+  height: 25px;
+  margin: 0;
+}
+/* η ιδιότητά του: δεν είναι κουμπί, γι' αυτό στρογγυλή και χωρίς φόντο κουμπιού */
+.pw {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  color: #cfe6f2;
+  background: radial-gradient(circle, #23323c, #0a0d12 75%);
+  border: 1px solid rgba(190, 220, 235, 0.45);
+  border-radius: 50%;
+}
+.pw .ic {
+  width: 30px;
+  height: 30px;
+}
+.hGo {
+  width: min(330px, 100%);
+  min-height: 62px;
+  font-size: 1.4rem;
+}
+.hGo.is {
+  color: var(--dim);
+}
+.hHow {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 62px;
+  padding: 6px 20px;
+  background: rgba(12, 8, 10, 0.9);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+.hHow .ic {
+  width: 32px;
+  height: 32px;
+  color: var(--gold-hi);
+}
+.hHow .i-next {
+  width: 16px;
+  height: 16px;
+  color: var(--dim);
+}
+.hHow .rdP {
+  width: 44px;
+  height: 44px;
+}
+/* οι εμφανίσεις του */
+.hK > .hN {
+  margin: auto 0 12px;
+  font-size: clamp(1.7rem, calc(9 * var(--vh)), 2.4rem);
+}
+.hK > .rs {
+  display: none;
+}
+.hW {
+  display: flex;
+  gap: 16px;
+  margin-bottom: auto;
+}
+.hW .hc {
+  width: calc(46 * var(--vh));
+  max-width: calc(25 * var(--vw));
+  height: calc(50 * var(--vh));
+}
+.hW .rs .ic {
+  width: 15px;
+  height: 15px;
+}
+.hW .hc.pk:not(.on) {
+  border-color: var(--rc);
+  box-shadow: 0 0 20px var(--rb);
+}
+.hW .lkI .ic,
+.hW .ckI .ic {
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  color: #fff4dc;
+}
+/* δίπλα στο Back, ώστε οι κάρτες να μη μετακινούνται όταν φαίνεται */
+.hK > .hHow {
+  position: absolute;
+  right: 0;
+  top: calc(14px + var(--sat));
+  min-height: 46px;
+  padding: 0 14px;
+}
+.hK .hHow .rdP {
+  width: 38px;
+  height: 38px;
+}
+/* στα μικρά πλακίδια πάνω αριστερά είναι τα αστέρια, άρα το λουκέτο κάτω */
+.pt .lkI {
+  top: auto;
+  bottom: 3px;
+  right: 4px;
 }
 /* πώς κερδίζεται ό,τι είναι κλειδωμένο: κάτω από τον ήρωα, ώστε να μη σκεπάζει ποτέ τη λίστα */
 #aHow {
@@ -2039,7 +2335,14 @@ html:not(.ready) #dCard .dBtns {
   min-height: 0;
   aspect-ratio: 1;
   padding: 9px;
-  background: radial-gradient(circle at 50% 62%, #3a1a22, #0d090d 80%);
+  background: radial-gradient(circle at 50% 66%, var(--rb), #0d090d 82%);
+  border-color: color-mix(in srgb, var(--rc) 45%, #120a0c);
+  border-bottom: 3px solid var(--rc);
+}
+.pt > .rs {
+  position: absolute;
+  left: 4px;
+  top: 4px;
 }
 .pt > .rdP {
   width: 100%;
@@ -2053,14 +2356,17 @@ html:not(.ready) #dCard .dBtns {
   color: var(--dim);
 }
 .pt.on {
-  border-color: var(--gold);
-  box-shadow: 0 0 0 2px var(--gold);
+  border-color: #fff4dc;
+  box-shadow: 0 0 0 2px #fff4dc;
 }
 .pt.on > .ic {
   color: var(--gold-hi);
 }
+.pt.lk {
+  background: radial-gradient(circle at 50% 66%, color-mix(in srgb, var(--rb) 50%, #0b0809), #08060a 84%);
+}
 .pt.lk > .rdP {
-  filter: brightness(0) drop-shadow(0 0 1.5px rgba(235, 130, 120, 1));
+  filter: brightness(0) drop-shadow(0 0 1.5px var(--rc));
 }
 .pt.pk {
   border-color: var(--dim);
@@ -3086,9 +3392,32 @@ html.hold #load {
   filter: none;
 }
 .rdS.bx.on > .in {
-  border: 2px solid #8f7a5a;
+  border: 2px solid var(--rc);
   border-radius: 9px;
-  background: radial-gradient(circle at 50% 70%, #6a3a1a, #1a0d0c 78%);
+  background: radial-gradient(circle at 50% 70%, var(--rb), #1a0d0c 82%);
+}
+/* αστέρια κάτω από το τζάμι του φαναριού */
+.rdS > .rs,
+.rdS.bx > .in > .rs {
+  position: absolute;
+  left: 50%;
+  top: auto;
+  bottom: -5px;
+  padding: 0;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+#rdCard .pv {
+  position: relative;
+}
+#rdCard .pv > .rs {
+  position: absolute;
+  left: 50%;
+  bottom: -6px;
+  transform: translateX(-50%);
+}
+#rdCard .kin button {
+  border-bottom: 3px solid var(--rc);
 }
 .rdS.bx.on > .in > .rdP {
   padding: 5px;
@@ -3238,47 +3567,37 @@ html.hold #load {
   height: 100%;
   background: linear-gradient(90deg, #a8741f, var(--gold-hi));
 }
+/* τρεις σειρές, μία για κάθε σπανιότητα: το ποσοστό της, τα αστέρια της και ό,τι μπορεί να βγει */
 #rdOdds .ks {
-  display: grid;
+  display: flex;
   flex: 1;
-  grid-template-columns: repeat(24, 1fr);
+  flex-direction: column;
   gap: 7px;
   min-width: 0;
 }
-/* πάνω οι δύο ομάδες μορφών, στη μέση πέντε είδη μικρών, κάτω όλα τα όπλα */
 #rdOdds .sort {
   display: flex;
-  grid-column: span 5;
+  flex: 1;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px;
+  gap: 10px;
   min-width: 0;
-  padding: 4px 9px 4px 5px;
-  background: #15101a;
-  border: 1px solid rgba(140, 110, 150, 0.28);
-  border-radius: 8px;
+  padding: 4px 9px 4px 0;
+  background: linear-gradient(90deg, var(--rb), #140d14 26%);
+  border-left: 3px solid var(--rc);
+  border-radius: 6px;
 }
-#rdOdds .sort[data-k="trail"] {
-  grid-column: span 4;
-}
-#rdOdds .sort[data-k="knife"] {
-  grid-column: 1 / -1;
-  order: 1;
-}
-#rdOdds .sort.lk {
-  grid-column: span 12;
-  background: linear-gradient(90deg, #2c0f1c, #170d1c);
-  border-color: #8a3a4a;
-}
-#rdOdds .sort > b {
+#rdOdds .sort > .hd_ {
+  display: flex;
   flex: none;
-  font: 600 1.2rem/1 var(--ui);
-  font-variant-numeric: tabular-nums;
-  color: var(--ink);
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  width: 68px;
 }
-#rdOdds .sort.lk > b {
-  font-size: 1.45rem;
-  color: var(--gold-hi);
+#rdOdds .sort b {
+  font: 600 1.5rem/1 var(--ui);
+  font-variant-numeric: tabular-nums;
+  color: #fff4dc;
 }
 #rdOdds .by {
   display: flex;
@@ -3289,7 +3608,6 @@ html.hold #load {
   flex: none;
   width: 24px;
   height: 24px;
-  border: 1px solid #8a3a4a;
   border-radius: 5px;
 }
 #rdOdds .by .pips {
@@ -3330,10 +3648,6 @@ html.hold #load {
   min-width: 0;
   border: 0;
 }
-#rdOdds .lk .its i {
-  flex-basis: 48px;
-  width: 48px;
-}
 #rdOdds .its .rdP {
   width: 100%;
   height: 100%;
@@ -3342,6 +3656,9 @@ html.hold #load {
 #rdOdds .its .got .rdP {
   opacity: 0.25;
   filter: grayscale(1);
+}
+#rdOdds .its .nt .rdP {
+  opacity: 0.25;
 }
 #rdOdds .its .got .ic {
   position: absolute;
@@ -3401,7 +3718,7 @@ html.hold #load {
   width: calc(190 * var(--vh));
   height: calc(190 * var(--vh));
   margin: calc(-95 * var(--vh)) 0 0 calc(-95 * var(--vh));
-  background: radial-gradient(circle, rgba(255, 150, 60, 0.5), rgba(190, 40, 20, 0.2) 34%, transparent 66%);
+  background: radial-gradient(circle, color-mix(in srgb, var(--rc) 52%, transparent), color-mix(in srgb, var(--rb) 40%, transparent) 36%, transparent 66%);
 }
 #rdOpen.go .bxA {
   animation: rdGrow 3.2s ease-in forwards;
@@ -3495,6 +3812,72 @@ html.hold #load {
   opacity: 1;
   animation: rdRise 0.6s ease-out;
 }
+/* τα αστέρια ανάβουν ένα ένα */
+#rdOpen > .sr {
+  top: auto;
+  bottom: calc(66px + var(--sab));
+  transform: translateX(-50%);
+}
+#rdOpen .rs {
+  gap: 6px;
+}
+#rdOpen .rs .ic {
+  width: 24px;
+  height: 24px;
+  opacity: 0;
+}
+#rdOpen.end .rs .ic {
+  animation: rdStar 0.5s ease-out forwards;
+}
+#rdOpen.end .rs .ic:nth-child(2) {
+  animation-delay: 0.4s;
+}
+#rdOpen.end .rs .ic:nth-child(3) {
+  animation-delay: 0.8s;
+}
+@keyframes rdStar {
+  from {
+    opacity: 0;
+    transform: scale(2.1);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+/* Mythic: το κουτί σβήνει, μένουν μόνο τα μάτια. Μετά βγαίνει αργά μέσα στο κόκκινο, και τα μάτια μένουν γύρω του να κοιτούν */
+#rdOpen.hush > .bxA,
+#rdOpen.hush > .bxB,
+#rdOpen.hush > .ch {
+  visibility: hidden;
+}
+#rdOpen.hush > .lt {
+  opacity: 0.12;
+  animation: none;
+  transition: opacity 0.7s;
+}
+#rdOpen.hush .ey i {
+  opacity: 0.95;
+  animation: none;
+  transform: rotate(var(--a)) translateX(calc(48 * var(--vh))) rotate(calc(-1 * var(--a))) scale(calc(var(--s) * 1.25));
+}
+#rdOpen.r3.end .ey i {
+  opacity: 0.6;
+  animation: none;
+  transform: rotate(var(--a)) translateX(calc(64 * var(--vh))) rotate(calc(-1 * var(--a))) scale(calc(var(--s) * 1.25));
+  transition: opacity 1.4s, transform 2.2s ease-out;
+}
+#rdOpen.r3.end > .gf {
+  animation: rdRise 1.7s ease-out;
+}
+#rdOpen.r3.end > .lt {
+  animation: rdBreath 5s 1s ease-in-out infinite;
+}
+@keyframes rdBreath {
+  50% {
+    opacity: 0.62;
+  }
+}
 @keyframes rdRise {
   from {
     opacity: 0;
@@ -3517,44 +3900,6 @@ html.hold #load {
 #rdOpen .bt button {
   min-width: 118px;
 }
-/* εμφάνιση: πορτρέτα των σκοτεινών εμφανίσεων */
-.fmX {
-  display: grid;
-  grid-column: 1 / -1;
-  grid-template-columns: repeat(6, 1fr);
-  gap: 8px;
-}
-.fmX .fm {
-  min-width: 0;
-  min-height: 0;
-  padding: 3px;
-  aspect-ratio: 1;
-  background: radial-gradient(circle at 50% 60%, #3a1a22, #0d090d 80%);
-}
-.fmX .lkP {
-  width: 100%;
-  height: 100%;
-  border-radius: 5px;
-}
-.fmX .lk .lkP {
-  filter: brightness(0) drop-shadow(0 0 1.5px rgba(235, 130, 120, 1));
-}
-.fmX .fm.on {
-  box-shadow: 0 0 0 2px var(--gold);
-}
-.fmX .of {
-  position: absolute;
-  left: 3px;
-  bottom: 3px;
-  line-height: 0;
-}
-.fmX .fm .of .ic {
-  width: 14px;
-  height: 14px;
-  margin: 0;
-  color: var(--gold);
-  opacity: 1;
-}
 #aHow .rdP {
   width: 32px;
   height: 32px;
@@ -3564,28 +3909,22 @@ html.hold #load {
     gap: 7px;
     padding: 4px 9px;
   }
-  /* στενή οθόνη: το εικονίδιο πάνω από το όνομα */
-  #aForms > .fm {
-    flex-direction: column;
-    gap: 1px;
+  .hc > .nm {
     font-size: 0.74rem;
     letter-spacing: 0.03em;
-  }
-  #aForms > .fm > .ic {
-    width: 17px;
-    height: 17px;
   }
   #rdOdds .hd {
     width: 96px;
   }
-  #rdOdds .sort > b {
-    font-size: 1.05rem;
+  #rdOdds .sort {
+    gap: 5px;
+    padding-right: 5px;
   }
-  #rdOdds .sort.lk > b {
-    font-size: 1.2rem;
+  #rdOdds .sort > .hd_ {
+    width: 54px;
   }
-  #rdOdds .its i {
-    flex-basis: 38px;
+  #rdOdds .sort b {
+    font-size: 1.25rem;
   }
   #rdTop .tot small {
     margin-left: 2px;
@@ -3596,14 +3935,22 @@ html.hold #load {
   #aPanel {
     padding-block: 2px;
   }
-  #aForms {
+  .hG {
     gap: 6px;
   }
-  #aForms > .fm {
-    min-height: 42px;
+  #rdOpen.big .gf {
+    width: calc(58 * var(--vh));
+    height: calc(58 * var(--vh));
+    margin: calc(-38 * var(--vh)) 0 0 calc(-29 * var(--vh));
   }
-  .fmX {
-    gap: 6px;
+  .hc > .nm {
+    padding: 12px 2px 3px;
+  }
+  .hP > .rs {
+    margin-top: 4px;
+  }
+  .hR {
+    margin-bottom: 8px;
   }
   #aTabs {
     gap: 6px;
@@ -3625,9 +3972,8 @@ html.hold #load {
   #rdOdds .sort {
     padding-block: 2px;
   }
-  #rdOdds .its i,
-  #rdOdds .lk .its i {
-    flex-basis: 40px;
+  #rdOdds .its i {
+    flex-basis: 42px;
   }
 }
 

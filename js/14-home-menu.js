@@ -76,7 +76,6 @@
     document
       .querySelectorAll(".sw")
       .forEach((b) => b.classList.toggle("on", CUR[b.dataset.k] === +b.dataset.c));
-    document.querySelectorAll(".fm").forEach((b) => b.classList.toggle("on", b.dataset.f === FORM));
   }
   function apply() {
     if (HUMAN.setLook) HUMAN.setLook({ coat: CUR.coat, pants: CUR.pants, skin: CUR.skin });
@@ -126,33 +125,8 @@
       if (on) strip.scrollLeft = Math.max(0, on.offsetLeft - strip.clientWidth / 2 + 24);
     }, 0);
   }
-  {
-    const fg = $("aForms");
-    for (const k in FORMS) {
-      if (FORMS[k].of) continue;
-      const b = document.createElement("button");
-      b.className = "fm";
-      b.dataset.f = k;
-      b.innerHTML = ICONS.html(FORMS[k].i) + (HUMAN.girl && k === "reindeer" ? "Grandma" : FORMS[k].n);
-      b.onclick = () => (window.SG_PICK || setForm)(k); // κλειδωμένες μορφές: js/32-rewards.js
-      fg.appendChild(b);
-    }
-    // μια σειρά πορτρέτα: όποιο δεν έχει κερδηθεί φαίνεται μαύρη σιλουέτα
-    const row = document.createElement("div");
-    row.className = "fmX";
-    DARKS.forEach((k, i) => {
-      const b = document.createElement("button");
-      b.className = "fm";
-      b.dataset.f = k + "2";
-      b.setAttribute("aria-label", FORMS[k].n);
-      b.innerHTML = "<i class=\"lkP\" style=\"--i:" + i + ";--r:1\"></i><i class=\"of\">" + ICONS.html(FORMS[k].i) + "</i>";
-      b.onclick = () => (window.SG_PICK || setForm)(k + "2");
-      row.appendChild(b);
-    });
-    fg.appendChild(row);
-  }
-  // καρτέλες: χρώματα, μορφές, κατοικίδια, όπλα (τα δύο τελευταία τα γεμίζει το js/32-rewards.js)
-  const TABS = { c: ["aRows", ""], f: ["aForms", "grid"], p: ["aPets", "grid"], w: ["aArms", "grid"] };
+  // καρτέλες: χρώματα, παίκτες (js/33c-heroes.js), κατοικίδια, όπλα (τα δύο τελευταία τα γεμίζει το js/32-rewards.js)
+  const TABS = { c: ["aRows", ""], f: ["aForms", "block"], p: ["aPets", "grid"], w: ["aArms", "grid"] };
   document.querySelectorAll("#aTabs [data-t]").forEach(
     (b) =>
       (b.onclick = () => {
@@ -184,8 +158,10 @@
     set: setForm,
     // μόνο στη βιτρίνα: δεν διαλέγεται και δεν αποθηκεύεται
     show(k) {
-      LOOKS.dark(FORMS[k].of);
+      const own = typeof REW === "undefined" || REW.has(k);
+      LOOKS.dark(!!FORMS[k].of && !own); // κερδισμένη: με το φως της
       HUMAN.setForm(k);
+      if (k === FORM) return apply(); // η δική του, με τα χρώματα που διάλεξε
       if (HUMAN.setLook) HUMAN.setLook(Object.assign({}, CUR, FORMS[k].c));
     },
   };
