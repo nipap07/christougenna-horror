@@ -580,7 +580,7 @@ FEAR.add(
         (tx = x + Math.cos(a) * 9), (tz = z + Math.sin(a) * 9), (sp = 2.6);
         GREEN.act("swim");
       } else if (G.st) (tx = G.st.x), (tz = G.st.z), (sp = 5), hand(), (G.show = 0.9);
-      else if (thin && (G.k > 0.25 || G.s > 0.35)) (tx = x), (tz = z), (sp = 2.2 + 3.4 * Math.max(G.k, G.s / 3)), GREEN.act("swim"), (G.show = 0.7);
+      else if (thin && (G.k > 0.9 || G.s > 0.35)) (tx = x), (tz = z), (sp = 2.2 + 3.4 * Math.max(G.k, G.s / 3)), GREEN.act("swim"), (G.show = 0.7);
       else if (thin) return sight(dt, q);
       else if (G.e) {
         // λευκός πάγος: φτάνει ως την άκρη, σταματά, και κοιτά από κάτω
@@ -608,6 +608,8 @@ FEAR.add(
     const lookUp = () => GREEN.actor && !["look", "hang"].includes(GREEN.actor.name) && GREEN.act("look", { next: "hang" });
     const bone = (n) => (GREEN.actor ? GREEN.actor.bones[n].getWorldPosition(wv) : null);
     const ahead = (d, s) => [A.px + Math.sin(camYaw) * d - Math.cos(camYaw) * s, A.pz + Math.cos(camYaw) * d + Math.sin(camYaw) * s];
+    // ξεκινά το πέρασμα από κάπου πιο μακριά, και πάντα από βαθιά
+    const from = (x, z) => (put(f(), x, z), sink(DEEP.near - 0.5));
     const sight = (dt, q) => {
       const x = A.px,
         z = A.pz;
@@ -627,7 +629,7 @@ FEAR.add(
         // σχήμα: από αριστερά μακριά, κάτω από το επόμενο βήμα, και δίπλα δεξιά
         const k = Math.min(1, t / 2.7),
           p = ahead(mix(5.2, 2.6, ss(0, 0.6, k)) + 0.6 * ss(0.6, 1, k), mix(-3.6, 1.7, k));
-        if (t - dt <= 0 || !G.sh0) (G.sh0 = 1), put(q, ...p), once("under"), play("glide", 1, p[0], p[1], true);
+        if (t - dt <= 0 || !G.sh0) (G.sh0 = 1), from( ...p), once("under"), play("glide", 1, p[0], p[1], true);
         swim(p[0], p[1], 6, dt, 6);
         GREEN.act("swim");
         G.show = 0.85;
@@ -637,7 +639,7 @@ FEAR.add(
         if (once("palm")) G.pn = 0;
         if (t - dt <= 0) G.pt = 0.85;
         const p = ahead(2.1, 1.1);
-        if (t < 0.1) put(q, ...ahead(3.4, 2.4));
+        if (t < 0.1) from( ...ahead(3.4, 2.4));
         // το χέρι, όχι το σώμα, πάει στο σημείο που βλέπει ο παίκτης
         const b = bone("hand_r");
         G.pin = { b: "hand_r", x: p[0], z: p[1], y: -0.26, k: 2.3 };
@@ -655,7 +657,7 @@ FEAR.add(
       } else {
         if (once("face")) play("breath", 0.9, x, z, true);
         const p = ahead(2.3, 1.15);
-        if (t < 0.1 && hyp(X(q) - x, Z(q) - z) > 5) put(q, ...ahead(3.6, 2.4));
+        if (t < 0.1 && hyp(X(q) - x, Z(q) - z) > 5) from( ...ahead(3.6, 2.4));
         lookUp();
         G.pin = { b: "Head", x: p[0], z: p[1], y: -0.48, tilt: 1.2, k: 2.5 };
         swim(p[0], p[1], 5.5, dt, 0.01);

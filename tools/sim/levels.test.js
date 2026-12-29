@@ -7,7 +7,7 @@ const ok = (n, c, x) => { if (!c) bad++; console.log((c ? "PASS " : "FAIL ") + n
 const ORDER = {
   lapland: ["steps", "figure", "gone", "posts", "hunt", "inside", "shock", "note", "halldark", "gear2", "burst", "collapse", "stoveout", "knock", "run", "chase", "tree2", "tree3"],
   iceland: ["cageout", "shadow", "ring", "wakes", "dark", "clang", "valve", "valve2", "valve3", "keydark", "blast", "fuse1", "shock", "dim", "run", "chase", "icefall", "last"],
-  greenland: ["sing", "crate", "lesson", "taken", "under", "palm", "rope", "lampout", "deck", "lid", "below", "men", "beside", "cough1", "cough2", "power", "gone", "shock", "thawed", "calm", "circle", "tilt", "radio", "send1", "answer1", "send2", "answer2", "reply", "answer3", "run", "floes", "burst", "chase", "bridge", "serac", "light", "outro"],
+  greenland: ["sing", "crate", "lesson", "taken", "under", "palm", "face", "rope", "lampout", "deck", "lid", "below", "men", "beside", "cough1", "cough2", "power", "gone", "shock", "thawed", "calm", "circle", "tilt", "radio", "send1", "answer1", "send2", "answer2", "reply", "answer3", "run", "floes", "burst", "chase", "bridge", "serac", "light", "outro"],
 };
 const ROUTE = { lapland: { "σύντομος": [], "μακρύς": [[29, -15.5], [29, 6], [28.5, 12]] }, iceland: { "σύντομος": [[-3.4, 2], [6, 5]], "μακρύς": [[-3.4, 2], [13, 1], [21, 3], [21, 5.5], [15, 10]] }, greenland: { "σύντομος": [], "μακρύς": [[53.2, 44], [57, 51.4], [53.4, 58.4]] } };
 const chaseAt = { lapland: [16, -15.5], iceland: [3, -12], greenland: [40, -4.5] };
@@ -20,12 +20,13 @@ const save = (G, id, i, old) => {
   if (!old) (s.v = 2), (s.fl = 0);
   return new Map([["sg_lv", JSON.stringify({ [id]: s })]]);
 };
-// ---- Γροιλανδία: ο κανόνας του πάγου, και τέσσερις τρόποι να παίξεις ----
+// ---- Γροιλανδία: ο κανόνας του πάγου, και εφτά τρόποι να παίξεις ----
+const FLAGS = [[9, 65], [14.8, 60.5], [18.6, 54.6], [19.6, 47], [18.4, 40.4], [13.4, 36.6], [3.4, 34.4]], HALL = [[6, -15.5], [7, -20], [6, -15.5], [17, -15.5]];
 async function ice(ok, save, log) {
   // από στάση πάνω στον λεπτό πάγο, με συγκεκριμένη κίνηση: πότε ραγίζει, πότε σπάει
-  const at = async (x, z, fn, sec) => {
+  const at = async (x, z, fn, sec, first) => {
     const g = await open("greenland", save(await open("greenland"), "greenland", 2));
-    g.ev(`PL.set(${x},0,${z}+400);GREEN.state().safe=0;GREEN.state().cool=0;camYaw=Math.PI;hurt=0`);
+    g.ev(`PL.set(${x},0,${z}+400);GREEN.state().safe=0;GREEN.state().cool=0;GREEN.state().spared=${!first};camYaw=Math.PI;hurt=0`);
     const t0 = g.ev("FEAR.t"), R = { g };
     await g.run(sec, (i) => {
       g.ev("keys.KeyW=keys.KeyC=false;" + fn(g.ev("FEAR.t") - t0, R));
@@ -39,6 +40,8 @@ async function ice(ok, save, log) {
   let r = await at(-9, 49.6, () => RUN, 6);
   ok("πάγος: τρέξιμο, ράγισμα σε 0,75 s και σπάσιμο 1 s αργότερα", Math.abs(r.warn - 0.85) < 0.15 && Math.abs(r.break - r.warn - 1) < 0.1, r.warn.toFixed(2) + " s, " + r.break.toFixed(2) + " s");
   ok("πάγος: χάνει 22%, βγαίνει σε έδαφος που πατιέται, σε λιγότερο από 4 s", Math.abs(r.hurt - 0.22) < 0.01 && r.pos && r.pos[2] === 1 && r.out - r.break < 4, r.hurt.toFixed(2) + ", " + (r.out - r.break).toFixed(1) + " s");
+  r = await at(-9, 49.6, (t, R) => (R.spare === undefined ? RUN : ""), 9, true);
+  ok("πάγος: το πρώτο λάθος μόνο ραγίζει και προειδοποιεί, το δεύτερο σπάει", r.spare !== undefined && r.break > r.spare + 2.5, r.spare.toFixed(2) + " s, " + (r.break || 0).toFixed(2) + " s");
   r = await at(-9, 49.6, (t, R) => (R.warn !== undefined && t > R.warn + 0.8 ? LIGHT : RUN), 5);
   ok("πάγος: όποιος βαδίσει ελαφρά 0,8 s μετά το ράγισμα δεν πέφτει", r.break === undefined && r.hurt === 0, r.warn.toFixed(2) + " s");
   r = await at(-9, 49.6, () => LIGHT, 3.4);
@@ -73,12 +76,12 @@ async function ice(ok, save, log) {
     ok("greenland: δεν κολλά πουθενά", n > 150 && !stuck.length, n + " σημεία " + stuck.slice(0, 5).join(" | "));
   }
   // ολόκληρη η πίστα, με συνέχειες όπου χρειαστεί
-  for (const [who, o, max] of [["ελαφρύς", { ice: "light" }, 0], ["σταματά συχνά", { ice: "stop" }, 6], ["αργεί 0,7 s", { ice: "late", late: 0.7, wob: 0.1 }, 6], ["τρέχει πάντα", { ice: "run" }, 8]]) {
+  for (const [who, o, max] of [["ελαφρύς", { ice: "light" }, 0], ["σταματά συχνά", { ice: "stop" }, 6], ["αργεί 0,7 s", { ice: "late", late: 0.7, wob: 0.1 }, 6], ["τρέχει πάντα", { ice: "run" }, 8], ["αντίχειρας", { ice: "thumb", wob: 0.1 }, 1], ["γύρω από τα σημαιάκια", { ice: "run", way: { 1: FLAGS } }, 6], ["από τον διάδρομο", { ice: "light", way: { 5: HALL } }, 0]]) {
     const G = await open("greenland");
     G.ev("var B0=0;const b1=SCORE.bang;SCORE.force=true;SCORE.bang=()=>{B0++;return b1()}");
-    let t = 0, lost = 0, br = 0, hit = 0, a, up = 0, bad = "";
+    let thin = 0, first = 0, hall = 0, t = 0, lost = 0, br = 0, hit = 0, a, up = 0, bad = "";
     for (;;) {
-      a = await play(G, o, 500, () => { if (!G.ev("!!FEAR.info().run") && G.ev("LVL.i") !== 6 && G.ev("LVL.foes[0].g.visible && LVL.foes[0].g.position.y > -0.3")) up++; });
+      a = await play(G, o, 500, (_, s) => { if (s.i === 1 && G.ev("GREEN.state().thin")) thin++; if (s.i < 3) first = G.ev("GREEN.state().fell || 0"); if (s.i === 5 && G.ev("LVL.here && LVL.here.id") === "bunks") hall = 1; if (!G.ev("!!FEAR.info().run") && G.ev("LVL.i") !== 6 && G.ev("LVL.foes[0].g.visible && LVL.foes[0].g.position.y > -0.3")) up++; });
       t += a.t;
       const L = log(G);
       br += L.filter((e) => e[1] === "break").length;
@@ -90,6 +93,9 @@ async function ice(ok, save, log) {
     }
     bad = G.stats.errors[0] || "";
     ok("ρομπότ, " + who + ": τελειώνει" + (max ? " (με συνέχειες)" : " χωρίς να χάσει"), a.won && lost <= max && !bad && (max || !br), t.toFixed(0) + " s, έπεσε " + br + ", χτυπήματα " + hit + ", ξεκίνησε ξανά " + lost + ", ζωή που χάθηκε στο τέλος " + a.hurt.toFixed(2) + bad);
+    if (o.ice === "thumb") ok("ρομπότ, αντίχειρας: το πολύ μία πτώση στο πρώτο πέρασμα", first <= 1, first);
+    if (who === "γύρω από τα σημαιάκια") ok("ρομπότ, σημαιάκια: δεν πατά πουθενά λεπτό πάγο ως το σχοινί", thin < 6, thin + " καρέ");
+    if (who === "από τον διάδρομο") ok("ρομπότ, διάδρομος: περνά από τις κουκέτες", hall === 1, "");
     ok("ρομπότ, " + who + ": ως το κυνηγητό δεν ανεβαίνει ποτέ πάνω στον πάγο", !up, up);
   }
 }
