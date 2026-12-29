@@ -412,7 +412,7 @@
           // δέρμα και ύφασμα παίρνουν μόνο λίγη από την αντανάκλαση που θέλει το μέταλλο του βάθρου
           I.root.traverse((o) => o.isMesh && (o.material.envMapIntensity = 0.22));
           hInst = I;
-          I.play("Walk_Loop", 0);
+          I.play("Idle_Loop", 0); // στέκεται και αφουγκράζεται· δεν περπατά στον αέρα
         },
         () => {},
       );
@@ -569,8 +569,9 @@
       hcam.updateProjectionMatrix();
     }
     if (!hdrag && performance.now() - hRel > 3000) {
+      // γυρίζει αργά δεξιά και αριστερά, για να φαίνεται ολόκληρος
       const d =
-        ((((($("home").classList.contains("ap") ? (hTurn === null ? -0.5 : hTurn) : 0.5) - hch.rotation.y + Math.PI) %
+        ((((($("home").classList.contains("ap") ? (hTurn === null ? -0.5 : hTurn) : 0.5) + Math.sin(performance.now() / 2900) * (hTurn === null ? 0.5 : 0.12) - hch.rotation.y + Math.PI) %
           (2 * Math.PI)) +
           2 * Math.PI) %
           (2 * Math.PI)) -

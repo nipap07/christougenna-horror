@@ -743,7 +743,7 @@ const GIFTS = (() => {
     mA = new THREE.Matrix4(),
     ease = (k) => k * k * (3 - 2 * k),
     lim = (k) => Math.max(0, Math.min(1, k)),
-    MODE = { Jog_Fwd_Loop: 1, Jump_Start: 2, Jump_Loop: 2, Swim_Fwd_Loop: 4, Sword_Attack: 5 };
+    MODE = { Jog_Fwd_Loop: 1, Run_Loop: 1, Jump_Start: 2, Jump_Loop: 2, Swim_Fwd_Loop: 4, Sword_Attack: 5 };
   // mode: 1 τρέξιμο, 2 άλμα, 3 σκάλα, 4 σωλήνας, 5 χτύπημα, 0 ό,τι άλλο (το σκύψιμο το δείχνει η ίδια η κλίση του στήθους). dt 0: κατευθείαν στη θέση του
   function follow(I, dt, mode) {
     const p = I.pal;
