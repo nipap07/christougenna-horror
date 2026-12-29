@@ -473,7 +473,7 @@ const STAGE = (() => {
         if (MON.ask) MON.ask(id); // πλάσματα που υπάρχουν μόνο σε αυτή την πίστα
         const t0 = now();
         while (!(LOAD.done("lvl") && NPC.ready && MON.done) && now() - t0 < 30000 && (NPC.on || !LOAD.done("lvl"))) {
-          if (LOAD.done("lvl") && (now() - t0 > 12000 || (LOAD.files["assets/models/folk.glb"] || {}).st === "bad")) break; // κάτι χάθηκε: η πίστα παίζεται με τις απλές φιγούρες
+          if (LOAD.done("lvl") && (now() - t0 > 12000 || (LOAD.files["assets/models/folk_c.glb"] || {}).st === "bad")) break; // κάτι χάθηκε: η πίστα παίζεται με τις απλές φιγούρες
           S.run(24);
           document.documentElement.classList.toggle("hold", now() - t0 > 250);
           face(0.6 * LOAD.part(["lvl"]));

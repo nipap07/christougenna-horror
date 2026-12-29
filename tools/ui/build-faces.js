@@ -1,6 +1,6 @@
-// Πορτρέτα των πέντε παικτών που δεν είναι στο looks.webp (Survivor, Cleaner, Grandpa, General, Shadow), από τα ίδια τα μοντέλα.
+// Πορτρέτα των πέντε παικτών που δεν είναι στο looks_c.webp (Survivor, Cleaner, Grandpa, General, Shadow), από τα ίδια τα μοντέλα.
 //   AUDIT_LIB=<lib.js που ανοίγει το παιχνίδι με Playwright> OUT=<φάκελος> node tools/ui/build-faces.js [lady]
-// Βγάζει πέντε PNG 448×448. Ενώνονται σε 5×2 τετράγωνα των 224 (πάνω άντρας, κάτω γυναίκα) στο assets/ui/faces.webp.
+// Βγάζει πέντε PNG 448×448. Ενώνονται σε 5×2 τετράγωνα των 224 (πάνω άντρας, κάτω γυναίκα) στο assets/ui/faces_c.webp.
 // Θέλει ξανατρέξιμο όταν αλλάξουν τα χρώματα ή τα ρούχα τους.
 const open=require(process.env.AUDIT_LIB),fs=require('fs');const girl=process.argv[2]==='lady';(async()=>{const o=await open(require('path').join(__dirname,'../..'),{wait:300,init:girl?()=>localStorage.setItem('sg_girl','1'):undefined});const p=o.pg;
 for(let i=0;i<500;i++){if(await p.evaluate(()=>document.documentElement.classList.contains('ready')&&MON.done).catch(()=>0))break;await p.waitForTimeout(250)}await p.waitForTimeout(1500);

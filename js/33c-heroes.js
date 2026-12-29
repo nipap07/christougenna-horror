@@ -16,7 +16,7 @@
 const HEROES = (() => {
   const F = window.SG_FORM.all,
     ORDER = ["survivor", "elf", "reindeer", "santa", "giatros", "archiereas", "chasapis", "thermastis", "plasma", "nutcracker", "shade"],
-    PIC = ["survivor", "elf", "reindeer", "santa", "shade"], // η σειρά τους στο assets/ui/faces.webp, πάνω άντρας και κάτω γυναίκα
+    PIC = ["survivor", "elf", "reindeer", "santa", "shade"], // η σειρά τους στο assets/ui/faces_c.webp, πάνω άντρας και κάτω γυναίκα
     HEART = "M256 464C120 368 40 288 40 184 40 110 96 60 160 60c42 0 76 22 96 58 20-36 54-58 96-58 64 0 120 50 120 124 0 104-80 184-216 280z",
     root = $("aForms"),
     apr = $("apr"),
@@ -36,6 +36,8 @@ const HEROES = (() => {
       return i < 0 ? "<i class=\"pt_ lkP\" style=\"--i:" + REW.MONS.indexOf(base(k)) + ";--r:" + (F[k].of ? 1 : 0) + "\"></i>" : "<i class=\"pt_ fcP\" style=\"--i:" + i + ";--r:" + (HUMAN.girl ? 1 : 0) + "\"></i>";
     },
     heart = () => "<svg class=\"ic hrt\" viewBox=\"0 0 512 512\" aria-hidden=\"true\"><path d=\"" + HEART + "\"/></svg>",
+    // General και Shadow έχουν σχεδόν την ίδια κουκούλα: στη σιλουέτα τους μένουν τα μάτια, κεχριμπαρένια λοξά και άσπρα στρογγυλά
+    eyes = (k) => (k === "santa" || k === "shade" ? "<i class=\"ey_" + (k === "santa" ? " am" : "") + (HUMAN.girl ? " la" : "") + "\"></i>" : ""),
     lock = "<i class=\"lkI\">" + ICONS.html("🔒") + "</i>",
     power = (k) => {
       const w = typeof POWERS === "undefined" ? null : POWERS,
@@ -56,7 +58,7 @@ const HEROES = (() => {
         .map((k) => {
           const r = RARITY.form(k),
             c = (open(k) ? "" : " lk") + (base(now) === k ? " on" : "") + (f === k ? " fv" : "");
-          return "<button class=\"fm hc r" + r + c + "\" data-f=\"" + k + "\" aria-label=\"" + name(k) + ", " + RARITY.NAME[r] + (open(k) ? "" : ", locked") + "\">" + face(look(k)) + RARITY.stars(r) + (open(k) ? "" : lock) + (f === k ? heart() : "") + "<b class=\"nm\">" + name(k) + "</b></button>";
+          return "<button class=\"fm hc r" + r + c + "\" data-f=\"" + k + "\" aria-label=\"" + name(k) + ", " + RARITY.NAME[r] + (open(k) ? "" : ", locked") + "\">" + face(look(k)) + (open(k) ? "" : eyes(k)) + RARITY.stars(r) + (open(k) ? "" : lock) + (f === k ? heart() : "") + "<b class=\"nm\">" + name(k) + "</b></button>";
         })
         .join("") +
       "</div>"

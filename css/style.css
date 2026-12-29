@@ -2010,7 +2010,7 @@ button .rs .ic {
   transform: translateX(-50%);
 }
 .fcP {
-  background: url(../assets/ui/faces.webp) calc(var(--i) * 25%) calc(var(--r) * 100%) / 500% 200%;
+  background: url(../assets/ui/faces_c.webp) calc(var(--i) * 25%) calc(var(--r) * 100%) / 500% 200%;
 }
 .hc > .nm {
   position: absolute;
@@ -2053,6 +2053,41 @@ button .rs .ic {
 /* κλειδωμένος: μαύρη σιλουέτα με ένα λεπτό περίγραμμα, και λουκέτο */
 .hc.lk > .pt_ {
   filter: brightness(0) drop-shadow(0 0 1px color-mix(in srgb, var(--rc) 70%, #888)) drop-shadow(0 0 5px var(--rb));
+}
+/* μάτια της σιλουέτας, στα ίδια σημεία με το πορτρέτο */
+.ey_ {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  height: 100%;
+  aspect-ratio: 1;
+  transform: translateX(-50%);
+  --e: #f2f6ff;
+}
+.ey_.am {
+  --e: #ffb63c;
+  --t: 16deg;
+}
+.ey_::before,
+.ey_::after {
+  content: "";
+  position: absolute;
+  left: 40.4%;
+  top: 34%;
+  width: 7%;
+  height: 4%;
+  background: var(--e);
+  border-radius: 50%;
+  box-shadow: 0 0 7px 1px var(--e);
+  transform: translate(-50%, -50%) rotate(var(--t, 0deg));
+}
+.ey_::after {
+  left: 49.5%;
+  transform: translate(-50%, -50%) rotate(calc(-1 * var(--t, 0deg)));
+}
+.ey_.la::before,
+.ey_.la::after {
+  top: 35.5%;
 }
 .hc.lk {
   background: radial-gradient(ellipse at 50% 70%, color-mix(in srgb, var(--rb) 55%, #0b0809), #08060a 84%);
@@ -3336,7 +3371,7 @@ html.hold #load {
 /* δώρα-έκπληξη (js/33a-gifts.js): κουτιά πάνω στον δρόμο, πιθανότητες, άνοιγμα */
 .lkP {
   display: block;
-  background: url(../assets/ui/looks.webp) calc(var(--i) * 20%) calc(var(--r) * 100%) / 600% 200%;
+  background: url(../assets/ui/looks_c.webp) calc(var(--i) * 20%) calc(var(--r) * 100%) / 600% 200%;
 }
 .rdS.bx > .in {
   display: block;

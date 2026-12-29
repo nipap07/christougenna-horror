@@ -285,6 +285,30 @@ const ARMS = (() => {
       return L;
     };
 
+  // ---- Το απλό μαχαίρι, που το έχουν όλοι: δουλεμένο ατσάλι, φαγωμένη κόψη, δέρμα τυλιγμένο στη λαβή, λίγη σκουριά ----
+  const bare = () => {
+    const spine = [[0.004, -0.0135], [0.06, -0.0145], [0.13, -0.014], [0.178, -0.0095], [0.21, 0.0005], [0.232, 0.0105]],
+      cut = Array.from({ length: 13 }, (_, i) => {
+        const z = 0.232 - (0.222 * i) / 12;
+        return [z, 0.0105 + 0.0085 * Math.sin(Math.PI * 0.5 * Math.min(1, i / 5)) - (i === 6 || i === 9 ? 0.0016 : 0) - 0.002 * Math.max(0, i - 9)];
+      }),
+      ins = cut.map((q, i) => [q[0] - (i ? 0 : 0.006), q[1] - (i ? 0.0068 : 0.002)]);
+    return [
+      [plate([...spine.slice(0, 5), ...ins], 0.0042, 0.0008), 0x6b7178],
+      [plate([spine[4], ...cut, ...ins.slice().reverse()], 0.0016, 0), 0xd3d8da], // η ακονισμένη λωρίδα
+      [plate([[0.02, -0.0105], [0.13, -0.0108], [0.172, -0.0065], [0.13, -0.0062], [0.02, -0.0058]], 0.0064, 0), 0x33373d], // αυλάκι
+      [plate([[0.008, -0.002], [0.026, -0.004], [0.034, 0.002], [0.022, 0.0065], [0.009, 0.006]], 0.0064, 0), 0x6f3d1f], // σκουριά στη ρίζα
+      [plate([[0.092, -0.0135], [0.112, -0.0138], [0.106, -0.0112], [0.095, -0.0115]], 0.0064, 0), 0x7d4a28],
+      [plate([[0.142, 0.004], [0.15, 0.0025], [0.153, 0.0055], [0.146, 0.007]], 0.0062, 0), 0x5e4433],
+      [ball(0.0095, 0, 0.002, 0.0, 0.85, 2.5, 0.55, 10), 0x5d5348], // φυλακτήρας
+      [ball(0.0055, 0, 0.0245, 0.0, 1, 1, 1, 7), 0x8b7a60], [ball(0.0055, 0, -0.0205, 0.0, 1, 1, 1, 7), 0x8b7a60],
+      [rod(V(0, 0, -0.112), V(0, 0, -0.004), 0.0108, 0.0102, 9), 0x20140d],
+      ...wrap(-0.104, -0.01, 0.0112, 0.0036, 0x5b3a22, 0x44291a),
+      [lathe([[-0.128, 0], [-0.127, 0.009], [-0.12, 0.0142], [-0.112, 0.0142], [-0.107, 0.0112]], 10), 0x5d5348],
+      [pipe([V(0.008, 0.01, -0.1), V(0.013, 0.026, -0.106), V(0.011, 0.045, -0.102)], 0.0026, 5, 8), 0x5b3a22], // η άκρη του δέρματος
+    ];
+  };
+
   const geo = {},
     // Όσα είναι πλακέ γέρνουν γύρω από τη λαβή: στο τρέξιμο η κάμερα τον βλέπει από πίσω, και αλλιώς θα φαινόταν μόνο η κόψη τους
     ROLL = { cleaver: -0.55, claw: -0.5, hook: -0.45, tongs: -0.45, sickle: -0.45, shard: -0.5 },
@@ -374,11 +398,11 @@ const ARMS = (() => {
     "knife.lantern": "<g stroke-linecap='round' stroke-linejoin='round'><path d='M7 59 33 24Q42 8 53 13T50 25' fill='none' stroke='#1a1514' stroke-width='7'/><path d='M7 59 33 24Q42 8 53 13T50 25' fill='none' stroke='#9a918a' stroke-width='4'/><path d='M9 56l9-12' stroke='#5a3320' stroke-width='6.500'/><circle cx='47' cy='44' r='17' fill='#ff9a2a' opacity='.2'/><path d='M47 24l10 10H37z' fill='#7d746d' stroke='#1a1514'/><path d='M39 34h16l-1 19H40z' fill='#5a2a08' stroke='#8a8078' stroke-width='1.800'/><path d='M47 36q4.500 6 2.500 9.500-2.500 3-5 0Q42.500 42 47 36z' fill='#ffd070'/><path d='M43.500 34v19M50.500 34v19' stroke='#8a8078' stroke-width='1.600'/><path d='M38 53h18l-9 8z' fill='#7d746d' stroke='#1a1514'/><path d='M37 34l-4 4M57 34l4 4' stroke='#8a8078' stroke-width='2'/></g>",
   });
   // το απλό μαχαίρι, που το έχουν όλοι
-  const PLAIN = svg(G("<path d='M27.500 37V-2L32-9l4.500 7v39z' fill='#cfd4da' stroke='#22262c' stroke-width='1.300'/><path d='M32-6v42' stroke='#7d858f' stroke-width='1.500'/>" + grip("#8f959c", 37, 25)));
+  const PLAIN = svg(G("<path d='M27.5 37V5Q28-5 35.500-13 40 3 38.500 20L37 37z' fill='#6b7178' stroke='#1b1e22' stroke-width='1.300'/><path d='M35.500-13Q40 3 38.500 20L37 37h-2.600L35.600 19Q36.400 5 33.800-9z' fill='#d3d8da'/><path d='M30.500 6v27' stroke='#33373d' stroke-width='1.800'/><path d='M29 36l4 0-1-6z' fill='#7d4a28'/><rect x='28' y='39' width='8.500' height='21' rx='2.500' fill='#5b3a22' stroke='#120b08' stroke-width='1'/><path d='M28.500 45l7.500-3M28.500 50l7.500-3M28.500 55l7.500-3' stroke='#2a170d' stroke-width='1.500'/><rect x='23.500' y='35.500' width='17' height='4.500' rx='2.200' fill='#8b7a60' stroke='#1c140c'/><rect x='27.500' y='58' width='9.500' height='5' rx='2.300' fill='#6d6152' stroke='#1c140c'/>"));
 
   Object.keys(MAKE).forEach((k) => (ROAD.KNIFE[k] = { own: true }));
   return {
-    MAKE, PLAIN, build, put, holds, LAMP_AT, lamp: () => (geo.lamp = geo.lamp || melt(lamp()).scale(1.05, 1.05, 1.05)),
+    MAKE, PLAIN, bare: () => (geo.bare = geo.bare || melt(bare())), build, put, holds, LAMP_AT, lamp: () => (geo.lamp = geo.lamp || melt(lamp()).scale(1.05, 1.05, 1.05)),
     // όσα έχει η οθόνη WEAPON, με τη σειρά της: δρόμος, δώρα, εργαλεία των κακών, καινούργια
     list: () => ROAD.S.concat(GIFTS.POOL).filter((g) => g.slot === "knife"),
   };
