@@ -375,7 +375,7 @@ const ROAD = (() => {
     // τα δύο σώματα (αρχική και παιχνίδι) κατεβαίνουν με τη σειρά τους
     let n = 0;
     const t = setInterval(() => {
-      if (HUMAN.list.length > n) (n = HUMAN.list.length), wearCloth();
+      if (HUMAN.list.length > n) (n = HUMAN.list.length), wearCloth(), wearKnife();
       if (n > 1 || performance.now() > 180000) clearInterval(t);
     }, 150);
   }
@@ -387,7 +387,7 @@ const ROAD = (() => {
       obsidian: { c: 0x17131f, e: 0x09040f, m: 0.5, r: 0.08, h: 0x5a4a6a },
       gold: { c: 0xe0ac42, e: 0x1c1000, m: 0.95, r: 0.22, h: 0x3a1a12 },
       lava: { c: 0x2a120c, e: 0xff4a08, m: 0.3, r: 0.5, h: 0x120c0a },
-      // δώρα-έκπληξη, με δικό τους σχήμα (js/33a-gifts.js)
+      // δώρα-έκπληξη, με δικό τους σχήμα (js/33a-gifts.js)· τα υπόλοιπα τα προσθέτει το js/33a1-weapons.js
       bone: { own: true },
       key: { own: true },
     },
@@ -417,8 +417,9 @@ const ROAD = (() => {
     return (blade.g = out);
   };
   const wearKnife = () => {
+    if (typeof ARMS === "undefined") return; // το σώμα φόρτωσε πριν από το script των όπλων: θα ξαναέρθει με το dress()
     const q = KNIFE[on("knife")];
-    if (!q) return (knife.geometry = knife0.g), void (knife.material = knife0.m);
+    if (!q) return (knife.geometry = knife0.g), (knife.material = knife0.m), ARMS.put();
     if (q.own && !q.mat) (q.geo = GIFTS.knife(on("knife"))), (q.mat = LOOKS.trim(false));
     if (!q.mat) {
       const col = [],
@@ -434,6 +435,7 @@ const ROAD = (() => {
     }
     knife.geometry = q.geo;
     knife.material = q.mat;
+    ARMS.put(); // και στο χέρι του ήρωα της αρχικής
   };
 
   // Ίχνη πίσω από τον παίκτη: ένα InstancedMesh, αλλάζει μόνο όταν γίνει βήμα
@@ -587,7 +589,7 @@ const ROAD = (() => {
       R().on[s.slot] = off ? "" : s.id;
       put();
       dress();
-      REW.paint(); // η οθόνη PET δείχνει το ίδιο
+      REW.paint(); // οι οθόνες PET και WEAPON δείχνουν το ίδιο
       return true;
     },
     saw: (n) => {

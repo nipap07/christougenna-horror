@@ -28,6 +28,7 @@ const quiet = "tm=1e9;pwT=musT=scareT=blackT=1e9;WATCH.on=false;WATCH.next=1e9;"
   ok("η απόδραση δεν χαρίζει μορφή ούτε βγάζει μήνυμα", G.ev("REW.MONS.filter(REW.has).length") === 0 && !G.ev("(PLAYERS.cur().won||[]).length") && !G.$("won"), "");
   G.ev("SG_PICK('giatros')"); v = [G.ev("SG_FORM.now()"), G.$("aHow").textContent]; ok("μένει κλειδωμένη, και ο τρόπος φαίνεται μόνο με εικονίδια", v.join() === "survivor,", v); G.click("#aBack");
   G.ev("ROAD.data().gf={got:['form.giatros','look.chasapis2']};PLAYERS.save();SG_PICK('giatros')"); v = [G.ev("SG_FORM.now()")]; G.ev("SG_PICK('chasapis2')"); v.push(G.ev("SG_FORM.now()"), G.ev("REW.has('chasapis')")); ok("βγήκε από κουτί: διαλέγεται· η σκοτεινή και χωρίς την κανονική", v.join() === "giatros,chasapis2,false", v); G.ev("SG_PICK('giatros')");
+  await G.run(0.3); ok("φορώντας τον Doctor κρατά το μαχαίρι του Survivor, όπως όλες οι μορφές", G.ev("knife.geometry.type") === "BoxGeometry" && G.ev("ROAD.on('knife')") === "", "");
   const R = () => JSON.parse(G.ev("JSON.stringify(PLAYERS.cur().run.pole||{})"));
   ok("ως εδώ ούτε χτύπημα ούτε κυνηγητό του Στρατηγού", !R().h && !R().s, R());
   G.ev("hurt=0"); await G.run(0.3); G.ev("hurt=0.2"); await G.run(0.3); ok("χτύπημα: χάνεται η ❤", R().h === 1 && !R().s, R());
