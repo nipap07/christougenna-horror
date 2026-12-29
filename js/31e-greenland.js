@@ -886,7 +886,7 @@ FEAR.add(
           A.flow();
           A.behind(q, [46, 11], 11);
           sink(0);
-          q.rest = q.cool = 0;
+          q.rest = q.cool = 2.6; // όποιος συνεχίζει από εδώ έχει χρόνο να δει πού βρίσκεται
         }
       }
       const r = A.run;
