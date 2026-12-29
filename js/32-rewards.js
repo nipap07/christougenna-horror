@@ -7,6 +7,8 @@
 //
 // ΚΑΤΟΙΚΙΔΙΑ (Appearance ➜ Pet). Βγαίνουν κι αυτά από τα κουτιά του δρόμου· εδώ διαλέγεται ποιο φαίνεται μαζί του.
 //
+// ΟΠΛΑ (Appearance ➜ Weapon). Όλα τα μαχαίρια του δρόμου, των δώρων και των κακών μαζί, με όποια μορφή κι αν παίζει.
+//
 // ΑΠΟΔΡΑΣΕΙΣ. Στο τέλος ενός κυνηγητού γράφεται σιωπηλά από ποιον ξέφυγες (p.esc): η πρώτη φορά για τον καθένα δίνει
 // 150 πόντους στον δρόμο (js/33-road.js), και τίποτα άλλο.
 //
@@ -20,7 +22,7 @@ const REW = (() => {
   const FREE = ["survivor", "elf", "reindeer"],
     MONS = ["nutcracker", "giatros", "archiereas", "chasapis", "thermastis", "plasma"], // ίδια σειρά με το MON.KINDS
     BY = { santa: "pole", shade: "lapland" }, // μορφή που ανοίγει όταν κατακτηθεί μια πίστα
-    PAR = { pole: 1800, lapland: 270, iceland: 420 }, // δευτερόλεπτα· Λαπωνία: ο Πέτρος, που την ήξερε, έκανε περίπου 5:00. Οι άλλες δύο είναι εκτίμηση
+    PAR = { pole: 1800, lapland: 270, iceland: 420, greenland: 220 }, // δευτερόλεπτα· Γροιλανδία: 1,6 φορές ο χρόνος του ρομπότ, όπως στη Λαπωνία· Λαπωνία: ο Πέτρος, που την ήξερε, έκανε περίπου 5:00. Οι άλλες δύο είναι εκτίμηση
     MD = ["👁", "❤", "⏱"],
     PTS = 250,
     NEAR = 7; // τόσο κοντά πρέπει να σε φτάσει ένα τέρας για να μετρήσει ότι του ξέφυγες
@@ -151,51 +153,56 @@ const REW = (() => {
   // ---- Οθόνη εμφάνισης ----
   const how = $("aHow"); // πάνω από το βάθρο: πώς κερδίζεται αυτό που πάτησε
   let peek = null, // κλειδωμένη μορφή που φαίνεται τώρα στη βιτρίνα
-    petQ = null, // κλειδωμένο κατοικίδιο που μόλις πατήθηκε
-    pets = null;
-  // Κατοικίδια: ό,τι έχει το POOL με είδος «pal», και πρώτο ένα άδειο πλακίδιο. Η επιλογή είναι του δρόμου (ROAD.use), άρα
-  // εδώ και στην κάρτα του δώρου φαίνεται πάντα το ίδιο.
-  const PETS = () => GIFTS.POOL.filter((g) => g.slot === "pal");
-  function paintPets() {
-    if (!pets) {
-      pets = [null].concat(PETS()).map((g) => {
+    lockQ = null; // κλειδωμένο κατοικίδιο ή όπλο που μόλις πατήθηκε
+  // Δύο ράφια με πλακίδια, κατοικίδια και όπλα. Το πρώτο πλακίδιο είναι το «κανένα»: χωρίς συντροφιά, ή το απλό μαχαίρι. Η επιλογή
+  // είναι του δρόμου (ROAD.use), άρα εδώ και στην κάρτα του δώρου φαίνεται πάντα το ίδιο.
+  const SHELF = {
+    p: { slot: "pal", box: "aPets", none: "no pet", pic: () => ICONS.svg("no"), list: () => GIFTS.POOL.filter((g) => g.slot === "pal") },
+    w: { slot: "knife", box: "aArms", none: "plain knife", pic: () => ARMS.PLAIN, list: () => ARMS.list() },
+  };
+  const won = (g) => (g.gift ? GIFTS.has(g.key) : ROAD.has(g));
+  function paintShelf(H) {
+    if (!H.b)
+      H.b = [null].concat(H.list()).map((g) => {
         const b = document.createElement("button");
         b.className = "pt";
         b.dataset.p = g ? g.id : "";
-        b.setAttribute("aria-label", g ? g.id : "no pet");
-        b.innerHTML = g ? GIFTS.art(g) : ICONS.svg("no");
-        b.onclick = () => pickPet(g);
-        $("aPets").appendChild(b);
-        return b;
+        b.setAttribute("aria-label", g ? g.id : H.none);
+        b.innerHTML = g ? ROADV.pic(g) : H.pic();
+        b.onclick = () => pickIt(H, g);
+        $(H.box).appendChild(b);
+        return { b, g };
       });
-    }
-    const on = ROAD.on("pal");
-    pets.forEach((b) => {
-      const id = b.dataset.p,
-        lk = !!id && !GIFTS.has("pal." + id),
+    const on = ROAD.on(H.slot);
+    H.b.forEach(({ b, g }) => {
+      const lk = !!g && !won(g),
         q = b.querySelector(".lkI");
-      b.classList.toggle("on", id === on);
+      b.classList.toggle("on", b.dataset.p === on);
       b.classList.toggle("lk", lk);
-      b.classList.toggle("pk", petQ === id && lk);
+      b.classList.toggle("pk", lockQ === g && lk);
       if (lk && !q) b.insertAdjacentHTML("beforeend", "<i class=\"lkI\">" + ICONS.html("🔒") + "</i>");
       else if (!lk && q) q.remove();
     });
   }
-  function pickPet(g) {
-    petQ = g && !GIFTS.has(g.key) ? g.id : null;
-    if (petQ) return paint();
-    const now = PETS().find((q) => q.id === ROAD.on("pal"));
+  function pickIt(H, g) {
+    lockQ = g && !won(g) ? g : null;
+    if (lockQ) return paint();
+    const now = H.list().find((q) => q.id === ROAD.on(H.slot));
     if (g) ROAD.use(g);
     else if (now) ROAD.use(now, true);
     turn();
     paint();
   }
-  // στην οθόνη PET ο ήρωας στρίβει ώστε να φαίνεται ο σύντροφός του, ακόμη και αν κάθεται στην πλάτη
+  // στην οθόνη PET ο ήρωας στρίβει ώστε να φαίνεται ο σύντροφός του, ακόμη και αν κάθεται στην πλάτη· στην οθόνη WEAPON δείχνει
+  // το δεξί του χέρι από το πλάι, και η κάμερα έρχεται πιο κοντά
   const turn = () => {
     const t = document.querySelector("#aTabs .on"),
+      k = t && t.dataset.t,
       id = ROAD.on("pal");
-    window.SG_TURN(t && t.dataset.t === "p" && id ? GIFTS.TURN(id) : null);
+    window.SG_TURN(k === "w" ? 1.05 : k === "p" && id ? GIFTS.TURN(id) : null, k === "w");
   };
+  // πώς κερδίζεται: βήμα του δρόμου με τους πόντους του, ή κουτί
+  const where = (g) => ICONS.svg("footsteps") + ICONS.html("➜") + (g && !g.gift ? "<b>" + String(g.at).replace(/\B(?=(\d{3})+$)/g, " ") + "</b>" + ICONS.html("⭐") : GIFTS.box(1)) + ICONS.html("➜🔓");
   function paint() {
     document.querySelectorAll(".fm").forEach((b) => {
       const lk = !has(b.dataset.f);
@@ -205,12 +212,13 @@ const REW = (() => {
       if (lk && !q) b.insertAdjacentHTML("beforeend", "<i class=\"lkI\">" + ICONS.html("🔒") + "</i>");
       else if (!lk && q) q.remove();
     });
-    paintPets();
-    how.style.display = peek || petQ ? "flex" : "none";
-    if (peek || petQ) how.innerHTML = BY[peek] ? ICONS.html("🗺" + LV.get(BY[peek]).goal[0] + "➜🔓") : ICONS.svg("footsteps") + ICONS.html("➜") + GIFTS.box(1) + ICONS.html("➜🔓"); // από τα κουτιά του δρόμου
+    paintShelf(SHELF.p);
+    paintShelf(SHELF.w);
+    how.style.display = peek || lockQ ? "flex" : "none";
+    if (peek || lockQ) how.innerHTML = BY[peek] ? ICONS.html("🗺" + LV.get(BY[peek]).goal[0] + "➜🔓") : where(lockQ);
   }
   function back() {
-    petQ = null;
+    lockQ = null;
     turn();
     if (!peek) return paint();
     peek = null;

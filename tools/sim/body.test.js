@@ -149,8 +149,8 @@ const at = (p, q, r) => Math.hypot(p[0] - q[0], p[1] - q[1]) < (r || 0.6);
     }
     ok("αυλή: φεύγει από κάθε δέντρο, στύλο και ταφόπλακα", n > 60 && !worst.length, n + " δοκιμές, " + worst.slice(0, 4).join(" ")); ok("αυλή: τα δέντρα δεν τον σπρώχνουν μέσα στον τοίχο του σπιτιού", inHouse === 0, inHouse);
   }
-  // ---- Λαπωνία, Ισλανδία: κάτι πέφτει ακριβώς εκεί που στέκεται ----
-  for (const id of ["lapland", "iceland"]) {
+  // ---- Λαπωνία, Ισλανδία, Γροιλανδία: κάτι πέφτει ακριβώς εκεί που στέκεται ----
+  for (const id of ["lapland", "iceland", "greenland"]) {
     G = await require("./levels-bot.js").open(id); await G.run(0.5);
     const put = "(()=>{const x=PL.x,z=PL.z-400;LVL.block.push({x0:x-.8,x1:x+.8,z0:z-.8,z1:z+.8})})()"; G.ev("STICK.on=false;" + put); const a = G.ev("LVL.walk(PL.x,PL.z-400,.3)"); await G.run(1.5);
     ok(id + ": αντικείμενο πάνω στον παίκτη, βγαίνει μόνος του", !a && G.ev("LVL.walk(PL.x,PL.z-400,.3)"), [G.ev("PL.x"), G.ev("PL.z-400")]);

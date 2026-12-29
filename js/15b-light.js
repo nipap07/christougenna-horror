@@ -117,7 +117,7 @@ const MOOD = (() => {
       o.updateMatrix();
       o.matrixWorld.copy(o.matrix);
     });
-    moon.shadow.needsUpdate = true;
+    moon.shadow.needsUpdate = moon.intensity > 0.02; // κάτω από το κατάστρωμα δεν φτάνει φεγγάρι
   }
 
   // ---- Κάθε καρέ, λίγο πριν ζωγραφιστεί ο κόσμος ----
@@ -142,8 +142,11 @@ const MOOD = (() => {
     U.hz.value.copy(scene.fog.color);
     U.up.value.copy(scene.fog.color).multiplyScalar(0.22);
     U.t.value = performance.now() / 1000;
-    U.au.value = LVL.on ? 1 : 0;
-    U.k.value = INT.back ? 0.35 : 1; // όταν ο Στρατηγός περιμένει έξω, ο ουρανός είναι κόκκινος και το φεγγάρι θαμπό
+    // σε πίστα με θύελλα (Γροιλανδία) ο καιρός σκεπάζει αστέρια, φεγγάρι και σέλας
+    const veil = (LVL.on && LVL.veil) || 0;
+    if (veil) U.up.value.lerp(U.hz.value, veil);
+    U.au.value = LVL.on ? (LVL.lights || 1) * (1 - veil) : 0;
+    U.k.value = INT.back ? 0.35 : 1 - veil; // όταν ο Στρατηγός περιμένει έξω, ο ουρανός είναι κόκκινος και το φεγγάρι θαμπό
     moonFollow();
   };
   L.after = function () {
