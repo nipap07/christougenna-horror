@@ -286,7 +286,9 @@ const ARMS = (() => {
     };
 
   const geo = {},
-    build = (id) => geo[id] || (geo[id] = melt(MAKE[id]()));
+    // Όσα είναι πλακέ γέρνουν γύρω από τη λαβή: στο τρέξιμο η κάμερα τον βλέπει από πίσω, και αλλιώς θα φαινόταν μόνο η κόψη τους
+    ROLL = { cleaver: -0.55, claw: -0.5, hook: -0.45, tongs: -0.45, sickle: -0.45, shard: -0.5 },
+    build = (id) => geo[id] || (geo[id] = melt(MAKE[id]()).rotateZ(ROLL[id] || 0));
 
   // ---- Στο χέρι ----
   // Στο παιχνίδι το `knife` μπαίνει στο χέρι από το js/02b-human.js. Στην αρχική οθόνη ο ήρωας παίρνει εδώ δικό του, με το ίδιο
@@ -299,7 +301,7 @@ const ARMS = (() => {
     one = V(1, 1, 1);
   // Το φανάρι κρέμεται σαν εκκρεμές: μένει κατακόρυφο όπως κι αν γυρίσει το χέρι, και καθυστερεί λίγο πίσω από την κίνηση.
   const hang = () => {
-    const m = new THREE.Mesh((geo.lamp = geo.lamp || melt(lamp()).scale(1.2, 1.2, 1.2)), LOOKS.trim(false)),
+    const m = new THREE.Mesh((geo.lamp = geo.lamp || melt(lamp()).scale(1.05, 1.05, 1.05)), LOOKS.trim(false)),
       p = V(),
       v = V();
     let t0 = 0;
@@ -376,7 +378,7 @@ const ARMS = (() => {
 
   Object.keys(MAKE).forEach((k) => (ROAD.KNIFE[k] = { own: true }));
   return {
-    MAKE, PLAIN, build, put, holds, LAMP_AT, lamp: () => (geo.lamp = geo.lamp || melt(lamp()).scale(1.2, 1.2, 1.2)),
+    MAKE, PLAIN, build, put, holds, LAMP_AT, lamp: () => (geo.lamp = geo.lamp || melt(lamp()).scale(1.05, 1.05, 1.05)),
     // όσα έχει η οθόνη WEAPON, με τη σειρά της: δρόμος, δώρα, εργαλεία των κακών, καινούργια
     list: () => ROAD.S.concat(GIFTS.POOL).filter((g) => g.slot === "knife"),
   };
