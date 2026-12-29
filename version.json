@@ -1,5 +1,5 @@
 {
- "v": "880f891495e8",
+ "v": "ab21ae4da398",
  "files": {
   "assets/fonts/barlow-condensed-600.woff2": "215a93c696f44203",
   "assets/fonts/fell-sc.woff2": "f0f85c4edd2c3dc6",
@@ -19,8 +19,8 @@
   "assets/models/mon_giatros_c.glb.gz": "21330ef5c6ac962e",
   "assets/models/mon_plasma_c.glb.gz": "de0f43bd748d55c8",
   "assets/models/mon_thermastis_c.glb.gz": "b2378a994538aa6d",
-  "assets/models/moves_man.glb.gz": "961bb48b5367c1ff",
-  "assets/models/moves_woman.glb.gz": "6ce03e70355e93cd",
+  "assets/models/moves_man.glb.gz": "16ff9c9adb33ee0f",
+  "assets/models/moves_woman.glb.gz": "3aa07c10ed7dce43",
   "assets/models/picture_frame.glb.gz": "8590e72bb408e5f5",
   "assets/models/sofa.glb.gz": "64d2df0fe6518afb",
   "assets/models/woman_c.glb.gz": "2684605a262e5d61",
