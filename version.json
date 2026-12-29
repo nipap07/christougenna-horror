@@ -1,5 +1,5 @@
 {
- "v": "2a448859f5fa",
+ "v": "e789b3cd1e0b",
  "files": {
   "assets/fonts/barlow-condensed-600.woff2": "215a93c696f44203",
   "assets/fonts/fell-sc.woff2": "f0f85c4edd2c3dc6",
@@ -93,7 +93,7 @@
   "js/02e-monsters.js": "84bc5436daab1bb5",
   "js/02f-looks.js": "b9a6e571947230ac",
   "js/02g-drowned.js": "7748992bc4a95dd4",
-  "js/02g-tones.js": "ec3770a1697af8a0",
+  "js/02g-tones.js": "f15225583dc3b846",
   "js/03-hall-tree.js": "791778cb0e9035d3",
   "js/04-climb-pipes-logic.js": "6de928a827b20cdf",
   "js/05-hall-furniture.js": "947fe5c082d89f82",

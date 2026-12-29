@@ -353,7 +353,8 @@ const TONES = (() => {
       BILL = [0x3a3a40, 0xa8a294].map(L),
       FOOT = [0x17130f, 0x453b33].map(L),
       c = new THREE.Color(),
-      A = [0, 0.1, 0.01];
+      A = [0, 0.1, 0.01],
+      feet = (g.userData.feet = new Uint8Array(P.count)); // ποιες κορυφές είναι πόδια: μόνο αυτές επιτρέπεται να ακουμπούν στον ώμο (tools/sim/pets-motion.js)
     let o = 0;
     g.userData.cut.forEach((n, i) => {
       const at = (j) => [P.getX(j), P.getY(j), P.getZ(j)],
@@ -372,6 +373,7 @@ const TONES = (() => {
           grey = r0 > 0.05 && Math.abs(r0 - z0) < 0.03, // ράμφος
           foot = !grey && r0 > z0,
           small = n < 60; // φτερό: κώνος με λίγες πλευρές· αλλιώς σώμα ή κεφάλι
+        if (foot) feet.fill(1, o, o + n);
         let a = at(o),
           b = a;
         for (let j = o; j < o + n; j++) if (d2(at(j), A) > d2(b, A)) b = at(j);
