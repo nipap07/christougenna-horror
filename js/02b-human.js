@@ -321,13 +321,13 @@ const HUMAN = {
   //   bob: πόσο ανεβοκατεβαίνει και πότε είναι στο κάτω μέρος, lean: κλίση ολόκληρου του σώματος, chest: κλίση του στήθους, head: του κεφαλιού
   //   armL, armR: [μπροστά, κούνημα, άνοιγμα από τα πλευρά, λύγισμα αγκώνα, κούνημα αγκώνα, προς τα μέσα]
   const GAIT = {
-      Walk_Slow: { src: "Walk_Loop", V: 0.8, T: 1.3, D: 0.64, z: 0.2, w: 1, toe: 8, foot: [9, 34], up: [[0.25, 0.185], [0.6, 0.17]], low: 0.052, bob: [0.013, 0.09], lean: 8, chest: 11, head: 1, armL: [5, 7, 13, 32, 4, 3], armR: [-3, 3, 13, 52, 3, 6] },
-      Walk_Loop: { src: "Walk_Loop", V: 1.45, T: 1.08, D: 0.6, z: 0.33, w: 0.94, toe: 7, foot: [15, 46], up: [[0.22, 0.215], [0.6, 0.165]], low: 0.062, bob: [0.019, 0.09], lean: 7, chest: 10, head: 1, armL: [1, 15, 13, 28, 8, 2], armR: [-4, 7, 13, 50, 4, 5] },
-      Jog_Fwd_Loop: { src: "Jog_Fwd_Loop", V: 2.8, T: 0.78, D: 0.38, z: 0.3, w: 0.8, toe: 5, foot: [6, 48], up: [[0.3, 0.36], [0.62, 0.28], [0.84, 0.16]], low: 0.075, bob: [0.026, 0.19], lean: 10, chest: 13, head: 0, armL: [-10, 28, 17, 84, 10, 14], armR: [-12, 21, 16, 86, 6, 14] },
-      Run_Loop: { src: "Jog_Fwd_Loop", V: 4, T: 0.68, D: 0.31, z: 0.29, w: 0.68, toe: 4, foot: [3, 52], up: [[0.3, 0.47], [0.6, 0.38], [0.84, 0.2]], low: 0.078, bob: [0.03, 0.155], lean: 13, chest: 16, head: -1, armL: [-12, 38, 17, 92, 12, 14], armR: [-13, 30, 16, 92, 8, 14] },
+      Walk_Slow: { src: "Walk_Loop", V: 0.8, T: 1.3, D: 0.64, z: 0.2, w: 1, toe: 8, foot: [9, 34], up: [[0.25, 0.185], [0.6, 0.17]], low: 0.052, bob: [0.013, 0.09], lean: 8, chest: 11, head: 1, armL: [5, 7, 13, 32, 4, 3], armR: [-9, 4, 19, 34, 3, -9] },
+      Walk_Loop: { src: "Walk_Loop", V: 1.45, T: 1.08, D: 0.6, z: 0.33, w: 0.94, toe: 7, foot: [15, 46], up: [[0.22, 0.215], [0.6, 0.165]], low: 0.062, bob: [0.019, 0.09], lean: 7, chest: 10, head: 1, armL: [1, 15, 13, 28, 8, 2], armR: [-9, 7, 19, 34, 4, -9] },
+      Jog_Fwd_Loop: { src: "Jog_Fwd_Loop", V: 2.8, T: 0.78, D: 0.38, z: 0.3, w: 0.8, toe: 5, foot: [6, 48], up: [[0.3, 0.36], [0.62, 0.28], [0.84, 0.16]], low: 0.075, bob: [0.026, 0.19], lean: 10, chest: 13, head: 0, armL: [-10, 28, 17, 84, 10, 14], armR: [-16, 14, 22, 50, 5, -8] },
+      Run_Loop: { src: "Jog_Fwd_Loop", V: 4, T: 0.68, D: 0.31, z: 0.29, w: 0.68, toe: 4, foot: [3, 52], up: [[0.3, 0.47], [0.6, 0.38], [0.84, 0.2]], low: 0.078, bob: [0.03, 0.155], lean: 13, chest: 16, head: -1, armL: [-12, 38, 17, 92, 12, 14], armR: [-18, 19, 23, 54, 6, -8] },
     },
     // Όρθιος: πόδια ανοιχτά, βάρος στα δύο, γρήγορη ανάσα. Κάτι ακούει: κοιτά αργά αριστερά και δεξιά και το βάρος πάει μαζί.
-    STILL = { src: "Idle_Loop", still: 1, T: 10, w: 1.12, toe: 11, low: 0.017, lean: 4, chest: 7, head: 1, armL: [1, 0, 13, 20, 0, 1], armR: [-1, 0, 13, 42, 0, 4] },
+    STILL = { src: "Idle_Loop", still: 1, T: 10, w: 1.12, toe: 11, low: 0.017, lean: 4, chest: 7, head: 1, armL: [1, 0, 13, 20, 0, 1], armR: [-7, 0, 18, 30, 0, -9] },
     // ποιος είναι: ήρωας, ηρωίδα, βαριά μορφή κακού, οποιοσδήποτε άλλος άνθρωπος, τέρας (μόνο πόδια και λεκάνη)
     KIND = {
       man: { look: 1 },
@@ -342,6 +342,9 @@ const HUMAN = {
     still: [[0, 0], [0.24, 0], [0.33, 34], [0.5, 37], [0.59, 5], [0.66, 0], [0.74, -29], [0.87, -32], [0.96, 0], [1, 0]],
     walk: [[0, 0], [0.22, 0], [0.33, 21], [0.46, 23], [0.56, 0], [0.66, 0], [0.74, -18], [0.86, -19], [0.95, 0], [1, 0]],
   };
+  // Το δεξί κρατά το όπλο έξω από τον γοφό, με τη λεπίδα προς τα έξω και κάτω: από την κάμερα του παιχνιδιού το σώμα δεν το κρύβει.
+  // [στροφή του πήχη προς τα έξω, κλίση του καρπού]
+  const GRIP = [58, 46];
   HUMAN.V = { slow: GAIT.Walk_Slow.V, walk: GAIT.Walk_Loop.V, jog: GAIT.Jog_Fwd_Loop.V, run: GAIT.Run_Loop.V };
   const RAD = Math.PI / 180,
     soft = (k) => (k = Math.max(0, Math.min(1, k))) * k * (3 - 2 * k),
@@ -524,7 +527,11 @@ const HUMAN = {
             F = Vn().set(-g * Math.sin(inn), -Math.cos(inn) * Math.cos(fl), Math.cos(inn) * Math.sin(fl)).applyQuaternion(f);
           limb("upperarm_" + s, "lowerarm_" + s, "hand_" + s, U, F, Vn().crossVectors(U, F).normalize());
           // ο καρπός μένει στη γραμμή του πήχη, με τον αντίχειρα πάνω· ο δεξιός γέρνει τη λεπίδα προς τα μπρος
-          put("hand_" + s, b["lowerarm_" + s].getWorldQuaternion(Qn()).multiply(W0["lowerarm_" + s].clone().invert()).premultiply(q.setFromAxisAngle(X.clone().applyQuaternion(f), s === "r" ? 24 * RAD : 6 * RAD)).multiply(W0["hand_" + s]));
+          const roll = s === "r" ? -GRIP[0] * g * RAD : 0,
+            wr = Qn().setFromAxisAngle(F, roll);
+          // ο μισός γύρος από τον πήχη, ώστε να μη στρίβει το δέρμα στον καρπό
+          put("lowerarm_" + s, b["lowerarm_" + s].getWorldQuaternion(Qn()).premultiply(q.setFromAxisAngle(F, roll * 0.5)));
+          put("hand_" + s, b["lowerarm_" + s].getWorldQuaternion(Qn()).multiply(W0["lowerarm_" + s].clone().invert()).premultiply(q.setFromAxisAngle(F, roll * 0.5)).premultiply(q.setFromAxisAngle(X.clone().applyQuaternion(f).applyQuaternion(wr), (s === "r" ? GRIP[1] : 6) * RAD)).multiply(W0["hand_" + s]));
         });
       }
       {
@@ -1013,7 +1020,7 @@ const HUMAN = {
     const busy = (climb && !LADon()) || cPipe;
     U.blob.visible = !busy; // πάνω στη σκάλα δεν πέφτει σκιά στον αέρα
     knife.visible = !busy && !PRH.visible;
-    knife.rotation.y = 0.42 * crouchAmt; // σκυφτός: η μύτη γυρίζει έξω, αλλιώς τα μακριά όπλα περνούν μέσα από τον μηρό που ανεβαίνει
+    knife.rotation.y = 0.65 * crouchAmt; // σκυφτός: η μύτη γυρίζει έξω, αλλιώς τα μακριά όπλα περνούν μέσα από τον μηρό που ανεβαίνει
     if (climb && !cPipe && !atkOn && !LADon()) ladderPose(dt);
     else grip = null;
   };
