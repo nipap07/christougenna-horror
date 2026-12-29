@@ -1,5 +1,6 @@
 // Οι φωνές των τεράτων: το καθένα ακούγεται πριν το δεις, από τη μεριά που έρχεται.
 //   Δήμιος: ο μπαλτάς σέρνεται στην πέτρα · Γιατρός: βαριά ανάσα μέσα από τη μάσκα · Αρχιερέας: ψαλμωδία με κλειστό στόμα
+//   Πνιγμένος (Greenland): πνιχτή, υγρή ανάσα με φούσκες
 //   Χασάπης: ακονίζει δύο φορές και γρυλίζει · Θερμαστής: αλυσίδα και κάρβουνο · Πλάσμα: νύχια στο πάτωμα
 // Όλοι οι ήχοι φτιάχνονται εδώ με μαθηματικά, μία φορά, πίσω από την οθόνη φόρτωσης· δεν κατεβαίνει κανένα αρχείο.
 // Χαμηλοί και βαθείς: στο κυνηγητό χαμηλώνουν κι άλλο, και δεν ακούγονται ποτέ πάνω από δύο μαζί.
@@ -88,6 +89,25 @@ const VOICE = { SR: 22050, B: {}, on: 0, d: 99 }; // d: πόσο κοντά εί
         return f(R(), 1500, 4) * c * 1.1 + g(p % 1 < 0.12 ? 1 : -0.13, 340, 5) * e * 0.8;
       };
     }],
+    // Ο Πνιγμένος: προσπαθεί να πάρει ανάσα και βρίσκει νερό. Στεγνή εισπνοή που κόβεται, φούσκες στον λαιμό, ένας χαμηλός αναστεναγμός.
+    drowned: [3.6, () => {
+      const f = band(), g = band(), h = band(), K = [];
+      let p = 0;
+      for (let i = 0, t = 0.95; i < 17; i++, t += 0.045 + Math.random() * 0.13) K.push([t, 150 + Math.random() * 260, 0.35 + Math.random() * 0.65, 0.035 + Math.random() * 0.04]);
+      return (t) => {
+        const i = hump(t, 0, 1.0) * (t > 0.55 ? 0.55 + 0.45 * Math.sin(TAU * 13 * t) : 1),
+          o = hump(t, 1.5, 3.55);
+        let s = f(R(), 380 + 420 * i, 5) * i * 0.34;
+        // φούσκες: σύντομοι τόνοι που ανεβαίνουν
+        for (const [a, w, v, d] of K) {
+          const u = t - a;
+          if (u > 0 && u < d * 4) s += Math.sin(TAU * (w * u + w * 2.2 * u * u)) * bell(u, 0.004, d) * v * 0.3;
+        }
+        p += (61 + 5 * Math.sin(t * 5.3) - 9 * o) / SR;
+        const x = (p % 1) * 2 - 1;
+        return s + (g(x, 240, 4) * 0.3 + h(R(), 330, 3) * 0.4) * o * (0.6 + 0.4 * Math.sin(TAU * (8 + 3 * o) * t));
+      };
+    }],
   };
   // Κάθε φωνή γράφεται στον πίνακα και φτάνει στην ίδια ακουστή ένταση με τις άλλες.
   VOICE.make = (k) => {
@@ -131,7 +151,7 @@ const VOICE = { SR: 22050, B: {}, on: 0, d: 99 }; // d: πόσο κοντά εί
     s.onended = () => VOICE.on--;
     return true;
   };
-  const GAP = { demios: 3.6, giatros: 3.4, archiereas: 5, chasapis: 4.2, thermastis: 3.8, plasma: 2.6 },
+  const GAP = { demios: 3.6, giatros: 3.4, archiereas: 5, chasapis: 4.2, thermastis: 3.8, plasma: 2.6, drowned: 5.2 },
     FAR = 15,
     D = new THREE.Vector3();
   let wait = 0;
@@ -144,8 +164,8 @@ const VOICE = { SR: 22050, B: {}, on: 0, d: 99 }; // d: πόσο κοντά εί
     let best = null,
       bd = FAR;
     const now = performance.now() / 1000;
-    for (const n of NPC.list) {
-      if (!n.mon || n.g.scale.y < 0.9 || (n.g === (SHOCK.f && SHOCK.f.g))) continue; // τα μικρά ξύλινα του εργαστηρίου δεν έχουν φωνή
+    for (const n of NPC.list.concat(MON.actors || [])) {
+      if (!n.mon || n.mute || n.g.scale.y < 0.9 || (n.g === (SHOCK.f && SHOCK.f.g))) continue; // τα μικρά ξύλινα του εργαστηρίου δεν έχουν φωνή
       const p = n.g.position,
         d = Math.hypot(p.x - PL.x, p.z - PL.z) + (PRI.on || PL.y < 2.5 ? 0 : 6); // από τον πάνω όροφο φτάνουν πνιγμένα
       if (d > FAR || !shown(n.g)) continue;

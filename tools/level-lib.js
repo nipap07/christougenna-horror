@@ -18,6 +18,24 @@ function roomAt(L, x, z) {
   return null;
 }
 
+// Σχήματα πάνω στον πάγο και στο νερό (Γροιλανδία): ορθογώνιο { x0, z0, x1, z1 } ή έλλειψη { x, z, rx, rz } με άκρη που
+// κυματίζει λίγο. Ο ίδιος τύπος υπάρχει στο js/31-level-run.js: ό,τι ελέγχεται εδώ είναι ό,τι πατιέται στο παιχνίδι.
+function inPad(p, x, z) {
+  if (p.rx === undefined) return x > p.x0 && x < p.x1 && z > p.z0 && z < p.z1;
+  const dx = (x - p.x) / p.rx,
+    dz = (z - p.z) / p.rz,
+    a = Math.atan2(dz, dx);
+  return Math.hypot(dx, dz) * (1 + 0.05 * Math.sin(3 * a + p.x) + 0.03 * Math.sin(7 * a + p.z)) < 1;
+}
+// Λεπτός πάγος; Μέσα σε χώρο με ice όλα είναι λεπτά εκτός από τα νησιά (isles)· σε χώρο με pads όσα γράφουν thin.
+function thinAt(L, x, z) {
+  const r = roomAt(L, x, z);
+  if (!r) return false;
+  if (r.ice) return !(L.isles || []).some((p) => inPad(p, x, z));
+  const on = (r.pads || []).filter((p) => inPad(p, x, z));
+  return on.length > 0 && on.every((p) => p.thin);
+}
+
 // Φτιάχνει το πλέγμα: ποιο κελί πατιέται και σε ποιο δωμάτιο ανήκει.
 function grid(L) {
   const b = L.bounds,
@@ -38,6 +56,7 @@ function grid(L) {
           if (r >= 0) k = r;
         }
       }
+      if (ri >= 0 && L.rooms[ri].pads && !L.rooms[ri].pads.some((p) => inPad(p, x, z))) k = -1; // νερό
       if (k >= 0 && (L.solids || []).some((s) => inRect(s, x, z, BODY))) k = -1;
       room[j * nx + i] = k;
     }
@@ -129,12 +148,23 @@ function dist(L, G, starts, open) {
       push(c, 0);
     }
   }
+  // σκάλες που ενώνουν χώρους (links): ένα βήμα από το ένα πάτημα στο άλλο, όσο είναι ξεκλείδωτες
+  const J = {};
+  (L.links || []).forEach((l) => {
+    if (l.locked && !open.has(l.locked)) return;
+    const a = cellOf(G, l.a.x, l.a.z),
+      b = cellOf(G, l.b.x, l.b.z);
+    (J[a] = J[a] || []).push(b);
+    (J[b] = J[b] || []).push(a);
+  });
   const N = [
     [1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1],
   ];
   while (heap.length) {
     const [d, c] = pop();
     if (d > D[c]) continue;
+    for (const q of J[c] || [])
+      if (d + 3 < D[q]) (D[q] = d + 3), (P[q] = c), push(q, d + 3);
     const i = c % G.nx,
       j = Math.floor(c / G.nx);
     for (const [di, dj] of N) {
@@ -179,4 +209,4 @@ function objectives(L) {
 function points(o) {
   return o.parts ? o.parts.map((q) => ({ x: q[0], z: q[1] })) : [{ x: o.x, z: o.z }];
 }
-module.exports = { points, STEP, BODY, WALK, load, inRect, roomAt, grid, cellOf, posOf, dist, pathTo, objectives };
+module.exports = { inPad, thinAt, points, STEP, BODY, WALK, load, inRect, roomAt, grid, cellOf, posOf, dist, pathTo, objectives };

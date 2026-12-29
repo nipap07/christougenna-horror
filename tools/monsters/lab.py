@@ -1651,8 +1651,8 @@ def ordered(I, nv):
     return first
 
 
-def glb(path, G, pics, extras, qn=90, qc=88, orm=None):
-    """γράφει το μοντέλο σε ένα αρχείο .glb με τις εικόνες του μέσα"""
+def glb(path, G, pics, extras, qn=90, qc=88, orm=None, more=None):
+    """γράφει το μοντέλο σε ένα αρχείο .glb με τις εικόνες του μέσα· more(js, put): για ό,τι άλλο χωρά (κινήσεις)"""
     import io, struct
     from PIL import Image
 
@@ -1731,6 +1731,9 @@ def glb(path, G, pics, extras, qn=90, qc=88, orm=None):
         bufferViews=views,
         buffers=[dict(byteLength=sum(map(len, blobs)))],
     )
+    if more:
+        more(js, put)
+        js["buffers"][0]["byteLength"] = sum(map(len, blobs))
     j = json.dumps(js, separators=(",", ":"), ensure_ascii=False).encode()
     j += b" " * (-len(j) % 4)
     b = b"".join(blobs)

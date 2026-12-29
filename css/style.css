@@ -466,6 +466,135 @@ html.inLevel #bAtk {
     radial-gradient(ellipse at 0 0, rgba(225, 242, 255, 0.55), transparent 34%),
     radial-gradient(ellipse at 100% 100%, rgba(225, 242, 255, 0.55), transparent 34%);
 }
+/* λεπτός πάγος: ο ασφαλής κύκλος πάνω στον μοχλό (58 από τα 100 της διαδρομής του) */
+#jSafe {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 58px;
+  height: 58px;
+  margin: -31px 0 0 -31px;
+  border-radius: 50%;
+  border: 2.5px solid rgba(150, 226, 245, 0.95);
+  background: rgba(120, 210, 235, 0.16);
+  box-shadow: 0 0 14px rgba(130, 215, 240, 0.55), 0 0 0 33px rgba(255, 106, 74, 0.13);
+  opacity: 0;
+  transition: opacity 0.3s, border-color 0.15s, box-shadow 0.15s;
+  pointer-events: none;
+}
+#jSafe.on {
+  opacity: 1;
+}
+#jSafe.hot {
+  border-color: #ff6a4a;
+  box-shadow: 0 0 16px rgba(255, 106, 74, 0.8), 0 0 0 33px rgba(255, 90, 60, 0.42);
+}
+#jSafe.idle {
+  border-color: #ff6a4a;
+}
+/* η σκηνή του τέλους: μόνο η εικόνα */
+html.lvOut #touch,
+html.lvOut #hpw,
+html.lvOut #batw,
+html.lvOut #mus,
+html.lvOut #hud,
+html.lvOut #gArrow,
+html.lvOut #lvChip,
+html.lvOut #lvIce {
+  display: none !important;
+}
+/* Γροιλανδία: κύκλος που γεμίζει όσο ο πάγος δεν σε αντέχει, και το μάθημα με τρεις εικόνες */
+#lvIce {
+  display: none;
+  position: fixed;
+  z-index: 6;
+  left: 50%;
+  top: calc(58px + var(--sat));
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+#lvIce.on {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+}
+#lvIce i {
+  position: absolute;
+  width: 50px;
+  height: 50px;
+  border-radius: 50%;
+  background: conic-gradient(#a9e2f2 var(--k, 0deg), rgba(170, 210, 225, 0.16) 0);
+  -webkit-mask: radial-gradient(circle, transparent 20px, #000 21px);
+  mask: radial-gradient(circle, transparent 20px, #000 21px);
+}
+#lvIce b {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 50px;
+  height: 50px;
+  border-radius: 50%;
+  background: rgba(4, 14, 20, 0.66);
+}
+#lvIce b .ic {
+  width: 25px;
+  height: 25px;
+  color: #cdeef7;
+}
+#lvIce.bad i {
+  background: conic-gradient(#ff6a4a var(--k, 0deg), rgba(255, 120, 90, 0.18) 0);
+}
+#lvIce.bad b .ic {
+  color: #ffb39c;
+}
+#lvIce s {
+  display: none;
+  position: relative;
+  align-items: center;
+  justify-content: center;
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  background: rgba(4, 14, 20, 0.7);
+  border: 1.5px solid rgba(255, 106, 74, 0.75);
+  text-decoration: none;
+}
+#lvIce s:nth-of-type(1) {
+  border-color: rgba(127, 201, 139, 0.85);
+}
+#lvIce s > .ic {
+  width: 27px;
+  height: 27px;
+  color: #cdeef7;
+}
+#lvIce s u {
+  position: absolute;
+  right: -5px;
+  bottom: -5px;
+  width: 21px;
+  height: 21px;
+  padding: 4px;
+  box-sizing: border-box;
+  border-radius: 50%;
+  background: #b8402a;
+}
+#lvIce s u.y {
+  background: #3f8a50;
+}
+#lvIce s u .ic {
+  display: block;
+  width: 13px;
+  height: 13px;
+  color: #fff;
+}
+#lvIce.teach i,
+#lvIce.teach b {
+  display: none;
+}
+#lvIce.teach s {
+  display: flex;
+}
 /* αντίστροφη μέτρηση της βόμβας */
 #p8c {
   display: none;

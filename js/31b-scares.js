@@ -6,6 +6,7 @@
 // σβήνουν αργά. Ένα μόνο δυνατό ξάφνιασμα σε κάθε πίστα, και αυτό δεν παίρνει ζωή.
 //   Λαπωνία:  η Σκιά φοβάται τη φωτιά και μένει ακίνητη όσο την κοιτάς. Οι φωτιές μικραίνουν όσο ζεσταίνεσαι.
 //   Ισλανδία: το Πλάσμα δεν βλέπει, ακούει. Πάει εκεί που άκουσε θόρυβο, ψάχνει λίγο και φεύγει.
+//   Γροιλανδία: ο Πνιγμένος ζει κάτω από τον πάγο. Έχει δικό της αρχείο (js/31e-greenland.js) και δένει εδώ με το FEAR.add.
 // Στο τέλος κάθε πίστας, κυνηγητό από δρόμους που ο παίκτης έχει ήδη περπατήσει, με μια διακλάδωση που ξανασμίγει.
 //
 // Όλοι οι αριθμοί που αλλάζουν την αίσθηση είναι στον πίνακα SET, χωριστά για κάθε πίστα. Χρόνοι σε δευτερόλεπτα,
@@ -91,7 +92,7 @@ const FEAR = (() => {
     cry: [1.15, (t, n, b) => b((((t * (190 + 130 * Math.sin(Math.PI * t))) % 1) * 2 - 1) + n * 0.5, 720 + 420 * Math.sin(Math.PI * t / 1.15), 3) * Math.sin(Math.PI * Math.min(1, t / 1.15)) ** 0.6 * (0.65 + 0.35 * Math.sin(t * 150))],
     gust: [4.5, (t, n, b) => b(n, 420 + 260 * Math.sin(t * 1.4), 2.2) * Math.sin(Math.PI * t / 4.5) ** 1.5],
   };
-  const make = () => {
+  const make = (MK) => {
     const SR = VOICE.SR;
     for (const k in MK) {
       if (VOICE.B["f_" + k]) continue;
@@ -154,21 +155,22 @@ const FEAR = (() => {
 
   // ---- Πλέγμα: από πού περνά ένα τέρας χωρίς να αγγίξει τοίχο ή έπιπλο ----
   const CELL = 0.5,
-    NAV = { nx: 0, nz: 0, ok: null, key: "" };
+    NAV = { nx: 0, nz: 0, ok: null, key: "" },
+    box = () => d.nav || d.bounds; // σε μεγάλη πίστα το πλέγμα καλύπτει μόνο εκεί όπου κυνηγά κάποιος
   const cell = (x, z) => {
-      const i = Math.floor((x - d.bounds.x0) / CELL),
-        j = Math.floor((z - d.bounds.z0) / CELL);
+      const i = Math.floor((x - box().x0) / CELL),
+        j = Math.floor((z - box().z0) / CELL);
       return i < 0 || j < 0 || i >= NAV.nx || j >= NAV.nz ? -1 : j * NAV.nx + i;
     },
-    cx = (c) => d.bounds.x0 + ((c % NAV.nx) + 0.5) * CELL,
-    cz = (c) => d.bounds.z0 + (Math.floor(c / NAV.nx) + 0.5) * CELL,
+    cx = (c) => box().x0 + ((c % NAV.nx) + 0.5) * CELL,
+    cz = (c) => box().z0 + (Math.floor(c / NAV.nx) + 0.5) * CELL,
     fires = (x, z) => LVL.warm.every((w) => hyp(x - w.w.x, z - w.w.z) > 0.95);
   const grid = () => {
     const key = LVL.id + [...LVL.open].join() + "|" + LVL.block.length;
     if (key === NAV.key) return;
     NAV.key = key;
-    NAV.nx = Math.round((d.bounds.x1 - d.bounds.x0) / CELL);
-    NAV.nz = Math.round((d.bounds.z1 - d.bounds.z0) / CELL);
+    NAV.nx = Math.round((box().x1 - box().x0) / CELL);
+    NAV.nz = Math.round((box().z1 - box().z0) / CELL);
     NAV.ok = new Uint8Array(NAV.nx * NAV.nz);
     for (let c = 0; c < NAV.ok.length; c++) NAV.ok[c] = LVL.walk(cx(c), cz(c), 0.36) && fires(cx(c), cz(c)) ? 1 : 0;
     NAV.ver = (NAV.ver || 0) + 1;
@@ -323,6 +325,7 @@ const FEAR = (() => {
   let nk = 0,
     sky0 = null;
   const night = (dt) => {
+    if (LEVEL[LVL.id].night) return LEVEL[LVL.id].night(dt);
     const N = S.night,
       to = N.at[Object.keys(N.at).filter((k) => +k <= LVL.i).pop()],
       mix = (q) => q[0] + (q[1] - q[0]) * nk;
@@ -1309,19 +1312,34 @@ const FEAR = (() => {
     const f = sh.f,
       k = clamp(sh.t / 0.2, 0, 1),
       q = 2.2 - (2.2 - S.shock.dist) * (1 - Math.pow(1 - k, 3)),
-      n = NPC.list.find((n) => n.g === f.g),
+      n = NPC.list.find((n) => n.g === f.g) || (F.actor && F.actor(f.g)), // σώμα που δεν το κινεί το js/02c-npc.js
       b = n && n.bones && n.bones.Head;
     cam.getWorldDirection(D3);
     f.g.rotation.y = Math.atan2(-D3.x, -D3.z);
     if (n && n.at) n.to.set(0, 0, 0), n.at.set(0, 0, 0), (n.tw = n.ct + 1);
     f.g.position.set(cam.position.x, 0, cam.position.z);
     f.g.updateMatrixWorld(true);
+    if (F.actor) F.actor(f.g); // το ξεχωριστό σώμα ακολουθεί πρώτα, για να μετρηθεί σωστά το κεφάλι
     if (b) b.getWorldPosition(H3);
     else H3.set(cam.position.x, 1.5, cam.position.z);
     // το κεφάλι, όχι τα πόδια, πάει στη μέση της εικόνας
     f.g.position.set(2 * cam.position.x + D3.x * q - H3.x, cam.position.y + D3.y * q - H3.y - 0.06, 2 * cam.position.z + D3.z * q - H3.z);
     f.g.updateMatrixWorld(true);
     SHOCK.light.value = 1;
+  };
+
+  // ---- Πίστα σε δικό της αρχείο ----
+  // make(A) παίρνει ό,τι έχει εδώ ο σκηνοθέτης και επιστρέφει { init, tick, stop, night, outro, ride, climb, arrive }.
+  const API = {
+    F, play, after, once, dim, inRoom, hide, put, X, Z, go, face, seen, room, inR, pursue, behind, fall, mount, hitBy, shock, side, dustAt, U, of, hyp, clear,
+    mark: (k) => F.log.push([+F.t.toFixed(2), k]),
+    fast: (k) => ((ICE.lunge = k ? 1 : 0), k), // το ξάφνιασμα ορμά στην κάμερα (SHOCK.tick)
+    get px() { return px; }, get pz() { return pz; }, get tI() { return tI; }, get S() { return S; }, get d() { return d; }, get grp() { return grp; }, get done() { return done; },
+    get run() { return run; }, set run(v) { run = v; }, get sh() { return sh; }, flow: () => flow(PF, px, pz), lamps: () => lamps,
+  };
+  F.add = (id, set, lv) => {
+    SET[id] = set;
+    LEVEL[id] = lv(API);
   };
 
   // ---- Σύνδεση με τη μηχανή ----
@@ -1343,7 +1361,9 @@ const FEAR = (() => {
     LVL.block.length = 0;
     if (!F.on) return;
     sky0 = [moon.intensity, rend.toneMappingExposure];
-    make();
+    make(MK);
+    if (LEVEL[id].sounds) make(LEVEL[id].sounds);
+    ["outro", "ride", "climb", "arrive"].forEach((k) => (F[k] = LEVEL[id][k] || null));
     grp = new THREE.Group();
     grp.position.z = OZ;
     grp.userData.dyn = true;
@@ -1374,11 +1394,14 @@ const FEAR = (() => {
       const mats = new Set(Object.values(KIT.mats()));
       grp.traverse((o) => {
         if (o.geometry && !o.isSprite) o.geometry.dispose();
-        if (!o.material || mats.has(o.material) || o.material === RM) return;
+        if (o.isInstancedMesh && o.dispose) o.dispose();
+        if (!o.material || mats.has(o.material) || o.material === RM || o.material.userData.keep) return; // κοινά υλικά της πίστας
         if (o.material.map && o.material.map !== GLOW) o.material.map.dispose();
         o.material.dispose();
       });
     }
+    if (F.on && LEVEL[LVL.id] && LEVEL[LVL.id].stop) LEVEL[LVL.id].stop();
+    F.outro = F.ride = F.climb = F.arrive = null;
     if (F.on && lamps.length) lamps.forEach((q) => ((q.k = q.to = 1), paintLamp(q)));
     grp = dust = run = sh = PR.m = null;
     done = new Set();
@@ -1408,7 +1431,7 @@ const FEAR = (() => {
     tI += dt;
     for (let i = jobs.length - 1; i >= 0; i--) if ((jobs[i].t -= dt) <= 0) jobs.splice(i, 1)[0].f();
     LVL.foes.forEach((f) => f.cool > 0 && !run && (f.cool = Math.max(0, f.cool - dt)));
-    if ((pfT -= dt) <= 0 || run) {
+    if (((pfT -= dt) <= 0 && !d.nav) || run) {
       if (pfT <= 0) pfT = 0.2;
       flow(PF, px, pz);
     }

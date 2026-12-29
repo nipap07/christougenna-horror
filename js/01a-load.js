@@ -28,7 +28,7 @@ const LOAD = {
     ws: /textures\/(wall|floor|ceiling|rug|brick)_[a-z]+\./,
     pr: /textures\/(prison_floor|prison_wall)_[a-z]+\.|bookshelf/,
     fac: /factory_/,
-    lvl: /textures\/(snow|floor|pipe)_[a-z]+\.|fir_|folk|mon_/,
+    lvl: /textures\/(snow|floor|pipe)_[a-z]+\.|fir_|folk|mon_|drowned/,
   },
 };
 // Από πού θα συνεχίσει ο παίκτης; Πρώτη ματιά, πριν φορτώσουν οι παίκτες και οι πίστες, για να μην κατεβαίνει στην αρχή η
