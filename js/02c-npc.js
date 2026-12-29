@@ -1,7 +1,7 @@
 // Οι υπόλοιποι χαρακτήρες με ρεαλιστικό σώμα: ο Στρατηγός, οι εργάτες και οι κρατούμενοι. Τα έξι τέρατα που φυλάνε
 // τον τόπο έχουν δικά τους σώματα (js/02e-monsters.js) και εδώ μόνο κινούνται.
 //
-// Τέσσερις άνθρωποι σε ΕΝΑ αρχείο (assets/models/folk.glb, από το tools/lady/people.py): νέος, μεγάλος, γυναίκα και ο
+// Τέσσερις άνθρωποι σε ΕΝΑ αρχείο (assets/models/folk_c.glb, από το tools/lady/people.py): νέος, μεγάλος, γυναίκα και ο
 // Στρατηγός. Έχουν τα ίδια τρίγωνα και τον ίδιο χάρτη υφής· ο καθένας φέρνει μόνο το σχήμα και το πρόσωπό του. Τα ρούχα
 // κόβονται από το σώμα τους (js/02a-cloth.js) και τα εξαρτήματα κρέμονται στα κόκαλα (πηλήκιο, μάσκα...). Τόνος δέρματος,
 // χρώμα και χτένισμα μαλλιών αλλάζουν από άνθρωπο σε άνθρωπο (PEOPLE). Οι κινήσεις είναι οι έτοιμες του ήρωα, με το ίδιο
@@ -68,7 +68,7 @@ const NPC = { list: [], ready: false, on: !/[?&]oldnpc\b/.test(location.search) 
     };
     return true;
   }
-  const noMan = () => HUMAN.old === false || ["man", "man_hair"].some((f) => (LOAD.files["assets/models/" + f + ".glb"] || {}).st === "bad");
+  const noMan = () => HUMAN.old === false || ["man_c", "man_hair_c"].some((f) => (LOAD.files["assets/models/" + f + ".glb"] || {}).st === "bad");
   // Ο Στρατηγός περιμένει το σώμα του Grandpa· αν δεν κατέβηκε, μένει το παλιό του (stratigos)
   const waits = (q) => {
     const o = q.o;
@@ -97,7 +97,7 @@ const NPC = { list: [], ready: false, on: !/[?&]oldnpc\b/.test(location.search) 
   });
   // Κάθε πίνακας του αρχείου είναι γραμμένος στήλη στήλη, ως διαφορά από την προηγούμενη τιμή, σε 8 ή 16 bit (έτσι
   // συμπιέζεται πολύ καλύτερα). Εδώ γίνεται πάλι κανονικό σχήμα, σε μέτρα.
-  GL.load("assets/models/folk.glb", async (g) => {
+  GL.load("assets/models/folk_c.glb", async (g) => {
     const X = g.scene.userData,
       F = X.folk,
       P = g.parser,
@@ -261,7 +261,7 @@ const NPC = { list: [], ready: false, on: !/[?&]oldnpc\b/.test(location.search) 
     if (q.shade)
       return {
         kind: "shade",
-        wear: { coat: 0x101016, pants: 0x08080b, boots: 0x060607, noHead: true, fabric: { coat: "wool" } },
+        wear: { style: 3, coat: 0x101016, pants: 0x08080b, boots: 0x060607, noHead: true, fabric: { coat: "wool" } },
         b: "neos",
         skin: DARK,
         noFace: true,
@@ -271,7 +271,7 @@ const NPC = { list: [], ready: false, on: !/[?&]oldnpc\b/.test(location.search) 
     if (o.santa)
       return {
         kind: "gen",
-        wear: { coat: 0x2c070d, pants: 0x0c0a0d, boots: 0x0a0707, noHead: true, fabric: { coat: "wool" } },
+        wear: { style: 3, coat: 0x2c070d, pants: 0x0c0a0d, boots: 0x0a0707, noHead: true, fabric: { coat: "wool" } },
         b: "neos",
         skin: DARK,
         noFace: true,
@@ -282,7 +282,7 @@ const NPC = { list: [], ready: false, on: !/[?&]oldnpc\b/.test(location.search) 
     if (o.gen)
       return Object.assign({
         kind: "old",
-        wear: { coat: 0x3c4a30, pants: 0x2a3122, boots: 0x15110e, epaul: 0x8a6a24, beard: 0xcfcabf, fabric: { coat: "wool" } },
+        wear: { style: 2, coat: 0x3c4a30, pants: 0x2a3122, boots: 0x15110e, epaul: 0x8a6a24, beard: 0xcfcabf, fabric: { coat: "wool" } },
         wide: BODY.pappous ? 1 : 1.05,
       }, BODY.pappous ? PEOPLE.general : PEOPLE.general0);
     // Εργάτες και κρατούμενοι: ίδιο σώμα, αλλά όχι ίδια εμφάνιση. Σκούφος, τραγιάσκα, ποδιά ή τίποτα, ανάλογα με
@@ -291,10 +291,10 @@ const NPC = { list: [], ready: false, on: !/[?&]oldnpc\b/.test(location.search) 
       odd = i % 5;
     // Οι τέσσερις κάτω από τη στοίβα (elves, js/02-characters.js) είναι οι καθαριστές: η μορφή CLEANER, ο καθένας με το πρόσωπό του
     if (/^(worker\d|dave)$/.test(o.who))
-      return Object.assign({ kind: "clean", wear: { coat: 0x5a8fc0, pants: 0x3b4f66, boots: 0x15120f, fabric: { coat: "wool" } } }, PEOPLE[o.who]);
+      return Object.assign({ kind: "clean", wear: { style: 1, coat: 0x5a8fc0, pants: 0x3b4f66, boots: 0x15120f, fabric: { coat: "wool" } } }, PEOPLE[o.who]);
     return Object.assign({
       kind: "worker",
-      wear: { coat: dark(grey(o.coat, 0.4), 0.72), pants: dark(grey(o.pants, 0.45), 0.6), boots: 0x2a1c12, fabric: { coat: i % 2 ? "knit" : "wool" } },
+      wear: { style: [0, 5, 4][i % 3], coat: dark(grey(o.coat, 0.4), 0.72), pants: dark(grey(o.pants, 0.45), 0.6), boots: 0x2a1c12, fabric: { coat: i % 2 ? "knit" : "wool" } },
       cap: odd === 1 ? [0x3a342c, 0x2d3238, 0x40352a][i % 3] : 0,
       beanie: odd === 3 ? [0x30363c, 0x4a2622, 0x2f3a30][i % 3] : 0,
       apron: odd === 2 || odd === 3 ? [0x5a4632, 0x4c4a42][i % 2] : 0,
@@ -671,7 +671,7 @@ const NPC = { list: [], ready: false, on: !/[?&]oldnpc\b/.test(location.search) 
       hang(robeGeo(0.06, 0.16, 0), CL, onLegs(1.03, 0.7, 0.8));
       cuffs(CL, 0.12);
       // μακριά νύχια στα δύο χέρια
-      const NAIL = mat(0x1a1a20, 0.5, 0.3);
+      const NAIL = mat(0x4a3f33, 0.45, 0.1); // κέρατο, πιο ανοιχτό από το ύφασμα
       ["hand_l", "hand_r"].forEach((h) => {
         const b = n.bones[h];
         if (!b) return;

@@ -6,6 +6,8 @@
 //
 //   glsl   τρέχει σε κάθε σημείο: p θέση στο σώμα (μέτρα, στάση Τ), n κατεύθυνση, c χρώμα, L φωτεινότητα του αρχικού,
 //          ro τραχύτητα, me μέταλλο, e φως που βγάζει, fr πόσο λοξά το κοιτάς, uT χρόνος
+//   mats   (αν υπάρχει) δύο χρώματα, τραχύτητα και μέταλλο για κάθε υλικό του σώματος (_PART μέσα στο .glb, tools/colour):
+//          το glsl βρίσκει τα A και B του υλικού, vMt (x τραχύτητα, y μέταλλο, z αριθμός υλικού) και R, το ανάγλυφο γύρω στο 1
 //   eye    χρώμα και μέγεθος των ματιών
 //   more   (K) πρόσθετα σχήματα
 const LOOKS = {};
@@ -29,10 +31,20 @@ const LOOKS = {};
       s.uniforms.uT = T;
       s.uniforms.uDark = DARK;
       s.vertexShader = "varying vec3 vLp;varying vec3 vLn;\n" + s.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\nvLp=position;vLn=normal;");
+      if (Q.mats) {
+        const lin = (h) => new THREE.Color(h).convertSRGBToLinear();
+        s.uniforms.uMa = { value: Q.mats.map((q) => lin(q[0])) };
+        s.uniforms.uMb = { value: Q.mats.map((q) => lin(q[1])) };
+        s.uniforms.uMt = { value: Q.mats.map((q, i) => V(q[2], q[3] || 0, i)) };
+        const K = "[" + Q.mats.length + "];",
+          V4 = "varying vec3 vMa;varying vec3 vMb;varying vec3 vMt;varying float vMl;\n";
+        s.vertexShader = "attribute vec4 _part;uniform vec3 uMa" + K + "uniform vec3 uMb" + K + "uniform vec3 uMt" + K + V4 + s.vertexShader.replace("vLn=normal;", "vLn=normal;int mt=int(_part.x+.5);vMa=uMa[mt];vMb=uMb[mt];vMt=uMt[mt];vMl=pow(_part.y/255.,2.2);");
+        s.fragmentShader = V4 + s.fragmentShader; // mB: το χρώμα του υλικού με το ανάγλυφο της εικόνας
+      }
       s.fragmentShader =
         "varying vec3 vLp;varying vec3 vLn;uniform float uT;uniform float uDark;\n" + NOISE +
         s.fragmentShader
-          .replace("#include <normal_fragment_maps>", "#include <normal_fragment_maps>\nvec3 lkE=vec3(0.);float lkO=0.;{vec3 p=vLp,n=normalize(vLn),c=diffuseColor.rgb,e=vec3(0.);float L=dot(c,vec3(.3,.59,.11)),ro=roughnessFactor,me=metalnessFactor,fr=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),2.5),old=max(0.,texelRoughness.r-.08);" + Q.glsl + "float lit=1.-uDark;diffuseColor.rgb=c*lit;roughnessFactor=mix(clamp(ro,.05,1.),1.,uDark);metalnessFactor=me*lit;lkE=e*lit;}")
+          .replace("#include <normal_fragment_maps>", "#include <normal_fragment_maps>\nvec3 lkE=vec3(0.);float lkO=0.;{vec3 p=vLp,n=normalize(vLn),c=diffuseColor.rgb,e=vec3(0.);float L=dot(c,vec3(.3,.59,.11)),ro=roughnessFactor,me=metalnessFactor,fr=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),2.5),old=max(0.,texelRoughness.r-.08);" + (Q.mats ? "float i_=vMt.z,mv=lkN(p*vec3(9.,4.,9.))*.7+lkN(p*vec3(31.,13.,31.))*.3;vec3 mB=mix(vMa,vMb,smoothstep(.32,.7,mv))*pow(clamp(L/vMl,.2,3.5),.85)*(.45+.6*mv);" : "") + Q.glsl + "float lit=1.-uDark;diffuseColor.rgb=c*lit;roughnessFactor=mix(clamp(ro,.05,1.),1.,uDark);metalnessFactor=me*lit;lkE=e*lit;}")
           // ό,τι έφεγγε στο αρχικό φέγγει στο χρώμα της εμφάνισης (το βάζει το e)
           .replace("totalEmissiveRadiance += diffuseColor.rgb * max( 0.0, texelRoughness.r - 0.08 ) * 5.0;", "totalEmissiveRadiance += lkE;");
     };
@@ -98,6 +110,8 @@ const LOOKS = {};
             }),
           );
           ring[i].c = c0.clone().lerp(c1, t);
+          // band: δύο ακόμη χρώματα που μπλέκονται κατά μήκος (στρώσεις στο κέρατο, σκουριά στο σίδερο)
+          if (Q.band) ring[i].c.lerp(col(Q.band[i % 2]), 0.55 * TONES.n3(i * 1.7, seed % 97, 3));
           ring[i].g = g0.clone().lerp(g1, Math.pow(t, Q.hot || 1)); // hot: ανάβει μόνο η άκρη
         }
         const put = (v, q) => {
@@ -166,11 +180,12 @@ const LOOKS = {};
   LOOKS.demios = {
     rim: [0.12, 0.4, 0.7],
     eye: [0x9be8ff, 1.7],
+    mats: [[0x3a4250, 0x202833, .5], [0x5a2f48, 0x2a2438, .4], [0x26344c, 0x1b2030, .4], [0x4c2c44, 0x28283e, .4], [0x6e8290, 0x4a4a68, .45], [0x33465a, 0x222c3e, .5], [0x2c3a52, 0x202436, .5], [0x5a6468, 0x3a444e, .8], [0x4a4440, 0x262b36, .45], [0x1a2230, 0x121826, .35], [0x6a7478, 0x3e4852, .8], [0x18202e, 0x10141e, .35], [0x5e6e7c, 0x4a3e3a, .35, .5], [0x7a7058, 0x3e5a5a, .35, .5]],
     glsl:
       "float v=lkN(p*7.)*.6+lkN(p*19.)*.4,up=smoothstep(-.1,.85,n.y+(v-.5)*.9),k=lkC(p*6.5,.09);" +
-      "c=mix(vec3(.004,.014,.034),vec3(.035,.13,.24),clamp(L*1.8+v*.3,0.,1.));" +
+      "c=mix(vec3(.004,.014,.034),vec3(.025,.09,.17),clamp(L*1.8+v*.3,0.,1.));c=mix(c,mB*vec3(.55,.76,1.12),.62);" +
       "up*=smoothstep(.42,.72,v+up*.22);c=mix(c,vec3(.19,.32,.43),up*.75);" +
-      "c=mix(c,vec3(.4,.7,.85),k*.4);ro=mix(.16,.75,up);me=.05;" +
+      "c=mix(c,vec3(.4,.7,.85),k*.4);ro=mix(.16,.75,up);me=max(.05,vMt.y*(1.-up));" +
       // βαθύ φως μέσα από τον πάγο, δυνατό στις άκρες και μέσα στο κλουβί του κεφαλιού
       "float in_=smoothstep(1.5,1.62,p.y)*(1.-smoothstep(1.8,1.95,p.y));" +
       "e=vec3(.01,.12,.24)*fr+vec3(.03,.3,.5)*k*(.5+.5*sin(uT*.9+p.y*3.))*.5+vec3(.02,.2,.36)*in_*.3+vec3(.3,.9,1.3)*old*2.;",
@@ -207,12 +222,13 @@ const LOOKS = {};
   LOOKS.giatros = {
     rim: [0.1, 0.38, 0.03],
     eye: [0xd8ff3a, 1.5],
+    mats: [[0x3a2a16, 0x1e1a10, .6], [0x2c2414, 0x181c10, .5], [0x3c3820, 0x24281a, .9], [0x2c3222, 0x30281a, .9], [0x4a4a30, 0x30301f, .6], [0x1c2a14, 0x2a2a12, .9], [0x86794a, 0x55602e, .5], [0x4a4a2c, 0x2c3018, .9], [0x4c3218, 0x2a2010, .5], [0x2c1816, 0x181410, .4], [0x4a4a30, 0x30301f, .9], [0x1e1a12, 0x141610, .45], [0x5a5c50, 0x4c3a20, .5, .5], [0x7a6a30, 0x2f6a4a, .4, .6]],
     glsl:
       "float w=lkN(vec3(p.x*13.+p.z*9.,p.y*1.6,p.z*7.)),d=lkN(vec3(p.x*30.,p.y*2.6,p.z*30.));" +
       "float top=smoothstep(.72,.2,w)*smoothstep(1.05,1.75,p.y+(d-.5)*.55)+smoothstep(.6,.98,n.y)*step(1.35,p.y)*.7;" +
       "float run=smoothstep(.62,.8,d)*smoothstep(.15,1.3,p.y);float s=clamp(max(top,run),0.,1.);s=smoothstep(.35,.6,s);" +
       "float b=lkN(p*34.-vec3(0.,uT*.12,0.));" +
-      "c=mix(vec3(.018,.02,.016)+L*.12,mix(vec3(.012,.04,.002),vec3(.08,.2,.006),b),s);ro=mix(.7,.1,s);me=0.;" +
+      "c=mix(mB*.62,mix(vec3(.012,.04,.002),vec3(.08,.2,.006),b),s);ro=mix(vMt.x,.1,s);me=vMt.y*(1.-s);" +
       "float ed=s*(1.-s)*4.;e=(mix(vec3(.004,.02,0.),vec3(.1,.27,.006),b*b*b*1.6)*s+vec3(.16,.42,.01)*ed*.5)*(.5+.09*sin(uT*1.1+p.y*5.))+vec3(.6,1.,.08)*old*1.6;",
     more(K) {
       const goo = { c: [0x1c3203, 0x64960c], g: [0x0b1c00, 0x5c9a06], k: 0.6, pow: 0.55 };
@@ -260,10 +276,11 @@ const LOOKS = {};
   LOOKS.archiereas = {
     rim: [0.26, 0.05, 0.6],
     eye: [0xe9b8ff, 2.1],
+    mats: [[0x2a1c24, 0x18141e, .6], [0x1e1438, 0x121024, .7], [0x2c1426, 0x181222, .7], [0x20183a, 0x16142a, .7], [0x74668a, 0x4a4468, .55], [0x3c1644, 0x1e1840, .7], [0x584a3c, 0x3a3244, .5], [0x5c2438, 0x361a2e, .8], [0x3a2a2c, 0x201a24, .5], [0x4a4058, 0x2c2638, .5], [0x5a566a, 0x3a3448, .8], [0x16141c, 0x101018, .4], [0x4e4a58, 0x34303c, .35, .6], [0x8a6a38, 0x46345c, .28, .95]],
     glsl:
-      "float v=lkN(p*6.+vec3(0.,uT*.03,0.)),g=smoothstep(.12,.4,c.r-c.b*1.3)*step(1.45,p.y),k=lkC(p*vec3(8.,4.,8.),.075)*(1.-g*.3);" +
+      "float v=lkN(p*6.+vec3(0.,uT*.03,0.)),g=step(12.5,i_),k=lkC(p*vec3(8.,4.,8.),.075)*(1.-g*.3);" +
       "vec3 cl=floor(p*42.);float st=step(.982,lkH(cl))*(1.-smoothstep(.12,.42,length(fract(p*42.)-.5)))*(.6+.4*sin(uT*1.3+cl.x));" +
-      "c=mix(vec3(.012,.006,.024)+L*vec3(.06,.03,.12),vec3(.035,.03,.045)+L*.28,g);ro=mix(.62,.24,g);me=g*.95;" +
+      "c=mix(mB*.48+vec3(.003,.001,.007),mB*.62,g);ro=mix(vMt.x,.24,g);me=vMt.y;" +
       "float deep=smoothstep(1.2,.3,p.y)*smoothstep(.45,.75,v);" +
       "e=vec3(.3,.03,.75)*k*.85+vec3(.05,.004,.15)*deep*.55+vec3(.75,.55,1.)*st*1.2*(1.-g)+vec3(.06,.008,.15)*fr+vec3(.8,.35,1.4)*old*1.5;",
     more(K) {
@@ -304,14 +321,24 @@ const LOOKS = {};
   LOOKS.chasapis = {
     rim: [0.6, 0.03, 0.02],
     eye: [0xff2a10, 2],
+    // 0 μικρά δερμάτινα, 1 ποδιά, 2 παντελόνι, 3 χιτώνας, 4 μπράτσα, 5 πετσί στους ώμους, 6 κεφάλι, 7 σχοινιά, 8 ζώνη και λουριά,
+    // 9 γάντια, 10 επίδεσμοι, 11 μπότες, 12 σίδερο
+    mats: [
+      [0x3a2214, 0x1c120d, 0.5], [0x521613, 0x2a100e, 0.42], [0x2b2620, 0x15161a, 0.9], [0x31201d, 0x171318, 0.88], [0x74221a, 0x3a1013, 0.4], [0x6b5338, 0x33261c, 0.62], [0x643326, 0x38201c, 0.5],
+      [0x7a6236, 0x40321f, 0.95], [0x4c2c17, 0x23150d, 0.45], [0x1c1719, 0x0d0c0f, 0.28], [0x5f5542, 0x3e261d, 0.95], [0x20160f, 0x100d0c, 0.4], [0x55514e, 0x6a3216, 0.42, 0.55],
+    ],
     glsl:
-      "float v=lkN(p*vec3(9.,3.,9.)),w=lkN(p*vec3(26.,8.,26.)),f=.5+.5*sin((p.y+lkN(p*5.)*.22+p.x*.35)*95.),t=smoothstep(.3,.75,v*.65+w*.35);" +
-      "c=mix(vec3(.02,.001,.002),vec3(.2,.004,.007),t);c=mix(c,vec3(.4,.12,.085),smoothstep(.62,.8,w)*smoothstep(.55,1.,f)*.55);c*=.35+L*3.2;" +
-      "float wet=smoothstep(.4,.7,lkN(vec3(p.x*16.,p.y*2.2,p.z*16.)));c=mix(c,vec3(.16,0.,.002),wet*.75);ro=mix(.5,.07,wet);me=0.;" +
-      "float k=lkC(p*7.,.05);e=vec3(.55,.01,.005)*k*(.35+.2*sin(uT*1.6))+vec3(.2,.002,.002)*fr*.8+vec3(1.4,.12,.03)*old*1.5;",
+      "float v=lkN(p*vec3(9.,4.,9.)),w=lkN(p*vec3(31.,13.,31.)),R=clamp(L/vMl,.2,3.5);c=mix(vMa,vMb,smoothstep(.32,.7,v*.7+w*.3));c*=pow(R,.85)*(.40+.36*w);" +
+      // ίνες στα μπράτσα και στο κεφάλι, με πιο ανοιχτούς τένοντες
+      "float sk=step(3.5,i_)*step(i_,4.5)+step(5.5,i_)*step(i_,6.5),f=.5+.5*sin((p.y+lkN(p*5.)*.22+p.x*.35)*95.);c=mix(c,vec3(.17,.085,.052)*(.6+w),sk*smoothstep(.55,.8,w)*smoothstep(.45,1.,f)*.7);" +
+      // φαγωμένες ακμές στα δέρματα, στάχτη πάνω στους ώμους, κάπνα χαμηλά
+      "float le=step(vMt.x,.55)*(1.-sk);c=mix(c,vMa*1.9+vec3(.03,.022,.014),le*smoothstep(1.25,2.4,R*(.7+.6*w))*.6);" +
+      "c=mix(c,vec3(.085,.075,.066),smoothstep(.45,.95,n.y)*smoothstep(.45,.75,w)*.45);c*=mix(1.,.45,smoothstep(.75,.3,p.y+(v-.5)*.3));" +
+      "float wet=smoothstep(.52,.74,lkN(vec3(p.x*16.,p.y*2.2,p.z*16.)))*(sk+step(.5,i_)*step(i_,1.5));c*=1.-.35*wet;ro=mix(vMt.x+.15*(w-.5),.12,wet*.8);me=vMt.y;" +
+      "float k=lkC(p*7.,.05)*sk;e=vec3(.5,.02,.005)*k*(.3+.2*sin(uT*1.6))+vec3(.10,.008,.006)*fr*.6+vec3(1.4,.12,.03)*old*1.5;",
     more(K) {
-      const horn = { c: [0x14090a, 0xb9a184], g: [0x000000, 0x1a0402], pow: 1.25, s: 18, bump: 0.16 },
-        steel = { c: [0x3d3a3c, 0x8f8a88], s: 14 },
+      const horn = { c: [0x140c0a, 0xa98f66], g: [0x000000, 0x0c0402], pow: 1.25, s: 18, bump: 0.16, band: [0x4a4238, 0x6b4a26] },
+        steel = { c: [0x4a2413, 0x8a8886], s: 14, band: [0x5e2f17, 0x4c4c50] },
         h = K.at("Head");
       // μεγάλα κέρατα ταύρου
       [-1, 1].forEach((s) => {
@@ -329,7 +356,7 @@ const LOOKS = {};
       [-1, 1].forEach((s) => {
         for (let i = 0; i < 4; i++) {
           const y = 1.4 - i * 0.075;
-          K.tube([V(s * 0.2, y, 0.06), V(s * 0.19, y - 0.01, 0.17), V(s * 0.11, y - 0.035, 0.245), V(s * 0.035, y - 0.05, 0.25)], [0.013, 0.003], 7, { c: [0x5a1712, 0xd9c6a4], pow: 1.6, s: 10 }, "spine_03");
+          K.tube([V(s * 0.2, y, 0.06), V(s * 0.19, y - 0.01, 0.17), V(s * 0.11, y - 0.035, 0.245), V(s * 0.035, y - 0.05, 0.25)], [0.013, 0.003], 7, { c: [0x4a1a12, 0xbda67c], pow: 1.6, s: 10, band: [0x7a5a34, 0x8f8672] }, "spine_03");
         }
       });
     },
@@ -339,9 +366,10 @@ const LOOKS = {};
   LOOKS.thermastis = {
     rim: [0.7, 0.2, 0.03],
     eye: [0xffb648, 1.5],
+    mats: [[0x3a2a20, 0x1c1614, .8], [0x4a2c1c, 0x221814, .85], [0x24262c, 0x1c1816, .92], [0x2a2a2c, 0x221a16, .92], [0x3a2a24, 0x201a18, .8], [0x3a2618, 0x1e1816, .85], [0x5c3a26, 0x2e2a34, .5], [0x4a3c2a, 0x2a221a, .95], [0x4a2814, 0x24160e, .7], [0x2a1c16, 0x161212, .6], [0x44403a, 0x2a2624, .95], [0x1c1614, 0x121114, .6], [0x3c4048, 0x4a2414, .45, .5], [0x6a3e24, 0x34304a, .4, .55]],
     glsl:
       "float br=.72+.28*sin(uT*.8+p.y*2.),k=lkC(p*7.5,.13),k2=lkC(p*7.5,.045),low=smoothstep(1.75,.35,p.y),v=lkN(p*24.);" +
-      "c=vec3(.016,.013,.012)*(.4+v*1.5)+smoothstep(.72,.95,n.y)*vec3(.055,.05,.048)*v;ro=.92;me=0.;" +
+      "c=vec3(.008,.0065,.006)*(.4+v*1.5)+mB*.50+smoothstep(.72,.95,n.y)*vec3(.055,.05,.048)*v;ro=mix(vMt.x,.92,.35);me=vMt.y*.7;" +
       "float hot=smoothstep(.35,.8,lkN(p*3.+vec3(0.,-uT*.05,0.))+low*.25);" +
       "e=(vec3(.85,.1,.004)*k*.8+vec3(1.5,.66,.12)*k2)*hot*br*1.25+vec3(.12,.015,0.)*smoothstep(.55,.2,p.y)*br+vec3(1.6,.6,.1)*old*2.;",
     more(K) {
@@ -372,13 +400,14 @@ const LOOKS = {};
   LOOKS.plasma = {
     rim: [0.55, 0.6, 0.72],
     eye: [0xff1a0c, 1.9],
+    mats: [[0x6a6052, 0x3e342c, .8], [0x3a1a16, 0x20140f, .9], [0x3a1816, 0x1e1210, .9], [0x4a2a20, 0x2a1a16, .9], [0xffffff, 0xffffff, .5], [0x3a2a20, 0x201814, .9], [0xffffff, 0xffffff, .5], [0x6a5a40, 0x3a3024, .9], [0x4a3020, 0x2a1c14, .6], [0x2c1c1a, 0x140e10, .3], [0x6e6048, 0x46302a, .9], [0x20181a, 0x141012, .5], [0x5a5654, 0x7a3a1a, .4, .5], [0x7a6238, 0x4a4430, .4, .6]],
     glsl:
-      "float v=lkN(p*8.),w=lkN(p*30.),k=lkC(p*vec3(9.,5.,9.),.085),rag=step(p.y,1.03)*step(.5,p.y)*step(L,.03);" +
-      "c=mix(vec3(.5,.47,.41),vec3(.86,.83,.75),v)*(.35+smoothstep(0.,.16,L)*.75);c=mix(c,vec3(.3,.2,.13),smoothstep(.6,.85,w)*.4);" +
-      "c=mix(c,vec3(.02,.006,.006),k);" +
-      "float so=smoothstep(.62,.88,abs(p.x));c=mix(c,vec3(.03,.02,.02),so);" + // χέρια βουτηγμένα στο μαύρο
-      "c=mix(c,vec3(.02,.008,.01),rag);ro=mix(.5,.85,k);me=0.;" +
-      "e=vec3(.55,.012,.005)*smoothstep(.6,1.,k)*(.4+.25*sin(uT*1.2+p.y*4.))+vec3(1.3,.06,.02)*old*1.3;",
+      "float v=lkN(p*8.),w=lkN(p*30.),k=lkC(p*vec3(9.,5.,9.),.085); float sk=step(3.5,i_)*step(i_,4.5);" +
+      "c=mix(vec3(.5,.47,.41),vec3(.86,.83,.75),v)*(.35+smoothstep(0.,.16,L)*.75);c=mix(c,vec3(.36,.20,.075),smoothstep(.45,.75,v)*.7);c=mix(c,vec3(.15,.145,.21),smoothstep(.50,.78,lkN(p*13.+4.))*.7);c*=.82;c=mix(c,vec3(.3,.2,.13),smoothstep(.6,.85,w)*.4);c=mix(mB*1.1,c,sk);" +
+      "c=mix(c,vec3(.02,.006,.006),k*sk);" +
+      "float so=smoothstep(.62,.88,abs(p.x))*sk;c=mix(c,vec3(.03,.02,.02),so);" + // χέρια βουτηγμένα στο μαύρο
+      "ro=mix(vMt.x,.85,k*sk);me=vMt.y;" +
+      "e=vec3(.55,.012,.005)*smoothstep(.6,1.,k)*sk*(.4+.25*sin(uT*1.2+p.y*4.))+vec3(1.3,.06,.02)*old*1.3;",
     more(K) {
       const bone = { c: [0xc9bda2, 0x1b0f0c], pow: 0.8, s: 14, bump: 0.12 },
         h = K.at("Head"),

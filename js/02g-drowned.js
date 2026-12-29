@@ -1,6 +1,6 @@
 // Ο Πνιγμένος (Greenland): ζει κάτω από τον πάγο και ακολουθεί τα βήματα του παίκτη από κάτω.
 //
-// Αρχείο: assets/models/drowned.glb (tools/monsters/drowned.py, drowned_anim.py). Ίδιος σκελετός με τα άλλα τέρατα, συν
+// Αρχείο: assets/models/drowned_c.glb (tools/monsters/drowned.py, drowned_anim.py). Ίδιος σκελετός με τα άλλα τέρατα, συν
 // σαγόνι και αλυσίδες για μαλλιά, κουρέλια και σχοινί. Κατεβαίνει μόνο όταν το ζητήσει η πίστα (MON.need, MON.FOR).
 //
 //   await MON.need("drowned");  const d = MON.actor("drowned");  scene.add(d.g);  d.play("swim");  d.tick(dt) σε κάθε καρέ
