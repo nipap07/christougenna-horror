@@ -1012,14 +1012,13 @@ const ROADV = (() => {
     const T = GIFTS.chances(),
       p = ROAD.pts(),
       c = $("rdOdds"),
-      left = GIFTS.certain(),
-      got = GIFTS.got().slice(0, GIFTS.opened());
+      left = GIFTS.certain();
     pan = clampX(X[s.a] - W * 0.5);
     layer.querySelectorAll(".rdS").forEach((b) => b.classList.toggle("sel", +b.dataset.n === s.a));
     // ό,τι έχει ήδη φαίνεται σβηστό με ✓· δεν ξαναβγαίνει
-    const has = (g) => got.includes(g.key) || (g.slot === "form" && (PLAYERS.cur().won || []).includes(g.id)),
+    const has = (g) => GIFTS.mine(g.key) || (g.slot === "form" && (PLAYERS.cur().won || []).includes(g.id)),
       cell = (t) =>
-      "<div class=\"sort" + (/form|look/.test(t.slot) ? " lk" : "") + (t.pc ? "" : " no") + "\"><span class=\"its\">" +
+      "<div class=\"sort" + (/form|look/.test(t.slot) ? " lk" : "") + (t.pc ? "" : " no") + "\" data-k=\"" + t.slot + "\"><span class=\"its\">" +
       GIFTS.POOL.filter((g) => g.slot === t.slot).map((g) => "<i class=\"" + (has(g) ? "got" : "") + "\">" + pic(g) + (has(g) ? ICONS.svg("check") : "") + "</i>").join("") +
       "</span><b>" + t.pc + "%</b>" + "</div>";
     c.innerHTML =

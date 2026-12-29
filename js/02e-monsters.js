@@ -160,13 +160,13 @@ const MON = {
     return { root, B, fix, bow, mesh: m };
   };
   // Βρίσκει μέσα στο σχήμα ό,τι κρατά το δεξί χέρι (σύριγγα, σκήπτρο, γάντζος, αλυσίδα): χωριστά κομμάτια που είναι
-  // δεμένα ολόκληρα στην παλάμη. Έτσι ο παίκτης μπορεί να ανεβαίνει στη σκάλα με άδεια χέρια.
+  // δεμένα ολόκληρα στην παλάμη. Ο παίκτης φορά τη μορφή χωρίς αυτό: στο χέρι του μπαίνει ό,τι διάλεξε (js/33a1-weapons.js).
   function bareHands(M) {
     const G = M.geo,
       p = G.attributes.position,
       si = G.attributes.skinIndex,
       sw = G.attributes.skinWeight,
-      all = G.index.array.slice(0, G.index.count - (M.x.weapon || 0) * 3), // ο μπαλτάς του Δήμιου δεν χωρά σε παίκτη
+      all = G.index.array.slice(0, G.index.count - (M.x.weapon || 0) * 3), // ο μπαλτάς του Δήμιου είναι στο τέλος
       hr = names.indexOf("hand_r"),
       up = new Int32Array(p.count).map((_, i) => i),
       root = (i) => {
@@ -190,7 +190,6 @@ const MON = {
       if (w * (sw.normalized ? 1 / (sw.array instanceof Uint8Array ? 255 : 65535) : 1) < 0.97) c.hold = false;
       [p.getX(i), p.getY(i), p.getZ(i)].forEach((v, a) => ((c.lo[a] = Math.min(c.lo[a], v)), (c.hi[a] = Math.max(c.hi[a], v))));
     }
-    M.held = [...C.values()].filter((c) => c.hold);
     const keep = [];
     for (let i = 0; i < all.length; i += 3) if (!C.get(root(all[i])).hold) keep.push(all[i], all[i + 1], all[i + 2]);
     const part = (idx) => {
@@ -198,9 +197,7 @@ const MON = {
       g.setIndex(new THREE.BufferAttribute(new G.index.array.constructor(idx), 1));
       return g;
     };
-    M.noAxe = part(all);
     M.bare = part(keep);
-    M.armed = keep.length < all.length;
   }
   // Ο ήρωας με τη μορφή ενός τέρατος (Appearance): το ίδιο σχήμα πάνω στα δικά του κόκαλα, χωρίς το όπλο.
   // look: με τη σκοτεινή του εμφάνιση.
@@ -211,7 +208,7 @@ const MON = {
     const D = look && LOOKS[kind],
       P = MON.body(kind, D && D.eye),
       Q = D && LOOKS.get(kind, M, P.B, names),
-      m = new THREE.SkinnedMesh(M.armed ? M.noAxe : M.bare, Q ? Q.mat : M.mat);
+      m = new THREE.SkinnedMesh(M.bare, Q ? Q.mat : M.mat);
     m.frustumCulled = false;
     m.castShadow = true;
     body.parent.add(m);
@@ -223,8 +220,7 @@ const MON = {
     // τα μάτια που φέγγουν, πάνω στο δικό του κεφάλι
     const eyes = P.B.Head.children.filter((o) => o.isSprite);
     eyes.forEach((e) => bones.Head.add(e));
-    // arm(true/false): με το δικό του όπλο στο χέρι ή με άδεια χέρια. Υπάρχει μόνο αν κρατά κάτι.
-    return { mesh: m, prop: M.x.prop, eyes, arm: M.armed ? (on) => (m.geometry = on ? M.noAxe : M.bare) : null };
+    return { mesh: m, prop: M.x.prop, eyes };
   };
   MON.build = (q) => {
     const kind = MON.kind(q.k);

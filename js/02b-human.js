@@ -665,13 +665,11 @@ const HUMAN = {
       bend(B.calfL, Math.max(0, sw) * 0.5);
       bend(B.calfR, Math.max(0, -sw) * 0.5);
     }
-    // Ένα μόνο πράγμα στο χέρι: αν η μορφή έχει δικό της όπλο, δεν κρατά και μαχαίρι. Όταν σκαρφαλώνει τα χέρια
+    // Κάθε μορφή, και των κακών, κρατά το όπλο που διάλεξε ο παίκτης (js/33a1-weapons.js). Όταν σκαρφαλώνει τα χέρια
     // είναι άδεια, γιατί πιάνουν τα σκαλιά.
-    const busy = (climb && !LADon()) || cPipe,
-      own = !!(H.mon && H.mon.arm);
+    const busy = (climb && !LADon()) || cPipe;
     U.blob.visible = !busy; // πάνω στη σκάλα δεν πέφτει σκιά στον αέρα
-    knife.visible = !busy && !own && !PRH.visible;
-    if (own) H.mon.arm(!busy && !PRH.visible);
+    knife.visible = !busy && !PRH.visible;
     if (climb && !cPipe && !atkOn && !LADon()) ladderPose(dt);
     else grip = null;
   };
