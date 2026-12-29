@@ -1319,6 +1319,7 @@ const FEAR = (() => {
     if (n && n.at) n.to.set(0, 0, 0), n.at.set(0, 0, 0), (n.tw = n.ct + 1);
     f.g.position.set(cam.position.x, 0, cam.position.z);
     f.g.updateMatrixWorld(true);
+    if (F.actor) F.actor(f.g); // το ξεχωριστό σώμα ακολουθεί πρώτα, για να μετρηθεί σωστά το κεφάλι
     if (b) b.getWorldPosition(H3);
     else H3.set(cam.position.x, 1.5, cam.position.z);
     // το κεφάλι, όχι τα πόδια, πάει στη μέση της εικόνας

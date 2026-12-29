@@ -908,17 +908,15 @@ FEAR.add(
         S.cone.scale.set(1, len / 26, 1);
         v4.set(G.bx - 46, -8.2, G.bz - 119.4).normalize();
         S.cone.quaternion.setFromUnitVectors(s4.set(0, -1, 0), v4);
-        S.cone.material.opacity = 0.42 * on;
+        S.cone.material.opacity = 0.32 * on;
         S.pool.position.set(G.bx, 0.07, G.bz);
         S.pool.scale.setScalar(4.4);
-        S.pool.material.opacity = 0.85 * on;
+        S.pool.material.opacity = 0.26 * on;
         S.beamL.position.set(G.bx, 3.4, G.bz + 1.2);
-        S.beamL.intensity = 5 * on;
+        S.beamL.intensity = 2.4 * on;
         if (lock > 0.4 && once("light")) {
           play("horn", 0.9, 46, 118);
-          // το ρεύμα παρέσυρε το πλοίο στο πλάι: από το τέλος θα φαίνεται να βουλιάζει κάτω από το σέλας
-          S.hull2.position.set(10, -1.4, 64);
-          S.hull2.rotation.set(0.2, 1.05, 0.05);
+          adrift();
         }
       }
       if (a !== "floes") return;
@@ -1003,6 +1001,13 @@ FEAR.add(
     };
     const openHoleFx = (x, z) => (play("splash", 1, x, z, true), play("crack", 1, x, z, true), A.dustAt(x, z));
 
+    // το ρεύμα παρέσυρε το πλοίο στο πλάι: από το τέλος θα φαίνεται να βουλιάζει κάτω από το σέλας
+    const adrift = () => {
+      ship().hull2.position.set(14, -1.4, 66);
+      ship().hull2.rotation.set(0.2, 0.75, 0.05);
+      ship().hull2.updateMatrixWorld(true);
+    };
+
     // ---- Το τέλος: φως, ησυχία, βόρειο σέλας ----
     const outro = (dt) => {
       const t = (G.o = (G.o || 0) + dt),
@@ -1011,6 +1016,7 @@ FEAR.add(
       if (!G.oz) {
         G.oz = true;
         once("outro");
+        adrift();
         F.hush = true;
         play("horn", 0.7, 46, 122);
         if (!q.g.visible || Z(q) > 105.6) put(q, 46.8, 104.4);
@@ -1038,8 +1044,9 @@ FEAR.add(
       S.hull2.position.y = -1.4 - 1.6 * ss(2, 9, t);
       S.hull2.rotation.z = 0.05 + 0.1 * ss(2, 9, t);
       S.beamL.position.set(PL.x, 3.6, PL.z - OZ + 1.4);
-      S.beamL.intensity = 4 - 1.6 * G.end;
-      S.cone.material.opacity = 0.4 * (1 - 0.6 * G.end);
+      S.beamL.intensity = 2.4 - 0.9 * G.end;
+      S.cone.material.opacity = 0.2 * (1 - 0.6 * G.end);
+      S.pool.material.opacity = 0.26 * (1 - 0.6 * G.end);
       PL.y = jy = vy = 0;
       F.step(dt, PL.x, PL.z - OZ, false);
       return t > 9.5;
