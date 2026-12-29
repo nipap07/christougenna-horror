@@ -13,21 +13,45 @@ GREEN.body = (g) => {
   GREEN.actor = (MON.actor && MON.actor("drowned")) || null;
   if (!GREEN.actor) return { g, nc: {}, k: 5 };
   GREEN.actor.g.visible = false;
+  GREEN.actor.g.traverse((o) => o.isMesh && [].concat(o.material).forEach(GREEN.drown));
   scene.add(GREEN.actor.g);
   GREEN.actor.g.userData.dyn = true;
   return null;
 };
+// Το νερό τον καταπίνει με το βάθος: ό,τι αγγίζει τον πάγο φαίνεται καθαρά, λίγο πιο κάτω είναι σκούρο σχήμα, πιο κάτω χάνεται.
+// Έτσι διαβάζεται κάτω από τον πάγο και όχι όρθιος επάνω του.
+GREEN.drown = (m) => {
+  if (m.userData.deep) return;
+  m.userData.deep = true;
+  const was = m.onBeforeCompile,
+    key = m.customProgramCacheKey();
+  m.onBeforeCompile = (sh, r) => {
+    was && was.call(m, sh, r);
+    sh.uniforms.uFoe = GREEN.foeU;
+    sh.vertexShader = sh.vertexShader.replace("void main() {", "varying float vDeep;\nvoid main() {").replace("#include <project_vertex>", "#include <project_vertex>\nvDeep = -(modelMatrix * vec4(transformed, 1.0)).y;");
+    sh.fragmentShader = sh.fragmentShader
+      .replace("void main() {", "varying float vDeep;\nuniform vec4 uFoe;\nvoid main() {")
+      .replace("#include <tonemapping_fragment>", `gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(0.003, 0.016, 0.021), smoothstep(0.3, 0.62, vDeep) * 0.94);
+      gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(0.006, 0.03, 0.038) + vec3(0.035, 0.15, 0.17) * uFoe.z, smoothstep(1.2, 2.3, vDeep));
+      #include <tonemapping_fragment>`);
+  };
+  m.customProgramCacheKey = () => key + "deep";
+  m.needsUpdate = true;
+};
 // swim, reach, drag, strike, hang, look (κάτω από τον πάγο) · burst, climb (στο χείλος) · crawl, idle (πάνω)
-GREEN.act = (clip, opt) => GREEN.actor && GREEN.actor.play(clip, opt);
+GREEN.act = (clip, opt) => GREEN.actor && (GREEN.actor.name === clip ? GREEN.actor : GREEN.actor.play(clip, opt)); // μπορεί να ζητιέται σε κάθε καρέ
 // Φέρνει το σώμα εκεί που είναι ο εχθρός της μηχανής. Κάτω από τον πάγο το μηδέν του σώματος είναι η κάτω όψη του πάγου.
+// tilt: πόσο ανάσκελα είναι κάτω από τον πάγο. off: μετατόπιση που φέρνει το πρόσωπο ή την παλάμη στο σημείο που βλέπει ο παίκτης.
+GREEN.tilt = 0;
+GREEN.off = new THREE.Vector3();
 GREEN.sync = (dt, v) => {
   const A = GREEN.actor,
     g = GREEN.foe;
   if (!A) return;
   A.g.visible = g.visible;
   if (!g.visible) return;
-  A.g.position.copy(g.position);
-  A.g.rotation.y = g.rotation.y;
+  A.g.position.copy(g.position).add(GREEN.off);
+  A.g.rotation.set(-GREEN.tilt, g.rotation.y, 0, "YXZ");
   if (v !== undefined) A.speed(v);
   A.g.updateMatrixWorld(true);
   if (dt > 0) A.tick(dt);
@@ -131,7 +155,7 @@ FEAR.add(
     };
     const makeFX = () => {
       const M = GREEN.M();
-      FX = { cr: pool(14, M.star, 2), pa: pool(7, M.palm, 0.62), holes: [], wet: null };
+      FX = { cr: pool(14, M.star, 2), pa: pool(7, M.palm, 0.95), holes: [], wet: null };
       // τρύπες: μαύρο νερό με σπασμένο χείλος
       const R = KIT.rnd(61);
       for (let n = 0; n < 4; n++) {
@@ -228,8 +252,19 @@ FEAR.add(
     el.id = "lvIce";
     el.innerHTML = "<i></i><b></b><s>" + ICONS.html("👣") + "<u class=\"y\">" + ICONS.html("✓") + "</u></s><s>" + ICONS.html("🏃") + "<u>" + ICONS.html("✕") + "</u></s><s>" + ICONS.html("🧍") + "<u>" + ICONS.html("✕") + "</u></s>";
     document.body.appendChild(el);
-    let shown = "";
+    // Στον λεπτό πάγο ο ίδιος ο μοχλός δείχνει ως πού είναι ασφαλές: μέσα στον γαλάζιο κύκλο δεν ραγίζει ποτέ
+    const ring = document.getElementById("jr"),
+      jz = document.createElement("em");
+    jz.id = "jSafe";
+    ring && ring.appendChild(jz);
+    let shown = "",
+      jw = "";
+    const stick = () => {
+      const c = !G.thin || LVL.ride || A.run ? "" : (LVL.sp || 0) > A.S.ice.fast ? "on hot" : (LVL.sp || 0) < A.S.ice.slow && G.s > 0.5 ? "on idle" : "on";
+      if (c !== jw) jz.className = jw = c;
+    };
     const meter = (dt) => {
+      stick();
       const thin = G.thin && !LVL.ride && !A.run,
         k = Math.max(G.k * 0.5 + G.w * 0.5, G.s / A.d.mechanic.still),
         why = G.s / A.d.mechanic.still > G.k * 0.5 + G.w * 0.5 ? "🧍" : "🏃";
@@ -349,6 +384,19 @@ FEAR.add(
     const plunge = (x, z) => {
       const I = A.S.ice,
         r = holeR();
+      if (!G.spared) {
+        // το πρώτο λάθος δεν τιμωρείται: ραγίζει δυνατά, και οι τρεις εικόνες ξαναδείχνουν τον κανόνα
+        G.spared = true;
+        G.k = G.w = G.s = 0;
+        G.st = null;
+        G.safe = 2;
+        G.teach = 5;
+        play("crack", 1, x, z, true);
+        play("boom", 0.8, x, z);
+        for (let n = 0; n < 5; n++) stamp(FX.cr, x + U(-0.9, 0.9), z + U(-0.9, 0.9), U(0.7, 1.3), 3.5, 9);
+        F.log.push([+F.t.toFixed(2), "spare"]);
+        return;
+      }
       G.k = G.w = G.s = 0;
       G.st = null;
       G.safe = 99; // ως να βγει
@@ -420,6 +468,21 @@ FEAR.add(
     const hand = () => GREEN.actor && !["reach", "drag", "strike"].includes(GREEN.actor.name) && GREEN.act("reach", { next: "drag" });
     let lx = 0,
       lz = 0;
+    // οι παλάμες απλώνουν ίσια κάτω από τον πάγο: τα δάχτυλα δεν βγαίνουν ποτέ από πάνω του
+    const fa = new THREE.Vector3(),
+      fb = new THREE.Vector3(),
+      fq = new THREE.Quaternion(),
+      fw = new THREE.Quaternion();
+    const flat = (h, tip) => {
+      h.getWorldPosition(fa);
+      tip.getWorldPosition(fb).sub(fa).normalize();
+      fa.set(fb.x, Math.min(fb.y, 0.04), fb.z).normalize();
+      fq.setFromUnitVectors(fb, fa);
+      h.getWorldQuaternion(fw).premultiply(fq);
+      h.parent.getWorldQuaternion(fq).invert();
+      h.quaternion.copy(fq.multiply(fw));
+      h.updateMatrixWorld(true);
+    };
     const body = (dt) => {
       const q = f().g.position,
         N = GREEN.actor,
@@ -427,15 +490,40 @@ FEAR.add(
       lx = q.x;
       lz = q.z;
       G.v = mix(G.v || 0, v, Math.min(1, dt * 8));
+      // κάτω από τον πάγο φαίνεται μεγαλύτερος, και γύρω του το νερό καθαρίζει. Έξω έχει το αληθινό του μέγεθος
+      const wet = q.y < -0.01 && !A.run && !A.sh && f().g.visible;
+      G.sc = wet ? mix(G.sc || DEEP.big, (G.pin && G.pin.k) || DEEP.big, Math.min(1, dt * 4)) : 1;
+      if (N) N.g.scale.setScalar(G.sc);
+      const T = wet ? G.pin : null;
+      G.pin = null;
+      GREEN.tilt = wet ? mix(GREEN.tilt, T ? T.tilt || 0 : 0, Math.min(1, dt * 5)) : 0;
+      if (!wet || !T || !N) GREEN.off.multiplyScalar(wet ? 1 - Math.min(1, dt * 3) : 0);
+      else {
+        // η παλάμη ή το πρόσωπο (όχι η μέση του σώματος) πάει εκεί που κοιτά η κάμερα, και σε βάθος που να το αφήνει ακριβώς κάτω από τον πάγο
+        const b = N.bones[T.b].getWorldPosition(wv),
+          e = Math.min(1, dt * 9);
+        GREEN.off.x += clamp(T.x - b.x, -3, 3) * e;
+        GREEN.off.z += clamp(T.z + OZ - b.z, -3, 3) * e;
+        if (T.y != null) GREEN.off.y += clamp(T.y - b.y, -1, 1) * e;
+      }
+      const U4 = GREEN.foeU.value;
+      G.vis = mix(G.vis || 0, wet ? G.show || 0 : 0, Math.min(1, dt * 4));
+      const h0 = N && wet ? N.bones.spine_02.getWorldPosition(wv) : null;
+      U4.set(h0 ? h0.x : q.x, h0 ? h0.z : q.z, G.vis, 3.1);
+      if (!A.sh) SHOCK.light.value = wet ? 0.3 * ss(0.5, 1, G.vis) : 0;
+      // η κάμερα πλησιάζει λίγο και κοιτά πιο χαμηλά όσο είναι κοντά του (js/31-level-run.js, L.cam). Όποιος την κρατά με το δάχτυλο δεν την χάνει
+      LVL.zoom = mix(LVL.zoom || 0, G.thin && G.vis > 0.3 && !LVL.ride ? 1 : 0, Math.min(1, dt * 1.6));
+      if (LVL.zoom > 0.02 && manualT <= 0) pitch += (-0.34 - pitch) * Math.min(1, dt * 5 * LVL.zoom);
       if (N) {
         // τα μάτια του πιάνουν λίγο φως: περισσότερο όταν πρέπει να διαβαστεί το πρόσωπο. Στις σιωπές δεν ακούγεται ούτε η ανάσα του
         N.gleam && N.gleam(A.sh || A.run ? 2 : q.y < DEEP.near + 0.1 ? 0.7 : 1.6);
         N.mute = F.mood === "off" || q.y < DEEP.far + 0.05;
       }
       GREEN.sync(dt, A.run && A.run.up != null ? undefined : G.v); // στο ξεπρόβαλμα κρατά τον δικό του ρυθμό
+      if (N && T && GREEN.tilt > 0.3) flat(N.bones.hand_l, N.bones.middle_04_leaf_l), flat(N.bones.hand_r, N.bones.middle_04_leaf_r);
     };
     // Βάθη: πού κολυμπά για να είναι σκιά, πού ανεβαίνει η παλάμη, πόσο βαθιά φεύγει. (Θολό νερό: -0,62, M.murk.) Εξαρτώνται από το σώμα.
-    const DEEP = GREEN.actor ? { far: -0.85, near: -0.55, hand: -0.04, gone: -2.2, up: 0 } : { far: -1.85, near: -1.5, hand: -1.12, gone: -2.6, up: -1.7 };
+    const DEEP = GREEN.actor ? { far: -0.85, near: -0.55, hand: -0.04, face: -0.03, gone: -2.2, up: 0, big: 1.8 } : { far: -1.85, near: -1.5, hand: -1.12, face: -1.15, gone: -2.6, up: -1.7, big: 1 };
     const sink = (y) => (f().g.position.y = y);
     const swim = (tx, tz, sp, dt, turn) => {
       const q = f(),
@@ -485,30 +573,97 @@ FEAR.add(
       const thin = G.thin,
         near = hyp(X(q) - x, Z(q) - z);
       let tx, tz, sp;
+      G.show = 0; // πόσο φαίνεται (GREEN.foeU)
       if (G.cool > 0) {
         // τραβιέται μακριά, γυρίζει σε κύκλο
         const a = G.ph * 0.35;
         (tx = x + Math.cos(a) * 9), (tz = z + Math.sin(a) * 9), (sp = 2.6);
         GREEN.act("swim");
-      } else if (G.st) (tx = G.st.x), (tz = G.st.z), (sp = 5), hand();
-      else if (thin && (G.k > 0.25 || G.s > 0.35)) (tx = x), (tz = z), (sp = 2.2 + 3.4 * Math.max(G.k, G.s / 3)), GREEN.act("swim");
-      else if (thin) {
-        // βαδίζεις ελαφρά: κολυμπά λίγο πίσω και στο πλάι, σαν να σε ψάχνει
-        const a = camYaw + PI + 0.9 * Math.sin(G.ph * 0.7),
-          r = 2.1 + 0.9 * Math.sin(G.ph * 0.43);
-        (tx = x + Math.sin(a) * r), (tz = z + Math.cos(a) * r), (sp = 2.9), GREEN.act("swim");
-      } else if (G.e) {
-        // λευκός πάγος: φτάνει ως την άκρη και σταματά
-        const s = 0.7 * Math.sin(G.ph * 0.5);
+      } else if (G.st) (tx = G.st.x), (tz = G.st.z), (sp = 5), hand(), (G.show = 0.9);
+      else if (thin && (G.k > 0.25 || G.s > 0.35)) (tx = x), (tz = z), (sp = 2.2 + 3.4 * Math.max(G.k, G.s / 3)), GREEN.act("swim"), (G.show = 0.7);
+      else if (thin) return sight(dt, q);
+      else if (G.e) {
+        // λευκός πάγος: φτάνει ως την άκρη, σταματά, και κοιτά από κάτω
+        const s = 0.4 * Math.sin(G.ph * 0.5);
         (tx = G.e[0] + s), (tz = G.e[1] - s), (sp = 2.7);
-        GREEN.act(near < 4 ? "hang" : "swim");
+        near < 5 ? lookUp() : GREEN.act("swim");
+        G.show = near < 5 ? 0.8 : 0.35;
       } else (tx = x + 8), (tz = z + 8), (sp = 1.5), GREEN.act("swim");
+      if (!thin) G.on = 0;
       const l = swim(tx, tz, sp, dt);
-      if (l < 0.5 && !thin && near < 5) q.g.rotation.y += ad(q.g.rotation.y, Math.atan2(x - X(q), z - Z(q))) * Math.min(1, dt * 2);
-      sink(mix(q.g.position.y, G.st ? DEEP.hand : thin && near < 2.6 ? DEEP.near : DEEP.far, Math.min(1, dt * 3)));
+      if (l < 1.2 && !thin && near < 5) G.pin = { b: "Head", x: tx + ((tx - x) / Math.max(1, hyp(tx - x, tz - z))) * 0.5, z: tz + ((tz - z) / Math.max(1, hyp(tx - x, tz - z))) * 0.5, y: -0.46, tilt: 1.25, k: 1.7 };
+      if (l < 1.2 && !thin && near < 5) q.g.rotation.y += ad(q.g.rotation.y, Math.atan2(x - X(q), z - Z(q))) * Math.min(1, dt * 2);
+      sink(mix(q.g.position.y, G.st ? DEEP.hand : near < 5 ? DEEP.near : DEEP.far, Math.min(1, dt * 3)));
       if (thin && near < 6 && F.mood === "calm") F.mood = "near";
-      // ακούγεται να περνά
-      if ((G.gl -= dt) <= 0 && near < 9) (G.gl = U(5, 9)), play(of(["glide", "bubbles"]), 0.75, X(q), Z(q), thin);
+      heard(dt, q, near, thin);
+    };
+    const heard = (dt, q, near, thin) => {
+      if ((G.gl -= dt) <= 0 && near < 9) (G.gl = U(5, 9)), play(of(["glide", "bubbles"]), 0.75, X(q), Z(q), thin); // ακούγεται να περνά
+    };
+    // ---- Τι βλέπει όποιος βαδίζει ελαφρά ----
+    // Χτίζεται σε τρία περάσματα: πρώτα ένα μεγάλο αόριστο σχήμα που γλιστρά μπροστά στα πόδια, μετά μια χλωμή παλάμη που
+    // ακουμπά στον πάγο και σε ακολουθεί, μετά το πρόσωπο που κοιτά προς τα πάνω. Πάντα λίγο μπροστά και δεξιά του παίκτη:
+    // εκεί δεν τον κρύβει το σώμα του ούτε τα κουμπιά. Όποιος πήγε γύρω από τα σημαιάκια έχει ένα μόνο πέρασμα: παλάμη και πρόσωπο.
+    const wv = new THREE.Vector3();
+    const lookUp = () => GREEN.actor && !["look", "hang"].includes(GREEN.actor.name) && GREEN.act("look", { next: "hang" });
+    const bone = (n) => (GREEN.actor ? GREEN.actor.bones[n].getWorldPosition(wv) : null);
+    const ahead = (d, s) => [A.px + Math.sin(camYaw) * d - Math.cos(camYaw) * s, A.pz + Math.cos(camYaw) * d + Math.sin(camYaw) * s];
+    const sight = (dt, q) => {
+      const x = A.px,
+        z = A.pz;
+      if (!G.on) {
+        // καινούργιο πέρασμα
+        G.stage = Math.min(2, (G.stage == null ? -1 : G.stage) + ((G.seenT || 0) > 1.4 || G.stage == null ? 1 : 0));
+        if (area() === "pack" && z < 33) G.stage = Math.max(1, G.stage);
+        if (room() === "hold") G.stage = 2;
+        G.seenT = 0;
+      }
+      G.on = 1;
+      const t = (G.seenT += dt);
+      let st = G.stage;
+      if (st === 1 && z < 33 && area() === "pack" && t > 1.9) st = G.stage = 2;
+      F.mood = "near";
+      if (st === 0) {
+        // σχήμα: από αριστερά μακριά, κάτω από το επόμενο βήμα, και δίπλα δεξιά
+        const k = Math.min(1, t / 2.7),
+          p = ahead(mix(5.2, 2.6, ss(0, 0.6, k)) + 0.6 * ss(0.6, 1, k), mix(-3.6, 1.7, k));
+        if (t - dt <= 0 || !G.sh0) (G.sh0 = 1), put(q, ...p), once("under"), play("glide", 1, p[0], p[1], true);
+        swim(p[0], p[1], 6, dt, 6);
+        GREEN.act("swim");
+        G.show = 0.85;
+        G.pin = { b: "spine_02", x: p[0], z: p[1], y: -1.12, k: 2.2 };
+        sink(mix(q.g.position.y, DEEP.near, Math.min(1, dt * 6)));
+      } else if (st === 1) {
+        if (once("palm")) G.pn = 0;
+        if (t - dt <= 0) G.pt = 0.85;
+        const p = ahead(2.1, 1.1);
+        if (t < 0.1) put(q, ...ahead(3.4, 2.4));
+        // το χέρι, όχι το σώμα, πάει στο σημείο που βλέπει ο παίκτης
+        const b = bone("hand_r");
+        G.pin = { b: "hand_r", x: p[0], z: p[1], y: -0.26, k: 2.3 };
+        swim(p[0], p[1], 5.5, dt, 0.01);
+        q.g.rotation.y += ad(q.g.rotation.y, camYaw - 0.25) * Math.min(1, dt * 5);
+        hand();
+        G.show = 0.95;
+        sink(mix(q.g.position.y, DEEP.hand, Math.min(1, dt * 7)));
+        if ((G.pt -= dt) <= 0) {
+          G.pt = 0.95;
+          G.pn++;
+          const c = [b ? b.x + Math.sin(camYaw) * 0.22 + Math.cos(camYaw) * 0.2 : p[0], b ? b.z - OZ + Math.cos(camYaw) * 0.22 - Math.sin(camYaw) * 0.2 : p[1]]; // εκεί που ακουμπούν τα δάχτυλα
+          if (LVL.thin(c[0], c[1])) stamp(FX.pa, c[0], c[1], 1, 3.4, 16, camYaw + PI + U(-0.25, 0.25)), stamp(FX.cr, c[0], c[1], 0.36, 3, 9), play("thud", 0.95, c[0], c[1], true), F.log.push([+F.t.toFixed(2), "hand"]);
+        }
+      } else {
+        if (once("face")) play("breath", 0.9, x, z, true);
+        const p = ahead(2.3, 1.15);
+        if (t < 0.1 && hyp(X(q) - x, Z(q) - z) > 5) put(q, ...ahead(3.6, 2.4));
+        lookUp();
+        G.pin = { b: "Head", x: p[0], z: p[1], y: -0.48, tilt: 1.2, k: 2.5 };
+        swim(p[0], p[1], 5.5, dt, 0.01);
+        q.g.rotation.y += ad(q.g.rotation.y, camYaw + PI) * Math.min(1, dt * 5);
+        G.show = 1;
+        sink(mix(q.g.position.y, DEEP.face, Math.min(1, dt * 5)));
+      }
+      heard(dt, q, hyp(X(q) - x, Z(q) - z), true);
     };
 
     // ---- Βήματα του παίκτη: άλλα στο χιόνι, στον λεπτό πάγο, στο σίδερο, στο ξύλο ----
@@ -615,10 +770,10 @@ FEAR.add(
     const folkAt = (P, ry) => LVL.folk.forEach((g, i) => (P ? ((g.visible = true), g.position.set(P[i][0], 0, P[i][1] + OZ), (g.rotation.y = ry[i])) : (g.visible = false)));
 
     // ==== Η ΠΙΣΤΑ ====
-    const ORDER = ["sing", "crate", "taken", "lesson", "under", "palm", "rope", "lampout", "deck", "lid", "below", "men", "beside", "cough1", "cough2", "power", "gone", "shock", "thawed", "calm", "circle", "tilt", "radio", "send1", "answer1", "send2", "answer2", "reply", "answer3"];
-    const WHEN = { sing: 0, crate: 1, taken: 1, lesson: 2, under: 2, palm: 2, rope: 3, lampout: 3, deck: 4, lid: 4, below: 5, men: 5, beside: 6, cough1: 6, cough2: 6, power: 6, gone: 7, shock: 7, thawed: 7, calm: 9, circle: 9, tilt: 10, radio: 11 };
+    const ORDER = ["sing", "crate", "taken", "lesson", "under", "palm", "face", "rope", "lampout", "deck", "lid", "below", "men", "beside", "cough1", "cough2", "power", "gone", "shock", "thawed", "calm", "circle", "tilt", "radio", "send1", "answer1", "send2", "answer2", "reply", "answer3"];
+    const WHEN = { sing: 0, crate: 1, taken: 1, lesson: 2, under: 2, palm: 2, face: 2, rope: 3, lampout: 3, deck: 4, lid: 4, below: 5, men: 5, beside: 6, cough1: 6, cough2: 6, power: 6, gone: 7, shock: 7, thawed: 7, calm: 9, circle: 9, tilt: 10, radio: 11 };
     const init = (i) => {
-      G = { k: 0, w: 0, s: 0, st: null, safe: 1.5, cool: i > 1 ? 3 : 0, ph: U(0, 6), et: 0, gl: 3, ft: 0, am: 3.2, br: 0, cr: 0, W: 0.12, taught: i > 1 };
+      G = { k: 0, w: 0, s: 0, st: null, safe: 1.5, cool: i > 1 ? 3 : 0, ph: U(0, 6), et: 0, gl: 3, ft: 0, am: 3.2, br: 0, cr: 0, W: 0.12, taught: i > 1, spared: i > 2 };
       GREEN.ship.key && (GREEN.ship.key.k = 0);
       makeFX();
       LVL.block.length = 0;
@@ -716,9 +871,10 @@ FEAR.add(
         const c = FX.crate,
           t = (G.c += dt);
         q.g.visible = true;
+        G.show = 0.5;
         F.mood = "near";
         if (t < 1.4) c.position.z = 65 - 4.4 * ss(0, 1.4, t);
-        else if (t < 3.1) swim(-5.2, 60.6, 6.2, dt), GREEN.act("swim"), sink(DEEP.near), t - dt < 2.2 && t >= 2.2 && play("glide", 1, -9, 57, true);
+        else if (((G.show = 0.7), t < 3.1)) swim(-5.2, 60.6, 6.2, dt), GREEN.act("swim"), sink(DEEP.near), t - dt < 2.2 && t >= 2.2 && play("glide", 1, -9, 57, true);
         else if (t < 4.1) {
           hand();
           sink(DEEP.hand);
@@ -734,21 +890,6 @@ FEAR.add(
         }
       } else if (a === "pack" && (i > 0 || G.thin || G.st) && i < 11) {
         lurk(dt);
-        if (G.thin && A.done.has("taken") && once("under")) (G.cool = 0), put(q, A.px - 4.5, A.pz - 2.5), sink(DEEP.near), play("glide", 1, A.px - 3, A.pz - 1, true), (G.dash = 1.3);
-        if (G.dash > 0) (G.dash -= dt), swim(A.px + 4.5, A.pz - 1.5, 4.4, dt, 9), sink(DEEP.near + 0.1);
-        // η παλάμη: στο τελευταίο άνοιγμα πριν από το πλοίο
-        if (i === 2 && G.thin && A.pz < 31.4 && A.pz > 22.5) {
-          if (once("palm")) (G.pa = 0), (G.pt = 0.1), (G.cool = 0);
-          if (G.pa < 5 && (G.pt -= dt) <= 0) {
-            G.pa++;
-            G.pt = 1.0;
-            const s = G.pa % 2 ? 1 : -1,
-              x = A.px + Math.sin(camYaw) * 1.5 - Math.cos(camYaw) * 0.55 * s,
-              z = A.pz + Math.cos(camYaw) * 1.5 + Math.sin(camYaw) * 0.55 * s;
-            if (LVL.thin(x, z)) stamp(FX.pa, x, z, 1, 3.2, 16, camYaw + PI + U(-0.3, 0.3)), stamp(FX.cr, x, z, 0.32, 3, 9), play("thud", 0.95, x, z, true), F.log.push([+F.t.toFixed(2), "hand"]);
-          }
-          if (G.pa && !G.st && G.cool <= 0) hand(), swim(A.px + Math.sin(camYaw) * 1.1, A.pz + Math.cos(camYaw) * 1.1, 4.6, dt), sink(DEEP.hand);
-        }
       } else if (a === "pack") hide(q);
       if (i === 3) {
         if (once("rope")) (G.rp = 0), play("rope", 1, 5.6, 17.6);
@@ -775,7 +916,7 @@ FEAR.add(
       if (room() === "mess" && i <= 5 && A.px > -4 && F.mood === "calm") F.mood = "near";
       if (room() === "hold") {
         lurk(dt);
-        if (i >= 5 && i < 11 && G.thin && once("beside")) (G.cool = 0), put(q, A.px + 2.6, A.pz + 1.2), sink(DEEP.hand), play("thud", 0.9, A.px + 1, A.pz, true);
+        if (i >= 5 && i < 11 && G.thin && once("beside")) (G.cool = 0), play("thud", 0.9, A.px + 1, A.pz, true);
       }
       if (i === 5 && room() === "passage") {
         // κάτι σέρνεται στο σκαρί από έξω, δίπλα σου, και σκεπάζει ένα ένα τα φινιστρίνια
@@ -1099,6 +1240,10 @@ FEAR.add(
       },
       stop() {
         el.className = shown = "";
+        jz.className = jw = "";
+        LVL.zoom = 0;
+        GREEN.foeU.value.z = GREEN.tilt = 0;
+        GREEN.off.set(0, 0, 0);
         LVL.veil = 0;
         LVL.lights = 1;
         (GREEN.men || []).forEach((g) => (g.visible = false));

@@ -14,6 +14,10 @@ const GREEN = (() => {
     std = (c, r, m, o) => new THREE.MeshStandardMaterial(Object.assign({ color: lin(c), roughness: r == null ? 0.85 : r, metalness: m || 0 }, o || {}));
   let T = null,
     M = null;
+  // Πού είναι αυτός κάτω από τον πάγο: εκεί ο πάγος καθαρίζει και το νερό φέγγει λίγο, ώστε το σχήμα του να διαβάζεται σε μικρή
+  // οθόνη. (x, z του κόσμου, πόσο 0-1, ακτίνα). Το οδηγεί το js/31e-greenland.js.
+  const FOE = (G.foeU = { value: new THREE.Vector4(0, 0, 0, 2.6) }),
+    CLEAR = "float ck = uFoe.z * (1.0 - smoothstep(uFoe.w * 0.45, uFoe.w, length(vWp.xz - uFoe.xy)));";
 
   // ---- Υφές με κώδικα ----
   const canvas = (w, h, f, rep) => {
@@ -258,9 +262,9 @@ const GREEN = (() => {
         x.rotate(a);
         x.scale(rx, ry);
         const g = x.createRadialGradient(0, 0, 0, 0, 0, 1);
-        g.addColorStop(0, "rgba(6,14,18," + o + ")");
-        g.addColorStop(0.72, "rgba(6,14,18," + o * 0.9 + ")");
-        g.addColorStop(1, "rgba(6,14,18,0)");
+        g.addColorStop(0, "rgba(214,232,230," + o + ")");
+        g.addColorStop(0.66, "rgba(196,220,220," + o * 0.85 + ")");
+        g.addColorStop(1, "rgba(150,190,200,0)");
         x.fillStyle = g;
         x.beginPath();
         x.arc(0, 0, 1, 0, 6.3);
@@ -343,8 +347,9 @@ const GREEN = (() => {
     sh.vertexShader = sh.vertexShader
       .replace("#include <common>", "#include <common>\nvarying vec3 vWp;\nvarying vec3 vWn;")
       .replace("#include <fog_vertex>", "#include <fog_vertex>\nvec4 wq=vec4(transformed,1.0);\n#ifdef USE_INSTANCING\nwq=instanceMatrix*wq;\n#endif\nvWp=(modelMatrix*wq).xyz;\nvWn=normalize(mat3(modelMatrix)*objectNormal);");
-    sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 vWp;\nvarying vec3 vWn;\nuniform sampler2D tIce;");
+    sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 vWp;\nvarying vec3 vWn;\nuniform sampler2D tIce;\nuniform vec4 uFoe;");
     sh.uniforms.tIce = { value: T.ice };
+    sh.uniforms.uFoe = FOE;
   };
   // Πάχνη: άσπρη εκεί που κοιτά προς τα πάνω και σε κηλίδες, πιο πυκνή χαμηλά. k: πόση
   const rime = (m, k, up) => {
@@ -442,8 +447,10 @@ const GREEN = (() => {
           float fn = texture2D(tIce, q0 * 0.037).b, f2 = texture2D(tIce, q0 * 0.21 + 0.5).b;
           float fr = smoothstep(0.5, 0.78, fn * 0.72 + f2 * 0.36);
           float fz = pow(1.0 - clamp(-vd.y, 0.0, 1.0), 4.0);
+          ` + CLEAR + `
+          w *= 1.0 - 0.55 * ck; bu *= 1.0 - 0.8 * ck; fr *= 1.0 - ck; fz *= 1.0 - 0.6 * ck;
           diffuseColor.rgb = mix(vec3(0.004, 0.022, 0.032), vec3(0.018, 0.07, 0.09), f2) + vec3(0.44, 0.58, 0.64) * w * 0.4 + vec3(0.36, 0.5, 0.56) * bu * 0.34 + vec3(0.36, 0.44, 0.5) * fr * 0.5;
-          diffuseColor.a = clamp(uOp + w * 0.42 + bu * 0.26 + fr * 0.42 + fz * 0.5, 0.0, 0.97);`,
+          diffuseColor.a = clamp(uOp + w * 0.42 + bu * 0.26 + fr * 0.42 + fz * 0.5, 0.0, 0.97) * (1.0 - 0.62 * ck);`,
         );
       };
       m.customProgramCacheKey = () => "thin";
@@ -469,6 +476,12 @@ const GREEN = (() => {
     M.wallIce.customProgramCacheKey = () => "wallice";
     // Θολό νερό ανάμεσα στον πάγο και στον βυθό: ό,τι κολυμπά πιο κάτω από αυτό είναι μόνο σκιά, ό,τι ανεβεί φαίνεται
     M.murk = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.005, 0.024, 0.032), transparent: true, opacity: 0.74, depthWrite: false });
+    M.murk.onBeforeCompile = (sh) => {
+      wpos(sh);
+      sh.vertexShader = sh.vertexShader.replace("vWn=normalize(mat3(modelMatrix)*objectNormal);", "vWn=vec3(0.0,1.0,0.0);");
+      sh.fragmentShader = sh.fragmentShader.replace("#include <color_fragment>", "#include <color_fragment>\n" + CLEAR + "\ndiffuseColor.a *= 1.0 - 0.7 * ck;");
+    };
+    M.murk.customProgramCacheKey = () => "murk";
     // βάθος κάτω από τον πάγο
     M.deep = new THREE.MeshBasicMaterial({ color: 0xffffff });
     M.deep.onBeforeCompile = (sh) => {
@@ -476,7 +489,9 @@ const GREEN = (() => {
       sh.vertexShader = sh.vertexShader.replace("vWn=normalize(mat3(modelMatrix)*objectNormal);", "vWn=vec3(0.0,1.0,0.0);");
       sh.fragmentShader = sh.fragmentShader.replace("#include <color_fragment>", `#include <color_fragment>
         float dn = texture2D(tIce, vWp.xz * 0.021).b * 0.65 + texture2D(tIce, vWp.zx * 0.057).b * 0.35;
-        diffuseColor.rgb = mix(vec3(0.002, 0.012, 0.018), vec3(0.018, 0.078, 0.096), smoothstep(0.34, 0.74, dn));`);
+        diffuseColor.rgb = mix(vec3(0.002, 0.012, 0.018), vec3(0.018, 0.078, 0.096), smoothstep(0.34, 0.74, dn));
+        ` + CLEAR + `
+        diffuseColor.rgb += vec3(0.035, 0.15, 0.17) * ck;`);
     };
     M.deep.customProgramCacheKey = () => "deep";
     M.sea = std(0x05141b, 0.12, 0, { bumpMap: T.ice, bumpScale: 0.05 });
@@ -489,7 +504,7 @@ const GREEN = (() => {
     M.tint = [0x5a2a22, 0x2c4450, 0x6b5a2c, 0x33452f, 0x77756a].map((c) => std(c, 0.7, 0.1));
     M.valve = std(0x5e1712, 0.5, 0.4); // τάπες, πυροσβεστήρας, σωσίβια
     M.star = new THREE.MeshBasicMaterial({ map: T.star, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
-    M.palm = new THREE.MeshBasicMaterial({ map: T.palm, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+    M.palm = new THREE.MeshBasicMaterial({ map: T.palm, transparent: true, opacity: 0.5, color: 0xa8c4c6, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
     Object.values(M).flat().forEach((m) => (m.userData.keep = true)); // μένουν όσο η πίστα είναι στη μνήμη· το js/31b δεν τα σβήνει
     return M;
   };
