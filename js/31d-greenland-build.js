@@ -983,6 +983,11 @@
       porthole(g, 40.6, 1.6, -8.87, 0);
       porthole(g, 40.2, 1.6, -0.13, PI);
       GREEN.ship.glassL = light(g, 0x7fa6d8, 0.7, 9, 30, 2.0, -7.4);
+      // το νερό που ανεβαίνει, όταν κάποιος αργεί να φύγει (aboard, js/31e-greenland.js)
+      const fl = quiet(add(g, new THREE.PlaneGeometry(17.9, 8.9).rotateX(-PI / 2), M.sea, 33, -0.2, -4.5, 0, 0, 0.014));
+      fl.userData.dyn = true;
+      fl.visible = false;
+      GREEN.ship.flood = fl;
       GREEN.ship.radioL = light(g, 0x7fa6d8, 0.45, 6, 39.6, 1.8, -7.8);
       lantern(g, 28.4, -4.6, 2.7, 0.8, 0.4);
       lantern(g, 33.6, -4.2, 2.7, 0.7, 0.4);
@@ -1027,6 +1032,12 @@
         const s = 0.5 + R() * R() * 2.4;
         shard(g, s * 1.2, 0.3, s, x, -0.34 + R() * 0.12, z, R, (R() - 0.5) * 0.22, R() * 3, (R() - 0.5) * 0.22, R() < 0.55 ? M.snow : M.slab);
       }
+      // εκεί που ανεβαίνει και φαίνεται ολόκληρος (PERCH, js/31e-greenland.js): μικρή πλάκα και πίσω της όρθιος φωτεινός πάγος
+      [[41.2, 28.6], [36.5, 78], [54.8, 97]].forEach(([x, z], n) => {
+        isle(g, { x, z, rx: 0.95, rz: 0.95 }, { deep: 0.6 });
+        const a = [-0.25, -0.5, 0.5][n];
+        for (let k = -2; k < 3; k++) shard(g, 1.5 + R() * 0.5, (n ? 3.6 : 4.8) + R() * 1.1 - Math.abs(k) * 0.6, 0.7, x + Math.sin(a) * 3.1 + Math.cos(a) * k * 1.05, 0.6, z + Math.cos(a) * 3.1 - Math.sin(a) * k * 1.05, R, 0.1, a + (R() - 0.5) * 0.3, (R() - 0.5) * 0.2, M.snow);
+      });
       // παγόβουνα στο βάθος
       [[18, 40, 7], [76, 62, 9], [12, 108, 7], [78, 26, 6], [74, 104, 7]].forEach(([x, z, h], i) => {
         for (let k = 0; k < 7; k++) shard(g, h * (0.8 + R() * 0.7), h * (0.6 + R() * 0.8), h * (0.8 + R() * 0.6), x + (R() - 0.5) * h, h * 0.2, z + (R() - 0.5) * h, R, R() * 0.6, R() * 3, R() * 0.6, k % 3 ? M.slab : M.snow);

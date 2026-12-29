@@ -7,7 +7,7 @@ const ok = (n, c, x) => { if (!c) bad++; console.log((c ? "PASS " : "FAIL ") + n
 const ORDER = {
   lapland: ["steps", "figure", "gone", "posts", "hunt", "inside", "shock", "note", "halldark", "gear2", "burst", "collapse", "stoveout", "knock", "run", "chase", "tree2", "tree3"],
   iceland: ["cageout", "shadow", "ring", "wakes", "dark", "clang", "valve", "valve2", "valve3", "keydark", "blast", "fuse1", "shock", "dim", "run", "chase", "icefall", "last"],
-  greenland: ["sing", "crate", "lesson", "taken", "under", "palm", "face", "rope", "lampout", "deck", "lid", "below", "men", "beside", "cough1", "cough2", "power", "gone", "shock", "thawed", "calm", "circle", "tilt", "radio", "send1", "answer1", "send2", "answer2", "reply", "answer3", "run", "floes", "burst", "chase", "bridge", "serac", "light", "outro"],
+  greenland: ["sing", "crate", "lesson", "taken", "under", "palm", "face", "rope", "lampout", "deck", "lid", "below", "men", "beside", "cough1", "cough2", "power", "gone", "shock", "thawed", "calm", "circle", "tilt", "radio", "send1", "answer1", "send2", "answer2", "reply", "answer3", "run", "floes", "burst", "chase", "bridge", "seen2", "serac", "seen3", "light", "outro"],
 };
 const ROUTE = { lapland: { "σύντομος": [], "μακρύς": [[29, -15.5], [29, 6], [28.5, 12]] }, iceland: { "σύντομος": [[-3.4, 2], [6, 5]], "μακρύς": [[-3.4, 2], [13, 1], [21, 3], [21, 5.5], [15, 10]] }, greenland: { "σύντομος": [], "μακρύς": [[53.2, 44], [57, 51.4], [53.4, 58.4]] } };
 const chaseAt = { lapland: [16, -15.5], iceland: [3, -12], greenland: [40, -4.5] };
@@ -105,7 +105,7 @@ async function ice(ok, save, log) {
     // 1. ολόκληρη η πίστα
     if (process.argv[3] !== "chase") {
     let G = await open(id), walls = 0, inBlock = 0;
-    const chk = `(() => { let n = 0; LVL.foes.forEach((f) => { if (f.g.visible && f.g.position.y > -0.05 && !(LVL.d.isles && !FEAR.info().run) && !LVL.walk(f.g.position.x, f.g.position.z - 400, 0.12)) n++; }); return n; })()`;
+    const chk = `(() => { let n = 0; LVL.foes.forEach((f) => { if (f.g.visible && f.g.position.y > -0.05 && !(LVL.d.isles && (!FEAR.info().run || GREEN.state().perch)) && !LVL.walk(f.g.position.x, f.g.position.z - 400, 0.12)) n++; }); return n; })()`;
     G.ev("SCORE.force=true;SCORE.log=[];var MODES={},BANGS=0;const b0=SCORE.bang;SCORE.bang=()=>{BANGS++;return b0()}");
     let r = await play(G, { quiet: true }, 420, (t, s) => { G.ev("MODES[SCORE.mode]=(MODES[SCORE.mode]||0)+1/60"); if (!G.ev("!!LVL.ride || LVL.walk(PL.x, PL.z - 400, 0.25)")) inBlock++; walls += G.ev(chk); }), L = log(G);
     ok(id + ": παίζεται ως το τέλος", r.won, r.t.toFixed(0) + " s, ζωή που χάθηκε " + r.hurt.toFixed(2) + ", χτυπήματα " + L.filter((e) => e[1] === "hit").length);
@@ -139,6 +139,10 @@ async function ice(ok, save, log) {
     { const S0 = save(G, id, n); if (id === "greenland") S0.set("sg_lv", S0.get("sg_lv").replace('"x":40,"z":-4.5', '"x":44,"z":18')); // στον πάγο· πάνω στο πλοίο δεν φτάνει
       const g = await open(id, S0); let caught = 0; await g.run(25, () => { if (log(g).some((e) => e[1] === "hit")) { caught = g.ev("FEAR.t"); return false; } });
       ok(id + ": όποιος μένει ακίνητος πιάνεται, όχι αμέσως", caught > 3 && caught < 15, caught.toFixed(1) + " s"); }
+    if (id === "greenland") { // όποιος μένει στο πλοίο: ακούει να πλησιάζει, προειδοποιείται, και μόνο μετά πιάνεται
+      const g = await open(id, save(G, id, n)); let hit = 0; await g.run(60, () => { if (log(g).some((e) => e[1] === "hit")) { hit = g.ev("FEAR.t"); return false; } });
+      const L = log(g), T = (k) => (L.find((e) => e[1] === k) || [0])[0];
+      ok("greenland: το πλοίο δεν είναι ασφαλές για πάντα", T("knock1") > 5 && T("breach") - T("run") > 25 && T("inside") - T("breach") > 4.5 && hit > T("inside") + 1 && hit < 45, "χτύπημα " + T("knock1") + " s, προειδοποίηση " + T("breach") + " s, μέσα " + T("inside") + " s, πιάνεται " + hit.toFixed(1) + " s"); }
     // 4. ήττα στο κυνηγητό: ξανά από την αρχή του, με λίγο περισσότερο χρόνο
     { const g = await open(id, save(G, id, n)); g.ev("hurt=0.9995"); await g.run(2.6); g.click("#go"); await g.run(1.2);
       ok(id + ": ήττα στο κυνηγητό, ξανά από εκεί", g.ev("LVL.on && LVL.i") === n && g.ev("FEAR.fails") === 1 && Math.hypot(g.ev("PL.x") - chaseAt[id][0], g.ev("PL.z") - 400 - chaseAt[id][1]) < 1.5 && g.ev("state") === "play", g.ev("[LVL.i, FEAR.fails, PL.x.toFixed(1)].join()")); }

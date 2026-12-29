@@ -71,7 +71,7 @@ FEAR.add(
     },
     rhythm: [0, 0.36, 0.72, 1.3, 1.66],
     shock: { hold: 0.7, dist: 1.0 },
-    run: { lead: 1.7, easier: 0.8, speed: 4.05, far: 5.6, fast: 5.0, first: 6.1, close: 4.0, slow: 3.25, hit: 0.24, rest: 2.6, under: 2.2, way: { radio: [[35.4, -4.5]], bridge: [[31, -2]], floes: [[46, 111]] } },
+    run: { speed: 4.05, far: 5.6, fast: 5.0, first: 6.1, close: 4.0, slow: 3.25, hit: 0.24, rest: 2.6, under: 2.2, way: { radio: [[35.4, -4.5]], bridge: [[31, -2]], floes: [[46, 111]] } },
   },
   (A) => {
     const { F, play, after, once, dim, hide, put, X, Z, hyp, U, of } = A,
@@ -492,7 +492,7 @@ FEAR.add(
       G.v = mix(G.v || 0, v, Math.min(1, dt * 8));
       // κάτω από τον πάγο φαίνεται μεγαλύτερος, και γύρω του το νερό καθαρίζει. Έξω έχει το αληθινό του μέγεθος
       const wet = q.y < -0.01 && !A.run && !A.sh && f().g.visible;
-      G.sc = wet ? mix(G.sc || DEEP.big, (G.pin && G.pin.k) || DEEP.big, Math.min(1, dt * 4)) : 1;
+      G.sc = wet ? mix(G.sc || DEEP.big, (G.pin && G.pin.k) || DEEP.big, Math.min(1, dt * 4)) : A.run && A.run.per ? (A.run.per.k ? 1.35 : 1.7) : 1; // μακριά, στο φως, φαίνεται πιο μεγάλος
       if (N) N.g.scale.setScalar(G.sc);
       const T = wet ? G.pin : null;
       G.pin = null;
@@ -519,7 +519,7 @@ FEAR.add(
         N.gleam && N.gleam(A.sh || A.run ? 2 : q.y < DEEP.near + 0.1 ? 0.7 : 1.6);
         N.mute = F.mood === "off" || q.y < DEEP.far + 0.05;
       }
-      GREEN.sync(dt, A.run && A.run.up != null ? undefined : G.v); // στο ξεπρόβαλμα κρατά τον δικό του ρυθμό
+      GREEN.sync(dt, A.run && A.run.own ? undefined : G.v); // στο ξεπρόβαλμα κρατά τον δικό του ρυθμό
       if (N && T && GREEN.tilt > 0.3) flat(N.bones.hand_l, N.bones.middle_04_leaf_l), flat(N.bones.hand_r, N.bones.middle_04_leaf_r);
     };
     // Βάθη: πού κολυμπά για να είναι σκιά, πού ανεβαίνει η παλάμη, πόσο βαθιά φεύγει. (Θολό νερό: -0,62, M.murk.) Εξαρτώνται από το σώμα.
@@ -722,7 +722,7 @@ FEAR.add(
       amb.intensity = POST.on ? K.amb + 0.1 * G.W : 0.5;
       LVL.veil = a === "below" ? 1 : ss(0.15, 0.8, G.W); // πόσο κρύβει ο καιρός τον ουρανό (js/15b-light.js)
       LVL.lights = a === "floes" ? 1.25 + 0.75 * (G.end || 0) : a === "deck" || a === "bridge" ? 1.35 : 1;
-      const tilt = K.roll ? K.roll + (F.on && A.done.has("tilt") ? 0.012 : 0) + (A.run ? 0.02 : 0) : 0;
+      const tilt = K.roll ? K.roll + (F.on && A.done.has("tilt") ? 0.012 : 0) + (A.run ? 0.02 + 0.05 * ss(5, 30, A.run.w || 0) : 0) : 0;
       G.roll = cut && !G.run0 ? tilt : mix(G.roll || 0, tilt, Math.min(1, dt * 0.4));
       const S = FX && FX.snow;
       if (S) {
@@ -804,6 +804,9 @@ FEAR.add(
       S.hull2.position.set(40.4, -0.6, 2.6);
       S.hull2.rotation.set(0.2, 0, 0.05);
       S.cone.material.opacity = S.pool.material.opacity = S.beamL.intensity = 0;
+      S.flood.visible = false;
+      S.glassL.intensity = 0.7;
+      S.glassL.position.set(30, 2, -7.4);
       GREEN.M().dial.emissiveIntensity = i > 9 ? 0.55 : 0;
       crew(i);
       G.run0 = true;
@@ -1060,6 +1063,143 @@ FEAR.add(
     // ίσια πάνω από τη λεπτή γέφυρα, που σπάει κάτω από το βάρος του και τον καθυστερεί, ή γύρω από τις χοντρές πλάκες.
     const PATH = [[46, 13], [43, 22], [48, 31], [46, 40], null, [46, 62], [40.6, 71], [44.5, 80.4], [50, 89.4], [46.5, 98.6], [46, 111.4]],
       LONG = [[53.2, 44.4], [57, 51.4], [53.4, 58.6]];
+    // Τρία σημεία μπροστά στον δρόμο, έξω από τις πλάκες που πατιούνται: ανεβαίνει, στέκεται στο φως, ξαναβουτά, και βγαίνει πίσω σου.
+    // Κανείς δεν παίρνει την κάμερα και τίποτα δεν καθυστερεί τον παίκτη. [x, z, από ποιο z και μετά, από πού ξαναβγαίνει]
+    const PERCH = [[41.2, 28.6, 0, [46, 9.6]], [36.5, 78, 62.5, [46, 59.6]], [54.8, 97, 81.5, [41, 70]]];
+    const perch = (dt, q, r, x, z) => {
+      if (!r.per) {
+        const k = r.seen || 0;
+        if (k > 2 || z < PERCH[k][2]) return false;
+        r.seen = k + 1;
+        r.sunk = 0;
+        r.per = { k, t: k ? 0 : 0.45, y: q.g.position.y, up: false };
+      }
+      const c = r.per,
+        P = PERCH[c.k],
+        N = GREEN.actor,
+        t0 = c.t,
+        t = (c.t += dt);
+      if (t < 0.45) {
+        // αφήνει το κυνήγι και βουτά πίσω σου
+        sink(-2 * ss(0, 0.4, t));
+        if (t0 === 0) play("splash", 0.9, X(q), Z(q), true);
+        return true;
+      }
+      if (!c.up) {
+        const a = Math.atan2(x - P[0], z - P[1]);
+        c.up = true;
+        r.own = true;
+        put(q, P[0] - Math.sin(a) * 0.9, P[1] - Math.cos(a) * 0.9);
+        q.g.rotation.y = a;
+        q.g.visible = true;
+        q.chase = 0;
+        c.b1 = 0.6;
+        c.b2 = 1.1;
+        if (N) {
+          const K = c.k ? 2.6 : 2.3;
+          N.rate = K;
+          GREEN.act("burst", { fade: 0 });
+          c.b1 = N.info.burst.t / K;
+          c.b2 = c.b1 + N.info.climb.t / K;
+        }
+        play("splash", 1, P[0], P[1]);
+        play("cry", 1, P[0], P[1]);
+        once(["burst", "seen2", "seen3"][c.k]);
+      }
+      const u = t - 0.45,
+        out = c.b2 + (c.k ? 0.75 : 1.1);
+      if (u < out) {
+        if (N && u > c.b1 && N.name === "burst") GREEN.act("climb");
+        if (N && u > c.b2 && N.name === "climb") {
+          GREEN.act("idle", { fade: 0.15 });
+          q.g.position.set(N.g.position.x, 0, N.g.position.z);
+          N.rate = 1;
+        }
+        if (!N) A.face(q, dt);
+        sink(N ? 0 : -1.7 * (1 - ss(0, 0.75, u)));
+        return true;
+      }
+      if (u < out + 0.35) {
+        if (u - dt < out) play("splash", 1, P[0], P[1]);
+        sink(-2.2 * ss(0, 0.35, u - out));
+        return true;
+      }
+      // και πίσω σου
+      r.per = r.own = null;
+      r.near = false;
+      if (N) (N.rate = 1), GREEN.act("crawl", { fade: 0 });
+      A.behind(q, P[3], (c.k ? 5.4 : 7.2) + 0.8 * Math.min(2, F.fails));
+      sink(0);
+      q.g.visible = true;
+      // όποιος άργησε και είναι ακόμα κοντά στο σημείο έχει λίγο παραπάνω χρόνο
+      const late = hyp(X(q) - x, Z(q) - z) < 4.8;
+      q.rest = late ? 1.3 : 0.25;
+      q.cool = late ? 1.7 : 0.7;
+      play("cry", 0.9, X(q), Z(q), true);
+      return false;
+    };
+
+    // Όποιος μένει στο πλοίο: το πλοίο γέρνει, το νερό ανεβαίνει, τα φώτα σβήνουν χώρο χώρο προς την έξοδο, τα χτυπήματα πλησιάζουν.
+    // Στα 27 δευτερόλεπτα προειδοποιεί, στα 32 μπαίνει από την πιο μακρινή γωνία του ασυρμάτου, ποτέ ανάμεσα στον παίκτη και στη σκάλα. Αργό.
+    const KNOCK = [[8, 48, -12, 0.7], [14, 44.5, -10, 0.85], [19.5, 42.5, -8, 1], [24, 41.6, -8, 1]];
+    const aboard = (dt, q, S, r, x, z) => {
+      const w0 = r.w || 0,
+        w = (r.w = w0 + dt),
+        at = (t) => w0 < t && w >= t;
+      S.flood.visible = w > 8;
+      S.flood.position.y = mix(-0.2, 0.27, ss(8, 34, w));
+      S.glassL.intensity = 0.7 + 1.5 * ss(3, 20, w); // η έξοδος φωτίζεται όσο όλα τα άλλα σβήνουν
+      S.glassL.position.set(mix(30, 31, ss(3, 12, w)), 2.0, mix(-7.4, -2.6, ss(3, 12, w)));
+      if (at(9)) dim((l) => warm(l) && l.x > 31, 0, 2.5);
+      if (at(17)) dim(warm, 0, 2.5);
+      KNOCK.forEach((k, n) => {
+        if (!at(k[0])) return;
+        play("boom", k[3], k[1], k[2], n < 2);
+        play("groan", 0.8 * k[3], 34, -10, true);
+        F.log.push([+F.t.toFixed(2), "knock" + (n + 1)]);
+        if (n > 1) after(0.5, () => play("crack", 1, k[1], k[2]));
+      });
+      if (at(20) || at(27)) GUIDE.say && GUIDE.say("run");
+      if (at(27)) {
+        // προειδοποίηση: πέντε δευτερόλεπτα
+        play("cry", 1, 41.4, -8.2, true);
+        play("splash", 1, 41, -8);
+        F.log.push([+F.t.toFixed(2), "breach"]);
+        [0.9, 1.8, 2.7, 3.6].forEach((t) => after(t, () => A.run === r && !r.in && play("boom", 1, 41.4, -8.4)));
+      }
+      if (w > 19) F.mood = "chase";
+      if (w < 32) return;
+      const N = GREEN.actor;
+      if (!r.in) {
+        // η γωνία που είναι πιο μακριά του
+        const c = hyp(x - 40.8, z + 8) > hyp(x - 40.6, z + 1) ? [40.8, -8, 0] : [40.6, -1, PI];
+        r.in = { t: 0, b: 1 };
+        put(q, c[0], c[1]);
+        q.g.rotation.y = c[2];
+        q.g.visible = true;
+        q.rest = 0;
+        q.cool = 1;
+        if (N) (r.own = true), (N.rate = 1.2), GREEN.act("climb", { fade: 0 }), (r.in.b = N.info.climb.t / 1.2);
+        play("splash", 1, c[0], c[1]);
+        play("crack", 1, c[0], c[1]);
+        A.dustAt(c[0], c[1]);
+        F.log.push([+F.t.toFixed(2), "inside"]);
+      }
+      if (LVL.ride) return hide(q);
+      r.in.t += dt;
+      sink(0);
+      if (r.in.t < r.in.b) return;
+      if (r.own) {
+        r.own = null;
+        q.g.position.set(N.g.position.x, 0, N.g.position.z);
+        N.rate = 1;
+      }
+      GREEN.act("crawl");
+      const V = 2.6;
+      if (F.nav.clear(X(q), Z(q), x, z)) A.pursue(q, Object.assign({}, A.S.run, { speed: V, fast: V, first: V, slow: V }), dt, "slosh");
+      else A.go(q, X(q) > 35.9 ? 35.5 : clamp(x, 28, 35), -4.5, V, dt);
+      sink(0);
+    };
     const chase = (dt, q, S, a) => {
       const R = A.S.run,
         x = A.px,
@@ -1070,14 +1210,16 @@ FEAR.add(
         hide(q);
         once("run");
         G.st = null;
-        dim(warm, 0, 3);
+        dim((l) => warm(l) && l.x > 36, 0, 3);
         play("groan", 1, 34, -10, true);
         after(0.9, () => play("crack", 1, 40, 2, true));
         after(1.6, () => play("boom", 1, 32, 4, true));
         GUIDE.say && GUIDE.say("run");
         if (a === "floes") {
           // συνέχεια στη μέση του κυνηγητού
-          A.run.fl = R.lead;
+          A.run.fl = 3;
+          A.run.seen = z > 80 ? 3 : z > 60 ? 2 : 1;
+          dim(warm, 0, 0.1);
           ["burst", "floes"].forEach((k) => A.done.add(k));
           A.flow();
           A.behind(q, [46, 11], 11);
@@ -1101,73 +1243,37 @@ FEAR.add(
       // ο προβολέας: ψάχνει, και στο τέλος σε βρίσκει
       const on = ss(0, 3, r.fl);
       if (a === "floes") {
-        const lock = ss(88, 97, z),
-          sx = mix(46 + Math.sin(r.t * 0.42) * 9, x, lock),
-          sz = mix(98 + Math.cos(r.t * 0.31) * 6, z, lock);
-        G.bx = mix(G.bx || sx, sx, Math.min(1, dt * 2));
-        G.bz = mix(G.bz || sz, sz, Math.min(1, dt * 2));
+        // όταν σκαρφαλώνει μπροστά, ο προβολέας πέφτει πάνω του: για μια στιγμή φαίνεται ολόκληρος
+        const P = r.per && PERCH[r.per.k],
+          lock = P ? 0 : ss(88, 97, z),
+          sx = P ? P[0] : mix(46 + Math.sin(r.t * 0.42) * 9, x, lock),
+          sz = P ? P[1] : mix(98 + Math.cos(r.t * 0.31) * 6, z, lock),
+          be = Math.min(1, dt * (P ? 7 : 2));
+        G.bx = mix(G.bx || sx, sx, be);
+        G.bz = mix(G.bz || sz, sz, be);
+        G.bp = mix(G.bp || 0, P ? 1 : 0, Math.min(1, dt * 4));
         const len = Math.max(8, hyp(G.bx - 46, 8.2, 119.4 - G.bz));
         S.cone.scale.set(1, len / 26, 1);
         v4.set(G.bx - 46, -8.2, G.bz - 119.4).normalize();
         S.cone.quaternion.setFromUnitVectors(s4.set(0, -1, 0), v4);
-        S.cone.material.opacity = 0.32 * on;
+        S.cone.material.opacity = Math.max(0.32 * on, 0.3 * G.bp);
         S.pool.position.set(G.bx, 0.07, G.bz);
         S.pool.scale.setScalar(4.4);
         S.pool.material.opacity = 0.26 * on;
-        S.beamL.position.set(G.bx, 3.4, G.bz + 1.2);
-        S.beamL.intensity = 2.4 * on;
+        S.beamL.position.set(G.bx, 3.4, G.bz + mix(1.2, 1.5, G.bp));
+        S.beamL.intensity = Math.max(2.4 * on, 3.4 * G.bp);
         if (lock > 0.4 && once("light")) {
           play("horn", 0.9, 46, 118);
           adrift();
         }
       }
-      if (a !== "floes") return;
+      if (a !== "floes") return aboard(dt, q, S, r, x, z);
+      if (r.in) (r.in = r.own = null), hide(q), dim(warm, 0, 0.1);
       if (r.fl < 0) (r.fl = 0), once("floes"), play("crack", 1, x, z - 4, true), GUIDE.say && GUIDE.say("run");
       r.fl += dt;
-      const lead = R.lead + R.easier * Math.min(2, F.fails);
-      if (r.fl < lead) return;
-      if (once("burst")) {
-        // βγαίνει ολόκληρος, για πρώτη φορά
-        const bx = 45.2,
-          bz = Math.min(12.6, z - 6.5);
-        openHole(bx, Math.max(9.4, bz), 0.95);
-        LVL.block.pop();
-        FX.holes.forEach((h) => h.R && (h.R = { x0: 0, x1: 0, z0: 0, z1: 0 }));
-        put(q, bx, Math.max(9.4, bz));
-        q.g.visible = true;
-        q.rest = 1.1;
-        q.cool = 1.1;
-        r.up = 0;
-        r.b1 = 0;
-        r.b2 = 1.1;
-        if (GREEN.actor) {
-          // λίγο πιο γρήγορα από το κανονικό: σπάει, πιάνεται, βγαίνει
-          const K = 1.7;
-          GREEN.actor.rate = K;
-          GREEN.act("burst", { fade: 0 });
-          r.b1 = GREEN.actor.info.burst.t / K;
-          r.b2 = r.b1 + GREEN.actor.info.climb.t / K;
-          q.rest = q.cool = 0;
-          q.g.rotation.y = Math.atan2(x - bx, z - bz);
-        }
-        play("cry", 1, bx, bz, true);
-      }
-      if (r.up != null) {
-        r.up += dt;
-        sink(DEEP.up * (1 - ss(0, 0.75, r.up)));
-        if (!GREEN.actor) A.face(q, dt);
-        else if (r.up > r.b1 && GREEN.actor.name === "burst") GREEN.act("climb");
-        if (r.up <= r.b2) return;
-        r.up = null;
-        sink(0);
-        once("chase");
-        if (GREEN.actor) {
-          // το climb τον αφήνει πιο μπροστά από το χείλος· η μηχανή παίρνει τη θέση του σώματος
-          GREEN.act("crawl", { fade: 0 });
-          q.g.position.set(GREEN.actor.g.position.x, 0, GREEN.actor.g.position.z);
-          GREEN.actor.rate = 1;
-        }
-      }
+      G.perch = perch(dt, q, r, x, z); // στέκεται εκεί που δεν πατά κανείς άλλος
+      if (G.perch) return;
+      once("chase");
       // η λεπτή γέφυρα δεν αντέχει το βάρος του
       const b = LVL.here.pads.find((p) => p.thin),
         fz = Z(q);
