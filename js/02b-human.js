@@ -321,13 +321,13 @@ const HUMAN = {
   //   bob: πόσο ανεβοκατεβαίνει και πότε είναι στο κάτω μέρος, lean: κλίση ολόκληρου του σώματος, chest: κλίση του στήθους, head: του κεφαλιού
   //   armL, armR: [μπροστά, κούνημα, άνοιγμα από τα πλευρά, λύγισμα αγκώνα, κούνημα αγκώνα, προς τα μέσα]
   const GAIT = {
-      Walk_Slow: { src: "Walk_Loop", V: 0.8, T: 1.3, D: 0.64, z: 0.2, w: 1, toe: 8, foot: [9, 34], up: [[0.25, 0.185], [0.6, 0.17]], low: 0.052, bob: [0.013, 0.09], lean: 8, chest: 11, head: 1, armL: [6, 6, 14, 38, 4, 13], armR: [-5, 3, 14, 54, 3, 14] },
-      Walk_Loop: { src: "Walk_Loop", V: 1.45, T: 1.08, D: 0.6, z: 0.33, w: 0.94, toe: 7, foot: [15, 46], up: [[0.22, 0.215], [0.6, 0.165]], low: 0.062, bob: [0.019, 0.09], lean: 7, chest: 10, head: 1, armL: [2, 14, 14, 33, 8, 10], armR: [-6, 7, 14, 52, 4, 13] },
+      Walk_Slow: { src: "Walk_Loop", V: 0.8, T: 1.3, D: 0.64, z: 0.2, w: 1, toe: 8, foot: [9, 34], up: [[0.25, 0.185], [0.6, 0.17]], low: 0.052, bob: [0.013, 0.09], lean: 8, chest: 11, head: 1, armL: [5, 7, 13, 32, 4, 3], armR: [-3, 3, 13, 52, 3, 6] },
+      Walk_Loop: { src: "Walk_Loop", V: 1.45, T: 1.08, D: 0.6, z: 0.33, w: 0.94, toe: 7, foot: [15, 46], up: [[0.22, 0.215], [0.6, 0.165]], low: 0.062, bob: [0.019, 0.09], lean: 7, chest: 10, head: 1, armL: [1, 15, 13, 28, 8, 2], armR: [-4, 7, 13, 50, 4, 5] },
       Jog_Fwd_Loop: { src: "Jog_Fwd_Loop", V: 2.8, T: 0.78, D: 0.38, z: 0.3, w: 0.8, toe: 5, foot: [6, 48], up: [[0.3, 0.36], [0.62, 0.28], [0.84, 0.16]], low: 0.075, bob: [0.026, 0.19], lean: 10, chest: 13, head: 0, armL: [-10, 28, 17, 84, 10, 14], armR: [-12, 21, 16, 86, 6, 14] },
       Run_Loop: { src: "Jog_Fwd_Loop", V: 4, T: 0.68, D: 0.31, z: 0.29, w: 0.68, toe: 4, foot: [3, 52], up: [[0.3, 0.47], [0.6, 0.38], [0.84, 0.2]], low: 0.078, bob: [0.03, 0.155], lean: 13, chest: 16, head: -1, armL: [-12, 38, 17, 92, 12, 14], armR: [-13, 30, 16, 92, 8, 14] },
     },
     // Όρθιος: πόδια ανοιχτά, βάρος στα δύο, γρήγορη ανάσα. Κάτι ακούει: κοιτά αργά αριστερά και δεξιά και το βάρος πάει μαζί.
-    STILL = { src: "Idle_Loop", still: 1, T: 10, w: 1.12, toe: 11, low: 0.017, lean: 4, chest: 7, head: 1, armL: [3, 0, 14, 28, 0, 11], armR: [-5, 0, 14, 48, 0, 14] },
+    STILL = { src: "Idle_Loop", still: 1, T: 10, w: 1.12, toe: 11, low: 0.017, lean: 4, chest: 7, head: 1, armL: [1, 0, 13, 20, 0, 1], armR: [-1, 0, 13, 42, 0, 4] },
     // ποιος είναι: ήρωας, ηρωίδα, βαριά μορφή κακού, οποιοσδήποτε άλλος άνθρωπος, τέρας (μόνο πόδια και λεκάνη)
     KIND = {
       man: { look: 1 },
@@ -489,7 +489,7 @@ const HUMAN = {
       // λεκάνη
       const sway = G.still ? late * 0.0005 * k : 0.011 * k * Math.sin(2 * Math.PI * (t - 0.06)),
         pel = Qn().setFromAxisAngle(Y, (G.still ? late * 0.08 : -(G.V > 2 ? 5 : 3.2) * c0) * RAD);
-      pel.multiply(q.setFromAxisAngle(X, (S.legs ? lean * 0.6 : lean) * RAD));
+      pel.multiply(q.setFromAxisAngle(X, (S.legs ? lean * 0.3 : lean) * RAD));
       if (!G.still) pel.multiply(q.setFromAxisAngle(Z, 1.6 * Math.sin(2 * Math.PI * (t - 0.02)) * RAD));
       const y = P0.pelvis.y - low - (G.still ? 0.002 * air * k : G.bob[0] * (S.bob || 1) * k * (fall * 0.86 + 0.14 * Math.cos(8 * Math.PI * (t - G.bob[1]))));
       if (ip.pelvis) for (const n in ip) b[n].quaternion.fromArray(ip[n].evaluate(((t + (G.V > 2 ? 0.04 : 0.09)) % 1) * c.duration));
@@ -985,7 +985,7 @@ const HUMAN = {
     else if (climb && LAD.over) H.play("Walk_Loop", 0.12, false, 1.3);
     else if (air) H.play(vy > 0 ? "Jump_Start" : "Jump_Loop", 0.1, vy > 0);
     else if (crouchAmt > 0.5)
-      H.play(moving ? "Crouch_Fwd_Loop" : "Crouch_Idle_Loop", 0.2, false, moving ? 1.2 : 1);
+      H.play(moving ? "Crouch_Fwd_Loop" : "Crouch_Idle_Loop", 0.2, false, moving ? clamp(speed / 0.95, 0.8, 1.9) : 1);
     else if (moving) {
       // κάθε βάδισμα πατά σωστά στη δική του ταχύτητα· όταν αλλάζει, κρατά λίγο το προηγούμενο για να μην παίζει στο όριο
       const at = GEARS.indexOf(H.cur.getClip().name),
