@@ -258,6 +258,11 @@ const TONES = (() => {
     "if(st>4.5&&st<5.5){float fr=(1.-arm)*step(0.,p.z);c*=1.-.45*fr*" + S(".003", ".001", "abs(p.x-.020)") + ";float b=length(vec2(p.x,(fract(e1*11.+.2)-.5)/11.));c=mix(c,vec3(.055,.034,.020)*(1.+2.*step(b,.004)),fr*" + S(".0085", ".0075", "b") + "*step(.03,e2));" +
     "vec2 t=abs(vec2(ax-.088,e1-.095))-vec2(.044,.050);float d=max(t.x,t.y);c*=1.+fr*.14*step(d,0.);c*=1.-.5*fr*" + S(".0035", ".001", "abs(d)") + ";c=mix(c,vec3(.32,.22,.11),fr*" + S(".0018", ".0008", "abs(d+.0055)") + "*step(.4,fract((p.x+p.y)*80.))*.8);" +
     "float el=arm*step(n.z,.15)*(1.-" + S(".045", ".049", "length(vec2((e1-.255)*.62,(w4>0.?3.1416-w4:-3.1416-w4)*.035))") + ");c=mix(c,vec3(.085,.047,.024)*(.6+.8*k.w),el);F=max(F,el);}" +
+    // πουλόβερ με ισλανδικό γιακά: δύο σειρές μοτίβο γύρω από τον λαιμό και μία στον καρπό
+    "if(st<.5){float q=arm>.5?e1-.075:e2-.062,u=abs(fract(arm>.5?a*.55:a*.42)-.5),v=fract(q/.022)-.5,r=floor(q/.022);float o=r<.5?1.-" + S(".05", ".11", "abs(v-(u-.25)*1.4)") + ":1.-" + S(".10", ".16", "length(vec2(u-.25,v)*vec2(1.3,1.))") + ";" +
+    "float zo=step(0.,q)*step(q,arm>.5?.022:.066);c=mix(c,c*.55,zo*.8);c=mix(c,(mod(r,2.)<.5?vec3(.27,.22,.14):vec3(.19,.070,.036))*(.7+.6*k.w),o*zo*.85);}" +
+    // καθαριστής, πίσω: τα λουριά της ποδιάς σταυρωτά, και γυρισμένη σκούρα μανσέτα
+    "if(st>.5&&st<1.5){float z=(1.-arm)*step(p.z,-.02),d=abs(ax-abs(e2-.20)*.62)-.013;c*=1.-.5*z*" + S(".008", ".0", "d") + "*step(0.,d);c=mix(c,vec3(.26,.225,.155)*(.7+.6*k.w),z*step(d,0.));c=mix(c,vec3(.045,.060,.095)*(.6+.8*k.w),arm*step(.012,e1)*step(e1,.050));}" +
     // ζακέτα: κουμπιά από ξύλο, πλεξούδες, τσέπες, δύο σκούρες ρίγες χαμηλά
     "if(st>5.5){float fr=(1.-arm)*step(0.,p.z),cb=sin(a*1.35),z=sin(p.y*150.+3.*sign(cb));c*=1.+(1.-g3)*(1.-arm)*" + S(".72", ".9", "abs(cb)") + "*(.16*z-.10);c*=1.-.35*fr*" + S(".025", ".023", "ax") + ";c*=1.-.4*fr*" + S(".003", ".001", "abs(ax-.024)") + ";" +
     "float b=length(vec2(p.x,(fract(e1*10.)-.5)/10.));c=mix(c,vec3(.20,.105,.045)*(.7+.6*k.w)*(1.-.8*step(b,.0028)),fr*" + S(".0112", ".0102", "b") + "*step(.035,e2));" +
@@ -268,7 +273,7 @@ const TONES = (() => {
     "float w=w4*(.45+1.1*k.w);c=mix(c,(c*.6+l*vec3(.42,.42,.40))*1.75+.006,clamp(w,0.,1.)*.6*step(st,1.5)+clamp(w,0.,1.)*.4*step(1.5,st));" +
     "float out_=" + S(".35", ".6", "n.x*sign(p.x)") + ",se=abs(p.z+.006);" +
     "if(st>1.5&&st<2.5){c=mix(c,vec3(.12,.012,.014)*(.7+.6*k.w),out_*" + S(".0125", ".0110", "se") + ");}else if(st<1.5||st>3.5){c*=1.-.42*out_*" + S(".010", ".002", "se") + ";}" +
-    "if(st<1.5)c=mix(c,vec3(.30,.16,.06),out_*" + S(".0028", ".001", "abs(se-.009)") + "*step(.4,fract(p.y*70.))*.7);" +
+    "if(st<1.5)c=mix(c,vec3(.17,.10,.045),out_*" + S(".0028", ".001", "abs(se-.009)") + "*step(.4,fract(p.y*70.))*.7);" +
     "if(st>5.5)c*=.78+.30*" + S("-.5", ".6", "sin(atan(ax-.11,p.z)*46.)") + ";" +
     "float m=1.-" + S(".0", ".27", "e1+(k.z-.5)*.20") + ";c=mix(c,c*.42,m*.8);c=mix(c,vec3(.060,.040,.022)*(.55+k.w)," + S(".35", "1.", "m*(.45+k.w)") + "*.85);c*=1.-.4*" + S(".014", ".004", "abs(e1-.02)") + ";" +
     "}else if(pt<2.5){" +
@@ -276,12 +281,12 @@ const TONES = (() => {
     "c*=mix(vec3(.75,.72,.76),vec3(1.65,1.30,.98),k.y*.55+k.w*.45);c=mix(c,vec3(.125,.078,.045)*(.5+k.w)," + S(".5", ".9", "abs(n.z)") + "*(1.-" + S(".05", ".10", "e1") + ")*" + S(".3", ".75", "k.w") + "*.75);" +
     "if(st<1.5||st>3.5){float ln=" + S(".021", ".017", "abs(w4)") + "*step(.25,n.z*.8+n.y*.6)*" + S(".055", ".065", "e1") + "*step(.012,e2);c=mix(c,mix(vec3(.15,.105,.060),vec3(.012,.009,.008)," + S(".18", ".32", "abs(fract((e1+abs(w4)*.45)*52.)-.5)") + "),ln);}" +
     "float sl=1.-" + S(".020", ".022", "e1") + ";c=mix(c,vec3(.017,.016,.016),sl);c=mix(c,vec3(.22,.15,.08)," + S(".0032", ".0014", "abs(e1-.0255)") + "*step(.35,fract((p.z+w4)*85.))*.8);" +
-    "float sn=(1.-" + S(".026", ".088", "e1+(k.z-.5)*.05") + ")*" + S(".42", ".66", "k.w*.7+k.y*.3") + "*(1.-sl);c=mix(c,vec3(.28,.29,.31),sn*.5);" +
+    "float sn=(1.-" + S(".026", ".088", "e1+(k.z-.5)*.05") + ")*" + S(".42", ".66", "k.w*.7+k.y*.3") + "*(1.-sl);c=mix(c,vec3(.20,.205,.215),sn*.45);" +
     "}else if(pt<3.5){" +
     // ---- κρεμαστά: ποδιές, κουκούλες, κάπες, ρόμπες
     "float dk=st>2.5&&st<3.5?1.:0.;c=mix(c,(c*.72+l*.28)*1.3+vec3(.005)*dk," + S(".2", ".95", "n.y") + "*(.35+.65*k.z)*.6);" +
     "c=mix(c,c*vec3(.55,.42,.32)," + S(".56", ".74", "k.z*.7+k.w*.35") + "*mix(.75,.5,dk));c=mix(c,c*vec3(.62,.70,.66)," + S(".60", ".78", "k.y") + "*.6);" +
-    "c=mix(c,vec3(.040,.029,.019)*(.4+k.w)*mix(1.,.62,dk),(1.-" + S(".14", ".62", "p.y+(k.z-.5)*.30") + ")*mix(.55,.8,dk));c*=1.+.22*" + S(".62", ".8", "k.w") + ";}\n";
+    "c=mix(c,vec3(.040,.029,.019)*(.4+k.w)*mix(1.,.62,dk),(1.-" + S(".14", ".62", "p.y+(k.z-.5)*.30") + ")*mix(.55,.5,dk));c*=1.+.22*" + S(".62", ".8", "k.w") + ";}\n";
   // μπαίνει σε ένα υλικό ρούχου: body το πρόγραμμα, att αν οι κορυφές έχουν και cut, defs τα #define του
   const inject = (m, tag, body, att, defs) => {
     const u = m.userData,
@@ -382,8 +387,8 @@ const TONES = (() => {
           else if (foot) c.copy(FOOT[0]).lerp(FOOT[1], n3(p[0] * 200, p[1] * 260, p[2] * 200));
           else if (small) {
             c.copy(ROOT).lerp(old ? br : s, Math.min(1, t * 2.4) * 0.9);
-            c.lerp(old ? EDGE[1] : EDGE[0], Math.pow(t, 2.2) * (old ? 0.75 : 0.5));
-            if (p[2] > 0.045) c.lerp(EDGE[0], 0.3 * t); // λαιμός: πιο ανοιχτός, γκρι-μοβ
+            c.lerp(old ? EDGE[1] : EDGE[0], Math.pow(t, 2.2) * (old ? 0.68 : 0.42));
+            if (p[2] > 0.045) c.lerp(EDGE[0], 0.16 * t); // λαιμός: πιο ανοιχτός, γκρι-μοβ
           } else {
             const q = n3(p[0] * 60 + 5, p[1] * 60, p[2] * 60);
             c.copy(ROOT).lerp(SHEEN[2], 0.04 + 0.2 * q).lerp(SHEEN[0], 0.3 * n3(p[0] * 45, p[1] * 45 + 9, p[2] * 45));
@@ -407,7 +412,7 @@ const TONES = (() => {
   };
   const lin = (h) => new THREE.Color(h).convertSRGBToLinear(),
     c1 = new THREE.Color(),
-    [OCHRE, ASH, SOOT, DEEP, TIP, HAIR, BAND, BELLY] = [0x86602f, 0x6c6e74, 0x2e2016, 0x1a2470, 0x2f9a62, 0x4a3020, 0x7a5228, 0x34302e].map(lin);
+    [OCHRE, ASH, SOOT, DEEP, TIP, HAIR, BAND, BELLY] = [0x86602f, 0x6c6e74, 0x2e2016, 0x1a2470, 0x2f9a62, 0x2a1b13, 0x6a4420, 0x34302e].map(lin);
   const bone = (g) => {
     const C = g.attributes.color,
       G = g.attributes.aGlow;
@@ -435,7 +440,7 @@ const TONES = (() => {
       const q = n3(x * 90, y * 90, z * 90),
         r = Math.hypot(x, z);
       c1.fromBufferAttribute(C, j).lerp(HAIR, 0.25 + 0.5 * q);
-      if (legs) c1.lerp(BAND, y > 0.045 || r > 0.15 ? 0.8 : 0.1);
+      if (legs) c1.lerp(BAND, y > 0.045 || r > 0.15 ? 0.5 : 0);
       else if (z < -0.02) c1.lerp(BAND, Math.max(0, Math.sin(z * 190 + Math.abs(x) * 120)) * (N.getY(j) > 0 ? 0.75 : 0)), c1.lerp(BELLY, N.getY(j) < -0.2 ? 0.7 : 0);
       else c1.lerp(BAND, Math.abs(x) < 0.008 ? 0.6 : 0);
       C.setXYZ(j, c1.r, c1.g, c1.b);

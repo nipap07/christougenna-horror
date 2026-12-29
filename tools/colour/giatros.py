@@ -44,4 +44,5 @@ ver = np.isin(part, metal) * sm(.52, .66, B); out = mix(out, lin(0x2f6a58) * (.6
 for i in glow: q = part == i; out[q] = a[q]
 out = np.where(near[..., None], out, a); out = np.where((near & ~np.isin(part, glow))[..., None], out * .74, out); im = Image.fromarray((np.clip(out, 0, 1) ** (1 / 2.2) * 255 + .5).astype("u1"))
 print("μέση φωτεινότητα", a[has].mean(), out[has].mean(), "λείπουν", [int(i) for i in ids if i in small][:40])
-im.save("/tmp/giatros_c.png"); g.put(0, im, 84); print(g.save("assets/models/mon_giatros_c.glb"), os.path.getsize("assets/models/mon_giatros_c.glb.gz"))
+parts(g, P, tri, uv, {1: [COAT], 2: [UNDER], 3: [TUNIC] + SLEEVE, 5: [HOOD, 8004, CAPE], 6: [HEAD, BEAK], 8: small + [5283, 6244, 6418, 10214, 9972], 9: [10831, 11523], 11: BOOT + [3542, 2956], 13: metal}, np.asarray(im))
+g.put(0, im, 84); print(g.save("assets/models/mon_giatros_c.glb"), os.path.getsize("assets/models/mon_giatros_c.glb.gz"))
