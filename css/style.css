@@ -3363,10 +3363,12 @@ html.hold #load {
 }
 /* αστέρια κάτω από το τζάμι του φαναριού */
 .rdS > .rs,
-.rdS .in > .rs {
+.rdS.bx > .in > .rs {
   position: absolute;
   left: 50%;
+  top: auto;
   bottom: -5px;
+  padding: 0;
   transform: translateX(-50%);
   pointer-events: none;
 }
@@ -3900,6 +3902,11 @@ html.hold #load {
   }
   .hG {
     gap: 6px;
+  }
+  #rdOpen.big .gf {
+    width: calc(58 * var(--vh));
+    height: calc(58 * var(--vh));
+    margin: calc(-38 * var(--vh)) 0 0 calc(-29 * var(--vh));
   }
   .hc > .nm {
     padding: 12px 2px 3px;
