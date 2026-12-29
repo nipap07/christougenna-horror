@@ -136,12 +136,12 @@ MON.actors = [];
     if (!GLOW) return;
     const h = n.bones.Head,
       c = h.getWorldPosition(new THREE.Vector3());
-    gleam = gleam || new THREE.SpriteMaterial({ map: GLOW, color: 0x9fc4b8, transparent: true, opacity: 0.3, blending: THREE.AdditiveBlending, depthWrite: false });
+    gleam = gleam || new THREE.SpriteMaterial({ map: GLOW, color: 0x9fc4b8, transparent: true, opacity: 0.42, blending: THREE.AdditiveBlending, depthWrite: false });
     const m = gleam.clone();
-    n.gleam = (v) => (m.opacity = 0.3 * v); // 0: σβηστά · 1: όπως είναι · ως 3
+    n.gleam = (v) => (m.opacity = 0.42 * v); // 0: σβηστά · 1: όπως είναι · ως 2
     [-1, 1].forEach((s) => {
       const e = new THREE.Sprite(m);
-      e.scale.setScalar(0.062);
+      e.scale.setScalar(0.08);
       e.position.set(c.x + s * X.eyes[0], c.y + X.eyes[1], c.z + X.eyes[2]);
       h.worldToLocal(e.position);
       h.add(e);

@@ -312,7 +312,7 @@ def build():
     for s in (1, -1):
         t, a = along(r, s)
         tt[s] = np.where(a > 0.35, t, 0)
-    zone = dict(head=(P[:, 1] > PJ["neck_01"][1] - 0.075) & (np.abs(P[:, 0]) < 0.13) & (arms < 0.3), arms=np.maximum(tt[1], tt[-1]) > 1.12, feet=(P[:, 1] < 0.66) & (arms < 0.1))
+    zone = dict(head=(P[:, 1] > PJ["neck_01"][1] - 0.075) & (np.abs(P[:, 0]) < 0.13) & (arms < 0.3), arms=(tt[1] > 1.55) | (tt[-1] > 0.78), feet=(P[:, 1] < 0.66) & (arms < 0.1))
     cut = dict(head=0.6, arms=0.4, feet=0.17)
     dens = dict(head=2.1, arms=1.6, feet=0.55)
     for k, z in zone.items():
