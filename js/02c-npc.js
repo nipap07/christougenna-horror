@@ -298,7 +298,7 @@ const NPC = { list: [], ready: false, on: !/[?&]oldnpc\b/.test(location.search) 
       cap: odd === 1 ? [0x3a342c, 0x2d3238, 0x40352a][i % 3] : 0,
       beanie: odd === 3 ? [0x30363c, 0x4a2622, 0x2f3a30][i % 3] : 0,
       apron: odd === 2 || odd === 3 ? [0x5a4632, 0x4c4a42][i % 2] : 0,
-    }, PEOPLE[o.who] || PEOPLE["maker" + ((i % 3) + 1)]);
+    }, PEOPLE[o.who] || PEOPLE["maker" + ((i % 3) + 1)], o.as); // as: δικά του ρούχα (οι ναύτες της Γροιλανδίας)
   }
 
   // ---- Σχήματα για τις στολές ----
@@ -582,6 +582,7 @@ const NPC = { list: [], ready: false, on: !/[?&]oldnpc\b/.test(location.search) 
       hang(apronGeo(), c, onLegs(1.04, 0.8, 0.86), { fit: snug(0.016), hips: n.L.hero ? 0 : n.T.lady ? 0.17 : 0.05 });
       hang(beltGeo(1.02), dark(c, 0.7), onWaist, { fit: snug(0.02) });
     }
+    if (n.L.polo) hang(poloGeo(n), n.wear.coat, onNeck(n.J), { fit: new THREE.Matrix4(), raw: 1 }); // ψηλός πλεκτός γιακάς
     if (k === "clean" && !n.L.hero) {
       const raw = { fit: new THREE.Matrix4(), raw: 1 },
         sh = A("spine_03"),
@@ -901,7 +902,7 @@ const NPC = { list: [], ready: false, on: !/[?&]oldnpc\b/.test(location.search) 
     dress(n, A);
     CLOTH.put(body, n.T, n.wear, false, n.cloth);
     if (!L.noFace) put(n.trim ? CLOTH.trimHair(B.hair[L.st], ...B.trim(...n.trim)) : B.hair[L.st], M ? M.hair : hairOf(L.hair, L.st));
-    pack(n, body, [L.kind, L.cap, L.beanie, L.apron, L.wide, L.b].join("_"));
+    pack(n, body, [L.kind, L.cap, L.beanie, L.apron, L.wide, L.b, L.polo || 0].join("_"));
     // όσα έχουν δική τους υφή (τραγιάσκα): ένα σχήμα ανά υλικό
     wrap.traverse((o) => o.isGroup && o.children.length > 1 && o !== root && fuse.push(o));
     fuse.splice(0).forEach((o) => SPEED.fuse(o, (m) => n.eyes.includes(m)));

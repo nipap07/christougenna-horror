@@ -3,12 +3,15 @@
 //   late   πόσο αργεί να ξεκινήσει μετά από κάθε στόχο    wob  πόσο λοξοδρομεί (0,15 = 15% μακρύτερος δρόμος)
 //   ice    στη Γροιλανδία: "light" βαδίζει ελαφρά στον λεπτό πάγο, "run" τρέχει πάντα, "stop" σταματά συχνά, "late" τρέχει και
 //          αντιδρά 0,7 δευτ. αφού δει ή ακούσει την προειδοποίηση
+//          "thumb" ανθρώπινος αντίχειρας στο χειριστήριο: τέρμα μπροστά, 0,8 δευτ. ως να αντιδράσει στην προειδοποίηση, μετά
+//          μισή διαδρομή με τρέμουλο για 3,5 δευτ., και ξανά τέρμα (δεν θυμάται τίποτα, άρα ο χειρότερος λογικός παίκτης)
+//   way    σημεία από τα οποία περνά πριν από κάθε στόχο: { αριθμός στόχου: [[x, z], …] } (οι εναλλακτικοί δρόμοι)
 //   quiet  σκύβει όταν είναι κοντά κάτι που ακούει        via  σημεία από τα οποία περνά στο τελικό κυνηγητό
 "use strict";
 const boot = require("./boot.js");
 const BOT = `var BOT = (() => {
   const B = { o: {}, D: null, path: null, t: 0, goal: "", wait: 0, warm: false, n: 0 }, C = 0.5, h = Math.hypot;
-  B.set = (o) => { Object.assign(B, { o, D: null, t: 0, goal: "", wait: 0, warm: false, n: 0, vi: 0 }); };
+  B.set = (o) => { Object.assign(B, { o, D: null, t: 0, goal: "", wait: 0, warm: false, n: 0, vi: 0, wi: {} }); };
   const field = (gx, gz, soft) => {
     const b = LVL.d.bounds, W = Math.round((b.x1 - b.x0) / C), H = Math.round((b.z1 - b.z0) / C), D = new Int32Array(W * H).fill(-1),
       X = (c) => b.x0 + ((c % W) + 0.5) * C, Z = (c) => b.z0 + (Math.floor(c / W) + 0.5) * C, o = LVL.open;
@@ -25,10 +28,13 @@ const BOT = `var BOT = (() => {
   B.step = (dt) => {
     const px = PL.x, pz = PL.z - 400, o = B.o, cur = LVL.objs[LVL.i];
     keys.KeyW = false; keys.KeyC = false;
+    if (o.ice === "thumb") (STICK.on = true), (STICK.x = STICK.y = 0);
     if (state !== "play" || !LVL.on) return;
     let g = cur ? cur.pts.filter((p) => !p.got).sort((a, b) => h(a.x - px, a.z - pz) - h(b.x - px, b.z - pz))[0] : LVL.d.exit, id = LVL.i + "";
     if (!g) return;
     if (!cur && o.via && B.vi < o.via.length) { const v = o.via[B.vi]; if (h(v[0] - px, v[1] - pz) < 1.6) B.vi++; else (g = { x: v[0], z: v[1] }), (id = "v" + B.vi); }
+    const wy = cur && o.way && o.way[LVL.i];
+    if (wy) { B.wi = B.wi || {}; const k = B.wi[LVL.i] || 0; if (k < wy.length) { if (h(wy[k][0] - px, wy[k][1] - pz) < 1.1) B.wi[LVL.i] = k + 1; else (g = { x: wy[k][0], z: wy[k][1] }), (id += "v" + k); } }
     if (LVL.d.mechanic.type === "cold" && cur) {
       const w = LVL.warm.filter((w) => w.on).sort((a, b) => h(a.w.x - px, a.w.z - pz) - h(b.w.x - px, b.w.z - pz))[0];
       if (w && (hurt > 0.5 || (B.warm && hurt > 0.12))) { B.warm = true; if (h(w.w.x - px, w.w.z - pz) < 1.9) return; g = { x: w.w.x, z: w.w.z }; id = "fire"; } else B.warm = false;
@@ -60,6 +66,10 @@ const BOT = `var BOT = (() => {
     if (o.quiet && LVL.d.mechanic.type === "noise" && (cur || (typeof FEAR !== "undefined" && FEAR.hush)) && near && !(typeof FEAR !== "undefined" && FEAR.deaf(px, pz))) keys.KeyC = true;
     camYaw = Math.atan2(to[0] - px, to[1] - pz) + (o.wob ? Math.sin(B.n * 3.1) * Math.sqrt(o.wob) * 1.95 : 0);
     keys.KeyW = true;
+    if (o.ice === "thumb") {
+      const e = FEAR.log.filter((q) => q[1] === "warn" || q[1] === "found" || q[1] === "spare").pop(), a = e ? FEAR.t - e[0] : 99;
+      STICK.y = a > 0.8 && a < 4.3 ? 0.55 + 0.08 * Math.sin(B.n * 5.3) + 0.03 * Math.sin(B.n * 13) : 1 - 0.04 * Math.abs(Math.sin(B.n * 7));
+    }
   };
   return B;
 })();`;

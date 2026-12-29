@@ -1250,7 +1250,9 @@ const LVL = (() => {
       want.x = PL.x + (want.x - PL.x) * 0.78;
       want.z = PL.z + (want.z - PL.z) * 0.78;
     }
-    want.y = Math.min(want.y, top - 0.3);
+    want.y = Math.min(want.y + 0.45 * (L.zoom || 0), top - 0.3 + 0.3 * (L.zoom || 0));
+    // λίγο πιο κοντά και πιο ψηλά, όταν η πίστα θέλει να δείξει κάτι στα πόδια του
+    if (L.zoom > 0.001) (want.x += (PL.x - want.x) * 0.22 * L.zoom), (want.z += (PL.z - want.z) * 0.22 * L.zoom);
   };
 
   // ---- Οθόνη τέλους: εικόνες αντί για την ιστορία του Πόλου ----

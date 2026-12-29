@@ -466,6 +466,32 @@ html.inLevel #bAtk {
     radial-gradient(ellipse at 0 0, rgba(225, 242, 255, 0.55), transparent 34%),
     radial-gradient(ellipse at 100% 100%, rgba(225, 242, 255, 0.55), transparent 34%);
 }
+/* λεπτός πάγος: ο ασφαλής κύκλος πάνω στον μοχλό (58 από τα 100 της διαδρομής του) */
+#jSafe {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 58px;
+  height: 58px;
+  margin: -31px 0 0 -31px;
+  border-radius: 50%;
+  border: 2.5px solid rgba(150, 226, 245, 0.95);
+  background: rgba(120, 210, 235, 0.16);
+  box-shadow: 0 0 14px rgba(130, 215, 240, 0.55), 0 0 0 33px rgba(255, 106, 74, 0.13);
+  opacity: 0;
+  transition: opacity 0.3s, border-color 0.15s, box-shadow 0.15s;
+  pointer-events: none;
+}
+#jSafe.on {
+  opacity: 1;
+}
+#jSafe.hot {
+  border-color: #ff6a4a;
+  box-shadow: 0 0 16px rgba(255, 106, 74, 0.8), 0 0 0 33px rgba(255, 90, 60, 0.42);
+}
+#jSafe.idle {
+  border-color: #ff6a4a;
+}
 /* η σκηνή του τέλους: μόνο η εικόνα */
 html.lvOut #touch,
 html.lvOut #hpw,
