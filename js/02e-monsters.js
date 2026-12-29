@@ -8,7 +8,7 @@
 const MON = {
   KINDS: ["demios", "giatros", "archiereas", "chasapis", "thermastis", "plasma"],
   // Πλάσματα μίας μόνο πίστας: δεν κατεβαίνουν στο ξεκίνημα, δεν είναι στο Appearance ούτε στα δώρα (js/02g-drowned.js).
-  EXTRA: { drowned: "drowned" }, // είδος ➜ αρχείο στο assets/models
+  EXTRA: { drowned: "drowned_c" }, // είδος ➜ αρχείο στο assets/models
   FOR: { greenland: ["drowned"] }, // πίστα ➜ ποια ζητά· το js/40b-stages.js τα περιμένει πριν τη χτίσει
   G: {}, // είδος ➜ { geo, mat, x }
   left: 0,
@@ -20,7 +20,7 @@ const MON = {
     return;
   }
   const GL = new THREE.GLTFLoader(),
-    TONED = { giatros: "_c", chasapis: "_c" }; // όσα έχουν ξαναβαφτεί με πολλά υλικά (tools/colour): νέο όνομα, γιατί το sw.js κρατά το παλιό
+    TONED = "_c"; // όλα έχουν ξαναβαφτεί με πολλά υλικά (tools/colour): νέο όνομα, γιατί το sw.js κρατά το παλιό
   let rig = null,
     names = null,
     clips = null;
@@ -84,7 +84,7 @@ const MON = {
     );
   MON.KINDS.forEach((k) => {
     MON.left++;
-    fetch1(k, "mon_" + k + (TONED[k] || ""), () => --MON.left || (MON.done = true));
+    fetch1(k, "mon_" + k + TONED, () => --MON.left || (MON.done = true));
   });
   // Κατεβάζει ένα πλάσμα πίστας, μία φορά. Υπόσχεση ➜ true αν ήρθε.
   const asked = {};

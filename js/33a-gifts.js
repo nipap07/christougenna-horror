@@ -186,7 +186,7 @@ const GIFTS = (() => {
   };
   const geo = {}, // ένα από το καθένα, για αρχική και παιχνίδι μαζί
     piece = (k, make) => {
-      const m = new THREE.Mesh((geo[k] = geo[k] || (/^raven/.test(k) ? TONES.raven(melt(make())) : melt(make()))), LOOKS.trim(false));
+      const m = new THREE.Mesh((geo[k] = geo[k] || TONES.pet(k, melt(make()))), LOOKS.trim(false));
       m.castShadow = true;
       m.frustumCulled = false;
       m.userData.dyn = true;

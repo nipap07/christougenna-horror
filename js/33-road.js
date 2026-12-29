@@ -419,7 +419,7 @@ const ROAD = (() => {
   const wearKnife = () => {
     if (typeof ARMS === "undefined") return; // το σώμα φόρτωσε πριν από το script των όπλων: θα ξαναέρθει με το dress()
     const q = KNIFE[on("knife")];
-    if (!q) return (knife.geometry = knife0.g), (knife.material = knife0.m), ARMS.put();
+    if (!q) return (knife.geometry = ARMS.bare()), (knife.material = LOOKS.trim(false)), ARMS.put();
     if (q.own && !q.mat) (q.geo = GIFTS.knife(on("knife"))), (q.mat = LOOKS.trim(false));
     if (!q.mat) {
       const col = [],

@@ -60,8 +60,9 @@ def islands(P, tri):
     return np.array([root(i) for i in range(len(P))])
 
 def atlas(P, N, uv, tri, n):
-    """θέση, κατεύθυνση, κομμάτι (συνεκτικό) και μάσκα για κάθε σημείο εικόνας n×n"""
-    pos = np.zeros((n, n, 3), "f4"); nor = np.zeros((n, n, 3), "f4"); part = np.full((n, n), -1, "i4"); has = np.zeros((n, n), bool)
+    """θέση, κατεύθυνση, κομμάτι (συνεκτικό) και μάσκα για κάθε σημείο εικόνας n×n ή (πλάτος, ύψος)"""
+    w, h = (n, n) if np.isscalar(n) else n; n = np.array([w, h])
+    pos = np.zeros((h, w, 3), "f4"); nor = np.zeros((h, w, 3), "f4"); part = np.full((h, w), -1, "i4"); has = np.zeros((h, w), bool)
     R = islands(P, tri); U = uv * n - .5
     for t in tri:
         q = U[t]; lo = np.maximum(np.floor(q.min(0) - 1).astype(int), 0); hi = np.minimum(np.ceil(q.max(0) + 2).astype(int), n)

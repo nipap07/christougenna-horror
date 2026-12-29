@@ -24,9 +24,10 @@ const HUMAN = {
         return false;
       }
     })(),
-    MAN = "assets/models/man_c", // το σχήμα του man.glb με ξαναβαμμένο δέρμα (tools/colour/man.py)
+    MAN = "assets/models/man_c", // το σχήμα του man.glb με ξαναβαμμένο δέρμα (tools/colour/people.py)
     dir = "assets/models/" + (fem ? "woman" : "man"),
-    [BODY, HAIRS] = fem ? [dir + ".glb", dir + "_hair.glb"] : [MAN + ".glb", "assets/models/man_hair_c.glb"],
+    BODY = dir + "_c.glb",
+    HAIRS = dir + "_hair_c.glb",
     SKIN0 = 0xc68d62, // ο τόνος δέρματος που έχει ήδη η εικόνα
     GREY = 205;
   HUMAN.girl = fem;
@@ -106,16 +107,16 @@ const HUMAN = {
   // φορούν οι άλλοι χαρακτήρες (NPC.dress). dye: ποια κομμάτια βάφει το χρώμα «coat» του μενού, και πόσο φωτεινά.
   const FORM = {
       survivor: { wear: { boots: 0x2a1a10 }, dye: { coat: 1 } },
-      elf: { kind: "clean", wear: { boots: 0x15120f, fabric: { coat: "wool" } }, dye: { coat: 1 } },
-      santa: { kind: "gen", wear: { boots: 0x0a0707, noHead: true, fabric: { coat: "wool" } }, dye: { coat: 0.7, hung: 1 } },
+      elf: { kind: "clean", wear: { style: 1, boots: 0x15120f, fabric: { coat: "wool" } }, dye: { coat: 1 } },
+      santa: { kind: "gen", wear: { style: 3, boots: 0x0a0707, noHead: true, fabric: { coat: "wool" } }, dye: { coat: 0.7, hung: 1 } },
       nutcracker: { mon: "demios", wear: { boots: 0x2a1a10 }, dye: {} },
       giatros: { mon: "giatros", wear: { boots: 0x2a1a10 }, dye: {} },
       archiereas: { mon: "archiereas", wear: { boots: 0x2a1a10 }, dye: {} },
       chasapis: { mon: "chasapis", wear: { boots: 0x2a1a10 }, dye: {} },
       thermastis: { mon: "thermastis", wear: { boots: 0x2a1a10 }, dye: {} },
       plasma: { mon: "plasma", wear: { boots: 0x2a1a10 }, dye: {} },
-      shade: { kind: "shade", wear: { coat: 0x0b0b0e, pants: 0x0b0b0e, boots: 0x0a0707, noHead: true, fabric: { coat: "wool" } }, dye: {} },
-      reindeer: { kind: "grandpa", wear: { boots: 0x241a14, beard: 0xcfcabf }, dye: { coat: 1 } },
+      shade: { kind: "shade", wear: { style: 3, coat: 0x0b0b0e, pants: 0x0b0b0e, boots: 0x0a0707, noHead: true, fabric: { coat: "wool" } }, dye: {} },
+      reindeer: { kind: "grandpa", wear: { style: 6, boots: 0x241a14, beard: 0xcfcabf }, dye: { coat: 1 } },
     },
     GREY_HAIR = [0.62, 0.6, 0.56], // Grandpa
     HAIR = fem ? [0.2, 0.112, 0.066] : [0.1, 0.066, 0.046]; // ζεστό καστανό · σκούρο καστανό
@@ -177,7 +178,7 @@ const HUMAN = {
         a.traverse((o) => o.isMesh && ((o.castShadow = true), (o.frustumCulled = false)));
       });
     }
-    I.cloth = TONES.wear(CLOTH.put(I.body, I.T, n.wear, true, n.cloth), I.T); // πτυχές, φθορά, δεύτερα ρούχα (js/02g-tones.js)
+    I.cloth = TONES.wear(CLOTH.put(I.body, I.T, n.wear, true, n.cloth), I.T, n.wear.style); // πτυχές, φθορά, δεύτερα ρούχα (js/02g-tones.js)
     if (I.hair) {
       I.hairAll = I.hairAll || I.hair.geometry;
       I.hair.geometry = n.trim ? CLOTH.trimHair(I.hairAll, n.trim[0] * I.T.tall, n.trim[1]) : I.hairAll;
