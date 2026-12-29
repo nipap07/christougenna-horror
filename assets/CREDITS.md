@@ -23,9 +23,9 @@
 | `textures/factory_wall_*.jpg` | Factory Brick | Rob Tuytel | https://polyhaven.com/a/factory_brick | CC0 |
 | `textures/factory_floor_*.jpg` | Hangar Concrete Floor | Dimitrios Savva | https://polyhaven.com/a/hangar_concrete_floor | CC0 |
 | `textures/pipe_*.jpg` | Rusty Metal Sheet | Amal Kumar | https://polyhaven.com/a/rusty_metal_sheet | CC0 |
-| `models/woman.glb`, `models/woman_hair.glb`, `models/man.glb`, `models/man_hair.glb` | Βασικό σώμα, δέρματα young_caucasian_female2 και young_caucasian_male2, μαλλιά long01 και short01, eyebrow009/010, eyelashes01/02, μάτια | MakeHuman Community (Data Collection AB, Joel Palmius, Jonas Hauquier) | https://github.com/makehumancommunity/makehuman και https://github.com/Makehuman-2/MH2_Asset_Repository_CCO | CC0 |
+| `models/woman.glb`, `models/woman_hair.glb`, `models/man_c.glb`, `models/man_hair_c.glb` | Βασικό σώμα, δέρματα young_caucasian_female2 και young_caucasian_male2, μαλλιά long01 και short01, eyebrow009/010, eyelashes01/02, μάτια | MakeHuman Community (Data Collection AB, Joel Palmius, Jonas Hauquier) | https://github.com/makehumancommunity/makehuman και https://github.com/Makehuman-2/MH2_Asset_Repository_CCO | CC0 |
 | `models/folk.glb` | Βασικό σώμα και μορφοποιήσεις, δέρματα young_caucasian_male, old_caucasian_male, old_asian_male, middleage_caucasian_female, μαλλιά short02, short04, ponytail01, eyebrow001/009, eyelashes01, μάτια | MakeHuman Community (Data Collection AB, Joel Palmius, Jonas Hauquier) | https://github.com/makehumancommunity/makehuman και https://github.com/Makehuman-2/MH2_Asset_Repository_CCO | CC0 |
-| σκελετός μέσα στα `models/folk.glb`, `man.glb`, `woman.glb`, `mon_*.glb` | Universal Base Characters (Standard): Superhero Male και Female | Quaternius | https://quaternius.com/packs/universalbasecharacters.html | CC0 |
+| σκελετός μέσα στα `models/folk.glb`, `man_c.glb`, `woman.glb`, `mon_*.glb` | Universal Base Characters (Standard): Superhero Male και Female | Quaternius | https://quaternius.com/packs/universalbasecharacters.html | CC0 |
 | `models/hero_anims.glb` | Universal Animation Library (Standard), 18 κινήσεις | Quaternius | https://quaternius.com/packs/universalanimationlibrary.html | CC0 |
 | `../js/01b-icons.js` | Εικονίδια, απλοποιημένα και με δικά μας χρώματα· λίγα είναι εξ ολοκλήρου δικά μας | Lorc, Delapouite και συνεργάτες | https://game-icons.net | CC BY 3.0 (θέλει αναφορά: `credits.html`) |
 | `ui/arctic-map.webp` | Ακτογραμμές του χάρτη | Natural Earth | https://www.naturalearthdata.com | Κοινό κτήμα |
@@ -38,6 +38,8 @@
 Ό,τι δεν γράφεται εδώ είναι δικό μας, φτιαγμένο με κώδικα: όλα τα ρούχα και οι στολές, τα παιχνίδια, οι μηχανές, τα έπιπλα της φυλακής, οι πίνακες ζωγραφικής της αίθουσας των χασάπηδων, οι ήχοι και η μουσική.
 
 ## Επεξεργασία
+
+Τα αρχεία με κατάληξη `_c` (`man_c`, `man_hair_c`, `mon_giatros_c`, `mon_chasapis_c`) είναι τα ίδια σχήματα με εικόνα ξαναβαμμένη με κώδικα (`tools/colour`), χωρίς νέα πηγή.
 
 Τα μοντέλα κατέβηκαν σε μορφή glTF με υφές 1k και πακεταρίστηκαν σε ένα αρχείο `.glb` το καθένα, με υφές JPEG έως 1024 px (`gltf-transform resize` και `gltf-transform jpeg`). Η γεωμετρία δεν άλλαξε.
 
