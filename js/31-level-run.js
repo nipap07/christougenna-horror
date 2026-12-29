@@ -43,7 +43,10 @@ const LVL = (() => {
     });
   // Γροιλανδία: κομμάτια πάνω στο νερό (pads), λευκά νησιά μέσα στον λεπτό πάγο (isles). Ίδιοι τύποι με το tools/level-lib.js.
   const inPad = (L.inPad = (p, x, z, more) => {
-    if (p.rx === undefined) return x > p.x0 && x < p.x1 && z > p.z0 && z < p.z1;
+    if (p.rx === undefined) {
+      const e = (more || 0) * 4;
+      return x > p.x0 - e && x < p.x1 + e && z > p.z0 - e && z < p.z1 + e;
+    }
     const dx = (x - p.x) / p.rx,
       dz = (z - p.z) / p.rz,
       a = Math.atan2(dz, dx);
@@ -587,7 +590,9 @@ const LVL = (() => {
       fg.position.set(e.x, 0, e.z + OZ);
       fg.visible = false;
       scene.add(fg);
-      if (typeof NPCQ !== "undefined") NPCQ.push(e.kind === "drowned" ? GREEN.body(fg) : e.kind === "listener" && FEAR.has(d.id) ? { g: fg, nc: {}, k: 5 } : { g: fg, nc: {}, k: 0, shade: true });
+      const own = e.kind === "drowned" ? GREEN.body(fg) : undefined; // ο Πνιγμένος φέρνει δικό του σώμα (js/31e-greenland.js)
+      if (own) NPCQ.push(own);
+      else if (own === undefined && typeof NPCQ !== "undefined") NPCQ.push(e.kind === "listener" && FEAR.has(d.id) ? { g: fg, nc: {}, k: 5 } : { g: fg, nc: {}, k: 0, shade: true });
       return { e, g: fg, pi: 0, chase: 0, cool: 0 };
     });
     g.visible = false;
@@ -771,6 +776,7 @@ const LVL = (() => {
         nx = px + (dx0 / dd) * sp * dt,
         nz = pz + (dz0 / dd) * sp * dt;
       const ok = body(px, pz) ? body : (x, z) => walk(x, z, BODY); // αν βρεθεί ήδη πιο κοντά, βγαίνει χωρίς να κολλήσει
+      const rim = L.d.wet && L.here && L.here.pads; // πάνω σε πλάκες οι άκρες είναι στρογγυλές
       if (ok(nx, nz)) (px = nx), (pz = nz);
       else {
         // μπροστά σε ανοιχτή πόρτα γλιστρά προς τη μέση της, αντί να σκαλώνει στην κάσα
@@ -778,11 +784,11 @@ const LVL = (() => {
           s = sp * dt * 0.8;
         if (d && d.v && ok(px, pz + clamp(d.z - pz, -s, s))) pz += clamp(d.z - pz, -s, s);
         else if (d && !d.v && ok(px + clamp(d.x - px, -s, s), pz)) px += clamp(d.x - px, -s, s);
-        else if ((!L.d.wet || Math.abs(dx0) > 0.35 * dd) && ok(nx, pz)) px = nx;
-        else if ((!L.d.wet || Math.abs(dz0) > 0.35 * dd) && ok(px, nz)) pz = nz;
-        else if (L.d.wet)
+        else if ((!rim || Math.abs(dx0) > 0.35 * dd) && ok(nx, pz)) px = nx;
+        else if ((!rim || Math.abs(dz0) > 0.35 * dd) && ok(px, nz)) pz = nz;
+        else if (rim)
           // στρογγυλές άκρες: γλιστρά κατά μήκος τους, όσο στραβά κι αν τις πάρει
-          for (const a of [0.6, -0.6, 1.1, -1.1]) {
+          for (const a of [0.6, -0.6, 1.1, -1.1, 1.5, -1.5]) {
             const c = Math.cos(a),
               e = Math.sin(a),
               qx = px + ((dx0 * c - dz0 * e) / dd) * s,

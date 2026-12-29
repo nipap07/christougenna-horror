@@ -54,6 +54,24 @@ async function ice(ok, save, log) {
   r = await at(-9, 46, () => "", 17);
   { const B = log(r.g).filter((e) => e[1] === "break" || e[1] === "miss").map((e) => e[0]); ok("πάγος: ποτέ δύο φορές αμέσως", B.length > 1 && B[1] - B[0] > 6, (B[1] - B[0]).toFixed(1) + " s"); }
   { const g = r.g; g.ev("PL.set(0,0,469)"); await g.run(16); ok("πάγος: οι τρύπες ξαναπαγώνουν", g.ev("LVL.block.length") === 0, g.ev("LVL.block.length")); }
+  { // όπου κι αν βρεθεί, φεύγει: κανένα σημείο που τον κρατά
+    const g = await open("greenland"), stuck = []; let n = 0, s = 7;
+    const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
+    const RS = JSON.parse(g.ev("JSON.stringify(LVL.d.rooms.map((r)=>[r.id,r.x0,r.z0,r.x1,r.z1]))"));
+    for (const [id, x0, z0, x1, z1] of RS) for (let k = 0; k < 40; k++) {
+      const x = x0 + rnd() * (x1 - x0), z = z0 + rnd() * (z1 - z0);
+      if (!g.ev(`LVL.body(${x},${z})`)) continue;
+      n++;
+      let best = 0;
+      for (let a = 0; a < 8 && best < 0.6; a++) {
+        g.ev(`LVL.ride=null;climb=false;PL.set(${x},0,${z}+400);LVL.here=null;hurt=0;GREEN.state().safe=9`);
+        await g.run(0.3, () => g.ev(`camYaw=${a * 0.785 + 0.1};keys.KeyW=true`));
+        best = Math.max(best, g.ev(`Math.hypot(PL.x-(${x}),PL.z-400-(${z}))`));
+      }
+      if (best < 0.6) stuck.push(id + " " + x.toFixed(1) + "," + z.toFixed(1));
+    }
+    ok("greenland: δεν κολλά πουθενά", n > 150 && !stuck.length, n + " σημεία " + stuck.slice(0, 5).join(" | "));
+  }
   // ολόκληρη η πίστα, με συνέχειες όπου χρειαστεί
   for (const [who, o, max] of [["ελαφρύς", { ice: "light" }, 0], ["σταματά συχνά", { ice: "stop" }, 6], ["αργεί 0,7 s", { ice: "late", late: 0.7, wob: 0.1 }, 6], ["τρέχει πάντα", { ice: "run" }, 8]]) {
     const G = await open("greenland");

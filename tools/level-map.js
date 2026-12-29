@@ -33,6 +33,24 @@ L.rooms.forEach((r) => {
   s += `<rect x="${X(r.x0)}" y="${Z(r.z0)}" width="${(r.x1 - r.x0) * S}" height="${(r.z1 - r.z0) * S}" fill="${r.outside ? "#16202b" : "#221a17"}" fill-opacity="0.85" stroke="#8a7350" stroke-width="3"/>
 \n`;
 });
+// πάγος: λευκά νησιά, πλάκες και κιβώτια (λευκό), λεπτός πάγος (γαλάζιο), νερό (σκούρο)
+const blob = (p, fill, op) => {
+  if (p.rx === undefined) return `<rect x="${X(p.x0)}" y="${Z(p.z0)}" width="${(p.x1 - p.x0) * S}" height="${(p.z1 - p.z0) * S}" fill="${fill}" fill-opacity="${op}"/>\n`;
+  const P = [];
+  for (let i = 0; i < 60; i++) {
+    const a = (i / 60) * 2 * Math.PI,
+      r = 1 / (1 + 0.05 * Math.sin(3 * a + p.x) + 0.03 * Math.sin(7 * a + p.z));
+    P.push(X(p.x + Math.cos(a) * r * p.rx).toFixed(1) + "," + Z(p.z + Math.sin(a) * r * p.rz).toFixed(1));
+  }
+  return `<polygon points="${P.join(" ")}" fill="${fill}" fill-opacity="${op}"/>\n`;
+};
+L.rooms.forEach((r, i) => {
+  if (!r.ice && !r.pads) return;
+  s += `<clipPath id="c${i}"><rect x="${X(r.x0)}" y="${Z(r.z0)}" width="${(r.x1 - r.x0) * S}" height="${(r.z1 - r.z0) * S}"/></clipPath><g clip-path="url(#c${i})">`;
+  if (r.ice) (s += blob(r, "#1f6f86", 0.75)), (L.isles || []).forEach((p) => (s += blob(p, "#c9d6e2", 1)));
+  else (s += blob(r, "#06131b", 1)), r.pads.forEach((p) => p.thin && (s += blob(p, "#2f8fa8", 0.9))), r.pads.forEach((p) => !p.thin && (s += blob(p, r.outside ? "#c9d6e2" : "#7a6248", 1)));
+  s += "</g>\n";
+});
 (L.solids || []).forEach((o) => (s += `<rect x="${X(o.x0)}" y="${Z(o.z0)}" width="${(o.x1 - o.x0) * S}" height="${(o.z1 - o.z0) * S}" fill="#4a3a2c" stroke="#6b5640"><title>${esc(o.name || "")}</title></rect>\n`));
 // σημεία κάλυψης (ατμός) και άνθρωποι που περιμένουν
 (L.cover || []).forEach((c) => (s += `<circle cx="${X(c.x)}" cy="${Z(c.z)}" r="${c.r * S}" fill="#dfe8f0" fill-opacity="0.16" stroke="#dfe8f0" stroke-dasharray="3 4"/>\n`));
@@ -63,6 +81,11 @@ R.route.forEach((leg, i) => {
   const o = legObj[i],
     col = o ? CH[o.chapter % 3] : "#ffffff";
   s += `<polyline points="${leg.pts.map((p) => X(p[0]) + "," + Z(p[1])).join(" ")}" fill="none" stroke="${col}" stroke-width="2" stroke-opacity="0.55" stroke-dasharray="2 5" stroke-linecap="round"/>\n`;
+});
+// σκάλες που ενώνουν χώρους
+(L.links || []).forEach((l) => {
+  s += `<path d="M${X(l.a.x)},${Z(l.a.z)} Q${(X(l.a.x) + X(l.b.x)) / 2 + 40},${(Z(l.a.z) + Z(l.b.z)) / 2} ${X(l.b.x)},${Z(l.b.z)}" fill="none" stroke="#e0b860" stroke-width="2" stroke-dasharray="8 6" stroke-opacity="0.7"/>`;
+  [l.a, l.b].forEach((q) => (s += `<text x="${X(q.x)}" y="${Z(q.z) + 6}" text-anchor="middle" font-size="18">🪜</text>\n`));
 });
 (L.ladders || []).forEach((l) => (s += `<text x="${X(l.x)}" y="${Z(l.z) + 6}" text-anchor="middle" font-size="18">🪜</text>\n`));
 (L.enemies || []).forEach((e) => {
@@ -97,6 +120,7 @@ row("○ πορτοκαλί: ζεστή ζώνη", "#ff8a2a");
 row("👁 εχθρός και περιπολία", "#c04bff");
 if ((L.hazards || []).length) row("⚠️ παγίδα   ♨️ καυτός ατμός", "#ff8d8d");
 row("⭐ αστέρι   ☕ ρόφημα (ζωή)", "#e0b860");
+if (L.isles) row("■ γαλάζιο: λεπτός πάγος · λευκό: ασφαλές", "#8fd0e0"), row("┅ σκάλα από χώρο σε χώρο");
 if ((L.cover || []).length) row("○ λευκό: κάλυψη θορύβου (ατμός)", "#dfe8f0");
 ly += 8;
 L.chapters.forEach((ch, ci) => {

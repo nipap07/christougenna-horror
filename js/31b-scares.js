@@ -1312,7 +1312,7 @@ const FEAR = (() => {
     const f = sh.f,
       k = clamp(sh.t / 0.2, 0, 1),
       q = 2.2 - (2.2 - S.shock.dist) * (1 - Math.pow(1 - k, 3)),
-      n = NPC.list.find((n) => n.g === f.g),
+      n = NPC.list.find((n) => n.g === f.g) || (F.actor && F.actor(f.g)), // σώμα που δεν το κινεί το js/02c-npc.js
       b = n && n.bones && n.bones.Head;
     cam.getWorldDirection(D3);
     f.g.rotation.y = Math.atan2(-D3.x, -D3.z);
