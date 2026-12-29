@@ -1,5 +1,5 @@
 {
- "v": "a77950b1f4e3",
+ "v": "8c5f3c826ed7",
  "files": {
   "assets/fonts/barlow-condensed-600.woff2": "215a93c696f44203",
   "assets/fonts/fell-sc.woff2": "f0f85c4edd2c3dc6",
@@ -87,7 +87,7 @@
   "js/01b-icons.js": "29d6472cdb6e286e",
   "js/02-characters.js": "71c99c90c53803a5",
   "js/02a-cloth.js": "699a6605bdd40345",
-  "js/02b-human.js": "cbf55b0fad51c398",
+  "js/02b-human.js": "9d254ece825b2baf",
   "js/02c-npc.js": "d6d77f293174712f",
   "js/02d-watcher.js": "99b8c8fc30759510",
   "js/02e-monsters.js": "e29c61727fdad43f",
