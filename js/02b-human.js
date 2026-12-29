@@ -670,6 +670,7 @@ const HUMAN = {
     const busy = (climb && !LADon()) || cPipe;
     U.blob.visible = !busy; // πάνω στη σκάλα δεν πέφτει σκιά στον αέρα
     knife.visible = !busy && !PRH.visible;
+    knife.rotation.y = 0.42 * crouchAmt; // σκυφτός: η μύτη γυρίζει έξω, αλλιώς τα μακριά όπλα περνούν μέσα από τον μηρό που ανεβαίνει
     if (climb && !cPipe && !atkOn && !LADon()) ladderPose(dt);
     else grip = null;
   };

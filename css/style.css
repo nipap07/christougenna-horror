@@ -2861,9 +2861,14 @@ html.hold #load {
   display: flex;
   gap: 7px;
   min-width: 0;
+  overflow-x: auto; /* τα όπλα μπορεί να είναι δεκαεπτά */
+  scrollbar-width: none;
+}
+#rdCard .kin::-webkit-scrollbar {
+  display: none;
 }
 #rdCard .kin button {
-  flex: 0 1 44px;
+  flex: 0 0 44px;
   min-width: 0;
   height: 44px;
   min-height: 0;

@@ -586,8 +586,8 @@
       const up = /2$/.test(HUMAN.form) ? 1 : typeof ROAD !== "undefined" && ROAD.on("hat") ? 0.55 : 0;
       hTall += (up - hTall) * Math.min(1, dt * 5);
       hIn += ((hNear && $("home").classList.contains("ap") ? 1 : 0) - hIn) * Math.min(1, dt * 4);
-      const R = hH * (2.86 + 0.62 * hTall) * (1 - 0.3 * hIn),
-        y = hH * (0.345 + 0.085 * hTall + 0.1 * hIn);
+      const R = hH * (2.86 + 0.62 * hTall) * (1 - 0.13 * hIn),
+        y = hH * (0.345 + 0.085 * hTall + 0.055 * hIn);
       hcam.position.set(0, y + R * Math.sin(hph + 0.05), R * Math.cos(hph + 0.05));
       hcam.lookAt(0, y, 0);
     }

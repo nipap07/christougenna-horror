@@ -179,12 +179,12 @@ const ARMS = (() => {
             q = new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), d.clone().normalize());
           [g, t].forEach((h) => L.push([facet(h.scale(0.5, 1, 1).applyMatrix4(new THREE.Matrix4().makeRotationFromQuaternion(q)).translate(o.x, o.y, o.z)), c, e]));
         };
-      spike(V(0, 0, -0.03), V(0, 0.05, 1), 0.38, 0.043, 0x0b131b, 0x010306);
-      spike(V(0.004, 0.02, 0.02), V(0.03, 0.42, 1), 0.2, 0.027, 0x111e29, 0x01050a);
-      spike(V(-0.004, -0.018, 0.015), V(-0.03, -0.36, 1), 0.15, 0.024, 0x0f1a24, 0x01050a);
+      spike(V(0, 0, -0.03), V(0, 0.05, 1), 0.38, 0.043, 0x101f2d, 0x020910);
+      spike(V(0.004, 0.02, 0.02), V(0.03, 0.42, 1), 0.2, 0.027, 0x1a3345, 0x030d16);
+      spike(V(-0.004, -0.018, 0.015), V(-0.03, -0.36, 1), 0.15, 0.024, 0x172d3e, 0x030d16);
       spike(V(0, 0.015, 0.0), V(0.05, 1, 0.75), 0.085, 0.015, 0x27495c, 0x04121c);
       // φλέβες παγωμένου φωτός μέσα του
-      [[0.0135, 0.004, 0.03, 0.0095, 0.016, 0.19], [0.0135, 0.018, 0.1, 0.0125, -0.006, 0.17], [-0.0135, 0.004, 0.05, -0.0095, 0.012, 0.21], [-0.0135, -0.014, 0.08, -0.012, 0.01, 0.14]].forEach((q) => L.push([rod(V(q[0], q[1], q[2]), V(q[3], q[4], q[5]), 0.0026, 0.0008, 4), 0x0c2c40, 0x3fb4dc]));
+      [[0.0135, 0.004, 0.03, 0.0095, 0.016, 0.19], [0.0135, 0.018, 0.1, 0.0125, -0.006, 0.17], [-0.0135, 0.004, 0.05, -0.0095, 0.012, 0.21], [-0.0135, -0.014, 0.08, -0.012, 0.01, 0.14]].forEach((q) => L.push([rod(V(q[0] * 1.25, q[1], q[2]), V(q[3] * 1.25, q[4], q[5]), 0.0032, 0.001, 4), 0x0c2c40, 0x3fb4dc]));
       L.push([rod(V(0, 0, -0.125), V(0, 0, 0), 0.0105, 0.013, 7), 0x0f2030]);
       spike(V(0, 0, -0.115), V(0, -0.1, -1), 0.05, 0.013, 0x132a3e, 0x020a14);
       L.push(...wrap(-0.108, 0.012, 0.0145, 0.0046, 0x8d7550, 0x6f5a3c));
@@ -299,7 +299,7 @@ const ARMS = (() => {
     one = V(1, 1, 1);
   // Το φανάρι κρέμεται σαν εκκρεμές: μένει κατακόρυφο όπως κι αν γυρίσει το χέρι, και καθυστερεί λίγο πίσω από την κίνηση.
   const hang = () => {
-    const m = new THREE.Mesh((geo.lamp = geo.lamp || melt(lamp())), LOOKS.trim(false)),
+    const m = new THREE.Mesh((geo.lamp = geo.lamp || melt(lamp()).scale(1.2, 1.2, 1.2)), LOOKS.trim(false)),
       p = V(),
       v = V();
     let t0 = 0;
@@ -357,7 +357,7 @@ const ARMS = (() => {
     };
 
   // ==== Εικόνες 64×64: η μύτη πάνω δεξιά, όπως στα άλλα μαχαίρια ====
-  const G = (s) => "<g transform='rotate(45 32 32)' stroke-linejoin='round' stroke-linecap='round'>" + s + "</g>",
+  const G = (s) => "<g transform='rotate(45 32 32) translate(3.2 4.6) scale(.9)' stroke-linejoin='round' stroke-linecap='round'>" + s + "</g>",
     grip = (c, y, h) => "<rect x='28.500' y='" + y + "' width='7' height='" + h + "' rx='2.500' fill='" + c + "' stroke='#120b08' stroke-width='1'/>";
   Object.assign(GIFTS.art_, {
     "knife.cleaver": G("<path d='M27 38V-6l22 1q3 20 0 40l-15 3z' fill='#6d6663' stroke='#191312' stroke-width='1.400'/><path d='M43-5l6 .3q3 20 0 40l-6 1.200z' fill='#d8d3cb'/><path d='M30 8q6 2 4 10t-5 8z' fill='#7a3c1c' opacity='.75'/><circle cx='32' cy='-1' r='2.200' fill='#120c0c'/>" + grip("#5a3320", 38, 25) + "<path d='M27 40h10M27 60h10' stroke='#9a928a' stroke-width='2.600'/>"),
@@ -376,7 +376,7 @@ const ARMS = (() => {
 
   Object.keys(MAKE).forEach((k) => (ROAD.KNIFE[k] = { own: true }));
   return {
-    MAKE, PLAIN, build, put, holds, LAMP_AT, lamp: () => (geo.lamp = geo.lamp || melt(lamp())),
+    MAKE, PLAIN, build, put, holds, LAMP_AT, lamp: () => (geo.lamp = geo.lamp || melt(lamp()).scale(1.2, 1.2, 1.2)),
     // όσα έχει η οθόνη WEAPON, με τη σειρά της: δρόμος, δώρα, εργαλεία των κακών, καινούργια
     list: () => ROAD.S.concat(GIFTS.POOL).filter((g) => g.slot === "knife"),
   };
