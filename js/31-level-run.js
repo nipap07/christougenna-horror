@@ -743,8 +743,9 @@ const LVL = (() => {
   // ---- Κάθε καρέ ----
   let tt = 0;
   L.step = function (dt) {
-    const d = L.d;
-    tt += dt;
+    const d = L.d,
+      wd = POW.wd(dt); // ο χρόνος του κόσμου (js/34-powers.js)
+    tt += wd;
     L.tt = tt;
     if (L.ride) return ride(dt);
     if (L.outro) return FEAR.outro(dt) && ((L.won = true), (score += 200), finish(true));
@@ -764,11 +765,12 @@ const LVL = (() => {
     const mvi = moveIn(dt),
       fw = mvi.fw,
       sd = mvi.sd;
-    slipOut((x, z) => body(x, z - OZ) || walk(x, z - OZ, 0.3), dt, 5); // αν κάτι έπεσε εκεί που στεκόταν (js/31b-scares.js)
+    const fly = POW.fly(dt); // άλμα του Executioner
+    if (!fly) slipOut((x, z) => body(x, z - OZ) || walk(x, z - OZ, 0.3), dt, 5); // αν κάτι έπεσε εκεί που στεκόταν (js/31b-scares.js)
     let px = PL.x,
       pz = PL.z - OZ,
       mv = false;
-    if ((fw || sd) && !(L.lock > 0)) {
+    if (!fly && (fw || sd) && !(L.lock > 0)) {
       const dx0 = Math.sin(camYaw) * fw - Math.cos(camYaw) * sd,
         dz0 = Math.cos(camYaw) * fw + Math.sin(camYaw) * sd,
         dd = Math.hypot(dx0, dz0) || 1,
@@ -801,7 +803,7 @@ const LVL = (() => {
       player.rotation.y += ad(player.rotation.y, Math.atan2(dx0, dz0)) * Math.min(1, dt * 10);
       mv = true;
     }
-    if (vy !== 0 || jy > 0) {
+    if (!fly && (vy !== 0 || jy > 0)) {
       jy += vy * dt;
       vy -= 22 * dt;
       if (jy <= 0) jy = vy = 0;
@@ -903,7 +905,7 @@ const LVL = (() => {
       if (Math.hypot(px - q.q.x, pz - q.q.z) < 1.2) {
         q.got = true;
         q.m.visible = false;
-        hurt = Math.max(0, hurt - 0.3);
+        hurt = Math.max(0, hurt - POW.hp(0.3));
         if (typeof snd === "function") snd(500, 0.3, "sine", 0.3, 8);
       }
     });
@@ -911,16 +913,16 @@ const LVL = (() => {
     L.haz.forEach((q) => {
       const h = q.h,
         near = Math.hypot(px - h.x, pz - h.z) < h.r;
-      q.cool = Math.max(0, q.cool - dt);
+      q.cool = Math.max(0, q.cool - wd);
       if (h.kind === "vent") {
         const ph = (tt + (h.shift || 0)) % h.period,
           on = ph < h.on,
           soon = ph > h.period - 0.8; // προειδοποίηση: η στήλη αχνοφαίνεται λίγο πριν φυσήξει
         q.col.visible = on || soon;
         if (q.col.visible) KIT.steamTick(q.col, tt, on ? 0.6 : 0.16, on ? 1.6 : 0.5);
-        if (on && near && jy < 2) hurt = Math.min(1, hurt + 0.35 * dt);
-      } else if (near && jy < 0.35 && !q.cool) {
-        hurt = Math.min(1, hurt + 0.2);
+        if (on && near && jy < 2) hurt = Math.min(1, hurt + POW.hp(0.35) * wd);
+      } else if (near && jy < 0.35 && !q.cool && !POW.stop) {
+        hurt = Math.min(1, hurt + POW.hp(0.2));
         q.cool = 2;
         if (typeof snd === "function") snd(140, 0.25, "square", 0.4, -40);
       }
@@ -937,7 +939,7 @@ const LVL = (() => {
       if (w.on && Math.hypot(px - w.w.x, pz - w.w.z) < w.w.r * (0.5 + 0.5 * w.k)) warm = true;
     });
     if (d.mechanic.type === "cold") {
-      hurt = warm ? Math.max(0, hurt - (d.mechanic.regen || 0.05) * dt) : hurt + d.mechanic.drain * FEAR.drain * dt;
+      hurt = warm ? Math.max(0, hurt - POW.hp(d.mechanic.regen || 0.05) * wd) : hurt + (POW.heat() ? 0 : POW.hp(d.mechanic.drain) * FEAR.drain * wd);
       L.cold += ((warm ? 0 : 1) - L.cold) * Math.min(1, dt * 1.5);
       frost.style.opacity = Math.min(0.85, L.cold * (0.25 + hurt * 0.75));
       chip.classList.toggle("warm", warm);
@@ -946,7 +948,7 @@ const LVL = (() => {
 
     // εχθροί, σκηνές φόβου, φώτα που σβήνουν: js/31b-scares.js
     if (FEAR.on) FEAR.step(dt, px, pz, mv);
-    else patrol(dt, px, pz, cur);
+    else patrol(wd, px, pz, cur);
     if (hurt >= 0.999) {
       hurt = 1;
       if (typeof hud === "function") hud();
@@ -1106,8 +1108,8 @@ const LVL = (() => {
       else if (d.rooms.some((r) => inR(r, nx, ez, 0.2))) f.g.position.x = nx;
       else if (d.rooms.some((r) => inR(r, ex, nz, 0.2))) f.g.position.z = nz + OZ;
       f.g.rotation.y += ad(f.g.rotation.y, Math.atan2(vx, vz)) * Math.min(1, dt * 4);
-      if (dp < 1.1 && jy < 1 && !f.cool) {
-        hurt = Math.min(1, hurt + 0.25);
+      if (dp < 1.1 && jy < 1 && !f.cool && !POW.safe(f.g)) {
+        hurt = Math.min(1, hurt + POW.hp(0.25));
         f.cool = 5;
         f.chase = 0;
         if (typeof snd === "function") snd(55, 0.7, "sawtooth", 0.5, -30);
@@ -1272,7 +1274,7 @@ const LVL = (() => {
     $("ov").classList.toggle("lost", !win);
     $("ot").innerHTML = ICONS.html(win ? lv.goal[0] + " ✓" : hurt >= 0.999 && L.d.mechanic.type === "cold" ? "❄️" : "💀");
     $("op").innerHTML = ICONS.html(
-      "<span>★ " + score + "</span><span>🏆 " + LV.rec(lv.id).best + "</span>" +
+      "<span>★ " + score + "</span><span>" + (POW.marked(lv.id) ? "⚡🏆 " + (LV.rec(lv.id).pb || 0) : "🏆 " + LV.rec(lv.id).best) + "</span>" +
         (L.stars.length ? "<span>" + "⭐".repeat(got) + "☆".repeat(L.stars.length - got) + "</span>" : "") +
         (win && nx ? "<span class=\"lvEnd\"><span class=\"lvNext\">🔓 " + nx.goal[0] + "</span></span>" : ""),
     );

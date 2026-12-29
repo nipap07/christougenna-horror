@@ -23,7 +23,7 @@ function moveIn(dt) {
   return MOVE;
 }
 // Προς τα πίσω ο ήρωας πάει πιο αργά (3,2 αντί για 4,2), με ομαλό πέρασμα στις ενδιάμεσες κατευθύνσεις.
-const runSpeed = (m) => (4.2 - Math.max(0, -m.fw - 0.5) * 2) * m.k;
+const runSpeed = (m) => (4.2 - Math.max(0, -m.fw - 0.5) * 2) * m.k * POW.pace(); // ιδιότητες: js/34-powers.js
 
 // χειριστήρια αφής
 if (TOUCH) {

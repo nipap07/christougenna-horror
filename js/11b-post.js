@@ -100,7 +100,7 @@ const POST = (() => {
   );
   // 5. Τελικό πέρασμα.
   const mEnd = mat(
-    `uniform sampler2D t,b,a,d;uniform vec2 px,ax,pj,nf;uniform float ex,time,danger,beam,sh,fog,bk,ak;uniform vec3 gain,lift,bc;varying vec2 u;
+    `uniform sampler2D t,b,a,d;uniform vec2 px,ax,pj,nf;uniform float ex,time,danger,still,beam,sh,fog,bk,ak;uniform vec3 gain,lift,bc;varying vec2 u;
     vec3 fit(vec3 v){vec3 a=v*(v+.0245786)-.000090537,b=v*(.983729*v+.432951)+.238081;return a/b;}
     vec3 aces(vec3 c){
       const mat3 I=mat3(vec3(.59719,.076,.0284),vec3(.35458,.90834,.13383),vec3(.04823,.01566,.83777));
@@ -130,13 +130,14 @@ const POST = (() => {
       c=pow(c,vec3(1.)/(1.+lift))*gain;
       float v=length((u-.5)*vec2(1.18,1.3)),edge=smoothstep(.36,.95,v);
       c*=1.-.46*edge;
+      c=mix(c,vec3(dot(c,vec3(.3,.56,.14)))*vec3(.8,.95,1.1)*.92,still*.86); // ο χρόνος σταμάτησε (js/34-powers.js)
       c=mix(c,vec3(.3,.0,.01),danger*.9*smoothstep(.56,1.02,v));
       c=mix(c*12.92,1.055*pow(max(c,vec3(1e-5)),vec3(1./2.4))-.055,step(.0031308,c));
       float g=h(gl_FragCoord.xy+fract(time*vec2(7.13,3.77))*173.)+h(gl_FragCoord.yx*1.37+fract(time*5.31)*91.)-1.;
       c+=g*(.028-.018*max(c.r,max(c.g,c.b)));
       gl_FragColor=vec4(c,1.);}`,
     {
-      t: tx(), b: tx(), a: tx(), d: tx(), px: v2(), ax: v2(), pj: v2(), nf: v2(), ex: { value: 1 }, time: { value: 0 }, danger: { value: 0 },
+      t: tx(), b: tx(), a: tx(), d: tx(), px: v2(), ax: v2(), pj: v2(), nf: v2(), ex: { value: 1 }, time: { value: 0 }, danger: { value: 0 }, still: { value: 0 },
       beam: { value: 0 }, bc: { value: P.beamC }, sh: { value: 0 }, fog: { value: 0 }, bk: { value: 0.5 }, ak: { value: 1 },
       gain: { value: new THREE.Vector3(1, 1, 1) }, lift: { value: new THREE.Vector3(0, 0, 0) },
     },

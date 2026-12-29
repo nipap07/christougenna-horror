@@ -161,7 +161,9 @@ function evzStep(f, i, dt) {
     lvl === "down" &&
     !climb &&
     !cPipe &&
-    PL.y < 2.5
+    PL.y < 2.5 &&
+    !POW.safe(f.g) &&
+    !POW.caught()
   )
     finish(false);
 }

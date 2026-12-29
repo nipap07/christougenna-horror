@@ -1101,25 +1101,27 @@ function patrolTo() {
   PRI.wi = b;
   return R[b];
 }
-function priStep(dt) {
+function priStep(rdt) {
+  let dt = rdt;
   const mvi = moveIn(dt),
     fw = mvi.fw,
     sd = mvi.sd;
   let mv = false;
   PRI.cells.tick(dt);
-  cellWalk(dt);
+  cellWalk(POW.wd(dt));
   // Το σκύψιμο δουλεύει και εδώ, όπως στο σπίτι: ο ήρωας χαμηλώνει και πάει πιο αργά.
   crouchAmt += ((keys.KeyC || keys.ShiftLeft ? 1 : 0) - crouchAmt) * Math.min(1, dt * 10);
   if (keys.ArrowUp) pitch = Math.min(1, pitch + 1.4 * dt);
   if (keys.ArrowDown) pitch = Math.max(-1.1, pitch - 1.4 * dt);
-  if ((fw || sd) && PRI.vph !== 2 && !PRI.done && !PRI.kp) {
+  const fly = POW.fly(dt); // άλμα του Executioner
+  if (!fly && (fw || sd) && PRI.vph !== 2 && !PRI.done && !PRI.kp) {
     const Y = camYaw,
       dx0 = Math.sin(Y) * fw - Math.cos(Y) * sd,
       dz0 = Math.cos(Y) * fw + Math.sin(Y) * sd,
       dd = Math.hypot(dx0, dz0) || 1;
     player.rotation.y += ad(player.rotation.y, Math.atan2(dx0, dz0)) * Math.min(1, dt * 10);
     {
-      const sp = 2.8 * mvi.k * (1 - crouchAmt * 0.5),
+      const sp = 2.8 * POW.pace() * mvi.k * (1 - crouchAmt * 0.5),
         nx = PL.x + (dx0 / dd) * sp * dt,
         nz = PL.z + (dz0 / dd) * sp * dt,
         free = (x, z, m) => prOK(x, z, m) && !prBlk(x, z, m),
@@ -1134,11 +1136,13 @@ function priStep(dt) {
     }
     mv = true;
   }
-  if (PRI.vph !== 2) slipOut((x, z) => prOK(x, z, 0.3) && !prBlk(x, z, 0.3), dt, 2); // π.χ. ένα άγαλμα κινήθηκε πάνω του
+  if (PRI.vph !== 2 && !POW.air) slipOut((x, z) => prOK(x, z, 0.3) && !prBlk(x, z, 0.3), dt, 2); // π.χ. ένα άγαλμα κινήθηκε πάνω του
   INT.mv = mv;
   prL.position.set(PRI.free ? PL.x : 0, 3.4, PL.z);
+  if (fly) PL.y = jy;
+  else prPhys(dt);
+  dt = POW.wd(rdt); // από εδώ και κάτω: ο κόσμος
   PRI.gp -= dt;
-  prPhys(dt);
   prNotes();
   prHint();
   prSanta(dt);
@@ -1158,6 +1162,7 @@ function priStep(dt) {
     prL.intensity = PRI.lever ? 1.1 + 0.5 * Math.sin(performance.now() / 180) : 0.36;
     prL.color.setHex(PRI.lever ? 0xff2010 : 0x8a3020);
   }
+  if (POW.stop) return;
   if (PRI.vph === 0) {
     if ((!PRI.free || PL.z < -193) && !PRI.gtk && !TLK.on && !PRI.done && !PRI.fac && !PRI.mbOn) PRI.vt -= dt;
     if (PRI.vt <= 0 && !PRI.fac) {
@@ -1237,7 +1242,7 @@ function priStep(dt) {
     santa.rotation.y += ad(santa.rotation.y, Math.atan2(mx, mz)) * Math.min(1, dt * 6);
     walk(santa, PRI.vs * 6, 1);
     if (PRI.vs % 0.65 < dt) snd(45, 0.25, "square", 0.4, 0);
-    if (!inC && d < 1.7) {
+    if (!inC && d < 1.7 && !POW.safe(santa)) {
       leaveFactory();
       toCell();
       PRI.gp = 5;
@@ -1324,7 +1329,8 @@ function priStep(dt) {
         jy < 1.2 &&
         ((dg < 1.2 && gdot(g, dg) > -0.3) ||
           (dg < (crouchAmt > 0.5 ? 2.8 : 5) && gdot(g, dg) > 0.7)) &&
-        prClear(g.position.x, g.position.z)
+        prClear(g.position.x, g.position.z) &&
+        !POW.safe(g)
       ) {
         toCell();
         PRI.gp = 5;

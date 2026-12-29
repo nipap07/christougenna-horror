@@ -50,11 +50,12 @@ const say = (t, ms = 3200) => {
   msgT = ms / 1000;
 };
 // Σαν setTimeout, αλλά ο χρόνος δεν τρέχει στην παύση ούτε πίσω από την αρχική οθόνη.
-const later = (fn, ms) => {
+// real: τρέχει και όσο ο Priest έχει σταματήσει τον χρόνο (js/34-powers.js), π.χ. το μαύρο ενός κοψίματος.
+const later = (fn, ms, real) => {
   let t = performance.now();
   const iv = setInterval(() => {
     const n = performance.now();
-    if (state !== "paused") ms -= n - t;
+    if (state !== "paused" && (real || typeof POW === "undefined" || !POW.stop)) ms -= n - t;
     t = n;
     if (ms > 0) return;
     clearInterval(iv);
@@ -72,8 +73,8 @@ const cut = (ms = 650) => {
   later(() => {
     f.style.transition = "opacity " + ms / 1000 + "s";
     f.style.opacity = 0;
-    later(() => (f.style.transition = ""), ms);
-  }, 110);
+    later(() => (f.style.transition = ""), ms, true);
+  }, 110, true);
 };
 const GC = ["#ff3b5c", "#2f8bff", "#ffd23f", "#2fd16a", "#c05cff"];
 const hud = () => {
@@ -189,7 +190,7 @@ function finish(win) {
   state = "over";
   lastWin = win;
   if (win) score += 500 + Math.max(0, Math.round(600 - (performance.now() - tStart) / 250));
-  const nb = score > best;
+  const nb = score > best && !POW.marked(); // με ιδιότητα: χωριστό ρεκόρ
   if (nb) {
     best = score;
     try {

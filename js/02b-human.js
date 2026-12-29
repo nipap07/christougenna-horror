@@ -648,7 +648,7 @@ const HUMAN = {
       H.play(moving ? "Crouch_Fwd_Loop" : "Crouch_Idle_Loop", 0.2, false, moving ? 1.2 : 1);
     else if (moving)
       speed > 2.6
-        ? H.play("Jog_Fwd_Loop", 0.18, false, clamp(speed / 3.4, 0.8, 1.5))
+        ? H.play("Jog_Fwd_Loop", 0.18, false, clamp(speed / 3.4, 0.8, POW.fast ? 1.9 : 1.5))
         : H.play("Walk_Loop", 0.18, false, clamp(speed / 1.4, 0.7, 1.6));
     else H.play("Idle_Loop", 0.25);
     H.mixer.update(dt);

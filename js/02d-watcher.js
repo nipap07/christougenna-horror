@@ -73,9 +73,9 @@ const WATCH = (() => {
     while (da > Math.PI) da -= Math.PI * 2;
     while (da < -Math.PI) da += Math.PI * 2;
     g.rotation.y += da * Math.min(1, dt * 3);
-    if (low && d < 1.2 && W.t > 2.5) {
+    if (low && d < 1.2 && W.t > 2.5 && !POW.safe(g)) {
       // τον έφτασε: παίρνει ζωή και χάνεται
-      hurt = Math.min(1, hurt + W.hit);
+      hurt = Math.min(1, hurt + POW.hp(W.hit));
       if (typeof snd === "function") snd(55, 0.7, "sawtooth", 0.5, -30);
       hide();
       if (hurt >= 0.999) {

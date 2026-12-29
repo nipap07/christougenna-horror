@@ -63,8 +63,9 @@ const PLAYERS = (function () {
     stars(id, n) {
       const p = cur(),
         lv = (p.lv = p.lv || {}),
-        r = (lv[id] = lv[id] || { best: 0, last: 0, games: 0, done: false });
-      r.stars = Math.max(r.stars || 0, n);
+        r = (lv[id] = lv[id] || { best: 0, last: 0, games: 0, done: false }),
+        k = POW.marked(id) ? "pstars" : "stars"; // με ήρωα που έχει ιδιότητα: χωριστά (js/34-powers.js)
+      r[k] = Math.max(r[k] || 0, n);
       save();
     },
     // Το καλύτερο ποσοστό του παίκτη σε μια πίστα: μόνο ανεβαίνει, δεν το μηδενίζει ούτε η ήττα ούτε το «από την αρχή».
@@ -83,16 +84,18 @@ const PLAYERS = (function () {
     record(score, win) {
       const p = cur();
       p.last = score;
-      p.best = Math.max(p.best, score);
+      const pw = POW.marked(); // πέρασμα με ιδιότητα: τα ρεκόρ του δεν αγγίζουν τα παλιά
+      if (!pw) p.best = Math.max(p.best, score);
       p.games++;
-      p.hist.unshift({ t: Date.now(), s: score, w: !!win });
+      p.hist.unshift(Object.assign({ t: Date.now(), s: score, w: !!win }, pw ? { p: 1 } : {}));
       p.hist.length = Math.min(p.hist.length, 200);
       // ρεκόρ και προηγούμενο σκορ ΑΝΑ ΠΙΣΤΑ (βλ. js/30-levels.js)· «done» σημαίνει ότι κατακτήθηκε ο στόχος της
       const id = (typeof LV !== "undefined" && LV.cur) || "pole",
         lv = (p.lv = p.lv || {}),
         r = (lv[id] = lv[id] || { best: 0, last: 0, games: 0, done: false });
       r.last = score;
-      r.best = Math.max(r.best, score);
+      if (pw) r.pb = Math.max(r.pb || 0, score);
+      else r.best = Math.max(r.best, score);
       r.games++;
       // Ο Πόλος έχει κι άλλες «νίκες» στη μέση (τέλος νύχτας). Κατακτημένος θεωρείται μόνο όταν
       // πετύχει ο στόχος του: να κοπούν και τα τρία καλώδια (P8.end).
@@ -157,7 +160,7 @@ const PLAYERS = (function () {
           h = p.hist.length
             ? p.hist
                 .slice(0, 5)
-                .map((x) => "<i class=\"" + (x.w ? "w" : "") + "\">" + x.s + " <small>" + day(x.t) + "</small></i>")
+                .map((x) => "<i class=\"" + (x.w ? "w" : "") + "\">" + (x.p ? "⚡" : "") + x.s + " <small>" + day(x.t) + "</small></i>")
                 .join("")
             : "";
         return (
