@@ -27,6 +27,7 @@ const NPC = { list: [], ready: false, on: !/[?&]oldnpc\b/.test(location.search) 
   const ok = () => {
     if (!base || !anims || NPC.ready) return;
     clips = fit(base.getObjectByName("pelvis").position.length());
+    HUMAN.beast(clips, base);
     MON.rig(base, clips, names);
     for (const k in BODY) {
       const B = BODY[k],
@@ -52,7 +53,7 @@ const NPC = { list: [], ready: false, on: !/[?&]oldnpc\b/.test(location.search) 
     const C = fit(b.pelvis.position.length()),
       tall = CLOTH.tailor(o.body, "man").tall,
       z = 1.06 * tall;
-    HUMAN.stance((C.k = { Idle_Loop: C.Idle_Loop, Walk_Loop: C.Walk_Loop, Jog_Fwd_Loop: C.Jog_Fwd_Loop }), b, root, [0.099, 0.026], 0.6);
+    HUMAN.stance((C.k = { Idle_Loop: C.Idle_Loop, Walk_Loop: C.Walk_Loop, Jog_Fwd_Loop: C.Jog_Fwd_Loop }), b, root, [0.099, 0.026], 0.6, "boss");
     BODY.pappous = {
       root,
       x: { man: true },
@@ -966,6 +967,7 @@ const NPC = { list: [], ready: false, on: !/[?&]oldnpc\b/.test(location.search) 
     if (!NPC.ready) return;
     NPCQ.forEach(NPC.one);
   };
+  const long = (n) => n.wrap.scale.z / n.wrap.scale.y; // όποιος είναι πιο φαρδύς κάνει και μεγαλύτερο βήμα
   // Τα τέρατα. Όποιο κοιτάς παγώνει αμέσως, εκτός από το Πλάσμα, στη μέση του βήματος (η λογική απλώς δεν το μετακινεί)· στη φυλακή
   // όσα στέκονται ανασαίνουν, εκτός αν παίζει το μουσικό κουτί.
   function guard(n, v, dt) {
@@ -973,8 +975,8 @@ const NPC = { list: [], ready: false, on: !/[?&]oldnpc\b/.test(location.search) 
     if (v > 0.03) {
       n.still = false;
       n.sal = 0;
-      if (s > (n.gait.run || 2.3)) play(n, n.gait.jog || "Jog_Fwd_Loop", clamp(s / 3.4, 0.7, 1.5), 0.2);
-      else play(n, n.gait.walk || "Walk_Loop", clamp(s / (n.gait.pace || 1.4), 0.5, n.gait.max || 1.7), 0.2);
+      if (s > (n.gait.run || 2.3)) play(n, n.gait.jog || "Jog_Fwd_Loop", clamp(s / long(n) / HUMAN.V.jog, 0.7, 1.7), 0.2);
+      else play(n, n.gait.walk || "Walk_Loop", clamp(s / (n.crawl ? n.gait.pace : HUMAN.V.walk * long(n)), 0.3, n.gait.max || 1.7), 0.2);
       MON.step(n, dt);
     } else if (n.salute || n.sal > 0 || (PRI.on && !PRI.mbOn)) {
       n.still = false;
@@ -1030,8 +1032,8 @@ const NPC = { list: [], ready: false, on: !/[?&]oldnpc\b/.test(location.search) 
         moving = n.q.nc ? n.sp > 0.12 : (g.userData.wAmt || 0) > 0.05;
       if (moving) {
         n.still = false;
-        if (s > 2.5) play(n, "Jog_Fwd_Loop", clamp(s / 3.4, 0.8, 1.5), 0.2);
-        else play(n, "Walk_Loop", clamp(s / 1.4, 0.6, 1.7), 0.2);
+        if (s > 2.2) play(n, "Jog_Fwd_Loop", clamp(s / long(n) / HUMAN.V.jog, 0.75, 1.6), 0.2);
+        else play(n, "Walk_Loop", clamp(s / long(n) / HUMAN.V.walk, 0.3, 1.6), 0.2);
         n.mixer.update(dt);
       } else if (n.q.nc) {
         // η σκιά (js/02d-watcher.js) στέκεται ακίνητη όταν δεν κυνηγά
