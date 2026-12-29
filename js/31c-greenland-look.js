@@ -576,7 +576,12 @@ const GREEN = (() => {
   const DR = {};
   const drift = (g, x, z, r, h, ry) => {
     const k = "d";
-    DR[k] = DR[k] || new THREE.SphereGeometry(1, 12, 5, 0, 6.3, 0, 1.5708);
+    if (!DR[k]) {
+      DR[k] = new THREE.SphereGeometry(1, 14, 5, 0, 6.3, 0, 1.5708);
+      const p = DR[k].attributes.position,
+        uv = DR[k].attributes.uv;
+      for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) * 0.4, p.getZ(i) * 0.4); // η υφή από πάνω, όχι τυλιγμένη γύρω
+    }
     const o = add(g, DR[k], M.snow, x, -0.04, z, 0, ry || 0, 0);
     o.scale.set(r, h, r * 0.72);
     o.castShadow = false;

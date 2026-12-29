@@ -580,7 +580,7 @@ FEAR.add(
       if ((G.am -= dt) > 0 || LVL.outro) return;
       const a = area();
       G.am = U(5, 10);
-      if (A.run) return;
+      if (A.run) return void (a === "bridge" && ((G.am = U(3.5, 6)), play(of(["groan", "boom", "crack"]), 0.8, 30, 4, true))); // το πλοίο βουλιάζει: δεν σε αφήνει να περιμένεις ήσυχα
       const w = U(0, 6.28),
         r = U(9, 17);
       if (a === "pack") play(of(["sing", "boom", "sing", "gust"]), U(0.5, 0.9), A.px + Math.sin(w) * r, A.pz + Math.cos(w) * r);
@@ -726,7 +726,7 @@ FEAR.add(
           sink(mix(DEEP.hand, DEEP.gone, k));
           if (k >= 1) (c.visible = false), (G.c = null), (G.cool = 0.8);
         }
-      } else if (a === "pack" && i >= 1 && i < 4) {
+      } else if (a === "pack" && (i > 0 || G.thin || G.st) && i < 11) {
         lurk(dt);
         if (G.thin && A.done.has("taken") && once("under")) (G.cool = 0), put(q, A.px - 4.5, A.pz - 2.5), sink(DEEP.near), play("glide", 1, A.px - 3, A.pz - 1, true), (G.dash = 1.3);
         if (G.dash > 0) (G.dash -= dt), swim(A.px + 4.5, A.pz - 1.5, 4.4, dt, 9), sink(DEEP.near + 0.1);
@@ -996,6 +996,7 @@ FEAR.add(
       if (z > 69 && once("serac")) FX.serac.visible = false, A.fall({ kind: "ice", m: FX.serac, R: { x0: 39.2, x1: 41.4, z0: 74.6, z1: 76.3 }, warn: 0.5 });
       const slow = z > 101 ? 0.8 : 1;
       if (hyp(X(q) - x, fz - z) < 6.2) r.near = true; // βγαίνει μακριά και στην αρχή ορμά· μετά κρατά απόσταση αναπνοής
+      GREEN.act("crawl");
       A.pursue(q, Object.assign({}, R, { speed: R.speed * slow, fast: (r.near ? R.fast : R.first) * slow }), dt, "slosh");
       sink(0);
     };

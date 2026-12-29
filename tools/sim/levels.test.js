@@ -130,7 +130,8 @@ async function ice(ok, save, log) {
       const g = await open(id, save(G, id, n)), a = await play(g, Object.assign({ via, quiet: true }, o), 90), h = log(g).filter((e) => e[1] === "hit").length, gp = g.ev("FEAR.gap");
       ok(id + ": κυνηγητό, " + name + " δρόμος, " + who, a.won && h <= (o.late ? 2 : 0), a.t.toFixed(1) + " s, πιο κοντά " + gp.toFixed(1) + " m = " + (gp / 4.05).toFixed(2) + " s, χτυπήματα " + h + ", ζωή που χάθηκε " + a.hurt.toFixed(2));
     }
-    { const g = await open(id, save(G, id, n)); let caught = 0; await g.run(25, () => { if (log(g).some((e) => e[1] === "hit")) { caught = g.ev("FEAR.t"); return false; } });
+    { const S0 = save(G, id, n); if (id === "greenland") S0.set("sg_lv", S0.get("sg_lv").replace('"x":40,"z":-4.5', '"x":44,"z":18')); // στον πάγο· πάνω στο πλοίο δεν φτάνει
+      const g = await open(id, S0); let caught = 0; await g.run(25, () => { if (log(g).some((e) => e[1] === "hit")) { caught = g.ev("FEAR.t"); return false; } });
       ok(id + ": όποιος μένει ακίνητος πιάνεται, όχι αμέσως", caught > 3 && caught < 15, caught.toFixed(1) + " s"); }
     // 4. ήττα στο κυνηγητό: ξανά από την αρχή του, με λίγο περισσότερο χρόνο
     { const g = await open(id, save(G, id, n)); g.ev("hurt=0.9995"); await g.run(2.6); g.click("#go"); await g.run(1.2);

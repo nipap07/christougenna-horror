@@ -766,6 +766,7 @@
       q.position.set(0, -0.35, 12.3);
       q.rotation.set(0.1, 0, 0.022);
       HULL(q, { full: true });
+      SPEED.fuse(q);
       g.add(q);
       S.hull = q;
       // πλάκες που στοιβάχτηκαν πάνω στο σκαρί (όχι μπροστά στη σκάλα)
@@ -1030,6 +1031,7 @@
       const q = S.hull.clone();
       q.position.set(40.4, -0.6, 2.6);
       q.rotation.set(0.2, 0, 0.05);
+      q.traverse((o) => (o.userData.dyn = true)); // στο τέλος μετακινείται ολόκληρο
       g.add(q);
       S.hull2 = q;
       ladder(g, 46, 9.6, PI, 0, 6.4, true).rotation.x = -0.16;
