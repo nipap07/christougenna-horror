@@ -16,6 +16,7 @@ J0 = {n: W1[i][:3, 3] for i, n in enumerate(NM)}
 FN = ["index", "middle", "ring", "pinky"]
 LA, LB = [np.linalg.norm(J0[b] - J0[a]) for a, b in (("upperarm_l", "lowerarm_l"), ("lowerarm_l", "hand_l"))]
 HL = np.linalg.norm(J0["middle_04_leaf_l"] - J0["hand_l"])
+VIS = 1.18  # μέγεθος στο παιχνίδι: όρθιος και τεντωμένος φτάνει τα 2,56 μ. Οι πόζες γράφονται στα μέτρα του σχήματος (2,17)
 PALM = 0.024  # ο καρπός απέχει τόσο από την επιφάνεια που αγγίζει η παλάμη
 sm = lambda a, b, t: float(smooth(a, b, t))
 sin = lambda x: math.sin(2 * math.pi * x)
@@ -156,13 +157,15 @@ class Pose:
         return s.head(pit, yaw, roll, neck, s.jaw if hasattr(s, "jaw") else 0)
 
 
+B0 = pickle.load(open(HERE + "/drowned_base.pkl", "rb"))
+EYES = B0["eyes"][0][0] - J0["Head"] + (0, 0, np.linalg.norm(B0["eyes"][0][1] - B0["eyes"][0][0], axis=1).max() + 0.004)  # μπροστά από την κόρη
 REST = 17  # τόσο ανοιχτό είναι το στόμα στο σχήμα· εδώ 0 είναι κλειστό σαγόνι
 BACK = rx(-90)  # ξαπλωμένος ανάσκελα: πρόσωπο προς τα πάνω· το κεφάλι δείχνει προς −z
 SUP = ry(180) @ BACK  # ανάσκελα με το κεφάλι μπροστά (+z)
 
 
 # ---------------------------------------------------------------- κάτω από τον πάγο
-def under(t, T, amp=1.0, deep=0.40, jaw=9):
+def under(t, T, amp=1.0, deep=0.40, jaw=14):
     """γλιστρά ανάσκελα με το κεφάλι μπροστά: ένα αργό κύμα ξεκινά από το στήθος και σβήνει στα πόδια. Το πρόσωπο δεν κουνιέται σχεδόν"""
     ph = t / T
     w = lambda d: amp * sin(ph - d)
@@ -226,7 +229,7 @@ def press(s, q, k, ph=0.0, at=TOUCH, force=1.0):
 
 
 def reach(t):
-    s = under(t, T_SWIM, lerp(1, 0.55, sm(0, 1.6, t)), jaw=lerp(9, 16, sm(0.9, 1.9, t)))
+    s = under(t, T_SWIM, lerp(1, 0.55, sm(0, 1.6, t)), jaw=lerp(14, 22, sm(0.9, 1.8, t)))
     trail(s, "l", t / T_SWIM)
     trail(s, "r", t / T_SWIM)
     return press(s, "r", sm(0.0, 1.25, t), t)
@@ -237,7 +240,7 @@ T_REACH = 1.8  # το δείγμα του τέλους είναι η αρχή τ
 
 def drag(t):
     """η παλάμη μένει κολλημένη, το σώμα κυματίζει πιο λίγο"""
-    s = under(t + T_REACH, T_SWIM, 0.55, jaw=16 + 1.5 * sin(t / T_SWIM))
+    s = under(t + T_REACH, T_SWIM, 0.55, jaw=22 + 1.5 * sin(t / T_SWIM))
     trail(s, "l", (t + T_REACH) / T_SWIM)
     trail(s, "r", (t + T_REACH) / T_SWIM)
     return press(s, "r", 1.0, t)
@@ -250,7 +253,7 @@ def strike(t):
     """δύο χτυπήματα με τις δύο παλάμες στον πάγο"""
     k = key(t, (0, 0), (0.42, 0.55), (HITS[0], 1), (HITS[0] + 0.05, 1), (0.92, 0.62), (HITS[1], 1), (1.35, 1), (2.0, 0))
     k = float(k)
-    s = under(t * T_SWIM / 2.0 * 0 + 0.0, T_SWIM, 1.0, deep=lerp(0.40, 0.31, k), jaw=lerp(9, 34, sm(0.3, 0.6, t) * sm(2.0, 1.4, t)))
+    s = under(t * T_SWIM / 2.0 * 0 + 0.0, T_SWIM, 1.0, deep=lerp(0.40, 0.31, k), jaw=lerp(14, 36, sm(0.3, 0.6, t) * sm(2.0, 1.4, t)))
     ph = t / T_SWIM
     trail(s, "l", 0)
     trail(s, "r", 0)
@@ -261,7 +264,7 @@ def strike(t):
 T_HANG = 8.0
 
 
-def hang(t, face=1.0, yaw=0.0, jaw=11):
+def hang(t, face=1.0, yaw=0.0, jaw=16):
     """όρθιος μέσα στο νερό, το πρόσωπο προς τα πάνω, σχεδόν ακίνητος· τα χέρια επιπλέουν ανοιχτά"""
     ph = t / T_HANG
     s = Pose((0, 0, 0), ry(2.0 * sin(ph)) @ rx(-7 + 1.2 * sin(ph + 0.2)))
@@ -285,14 +288,14 @@ def hang(t, face=1.0, yaw=0.0, jaw=11):
 def look(t):
     """από το hang: το κεφάλι κατεβαίνει αργά και καρφώνεται ίσια μπροστά, γέρνει, και ξαναγυρίζει ψηλά. Το σώμα δεν το ακολουθεί"""
     k = float(key(t, (0.0, 1), (0.5, 1), (1.7, 0.02), (4.4, 0.02), (6.4, 1), (8.0, 1)))
-    s = hang(t, face=1.0, jaw=11)
+    s = hang(t)
     tl = float(key(t, (1.9, 0), (2.5, 1), (4.4, 1), (5.6, 0)))
-    s.head(pitch=lerp(9, -58 + 1.2 * sin(t / T_HANG + 0.15), k), yaw=0, roll=lerp(-24 * tl, 5 + 2 * sin(t / T_HANG + 0.3), k), neck=0.42, jaw=11 + 1.5 * sin(2 * t / T_HANG) + 12 * tl)
+    s.head(pitch=lerp(9, -58 + 1.2 * sin(t / T_HANG + 0.15), k), yaw=0, roll=lerp(-24 * tl, 5 + 2 * sin(t / T_HANG + 0.3), k), neck=0.42, jaw=16 + 1.5 * sin(2 * t / T_HANG) + 12 * tl)
     return s.solve()
 
 
 # ---------------------------------------------------------------- έξω από το νερό
-T_CR = 0.72
+T_CR = 0.63
 REACHF, REACHB = 0.98, -0.02  # πού πατά και πού σηκώνεται η παλάμη, σε σχέση με τον ώμο (z)
 DUTY = 0.62
 V_CR = (REACHF - REACHB) / (DUTY * T_CR)
@@ -361,10 +364,10 @@ def torso_out(t, at, pitch, bend, jaw, roll=0.0, legs=((10, 4), (22, 34)), yaw=0
 
 def burst(t):
     """πρώτα το ένα χέρι, ύστερα το άλλο, μετά το κεφάλι και το στήθος. Στο τέλος στέκεται, κρεμασμένος στις παλάμες"""
-    at = key(t, (0, (0, -2.05, -0.34)), (0.62, (0, -1.62, -0.36)), (0.95, (0, -1.5, -0.36)), (1.38, (0, -0.74, -0.30)), (1.62, (0, -0.82, -0.29)), (T_BU, (0, -0.80, -0.29)))
+    at = key(t, (0, (0, -2.05, -0.34)), (0.62, (0, -1.62, -0.36)), (0.95, (0, -1.5, -0.36)), (1.38, (0, -0.42, -0.30)), (1.62, (0, -0.55, -0.28)), (T_BU, (0, -0.51, -0.28)))
     pit = float(key(t, (0, -6), (0.95, -10), (1.38, 10), (1.65, 20), (T_BU, 18)))
     bend = float(key(t, (0, -4), (0.95, -14), (1.38, 6), (1.65, 14), (T_BU, 12)))
-    jaw = float(key(t, (0, 8), (0.9, 10), (1.3, 44), (1.75, 36), (T_BU, 24)))
+    jaw = float(key(t, (0, 14), (0.9, 14), (1.3, 44), (1.75, 36), (T_BU, 24)))
     roll = float(key(t, (0, 0), (1.3, 0), (1.55, -13), (T_BU, -16)))
     up = sm(1.55, 1.1, t)
     s = torso_out(t, at, pit, bend, jaw, roll, legs=((8 + 8 * sin(t * 0.8), 2 - 8 * sin(t * 0.8)), (22, 34)), to=(0, 0.04 + 1.3 * up, 1))
@@ -395,7 +398,7 @@ def climb(t):
     sh = np.array([0, 0, Z_CL])
     k = float(key(t, (0, 0), (0.75, 0.55), (0.95, 0.6), (T_CL, 1)))
     mid = float(np.sin(math.pi * min(1, t / 1.5))) if t < 1.5 else 0
-    at = key(t, (0, a.at), (0.7, (0.03, -0.12, -0.16)), (0.95, (0.02, 0.10, -0.02)), (T_CL, b.at + sh))
+    at = key(t, (0, a.at), (0.7, (0.03, -0.02, -0.14)), (0.95, (0.02, 0.12, 0.0)), (T_CL, b.at + sh))
     s = Pose(at)
     for n in set(a.M) | set(b.M):
         if n.split("_")[0] in ("upperarm", "lowerarm", "hand", "neck", "Head", "jaw"): continue
@@ -459,7 +462,7 @@ def idle(t):
         s.world(b, arc(Ga @ (J0[c] - J0[b]), S + d * L - E) @ Ga)
         s.world(c, ry(7 if q == "l" else -10))
         s.M["ball_" + q] = np.eye(3)
-    s.jaw = 12 + 5 * max(0, br)
+    s.jaw = 19 + 4 * max(0, br)
     s.look((0.02, -0.12, 1), roll=-15 + 1.5 * sin(ph + 0.2), neck=0.5)
     s.solve()
     for q in "lr":
@@ -481,7 +484,7 @@ CLIPS = {  # όνομα: (συνάρτηση, διάρκεια, καρέ/δ., ε
     "look": (look, T_HANG, 12, False, 0),
     "burst": (burst, T_BU, 30, False, 0),
     "climb": (climb, T_CL, 30, False, 0),
-    "crawl": (crawl, T_CR, 33.3333, True, V_CR),
+    "crawl": (crawl, T_CR, 38.1, True, V_CR),
 }
 
 
@@ -548,4 +551,4 @@ if __name__ == "__main__":
     check(S)
     if "check" in sys.argv: sys.exit()
     import drowned_out
-    drowned_out.write(D, tracks(S), {n: dict(t=round(c[1], 3), loop=c[3], v=round(c[4], 3)) for n, c in CLIPS.items()}, dict(climb=Z_CL, hits=HITS, touch=[1.25, *TOUCH.round(3).tolist()]))
+    drowned_out.write(D, tracks(S), {n: dict(t=round(c[1], 3), loop=c[3], v=round(c[4] * VIS, 3)) for n, c in CLIPS.items()}, dict(eyes=[round(float(v), 4) for v in EYES], vis=VIS, pace=round(V_CR, 3), climb=round(Z_CL * VIS, 4), hits=HITS, touch=[1.25, *(TOUCH * VIS).round(3).tolist()]))

@@ -22,10 +22,10 @@ const ok = (n, c, x) => { if (!c) fail++; console.log((c ? "PASS " : "FAIL ") + 
     // σε κάθε κίνηση: ούτε NaN, ούτε κόκαλο μακριά από το σώμα, και οι κύκλοι κλείνουν
     R.bad=[];
     for(const n in d.info){d.g.position.set(0,0,0);d.play(n,{fade:0});d.settle();for(let t=0;t<d.info[n].t+.3;t+=H){d.g.position.z+=d.info[n].v*H;d.tick(H)}
-      const c=d.bones.pelvis.getWorldPosition(V());for(const b in d.bones){const p=at(b),l=p.distanceTo(c);if(b!=='root'&&!(l<2.6))R.bad.push(n+' '+b+' '+l)}}
+      const c=d.bones.pelvis.getWorldPosition(V());for(const b in d.bones){const p=at(b),l=p.distanceTo(c);if(b!=='root'&&!(l<3))R.bad.push(n+' '+b+' '+l)}}
     // οι παλάμες του crawl μένουν καρφωμένες όσο πατούν, με την ταχύτητα που γράφει το αρχείο
     d.g.position.set(0,0,0);d.g.rotation.y=.7;d.play('idle',{fade:0});d.play('crawl',{fade:0});let slip=0,low=9;const last={};
-    for(let i=0;i<180;i++){const v=d.info.crawl.v*H;d.g.position.x+=Math.sin(.7)*v;d.g.position.z+=Math.cos(.7)*v;d.tick(H);for(const s of ['l','r']){const p=at('hand_'+s);low=Math.min(low,p.y);if(last[s]&&p.y<.027&&last[s].y<.027)slip=Math.max(slip,Math.hypot(p.x-last[s].x,p.z-last[s].z));last[s]=p}}
+    for(let i=0;i<180;i++){const v=d.info.crawl.v*H;d.g.position.x+=Math.sin(.7)*v;d.g.position.z+=Math.cos(.7)*v;d.tick(H);for(const s of ['l','r']){const p=at('hand_'+s);low=Math.min(low,p.y);if(last[s]&&p.y<.032&&last[s].y<.032)slip=Math.max(slip,Math.hypot(p.x-last[s].x,p.z-last[s].z));last[s]=p}}
     R.slip=slip*1000;R.low=low;d.g.rotation.y=0;
     // burst ➜ climb ➜ crawl χωρίς πήδημα
     d.g.position.set(3,0,5);d.play('idle',{fade:0});d.play('burst',{fade:0,next:'climb'});let jump=0,p0=null,seen=[];
@@ -41,8 +41,8 @@ const ok = (n, c, x) => { if (!c) fail++; console.log((c ? "PASS " : "FAIL ") + 
   ok("κανένα κόκαλο δεν ξεφεύγει", r.bad.length === 0, r.bad.slice(0, 3).join("; "));
   ok("crawl: οι παλάμες δεν γλιστρούν", r.slip < 6, r.slip.toFixed(1) + " χιλ. ανά καρέ");
   ok("crawl: δεν βουλιάζουν στο πάτωμα", r.low > 0.015, r.low.toFixed(3));
-  ok("burst ➜ climb ➜ crawl χωρίς πήδημα", r.seen === "burst,climb,crawl" && r.jump < 0.09 && r.z > 1, r.seen + " " + r.jump.toFixed(3) + " z+" + r.z.toFixed(2));
-  ok("reach και drag: η παλάμη κολλημένη κάτω από τον πάγο", r.hi < -0.015 && r.dr[0] > -0.035, r.hi.toFixed(3) + " " + r.dr.map((v) => v.toFixed(3)));
+  ok("burst ➜ climb ➜ crawl χωρίς πήδημα", r.seen === "burst,climb,crawl" && r.jump < 0.1 && r.z > 1, r.seen + " " + r.jump.toFixed(3) + " z+" + r.z.toFixed(2));
+  ok("reach και drag: η παλάμη κολλημένη κάτω από τον πάγο", r.hi < -0.015 && r.dr[0] > -0.04, r.hi.toFixed(3) + " " + r.dr.map((v) => v.toFixed(3)));
   ok("το σημείο της παλάμης είναι αυτό που γράφει το αρχείο", Math.hypot(r.touch[0][0] - r.touch[1][1], r.touch[0][2] - r.touch[1][3]) < 0.02, JSON.stringify(r.touch));
   ok("φωνή", r.voice[0] > 3 && r.voice[1] > 0.2 && !r.voice[2], r.voice.join());
   ok("φεύγει καθαρά", r.left === 0);

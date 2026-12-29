@@ -38,12 +38,12 @@ def write(D, T, info, x):
             fing[n] = quat(np.linalg.inv(W1[PR[i]][:3, :3]) @ m[:3, :3] @ W1[i][:3, :3])
     J = {n: W1[i][:3, 3] for i, n in enumerate(NM)}
     ex = dict(
-        name="drowned", vis=1, wide=1, rim=[0.04, 0.075, 0.095], climb=x["climb"], hits=x["hits"], touch=x["touch"], tall=2.17,
+        name="drowned", vis=x["vis"], wide=1, rim=[0.04, 0.075, 0.095], climb=x["climb"], hits=x["hits"], touch=x["touch"], tall=round(2.17 * x["vis"], 2),
         bones={n: pos(loc(i)) for i, n in enumerate(NM[:nb]) if PR[i] >= 0},
         more=[[n, NM[PR[nb + k]], pos(loc(nb + k)), quat(loc(nb + k))] for k, n in enumerate(NM[nb:])],
         chains=[[k, len(v), "".join(c for c in k if not c.isdigit())] for k, v in chains.items()],
-        skull=[0, 0.125, 0.0, 0.098], fingers=fing, info=info,
-        gait=dict(idle="idle", walk="crawl", jog="crawl", pace=info["crawl"]["v"], max=1.6, run=99),
+        eyes=x["eyes"], skull=[0, 0.125, 0.0, 0.098], fingers=fing, info=info,
+        gait=dict(idle="idle", walk="crawl", jog="crawl", pace=x["pace"], max=1.6, run=99),
     )
 
     def more(js, put):

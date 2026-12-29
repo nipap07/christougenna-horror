@@ -53,12 +53,13 @@ def dead(name):
     lum = m.n("RGBToBW", {0: t.outputs[0]})
     at = lambda k: m.n("Attribute", out=2, attribute_name=k)
     pale, sock, lip, scalp = at("pale"), at("sock"), at("lip"), at("scalp")
-    k = m.rng(lum, 0.14, 0.46)
+    k = m.rng(lum, 0.17, 0.45)
     a, b = m.noise(9, 6, 0.62, 0.5), m.noise(42, 5, 0.6, seed=2)
-    wax = m.mix((0.085, 0.105, 0.105), (0.37, 0.4, 0.36), k)
+    wax = m.mix((0.06, 0.078, 0.08), (0.31, 0.335, 0.3), k)
     wax = m.mix(wax, (0.15, 0.2, 0.215), m.mul(m.rng(a, 0.44, 0.66), 0.55))
     wax = m.mix(wax, (0.42, 0.41, 0.33), m.mul(m.rng(b, 0.56, 0.7), 0.35))
     dark = m.mix((0.022, 0.028, 0.03), (0.085, 0.1, 0.1), k)
+    dark = m.mix(dark, m.mix((0.008, 0.011, 0.012), (0.036, 0.044, 0.045), k), m.rng(m.y, 0.8, 0.5))
     dark = m.mix(dark, (0.012, 0.016, 0.018), m.mul(m.rng(a, 0.45, 0.62), 0.7))
     col = m.mix(dark, wax, m.rng(m.add(pale, m.mul(m.m_("SUBTRACT", a, 0.5), 0.55)), 0.12, 0.9))
     # φλέβες κάτω από το κερί
@@ -69,9 +70,17 @@ def dead(name):
     col = m.mix(col, (0.035, 0.04, 0.048), m.mul(sock, 0.9))
     col = m.mix(col, (0.018, 0.02, 0.025), lip)
     col = m.mix(col, (0.018, 0.018, 0.017), m.mul(scalp, m.rng(m.noise(60, 4, 0.7, seed=5), 0.36, 0.56, 0.75, 1.0)))
+    # μουλιασμένο δέρμα στις παλάμες: πυκνές ζάρες, και δάχτυλα που μαυρίζουν στην άκρη
+    hnd, tip = at("hand"), at("tip")
+    wr = m.rng(m.noise(48, 5, 0.6, 1.6, kind="RIDGED_MULTIFRACTAL"), 0.9, 1.7)
+    big_ = m.rng(m.noise(17, 3, 0.5, 1.1, seed=9, kind="RIDGED_MULTIFRACTAL"), 1.15, 1.6)
+    wr = m.mul(m.m_("MAXIMUM", m.mul(wr, 0.7), big_), hnd)
+    col = m.mix(col, (0.045, 0.06, 0.064), m.mul(wr, 0.62))
+    col = m.mix(col, (0.02, 0.024, 0.028), m.mul(m.rng(m.add(tip, m.mul(m.m_("SUBTRACT", a, 0.5), 1.1)), 0.55, 1.15), 0.85))
     col = grime(m, col, 0.55, dirt=(0.012, 0.016, 0.018), d=0.03)
     r = m.fmix(0.3, 0.5, m.rng(b, 0.35, 0.65))
     r = m.fmix(r, 0.24, lip)
+    m.bump(m.m_("SUBTRACT", 1.0, wr), 0.0016, 0.8)
     m.bump(lum, 0.0045, 0.9)
     m.bump(m.voro(420), 0.0005, 0.4)
     m.bump(b, 0.0011, 0.5)
@@ -122,12 +131,12 @@ def icem(name):
     a = m.noise(9, 7, 0.62, 1.2)
     bub = m.rng(m.noise(55, 5, 0.7, seed=3), 0.5, 0.72)
     cr = m.rng(m.noise(7, 4, 0.55, 1.4, kind="RIDGED_MULTIFRACTAL"), 1.25, 1.6)
-    col = m.mix((0.016, 0.034, 0.044), (0.075, 0.12, 0.135), m.rng(a, 0.36, 0.7))
-    col = m.mix(col, (0.27, 0.35, 0.37), m.mul(bub, 0.4))
-    col = m.mix(col, (0.4, 0.5, 0.52), m.mul(cr, 0.3))
+    col = m.mix((0.012, 0.022, 0.026), (0.058, 0.082, 0.087), m.rng(a, 0.36, 0.7))
+    col = m.mix(col, (0.2, 0.245, 0.25), m.mul(bub, 0.4))
+    col = m.mix(col, (0.3, 0.36, 0.37), m.mul(cr, 0.3))
     e = m.edge(0.005, 6)
-    col = m.mix(col, (0.5, 0.62, 0.65), m.mul(e, 0.55))
-    r = m.fmix(0.12, 0.42, m.rng(m.noise(26, 5), 0.4, 0.65))
+    col = m.mix(col, (0.38, 0.46, 0.475), m.mul(e, 0.55))
+    r = m.fmix(0.16, 0.5, m.rng(m.noise(26, 5), 0.4, 0.65))
     m.bump(m.noise(22, 5, 0.6), 0.004, 0.6)
     m.bump(cr, 0.001, 0.5)
     return m.done(col, r)
@@ -171,6 +180,16 @@ def chain_w(r, T, C):
     return W
 
 
+def inside(P, F, N, rel, hd):
+    """το μέσα μέρος των χειλιών και τα τοιχώματα: κρύβονται πίσω από το δέρμα και δεν κοιτούν μπροστά"""
+    t = bvh((P, F))
+    k = np.zeros(len(P))
+    for i in np.where((hd > 0.5) & (np.abs(rel[:, 0]) < 0.045) & (rel[:, 1] < -0.045) & (rel[:, 1] > -0.125) & (rel[:, 2] > -0.05))[0]:
+        h = t.ray_cast(Vector(P[i] + N[i] * 0.0008 + (0, 0, 0.0005)), Vector((0, 0, 1)), 0.09)
+        k[i] = h[0] is not None and N[i, 2] < 0.35
+    return k
+
+
 def sculpt(r):
     """στέγνωμα του σώματος στην όρθια στάση: κόγχες, κρόταφοι, μάγουλα, κλείδες, τένοντες"""
     P = r.P1
@@ -180,9 +199,14 @@ def sculpt(r):
     g = lambda c, s: np.exp(-(((rel - np.array(c)) / np.array(s)) ** 2).sum(1)) * hd
     ex = abs(B0["eyes"][0][0][0])
     P = P.copy()
+    # το στόμα στενεύει μέσα, αλλιώς βγαίνει από τα ρουφηγμένα μάγουλα
+    k = inside(P, r.F, N, rel, hd) 
+    r.inn = k
+    P[:, 2] -= 0.006 * k
+    P[:, 0] *= 1 - 0.45 * k * smooth(0.012, 0.03, np.abs(P[:, 0]))
     for s in (1, -1):
-        P -= N * (0.009 * g((s * 0.066, 0.03, 0.0), (0.018, 0.03, 0.03)))[:, None]  # κρόταφοι
-        P -= N * (0.007 * g((s * 0.043, -0.062, 0.0), (0.018, 0.024, 0.04)))[:, None]  # μάγουλα
+        P -= N * (1 - k)[:, None] * (0.009 * g((s * 0.066, 0.03, 0.0), (0.018, 0.03, 0.03)))[:, None]  # κρόταφοι
+        P -= N * (1 - k)[:, None] * (0.007 * g((s * 0.043, -0.062, 0.0), (0.018, 0.024, 0.04)))[:, None]  # μάγουλα
         P += N * (0.004 * g((s * 0.05, -0.024, 0.0), (0.02, 0.009, 0.03)))[:, None]  # ζυγωματικά
         # η κόγχη γύρω από το βλέφαρο: δαχτυλίδι προς τα μέσα
         d = np.hypot((rel[:, 0] - s * ex) / 1.25, rel[:, 1])
@@ -228,7 +252,8 @@ def build():
     hand = r.weight("hand", *FINGERS, "thumb")
     palm = hand * smooth(0.35, -0.35, N0[:, 1])
     face = hd * smooth(-0.075, -0.01, rel[:, 2]) * smooth(-0.15, -0.095, rel[:, 1])
-    pale = np.clip(np.maximum(palm, face) + 0.18 * hand + 0.25 * hd, 0, 1)
+    pale = np.clip(np.maximum(palm, face) + 0.06 * hand + 0.25 * hd, 0, 1)
+    tips = np.clip(sum(r.weight("%s_03" % f) for f in FINGERS + ["thumb"]), 0, 1)
     ex = abs(B0["eyes"][0][0][0])
     dd = np.min([np.hypot((rel[:, 0] - s * ex) / 1.3, rel[:, 1] - 0.001) for s in (1, -1)], 0)
     sock = hd * smooth(0.034, 0.014, dd) * (rel[:, 2] > -0.03)
@@ -241,21 +266,46 @@ def build():
     my = np.median(rel[(lipv > 0.5) & (np.abs(rel[:, 0]) < 0.008)][:, 1])
     lipv = lipv * smooth(0.014, 0.008, np.abs(rel[:, 1] - my)) * smooth(0.028, 0.022, np.abs(rel[:, 0]))
     # μέσα στο στόμα: ό,τι κρύβεται πίσω από τα χείλη κοιτώντας από μπροστά
-    t0 = bvh((r.P1, F))
-    inner = np.zeros(len(P))
-    for i in np.where((hd > 0.5) & (np.abs(rel[:, 0]) < 0.036) & (rel[:, 1] < -0.045) & (rel[:, 1] > -0.115) & (rel[:, 2] > -0.075))[0]:
-        h = t0.ray_cast(Vector(r.P1[i] + N0[i] * 0.0015 + (0, 0, 0.002)), Vector((0, 0, 1)), 0.09)
-        inner[i] = h[0] is not None and h[3] > 0.006 and N0[i, 2] < 0.75 and rel[i, 2] < 0.012
-    ids_ = np.where(inner > 0)[0]
-    log("μέσα στο στόμα", len(ids_), rel[ids_].min(0).round(3), rel[ids_].max(0).round(3))
+    inner = r.inn
+    log("μέσα στο στόμα", int((inner > 0.5).sum()))
     scalp = hd * smooth(0.045, 0.075, rel[:, 1] - 0.55 * np.maximum(-rel[:, 2] - 0.02, 0) * 0 + np.clip(-rel[:, 2] - 0.045, 0, 0.1) * 1.3)
-    for k, v in (("pale", pale), ("sock", sock), ("lip", np.clip(np.maximum(lipv * 0.8, inner), 0, 1)), ("scalp", scalp)):
+    for k, v in (("pale", pale), ("sock", sock), ("lip", np.clip(np.maximum(lipv * 0.8, inner), 0, 1)), ("scalp", scalp), ("hand", hand), ("tip", tips), ("dors", hand * smooth(-0.1, 0.5, N0[:, 1])), ("neck", r.weight("neck", "spine_03") * (rel[:, 2] > -0.12))):
         attr(o, k, v)
     hi = baked(o, ("SUBSURF", dict(levels=2, render_levels=2)))
     hi.data.materials.clear()
     hi.data.materials.append(skinm.m)
     p, n = verts(hi), norms(hi)
     # τένοντες και αρθρώσεις στα χέρια, πτυχές λαιμού
+    dors, nk = get_attr(hi, "dors"), get_attr(hi, "neck")
+
+    def cord(A, B, rad, h, mask, a=0.0, b=1.0):
+        """τένοντας: ράχη κατά μήκος μιας γραμμής"""
+        d = B - A
+        t = (p - A) @ d / (d @ d)
+        q_ = np.linalg.norm(p - (A + np.clip(t, 0, 1)[:, None] * d), axis=1)
+        # η απόσταση μετριέται πλάγια, όχι στο βάθος
+        side = p - (A + t[:, None] * d)
+        side = np.linalg.norm(side - n * (side * n).sum(1, keepdims=True), axis=1)
+        return h * np.exp(-((side / rad) ** 2)) * mask * smooth(a - 0.08, a + 0.1, t) * smooth(b + 0.08, b - 0.08, t) * (q_ < 0.05)
+
+    dp = np.zeros(len(p))
+    for q in "lr":
+        for i, f in enumerate(FINGERS):
+            a, b = PJ["hand_" + q], PJ["%s_01_%s" % (f, q)]
+            dp += cord(lerp(a, b, 0.12), b, 0.0042, 0.0042, dors)
+            if i < 3:
+                c_ = PJ["%s_01_%s" % (FINGERS[i + 1], q)]
+                dp -= cord(a, (b + c_) / 2, 0.006, 0.0036, dors, 0.4, 0.95)
+            for j in (1, 2, 3):
+                x = PJ["%s_0%d_%s" % (f, j, q)]
+                dp += (0.0034 if j < 3 else 0.0016) * np.exp(-((np.linalg.norm(p - x, axis=1) / 0.0125) ** 2)) * dors
+                if j < 3:  # ανάμεσα στις αρθρώσεις το δάχτυλο αδυνατίζει
+                    y_ = lerp(x, PJ["%s_0%d%s_%s" % (f, j + 1, "", q)], 0.5)
+                    dp -= 0.0022 * np.exp(-((np.linalg.norm(p - y_, axis=1) / 0.014) ** 2))
+    for s in (1, -1):
+        dp += cord(V3(s * 0.06, EYE[1] - 0.06, EYE[2] - 0.085), V3(s * 0.012, PJ["neck_01"][1] - 0.03, PJ["neck_01"][2] + 0.05), 0.008, 0.007, nk)
+        dp += cord(V3(s * 0.012, EYE[1] - 0.14, EYE[2] - 0.05), V3(s * 0.016, PJ["neck_01"][1] - 0.02, PJ["neck_01"][2] + 0.05), 0.005, 0.0045, nk)
+    set_verts(hi, p + n * dp[:, None])
     folds(hi, 0.0012, (24, 10, 24), 7)
     hq = verts(hi)[: len(P)]
     tt = {}
@@ -264,7 +314,7 @@ def build():
         tt[s] = np.where(a > 0.35, t, 0)
     zone = dict(head=(P[:, 1] > PJ["neck_01"][1] - 0.075) & (np.abs(P[:, 0]) < 0.13) & (arms < 0.3), arms=np.maximum(tt[1], tt[-1]) > 1.12, feet=(P[:, 1] < 0.66) & (arms < 0.1))
     cut = dict(head=0.6, arms=0.4, feet=0.17)
-    dens = dict(head=2.1, arms=1.45, feet=0.55)
+    dens = dict(head=2.1, arms=1.6, feet=0.55)
     for k, z in zone.items():
         fs = [i for i, f in enumerate(r.FQ) if all(z[list(f)])]
         ids = np.unique([j for i in fs for j in r.FQ[i]])
@@ -282,9 +332,9 @@ def build():
     rr = m.n("Attribute", out=2, attribute_name="er")
     veil = m.rng(m.noise(120, 4), 0.35, 0.65)
     # καταρράκτης: η κόρη είναι το πιο ανοιχτό σημείο, το ασπράδι σκοτεινιάζει προς την άκρη
-    c = m.mix(m.mix((0.4, 0.47, 0.44), (0.6, 0.67, 0.6), veil), (0.1, 0.125, 0.13), m.rng(rr, 0.2, 0.3))
-    c = m.mix(c, (0.3, 0.33, 0.31), m.rng(rr, 0.4, 0.5))
-    c = m.mix(c, (0.1, 0.11, 0.12), m.rng(rr, 0.6, 0.85))
+    c = m.mix(m.mix((0.34, 0.41, 0.38), (0.5, 0.57, 0.5), veil), (0.05, 0.065, 0.07), m.rng(rr, 0.2, 0.3))
+    c = m.mix(c, (0.12, 0.135, 0.13), m.rng(rr, 0.4, 0.5))
+    c = m.mix(c, (0.045, 0.05, 0.055), m.rng(rr, 0.6, 0.85))
     m.done(c, 0.13, 0.0, m.rng(rr, 0.34, 0.1, 0.0, 0.15))
     E = []
     for c0, v in B0["eyes"]:
@@ -371,7 +421,7 @@ def build():
         G.append(np.stack([a * np.sin(th_) * (1 + 0.4 * wv), top + (y + wv * (y > 0.02)) * k + 0.012, z + 0.02 + b * np.cos(th_)], 1))
     q, f, uv = grid(G)
     hh = folds(dense(q, f, 2, "cl_h"), 0.006, (14, 14, 14), 4)
-    Part("collar", mesh("collar", verts(hh)[: len(q)], f, uv=uv), coatm, hi=hh, w="spine_03", cage=0.014, k=0.8)
+    Part("collar", mesh("collar", verts(hh)[: len(q)], f), coatm, hi=hh, w="spine_03", cage=0.02, k=0.8, uv=75)
 
     # ---- κουρέλια κάτω από τη μέση: κάθε λωρίδα στη δική της αλυσίδα
     for i, (a, hw, L) in enumerate(RAG):
@@ -424,6 +474,14 @@ def build():
         rope(a, "body", up=d, closed=True, name="loop%d" % i)
     c = curve([(0.175, WAIST + 0.02, 0.1), (0.08, WAIST + 0.2, 0.25), (-0.06, top - 0.17, 0.25), (-0.15, top - 0.03, 0.12), (-0.155, top - 0.01, -0.06), (-0.08, top - 0.18, -0.25), (0.08, WAIST + 0.18, -0.25), (0.18, WAIST + 0.02, -0.09)], 30)
     a, d = drape_on(c, base, 0.008, up=unit(np.stack([c[:, 0], 0 * c[:, 0] + 0.25 * (c[:, 1] > top - 0.08), c[:, 2] + 0.01], 1)), reach=0.25)
+    for _ in range(14):
+        a[1:-1] += 0.5 * ((a[:-2] + a[2:]) / 2 - a[1:-1])
+        for i, x in enumerate(a):
+            h = base.find_nearest(Vector(x))
+            e = (x - np.array(h[0])) @ np.array(h[1])
+            if e < 0.008:
+                a[i] = x + np.array(h[1]) * (0.008 - e)
+            d[i] = np.array(h[1])
     rope(a, "body", up=d, name="sash")
     for i in range(len(ROPE)):
         c = curve(bone_line(r, "rope%d" % i), 15)

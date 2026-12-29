@@ -9,7 +9,7 @@
 //   swim, reach, drag, strike, hang, look   η ΚΑΤΩ όψη του πάγου (το σώμα κρέμεται από κάτω)
 //   burst, climb                            το χείλος της τρύπας, με την τρύπα προς −z· οι παλάμες πατούν στο +z
 //   crawl, idle                             το πάτωμα
-// Κοιτά και προχωρά προς +z. Ταχύτητες (μ/δ, πίνακας d.info): όποιος τον μετακινεί λέει d.speed(v) και τα χέρια δεν γλιστρούν.
+// Κοιτά και προχωρά προς +z. Μέτρα και ταχύτητες (d.info, μ/δ) είναι του κόσμου, για κλίμακα ομάδας 1: όποιος τον μετακινεί λέει d.speed(v) και τα χέρια δεν γλιστρούν.
 MON.actors = [];
 (function () {
   const v1 = new THREE.Vector3(),
@@ -80,7 +80,7 @@ MON.actors = [];
           const hair = c.kind === "hair",
             damp = lerp(hair ? 0.955 : 0.97, 0.925, wet),
             g = lerp(-9.8, c.kind === "rope" ? -0.25 : 0.35, wet) * k,
-            stiff = lerp(hair ? 0.05 : 0.12, 0.022, wet);
+            stiff = lerp(hair ? 0.05 : 0.06, 0.022, wet);
           for (let j = 1; j < c.p.length; j++) {
             const p = c.p[j],
               o = c.o[j],
@@ -130,6 +130,24 @@ MON.actors = [];
     };
     n.settle = () => (on = false);
   }
+  // Οι κόρες πιάνουν το λιγοστό φως: δύο αχνές κουκκίδες, για να βρίσκεις το πρόσωπο στο σκοτάδι πριν το δεις.
+  let gleam = null;
+  function eyes(n, X) {
+    if (!GLOW) return;
+    const h = n.bones.Head,
+      c = h.getWorldPosition(new THREE.Vector3());
+    gleam = gleam || new THREE.SpriteMaterial({ map: GLOW, color: 0x9fc4b8, transparent: true, opacity: 0.3, blending: THREE.AdditiveBlending, depthWrite: false });
+    const m = gleam.clone();
+    n.gleam = (v) => (m.opacity = 0.3 * v); // 0: σβηστά · 1: όπως είναι · ως 3
+    [-1, 1].forEach((s) => {
+      const e = new THREE.Sprite(m);
+      e.scale.setScalar(0.062);
+      e.position.set(c.x + s * X.eyes[0], c.y + X.eyes[1], c.z + X.eyes[2]);
+      h.worldToLocal(e.position);
+      h.add(e);
+    });
+  }
+
   const build = MON.build;
   if (!build) return;
   MON.build = (q) => {
@@ -138,6 +156,11 @@ MON.actors = [];
       n.wet = 0;
       n.floor = null;
       n.lip = () => -1e9;
+      const u = n.g.position.clone();
+      n.g.position.set(0, 0, 0);
+      n.g.updateMatrixWorld(true);
+      eyes(n, MON.G[n.mon].x);
+      n.g.position.copy(u);
       chains(n, MON.G[n.mon].x);
     }
     return n;
@@ -161,7 +184,7 @@ MON.actors = [];
         a = (A.acts[name] = A.acts[name] || n.mixer.clipAction(n.clips[name]));
       // το climb τελειώνει πιο μπροστά από εκεί που άρχισε: η ομάδα παίρνει τη διαφορά την ίδια στιγμή
       if (A.name === "climb" && name !== "climb") shift = X.climb;
-      if (shift) g.position.add(v1.set(0, 0, shift * n.wrap.scale.z * g.scale.z).applyQuaternion(g.quaternion));
+      if (shift) g.position.add(v1.set(0, 0, shift * g.scale.z).applyQuaternion(g.quaternion));
       shift = 0;
       a.setLoop(I[name].loop ? THREE.LoopRepeat : THREE.LoopOnce, Infinity);
       a.clampWhenFinished = true;
@@ -181,7 +204,7 @@ MON.actors = [];
     // v: πόσο γρήγορα προχωρά η ομάδα (μ/δ)· ταιριάζει τον ρυθμό της κίνησης
     A.speed = (v) => {
       const w = A.name && I[A.name].v;
-      A.rate = w ? clamp(v / (w * n.wrap.scale.z * g.scale.z), 0.35, 1.8) : 1;
+      A.rate = w ? clamp(v / (w * g.scale.z), 0.35, 1.8) : 1;
       if (n.cur) n.cur.timeScale = A.rate;
       return A;
     };
