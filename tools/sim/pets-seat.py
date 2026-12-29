@@ -73,6 +73,7 @@ if __name__=='__main__':
                     if b is None:
                         h=np.array(FLY[pid][k]); b=best(A,D,P[pid+'1'],k,h[0]+R(-.2,.36,.04),h[1]+R(-.16,.5,.04),h[2]+R(-.24,.25,.05),h,run=run if k=='s' and pid=='raven' else None,need=(.1 if pid=='raven' else .075) if pid=='skull' or k=='s' else .045)
                         if b is None: b=(0,0,0,h)
+                    if pid=='raven' and k=='s' and f=='chasapis2': b[3][0]+=.06 # στις στροφές οι γάντζοι της πλάτης ανεμίζουν προς τα έξω
                     if k=='s': OO=np.round(b[3],2)
                     C.append(('' if sit or k in 'alp' or pid=='skull' else '~')+' '.join(str(int(round(100*x))) for x in b[3])); note.append(f'{b[1]*100:.0f}/{b[2]*100:.0f}')
                 if pid=='raven': PP=P['raven1' if C[0][0]=='~' else 'raven0']; n=next((n for n in range(9) if look(run,PP+OO+np.array([.004,.01,0])*n).min()>=.05),8); n+=2*(C[0][0]!='~' and f not in ('survivor','elf','reindeer','santa','shade'))+3*(f=='elf' and g=='l'); C.append(str(min(8,n)))

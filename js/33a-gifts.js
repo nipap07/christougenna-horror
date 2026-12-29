@@ -642,8 +642,8 @@ const GIFTS = (() => {
       archiereas2_f: "~63 -6 -34|-2 18 -13|38 24 -39|47 20 -36|17 61 -4|0",
       chasapis: "12 8 -8|3 20 -10|30 28 -14|35 24 -26|5 53 -14|6",
       chasapis_f: "14 12 -2|0 20 -10|30 28 -14|35 24 -26|5 45 -14|5",
-      chasapis2: "~39 22 -19|3 20 -10|34 28 -19|35 24 -26|1 57 -19|0",
-      chasapis2_f: "~47 22 -14|5 18 -16|30 36 -19|43 24 -21|5 53 -9|0",
+      chasapis2: "~45 22 -19|3 20 -10|34 28 -19|35 24 -26|1 57 -19|0",
+      chasapis2_f: "~53 22 -14|5 18 -16|30 36 -19|43 24 -21|5 53 -9|0",
       thermastis: "6 4 -2|0 20 -10|30 28 -14|35 24 -26|5 61 -14|5",
       thermastis_f: "12 4 -2|3 18 -10|30 32 -14|35 24 -26|13 61 -4|5",
       thermastis2: "2 20 -12|3 20 -7|30 28 -14|35 24 -26|5 61 -14|5",
@@ -958,7 +958,7 @@ const GIFTS = (() => {
   return {
     POOL, KINDS, BOX, AT, SURE,
     size, TURN: (id) => MAKE["pal." + id].turn,
-    earned, opened, owed, next, inside, whence, turn, table, sure, draw, open, seen, has, dress, follow, knife, art, box, of,
+    earned, opened, owed, next, inside, whence, turn, table, sure, draw, open, seen, has, SEAT, dress, follow, knife, art, box, of,
     got: () => D().got,
     waiting: () => !!D().now, // κληρώθηκε, αλλά η σκηνή του δεν τελείωσε
     chances: () => table(D().now ? D().got.slice(0, -1) : D().got), // όσο δεν έχει φανεί, τα νούμερα με τα οποία κληρώθηκε

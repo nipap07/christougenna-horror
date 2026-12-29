@@ -10,13 +10,14 @@ const pc = (v) => (v * 100).toFixed(1) + "%", cm = (v) => (v * 100).toFixed(1) +
     const G = await M.load(girl); G.ctx.PETMclock = () => { G.clock.now += 1000 / 60; };
     G.ctx.PETMnow = () => performance.now();
     const T = JSON.parse(G.ev("JSON.stringify(GIFTS.SEAT)"));
-    if (!girl) for (const id in T) ok(id + ": δική του θέση σε κάθε μορφή, στα δύο σώματα", M.FORMS.every((f) => [f, f + "_f"].every((k) => T[id][k] && T[id][k].split("|").length === 6)), Object.keys(T[id]).length);
+    if (!girl) for (const id in T) ok(id + ": δική του θέση σε κάθε μορφή, στα δύο σώματα", M.FORMS.every((f) => [f, f + "_f"].every((k) => T[id][k] && T[id][k].split("|").length === (id === "spider" ? 2 : 6))), Object.keys(T[id]).length);
     for (const [f, hat] of L)
       for (const [id, r] of M.run(G, f, { hat, eye: 10, gap: 4 })) {
         const s = M.sum(r), n = (girl ? "κορίτσι " : "αγόρι ") + f + (hat ? "+" + hat : "") + ", " + id;
         ok(n + ": δεν μπαίνει στο σώμα", s.ins === 0 && (id === "spider" || s.hit < 0.01), "ακουμπά " + pc(s.hit) + " του χρόνου, πιο κοντά " + cm(s.min) + " (" + s.at + ")");
         ok(n + ": φαίνεται από πίσω", s.hid < 0.1, "κρυμμένο " + pc(s.hid));
-        if (id !== "spider") ok(n + ": όρθιο, και κοιτά μπροστά", s.up < 12 && s.yaw < 30, s.up.toFixed(1) + "°, " + s.yaw.toFixed(1) + "°");
+        if (id === "spider") ok(n + ": το κεφάλι της προς το κεφάλι του ήρωα", s.yaw < 70, s.yaw.toFixed(0) + "°");
+        else ok(n + ": όρθιο, και κοιτά μπροστά", s.up < 12 && s.yaw < 30, s.up.toFixed(1) + "°, " + s.yaw.toFixed(1) + "°");
       }
     const ms = G.ev(`(()=>{ROAD.data().on.pal="raven";GIFTS.dress(true);const I=PETM.I,t=NOW();for(let i=0;i<3000;i++)GIFTS.follow(I,1/60,0);return (NOW()-t)/3000})()`.replace(/NOW/g, "PETMnow"));
     ok("κόστος ανά καρέ αμελητέο", ms < 0.1, ms.toFixed(4) + " ms");
