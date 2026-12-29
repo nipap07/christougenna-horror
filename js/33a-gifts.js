@@ -159,6 +159,7 @@ const GIFTS = (() => {
       A = { position: new Float32Array(n * 3), normal: new Float32Array(n * 3), color: new Float32Array(n * 3), aGlow: new Float32Array(n * 3) },
       out = new THREE.BufferGeometry();
     let o = 0;
+    out.userData.cut = P.map((q) => q.g.attributes.position.count); // πόσες κορυφές έχει κάθε κομμάτι, με τη σειρά
     P.forEach(({ g, c, e }) => {
       A.position.set(g.attributes.position.array, o);
       A.normal.set(g.attributes.normal.array, o);
@@ -170,7 +171,7 @@ const GIFTS = (() => {
   };
   const geo = {}, // ένα από το καθένα, για αρχική και παιχνίδι μαζί
     piece = (k, make) => {
-      const m = new THREE.Mesh((geo[k] = geo[k] || melt(make())), LOOKS.trim(false));
+      const m = new THREE.Mesh((geo[k] = geo[k] || (/^raven/.test(k) ? TONES.raven(melt(make())) : melt(make()))), LOOKS.trim(false));
       m.castShadow = true;
       m.frustumCulled = false;
       m.userData.dyn = true;

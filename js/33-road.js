@@ -355,7 +355,7 @@ const ROAD = (() => {
               .replace("#include <color_fragment>", "#include <color_fragment>\nvec3 rdE=vec3(0.);{vec3 p=vRd,c=diffuseColor.rgb,e=vec3(0.);float z=p.z;" + GL[k] + "diffuseColor.rgb=c;rdE=e;}")
               .replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\ntotalEmissiveRadiance+=rdE;");
         };
-    m.customProgramCacheKey = () => "road-" + k;
+    m.customProgramCacheKey = () => "road-" + k + (u.tone || "");
     m.needsUpdate = true;
   };
   const wearCloth = () => {

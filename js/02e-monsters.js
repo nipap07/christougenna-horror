@@ -16,7 +16,8 @@ const MON = {
     MON.done = true;
     return;
   }
-  const GL = new THREE.GLTFLoader();
+  const GL = new THREE.GLTFLoader(),
+    TONED = { giatros: "_c", chasapis: "_c" }; // όσα έχουν ξαναβαφτεί με πολλά υλικά (tools/colour): νέο όνομα, γιατί το sw.js κρατά το παλιό
   let rig = null,
     names = null,
     clips = null;
@@ -62,7 +63,7 @@ const MON = {
     MON.left++;
     const end = () => --MON.left || (MON.done = true);
     GL.load(
-      "assets/models/mon_" + k + ".glb",
+      "assets/models/mon_" + k + (TONED[k] || "") + ".glb",
       (f) => {
         f.scene.traverse((o) => {
           if (o.isMesh) MON.G[k] = { geo: metres(o), mat: finish(o.material, o.userData.rim), x: o.userData };

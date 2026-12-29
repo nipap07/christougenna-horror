@@ -68,7 +68,7 @@ const NPC = { list: [], ready: false, on: !/[?&]oldnpc\b/.test(location.search) 
     };
     return true;
   }
-  const noMan = () => HUMAN.old === false || ["man", "man_hair"].some((f) => (LOAD.files["assets/models/" + f + ".glb"] || {}).st === "bad");
+  const noMan = () => HUMAN.old === false || ["man_c", "man_hair_c"].some((f) => (LOAD.files["assets/models/" + f + ".glb"] || {}).st === "bad");
   // Ο Στρατηγός περιμένει το σώμα του Grandpa· αν δεν κατέβηκε, μένει το παλιό του (stratigos)
   const waits = (q) => {
     const o = q.o;

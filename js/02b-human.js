@@ -24,7 +24,9 @@ const HUMAN = {
         return false;
       }
     })(),
+    MAN = "assets/models/man_c", // το σχήμα του man.glb με ξαναβαμμένο δέρμα (tools/colour/man.py)
     dir = "assets/models/" + (fem ? "woman" : "man"),
+    [BODY, HAIRS] = fem ? [dir + ".glb", dir + "_hair.glb"] : [MAN + ".glb", "assets/models/man_hair_c.glb"],
     SKIN0 = 0xc68d62, // ο τόνος δέρματος που έχει ήδη η εικόνα
     GREY = 205;
   HUMAN.girl = fem;
@@ -48,8 +50,8 @@ const HUMAN = {
   // Ο ήρωας υπάρχει δύο φορές (αρχική οθόνη και παιχνίδι) με την ίδια ζωγραφισμένη εικόνα. Έτοιμος: ντυμένος, βαμμένος, με μαλλιά.
   const DYE = {};
   HUMAN.set = () => HUMAN.bad || (HUMAN.list.length === HUMAN.asked && !!mask && HUMAN.list.every((I) => I.hair && I.src && I.src.painted));
-  LOAD.pre(dir + ".glb");
-  LOAD.pre(dir + "_hair.glb");
+  LOAD.pre(BODY);
+  LOAD.pre(HAIRS);
   LOAD.pre("assets/models/hero_anims.glb");
 
   // Βάφει την εικόνα του σώματος: το δέρμα στον τόνο που διάλεξε ο παίκτης. Από το ζωγραφιστό ρούχο φαίνεται
@@ -175,7 +177,7 @@ const HUMAN = {
         a.traverse((o) => o.isMesh && ((o.castShadow = true), (o.frustumCulled = false)));
       });
     }
-    I.cloth = CLOTH.put(I.body, I.T, n.wear, true, n.cloth);
+    I.cloth = TONES.wear(CLOTH.put(I.body, I.T, n.wear, true, n.cloth), I.T); // πτυχές, φθορά, δεύτερα ρούχα (js/02g-tones.js)
     if (I.hair) {
       I.hairAll = I.hairAll || I.hair.geometry;
       I.hair.geometry = n.trim ? CLOTH.trimHair(I.hairAll, n.trim[0] * I.T.tall, n.trim[1]) : I.hairAll;
@@ -375,10 +377,10 @@ const HUMAN = {
     if (asked) return;
     asked = true;
     const no = () => (HUMAN.old = false);
-    GL.load("assets/models/man.glb", (g) => {
+    GL.load(MAN + ".glb", (g) => {
       old(g);
       readMask("assets/models/man_mask.png", (m) => HUMAN.old && (HUMAN.old.mask = m), no);
-      GL.load("assets/models/man_hair.glb", (h) => h.scene.traverse((o) => o.isSkinnedMesh && oldHair(o)), undefined, no);
+      GL.load("assets/models/man_hair_c.glb", (h) => h.scene.traverse((o) => o.isSkinnedMesh && oldHair(o)), undefined, no);
     }, undefined, no);
   };
 
@@ -401,7 +403,7 @@ const HUMAN = {
       return a;
     };
     GL.load(
-      dir + ".glb",
+      BODY,
       (g) => {
         I.root = g.scene;
         if (!fem && !HUMAN.old && THREE.SkeletonUtils) old(g);
@@ -441,7 +443,7 @@ const HUMAN = {
         I.mixer = new THREE.AnimationMixer(g.scene);
         const pelvis = g.scene.getObjectByName("pelvis"),
           rest = pelvis.position.length();
-        GL.load(dir + "_hair.glb", (h) =>
+        GL.load(HAIRS, (h) =>
           h.scene.traverse((o) => {
             if (!o.isSkinnedMesh) return;
             if (!fem) oldHair(o);

@@ -88,6 +88,7 @@ const CLOTH = (() => {
     },
     DEPTH = { knit: 1.7, twill: 1.0, leather: 1.5, wool: 1.5, hair: 1.7 }, // πόσο ανάγλυφο
     TONE = { knit: 0.2, twill: 0.3, leather: 0.34, wool: 0.24, hair: 0.34 }, // πόσο σκουραίνουν οι κλωστές
+    YARN = { knit: [14, 18], twill: [52, 26], leather: [9, 9], wool: [40, 40], hair: [64, 2] }, // πόσα νήματα στο πλάτος και στο ύψος
     TEX = {};
   function fabric(kind) {
     if (TEX[kind]) return TEX[kind];
@@ -112,7 +113,13 @@ const CLOTH = (() => {
           dy = (at(x, y + 1) - at(x, y - 1)) * DEPTH[kind],
           l = Math.hypot(dx, dy, 1),
           g = 255 * sat(0.94 - TONE[kind] * (1 - at(x, y)) + (h3(x, y, 5) - 0.5) * 0.08);
-        d1.data[k] = d1.data[k + 1] = d1.data[k + 2] = g;
+        // κάθε νήμα έχει τη δική του απόχρωση, λίγο πιο ζεστή ή πιο ψυχρή, και μερικά είναι πιο ανοιχτά
+        const [ya, yb] = YARN[kind],
+          t = h3(Math.floor((x / N) * ya), Math.floor((y / N) * yb), 11) - 0.5,
+          q = Math.abs(t) > 0.485 ? 1.1 : 1;
+        d1.data[k] = g * q * (1 + 0.1 * t);
+        d1.data[k + 1] = g * q;
+        d1.data[k + 2] = g * q * (1 - 0.13 * t);
         d2.data[k] = 127.5 + (127.5 * dx) / l;
         d2.data[k + 1] = 127.5 + (127.5 * dy) / l;
         d2.data[k + 2] = 127.5 + 127.5 / l;
