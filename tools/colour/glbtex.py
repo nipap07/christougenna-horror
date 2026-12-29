@@ -94,3 +94,34 @@ def fbm(p, f, off=0.0): f = np.asarray(f, "f4"); return .55 * noise(p, f, off) +
 def sm(a, b, v): v = np.clip((v - a) / (b - a), 0, 1); return v * v * (3 - 2 * v)
 def lin(h): c = np.array([(h >> s) & 255 for s in (16, 8, 0)], "f4") / 255; return c ** 2.2
 def mix(a, b, k): return a + (b - a) * np.clip(k, 0, 1)[..., None]
+
+class Painter:
+    """Μία εικόνα τέρατος και τα πινέλα της. Κάθε υλικό: δύο συγγενικά χρώματα σε αργές κηλίδες, πάνω στο ανάγλυφο φως-σκιά της παλιάς εικόνας"""
+    def __init__(s, g, n=1024, mesh=0):
+        s.g, s.n = g, n; P, N, uv, tri = s.mesh = g.mesh(mesh); s.pos, s.nor, s.part, s.near, s.has = atlas(P, N, uv, tri, n)
+        m = g.j["materials"][0]["pbrMetallicRoughness"]; s.tex = m["baseColorTexture"]["index"]
+        im = g.image(s.tex).convert("RGB"); assert im.size[0] == n
+        s.a = (np.asarray(im).astype("f4") / 255) ** 2.2; s.L = s.a @ np.array([.3, .59, .11], "f4"); s.out = s.a.copy()
+        s.mr = np.asarray(g.image(m["metallicRoughnessTexture"]["index"]).convert("RGB").resize((n, n), Image.BILINEAR)).astype("f4")
+        p = s.pos; s.x, s.y, s.z = np.abs(p[..., 0]), p[..., 1], p[..., 2]; s.A, s.B, s.D = fbm(p, 7), fbm(p, 19, 5), fbm(p, 55, 9); s.up = sm(.25, .95, s.nor[..., 1])
+        s.red = sm(1.25, 1.7, s.a[..., 0] / np.maximum(1e-4, s.a[..., 1])); s.ids = np.unique(s.part[s.has]); info = {i: (s.part == i) & s.has for i in s.ids}
+        s.size = {i: int(m.sum()) for i, m in info.items()}; s.metal = [i for i, m in info.items() if s.mr[m][:, 2].mean() > 80]; s.glow = [i for i, m in info.items() if s.mr[m][:, 0].mean() > 40]
+        s.done = set()
+    def rest(s, of=None): return [i for i in (of if of is not None else s.ids) if i not in s.done and i not in s.glow]
+    def paint(s, ids, base, second, k=.5, gain=1., wear=None, w=0., dust=0., mud=0., keep=0., only=None):
+        """base, second: τα δύο χρώματα. wear, w: φαγωμένες ακμές. dust: σκόνη στα οριζόντια. mud: ως ποιο ύψος έχει λάσπη. keep: πόσοι από τους παλιούς κόκκινους λεκέδες μένουν"""
+        m = np.isin(s.part, ids); s.done |= set(ids); r = np.clip(s.L / max(1e-5, np.median(s.L[m & s.has])), .15, 5); c = mix(lin(base), lin(second), sm(.35, .68, s.A) * k + sm(.45, .7, s.B) * k * .5)
+        c = c * (np.power(r, .8) * gain * (.8 + .4 * s.D))[..., None]
+        if wear is not None: c = mix(c, lin(wear) * (.6 + .5 * s.D)[..., None], sm(1.35, 2.8, r * (.75 + .5 * s.B)) * w)
+        c = mix(c, lin(0x5d574a), s.up * sm(.4, .7, s.B) * dust)
+        if mud: c = mix(c, lin(0x3a2a1a) * (.5 + s.D)[..., None], sm(mud, mud * .35, s.y + (s.B - .5) * .35) * .8)
+        if keep: c = mix(c, s.a * .8, s.red * keep)
+        if only is not None: m = m & (only > .01); c = mix(s.out, c, only)
+        s.out = np.where(m[..., None], c, s.out)
+    def tint(s, ids, k, col, mul=False):
+        """βάφει (ή πολλαπλασιάζει) όπου το k: μάσκα 0..1"""
+        c = np.array(col, "f4") * s.out if mul else lin(col) * (.6 + .6 * s.D)[..., None]
+        s.out = np.where(np.isin(s.part, ids)[..., None], mix(s.out, c, k), s.out)
+    def finish(s, file, gain=1., q=84):
+        o = np.where((s.near & ~np.isin(s.part, s.glow))[..., None], s.out * gain, s.a); print(file, "φως πριν/μετά", s.a[s.has].mean().round(4), o[s.has].mean().round(4), "αβαφα", len(s.rest()))
+        s.g.put(s.tex, Image.fromarray((np.clip(o, 0, 1) ** (1 / 2.2) * 255 + .5).astype("u1")), q); s.g.save("assets/models/" + file + ".glb")
