@@ -1,7 +1,7 @@
 # Κινήσεις αληθινών ανθρώπων ➜ assets/models/moves_man.glb, moves_woman.glb. Πηγή, όροι και ευχαριστία: assets/CREDITS.md.
 # Τα αρχεία της καταγραφής (BVH) δεν μπαίνουν στο αποθετήριο. Κατεβαίνουν χωριστά:
 #   git clone --filter=blob:none --no-checkout --depth 1 https://github.com/una-dinosauria/cmu-mocap repo
-#   (μέσα στο repo) git checkout HEAD -- data/035 data/077 data/091 data/132
+#   (μέσα στο repo) git checkout HEAD -- data/035 data/077 data/091 data/132 data/139
 # Σκελετοί:  THREE_DIR=... node tools/moves/skeleton.js <φάκελος παιχνιδιού> man|lady <δουλειά>/man.json (και lady.json)
 # Μετά:      python3 tools/moves/moves.py <δουλειά> man|lady <έξοδος.glb>      (θέλει numpy, scipy)
 #
@@ -372,14 +372,14 @@ f = lambda s, *r: ["%02d_%02d" % (s, i) for i in r]
 if WHO == "man":
     walk = cycle(f(132, 17, 18, 19, 20, 21, 22), 1.3, 2.3, 1.0)
     run = cycle(f(35, 18, 21, 24, 25, 26), 2.3, 5.5, 0.7, sm=30, turn=20)
-    slow = cycle(f(91, 14), 0.6, 1.2, 1.45, turn=20)
-    A = dict(walk=dict(pitch=6, lean=2), run=dict(pitch=5, lean=1, wide=0.022, side=11), slow=dict(nod=5, pitch=7, lean=2, wide=0.05), idle=dict(pitch=8, lean=4, low=0.03, wide=-0.03))
+    slow = cycle(f(139, 28), 0.75, 1.3, 1.2)
+    A = dict(walk=dict(pitch=6, lean=2), run=dict(pitch=5, lean=1, wide=0.022, side=11), slow=dict(nod=8, pitch=7, lean=6, wide=0.02), idle=dict(pitch=8, lean=4, low=0.03, wide=-0.03))
     idle = ("77_02", 0, 900, 228, 816)
 else:
     walk = cycle(f(91, 17), 1.4, 2.1, 0.95)
     run = cycle(f(35, 17, 19, 20, 22, 23), 2.3, 5.5, 0.7, sm=30, turn=20)
-    slow = cycle(f(91, 14), 0.5, 1.2, 1.45, turn=20)
-    A = dict(walk=dict(pitch=5, lean=1, wide=0.075), run=dict(pitch=4, lean=2, wide=0.045), slow=dict(nod=5, pitch=6, lean=0, wide=0.06), idle=dict(pitch=6, lean=3, low=0.03, wide=-0.075))
+    slow = cycle(f(91, 10, 27), 0.55, 1.2, 1.7, turn=20)
+    A = dict(walk=dict(pitch=5, lean=1, wide=0.075), run=dict(pitch=4, lean=2, wide=0.045), slow=dict(nod=8, pitch=6, lean=3, wide=0.07), idle=dict(pitch=6, lean=3, low=0.03, wide=-0.075))
     idle = ("77_02", 0, 900, 60, 600)
 
 

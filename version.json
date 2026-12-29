@@ -1,5 +1,5 @@
 {
- "v": "ab21ae4da398",
+ "v": "0e7f1013a0d6",
  "files": {
   "assets/fonts/barlow-condensed-600.woff2": "215a93c696f44203",
   "assets/fonts/fell-sc.woff2": "f0f85c4edd2c3dc6",
@@ -19,8 +19,8 @@
   "assets/models/mon_giatros_c.glb.gz": "21330ef5c6ac962e",
   "assets/models/mon_plasma_c.glb.gz": "de0f43bd748d55c8",
   "assets/models/mon_thermastis_c.glb.gz": "b2378a994538aa6d",
-  "assets/models/moves_man.glb.gz": "16ff9c9adb33ee0f",
-  "assets/models/moves_woman.glb.gz": "3aa07c10ed7dce43",
+  "assets/models/moves_man.glb.gz": "ed84dfda590ac717",
+  "assets/models/moves_woman.glb.gz": "dd8fb7bc4e9bf6e4",
   "assets/models/picture_frame.glb.gz": "8590e72bb408e5f5",
   "assets/models/sofa.glb.gz": "64d2df0fe6518afb",
   "assets/models/woman_c.glb.gz": "2684605a262e5d61",
@@ -89,7 +89,7 @@
   "js/01b-icons.js": "29d6472cdb6e286e",
   "js/02-characters.js": "71c99c90c53803a5",
   "js/02a-cloth.js": "6cd3e873b207899c",
-  "js/02b-human.js": "57a7467283e786c9",
+  "js/02b-human.js": "2cf3125d7d87b7d6",
   "js/02c-npc.js": "365604c0f2ac08d4",
   "js/02d-watcher.js": "99b8c8fc30759510",
   "js/02e-monsters.js": "84bc5436daab1bb5",

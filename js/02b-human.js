@@ -719,7 +719,8 @@ const HUMAN = {
   }
 
   const GEARS = ["Walk_Slow", "Walk_Loop", "Run_Loop"],
-    SHIFT = [1.15, 2.4, 99]; // ως ποια ταχύτητα
+    // ως ποια ταχύτητα κρατά το καθένα: στη μέση ανάμεσα στη δική του και του επόμενου
+    shift = (i) => (GEARS[i + 1] ? Math.sqrt(H.clips[GEARS[i]].getClip().V * H.clips[GEARS[i + 1]].getClip().V) : 99);
   // Το βάρος του σώματος: γέρνει μπροστά όταν ξεκινά, πίσω όταν φρενάρει, και μέσα στη στροφή. Το κεφάλι στρίβει πρώτο.
   const W8 = { y: null, w: 0, s: 0, p: 0, pv: 0, r: 0, h: 0 };
   function body(dt, on) {
@@ -822,7 +823,7 @@ const HUMAN = {
       if (real) {
         // κάθε βάδισμα πατά σωστά στη δική του ταχύτητα· όταν αλλάζει, κρατά λίγο το προηγούμενο για να μην παίζει στο όριο
         const at = GEARS.indexOf(H.cur.getClip().name),
-          g = GEARS.findIndex((n, i) => speed < SHIFT[i] + (at < 0 ? 0 : at <= i ? 0.12 : -0.12)),
+          g = GEARS.findIndex((n, i) => speed < shift(i) + (at < 0 ? 0 : at <= i ? 0.12 : -0.12)),
           a = H.play(GEARS[g], 0.28);
         a.timeScale = clamp(speed / a.getClip().V, 0.45, 2.3); // ως 2,3: μερικοί ήρωες τρέχουν πολύ πιο γρήγορα
       } else if (speed > 2.6) H.play("Jog_Fwd_Loop", 0.18, false, clamp(speed / 3.4, 0.8, 1.5));
