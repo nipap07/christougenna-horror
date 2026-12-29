@@ -26,7 +26,7 @@ FEAR.add(
     },
     rhythm: [0, 0.36, 0.72, 1.3, 1.66],
     shock: { hold: 0.7, dist: 1.0 },
-    run: { lead: 2.1, easier: 0.8, speed: 4.0, far: 6.5, fast: 4.9, close: 4.4, slow: 3.2, hit: 0.24, rest: 2.6, under: 3, way: { radio: [[35.4, -4.5]], bridge: [[31, -2]], floes: [[46, 111]] } },
+    run: { lead: 1.7, easier: 0.8, speed: 4.05, far: 5.6, fast: 5.0, close: 4.0, slow: 3.25, hit: 0.24, rest: 2.6, under: 2.2, way: { radio: [[35.4, -4.5]], bridge: [[31, -2]], floes: [[46, 111]] } },
   },
   (A) => {
     const { F, play, after, once, dim, hide, put, X, Z, hyp, U, of } = A,
@@ -395,6 +395,8 @@ FEAR.add(
 
     // ---- Από κάτω ----
     const f = () => LVL.foes[0];
+    // Βάθη: πού κολυμπά για να είναι σκιά, πού ανεβαίνει η παλάμη, πόσο βαθιά φεύγει. (Θολό νερό: -0,62, M.murk.) Εξαρτώνται από το σώμα.
+    const DEEP = { far: -1.85, near: -1.5, hand: -1.12, gone: -2.6 };
     const sink = (y) => (f().g.position.y = y);
     const swim = (tx, tz, sp, dt, turn) => {
       const q = f(),
@@ -438,7 +440,7 @@ FEAR.add(
         // μια ματιά από κάτω, και φεύγει
         GREEN.act("hang");
         swim(LVL.ride.x - Math.sin(LVL.ride.a) * 1.6, LVL.ride.z - Math.cos(LVL.ride.a) * 1.6, 3, dt);
-        return sink(-1.7);
+        return sink(DEEP.near);
       }
       if ((G.et -= dt) <= 0) (G.et = 0.2), (G.e = edge());
       const thin = G.thin,
@@ -464,7 +466,7 @@ FEAR.add(
       } else (tx = x + 8), (tz = z + 8), (sp = 1.5), GREEN.act("swim");
       const l = swim(tx, tz, sp, dt);
       if (l < 0.5 && !thin && near < 5) q.g.rotation.y += ad(q.g.rotation.y, Math.atan2(x - X(q), z - Z(q))) * Math.min(1, dt * 2);
-      sink(mix(q.g.position.y, G.st ? -0.62 : thin && near < 2.6 ? -1.0 : -1.25, Math.min(1, dt * 3)));
+      sink(mix(q.g.position.y, G.st ? DEEP.hand : thin && near < 2.6 ? DEEP.near : DEEP.far, Math.min(1, dt * 3)));
       if (thin && near < 6 && F.mood === "calm") F.mood = "near";
       // ακούγεται να περνά
       if ((G.gl -= dt) <= 0 && near < 9) (G.gl = U(5, 9)), play(of(["glide", "bubbles"]), 0.75, X(q), Z(q), thin);
@@ -595,7 +597,7 @@ FEAR.add(
       S.lampG.material.opacity = i > 2 ? 0 : 0.85;
       S.rope.position.y = i > 2 ? 0 : 5.6;
       S.rope.visible = i > 2;
-      S.lid.rotation.z = i > 3 ? 1.9 : 0;
+      S.lid.rotation.z = i > 3 ? 2.8 : 0;
       FX.crate.visible = i < 2;
       if (i === 1) FX.crate.position.set(-5.2, 0, 65), A.done.delete("crate"), A.done.delete("taken");
       S.gap.visible = i > 5;
@@ -603,8 +605,8 @@ FEAR.add(
       S.bridge.children.forEach((m) => (m.visible = true));
       S.bridge.position.y = 0;
       S.circle.material.opacity = 0;
-      S.hull2.position.y = -0.6;
-      S.hull2.rotation.x = 0.2;
+      S.hull2.position.set(40.4, -0.6, 2.6);
+      S.hull2.rotation.set(0.2, 0, 0.05);
       S.cone.material.opacity = S.pool.material.opacity = S.beamL.intensity = 0;
       GREEN.M().dial.emissiveIntensity = i > 9 ? 0.55 : 0;
       crew(i);
@@ -622,13 +624,20 @@ FEAR.add(
           g.position.set(q[0], 0, q[1] + OZ);
           g.rotation.y = q[2];
           scene.add(g);
-          NPCQ.push({ g, nc: {}, o: { coat: q[3], pants: 0x24282c, boots: 0x14110e, skin: 0x8fa6b4, hair: 0x2a2420, s: 1, who: ["alex", "maker1", "tobias", "peter"][k] } });
+          NPCQ.push({ g, ice: true, o: { coat: q[3], pants: 0x24282c, boots: 0x14110e, skin: 0x8fa6b4, hair: 0x2a2420, s: 1, who: ["alex", "maker1", "tobias", "peter"][k] } });
           return g;
         });
       }
       G.men = i > 5 ? 3 : 4;
     };
-    const menTick = () => GREEN.men.forEach((g, k) => (g.visible = area() === "below" && (k !== 2 || G.men === 4)));
+    // μόλις ντυθούν, η κίνησή τους σταματά για πάντα σε μια στιγμή της (όποιος έχει nc και δεν κουνιέται μένει ακίνητος, js/02c-npc.js)
+    const freeze = () =>
+      NPC.list.forEach((n) => {
+        if (!n.q.ice || n.q.nc || !n.mixer) return;
+        n.mixer.update(0.7 + GREEN.men.indexOf(n.g) * 0.55);
+        n.q.nc = {};
+      });
+    const menTick = () => (area() === "below" && freeze(), GREEN.men.forEach((g, k) => (g.visible = area() === "below" && (k !== 2 || G.men === 4))));
 
     const tick = (dt, i, mv) => {
       const q = f(),
@@ -662,7 +671,7 @@ FEAR.add(
       if (i === 0 && F.t > 5) once("bell", () => play("bell", 0.9, 12, A.pz - 16));
       if (i === 1) {
         // το μάθημα: ένα κιβώτιο γλιστρά στον λεπτό πάγο, και δεν μένει μόνο του
-        if (once("crate")) (G.c = 0), play("scrape", 0.9, -5.2, 64), put(q, -15, 53), sink(-1.25);
+        if (once("crate")) (G.c = 0), play("scrape", 0.9, -5.2, 64), put(q, -15, 53), sink(DEEP.far);
       }
       if (G.c != null) {
         const c = FX.crate,
@@ -670,10 +679,10 @@ FEAR.add(
         q.g.visible = true;
         F.mood = "near";
         if (t < 1.4) c.position.z = 65 - 4.4 * ss(0, 1.4, t);
-        else if (t < 3.1) swim(-5.2, 60.6, 6.2, dt), GREEN.act("swim"), sink(-1.1), t - dt < 2.2 && t >= 2.2 && play("glide", 1, -9, 57, true);
+        else if (t < 3.1) swim(-5.2, 60.6, 6.2, dt), GREEN.act("swim"), sink(DEEP.near), t - dt < 2.2 && t >= 2.2 && play("glide", 1, -9, 57, true);
         else if (t < 4.1) {
           GREEN.act("reach");
-          sink(-0.75);
+          sink(DEEP.hand);
           if (!G.c1) (G.c1 = true), play("thud", 1, -5.2, 60.6, true), play("crack", 1, -5.2, 60.6, true);
           if ((G.cr -= dt) <= 0) (G.cr = 0.2), stamp(FX.cr, -5.2 + U(-0.3, 0.3), 60.6 + U(-0.3, 0.3), 0.5 + (t - 3.1), 4, 6);
         } else {
@@ -681,13 +690,13 @@ FEAR.add(
           const k = Math.min(1, (t - 4.1) / 0.9);
           c.position.y = -2.6 * k * k;
           c.rotation.set(0.7 * k, 0, 0.5 * k);
-          sink(-1.0 - 0.6 * k);
+          sink(mix(DEEP.hand, DEEP.gone, k));
           if (k >= 1) (c.visible = false), (G.c = null), (G.cool = 0.8);
         }
       } else if (a === "pack" && i >= 1 && i < 4) {
         lurk(dt);
-        if (G.thin && A.done.has("taken") && once("under")) (G.cool = 0), put(q, A.px - 4.5, A.pz - 2.5), sink(-1.0), play("glide", 1, A.px - 3, A.pz - 1, true), (G.dash = 1.3);
-        if (G.dash > 0) (G.dash -= dt), swim(A.px + 4.5, A.pz - 1.5, 4.4, dt, 9), sink(-0.85);
+        if (G.thin && A.done.has("taken") && once("under")) (G.cool = 0), put(q, A.px - 4.5, A.pz - 2.5), sink(DEEP.near), play("glide", 1, A.px - 3, A.pz - 1, true), (G.dash = 1.3);
+        if (G.dash > 0) (G.dash -= dt), swim(A.px + 4.5, A.pz - 1.5, 4.4, dt, 9), sink(DEEP.near + 0.1);
         // η παλάμη: στο τελευταίο άνοιγμα πριν από το πλοίο
         if (i === 2 && G.thin && A.pz < 31.4 && A.pz > 22.5) {
           if (once("palm")) (G.pa = 0), (G.pt = 0.1), (G.cool = 0);
@@ -699,7 +708,7 @@ FEAR.add(
               z = A.pz + Math.cos(camYaw) * 1.5 + Math.sin(camYaw) * 0.55 * s;
             if (LVL.thin(x, z)) stamp(FX.pa, x, z, 1, 3.2, 16, camYaw + PI + U(-0.3, 0.3)), stamp(FX.cr, x, z, 0.32, 3, 9), play("thud", 0.95, x, z, true), F.log.push([+F.t.toFixed(2), "hand"]);
           }
-          if (G.pa && !G.st && G.cool <= 0) GREEN.act("reach"), swim(A.px + Math.sin(camYaw) * 1.1, A.pz + Math.cos(camYaw) * 1.1, 4.6, dt), sink(-0.8);
+          if (G.pa && !G.st && G.cool <= 0) GREEN.act("reach"), swim(A.px + Math.sin(camYaw) * 1.1, A.pz + Math.cos(camYaw) * 1.1, 4.6, dt), sink(DEEP.hand);
         }
       } else if (a === "pack") hide(q);
       if (i === 3) {
@@ -722,12 +731,12 @@ FEAR.add(
         if (once("lid")) (G.li = 0), play("clang", 0.9, -9.3, -4.5);
         if (a === "below" && once("below")) play("groan", 0.9, -14, -26, true), after(3, () => beat("tap", -12, -27, 0.8));
       }
-      if (G.li != null) (G.li += dt), (S.lid.rotation.z = 1.9 * ss(0, 1.1, G.li)), G.li > 1.1 && (G.li = null);
+      if (G.li != null) (G.li += dt), (S.lid.rotation.z = 2.8 * ss(0, 1.1, G.li)), G.li > 1.1 && (G.li = null);
       if (room() === "mess" && i <= 5 && once("men")) play("ring", 0.55, 1.5, -20), (G.am = 4);
       if (room() === "mess" && i <= 5 && A.px > -4 && F.mood === "calm") F.mood = "near";
       if (room() === "hold") {
         lurk(dt);
-        if (i >= 5 && i < 11 && G.thin && once("beside")) (G.cool = 0), put(q, A.px + 2.6, A.pz + 1.2), sink(-0.8), play("thud", 0.9, A.px + 1, A.pz, true);
+        if (i >= 5 && i < 11 && G.thin && once("beside")) (G.cool = 0), put(q, A.px + 2.6, A.pz + 1.2), sink(DEEP.hand), play("thud", 0.9, A.px + 1, A.pz, true);
       }
       if (i === 5 && room() === "passage") {
         // κάτι σέρνεται στο σκαρί από έξω, δίπλα σου, και σκεπάζει ένα ένα τα φινιστρίνια
@@ -866,13 +875,18 @@ FEAR.add(
         S.cone.scale.set(1, len / 26, 1);
         v4.set(G.bx - 46, -8.2, G.bz - 119.4).normalize();
         S.cone.quaternion.setFromUnitVectors(s4.set(0, -1, 0), v4);
-        S.cone.material.opacity = 0.15 * on;
+        S.cone.material.opacity = 0.42 * on;
         S.pool.position.set(G.bx, 0.07, G.bz);
         S.pool.scale.setScalar(4.4);
-        S.pool.material.opacity = 0.5 * on;
+        S.pool.material.opacity = 0.85 * on;
         S.beamL.position.set(G.bx, 3.4, G.bz + 1.2);
-        S.beamL.intensity = 2.2 * on;
-        if (lock > 0.4 && once("light")) play("horn", 0.9, 46, 118);
+        S.beamL.intensity = 5 * on;
+        if (lock > 0.4 && once("light")) {
+          play("horn", 0.9, 46, 118);
+          // το ρεύμα παρέσυρε το πλοίο στο πλάι: από το τέλος θα φαίνεται να βουλιάζει κάτω από το σέλας
+          S.hull2.position.set(10, -1.4, 64);
+          S.hull2.rotation.set(0.2, 1.05, 0.05);
+        }
       }
       if (a !== "floes") return;
       if (r.fl < 0) (r.fl = 0), once("floes"), play("crack", 1, x, z - 4, true), GUIDE.say && GUIDE.say("run");
@@ -905,8 +919,8 @@ FEAR.add(
       const b = LVL.here.pads.find((p) => p.thin),
         fz = Z(q);
       if (LVL.inPad(b, x, z) && (G.cr -= dt) <= 0 && LVL.sp > 1) (G.cr = 0.16), stamp(FX.cr, x + U(-0.5, 0.5), z - 0.6 + U(-0.3, 0.3), 0.9, 4, 8), play("tick", 0.9, x, z), G.bc || ((G.bc = true), play("crack", 0.9, x, z, true));
-      if (!b.off && LVL.inPad(b, X(q), fz) && fz > 47.5 && !(LVL.inPad(b, x, z) && z < fz + 2.2)) {
-        b.off = true;
+      if (!r.brk && LVL.inPad(b, X(q), fz) && fz > 47.5 && !(LVL.inPad(b, x, z) && z < fz + 2.2)) {
+        r.brk = true;
         LVL.block.push({ x0: b.x0 - 1, x1: b.x1 + 1, z0: b.z0 + 1.6, z1: Math.min(b.z1 - 1.4, z > b.z0 && z < b.z1 + 1 && x < 48.5 ? z - 1.2 : b.z1 - 1.4) });
         S.bridge.children.forEach((m) => (m.visible = false));
         openHoleFx(X(q), fz);
@@ -962,15 +976,16 @@ FEAR.add(
         sink(-1.9 * ss(2.1, 3.5, t));
       } else hide(q);
       // γυρίζει και κοιτά πίσω: το πλοίο, και από πάνω ο ουρανός
-      player.rotation.y += ad(player.rotation.y, PI) * Math.min(1, dt * 2.2);
+      player.rotation.y += ad(player.rotation.y, PI + 0.6) * Math.min(1, dt * 2.2);
       manualT = 1;
-      camYaw += ad(camYaw, PI) * Math.min(1, dt * 1.3);
+      camYaw += ad(camYaw, PI + 0.5) * Math.min(1, dt * 1.3);
       pitch += (0.26 - pitch) * Math.min(1, dt * 0.8);
       S.hull2.rotation.x = 0.2 + 0.09 * ss(2, 9, t);
-      S.hull2.position.y = -0.6 - 1.2 * ss(2, 9, t);
+      S.hull2.position.y = -1.4 - 1.6 * ss(2, 9, t);
+      S.hull2.rotation.z = 0.05 + 0.1 * ss(2, 9, t);
       S.beamL.position.set(PL.x, 3.6, PL.z - OZ + 1.4);
-      S.beamL.intensity = 2.4;
-      S.cone.material.opacity = 0.12 * (1 - 0.5 * G.end);
+      S.beamL.intensity = 4 - 1.6 * G.end;
+      S.cone.material.opacity = 0.4 * (1 - 0.6 * G.end);
       PL.y = jy = vy = 0;
       F.step(dt, PL.x, PL.z - OZ, false);
       return t > 9.5;

@@ -42,17 +42,17 @@ const LVL = (() => {
       return d.v ? Math.abs(z - d.z) <= hw && Math.abs(x - d.x) <= pad : Math.abs(x - d.x) <= hw && Math.abs(z - d.z) <= pad;
     });
   // Γροιλανδία: κομμάτια πάνω στο νερό (pads), λευκά νησιά μέσα στον λεπτό πάγο (isles). Ίδιοι τύποι με το tools/level-lib.js.
-  const inPad = (L.inPad = (p, x, z) => {
+  const inPad = (L.inPad = (p, x, z, more) => {
     if (p.rx === undefined) return x > p.x0 && x < p.x1 && z > p.z0 && z < p.z1;
     const dx = (x - p.x) / p.rx,
       dz = (z - p.z) / p.rz,
       a = Math.atan2(dz, dx);
-    return Math.hypot(dx, dz) * (1 + 0.05 * Math.sin(3 * a + p.x) + 0.03 * Math.sin(7 * a + p.z)) < 1;
+    return Math.hypot(dx, dz) * (1 + 0.05 * Math.sin(3 * a + p.x) + 0.03 * Math.sin(7 * a + p.z)) < 1 + (more || 0);
   });
   const at0 = (x, z) => L.d.rooms.find((r) => inR(r, x, z, 0)),
     dry = (x, z) => {
       const r = at0(x, z);
-      return !r || !r.pads || r.pads.some((p) => !p.off && inPad(p, x, z)) || !!doorAt(x, z, 0.5);
+      return !r || !r.pads || r.pads.some((p) => !p.off && inPad(p, x, z, 0.035)) || !!doorAt(x, z, 0.5); // λίγο μέσα στο χείλος: καμία χαραμάδα ανάμεσα σε δύο πλάκες
     };
   // είναι λεπτός ο πάγος εδώ;
   L.thin = (x, z) => {
@@ -731,7 +731,7 @@ const LVL = (() => {
     }
     frost.style.opacity = 0;
     fireEl.style.display = "none";
-    document.documentElement.classList.remove("inLevel");
+    document.documentElement.classList.remove("inLevel", "lvOut");
     if (typeof LV !== "undefined") LV.cur = "pole";
   };
 
@@ -778,8 +778,19 @@ const LVL = (() => {
           s = sp * dt * 0.8;
         if (d && d.v && ok(px, pz + clamp(d.z - pz, -s, s))) pz += clamp(d.z - pz, -s, s);
         else if (d && !d.v && ok(px + clamp(d.x - px, -s, s), pz)) px += clamp(d.x - px, -s, s);
-        else if (ok(nx, pz)) px = nx;
-        else if (ok(px, nz)) pz = nz;
+        else if ((!L.d.wet || Math.abs(dx0) > 0.35 * dd) && ok(nx, pz)) px = nx;
+        else if ((!L.d.wet || Math.abs(dz0) > 0.35 * dd) && ok(px, nz)) pz = nz;
+        else if (L.d.wet)
+          // στρογγυλές άκρες: γλιστρά κατά μήκος τους, όσο στραβά κι αν τις πάρει
+          for (const a of [0.6, -0.6, 1.1, -1.1]) {
+            const c = Math.cos(a),
+              e = Math.sin(a),
+              qx = px + ((dx0 * c - dz0 * e) / dd) * s,
+              qz = pz + ((dx0 * e + dz0 * c) / dd) * s;
+            if (!ok(qx, qz)) continue;
+            (px = qx), (pz = qz);
+            break;
+          }
       }
       player.rotation.y += ad(player.rotation.y, Math.atan2(dx0, dz0)) * Math.min(1, dt * 10);
       mv = true;
@@ -830,6 +841,7 @@ const LVL = (() => {
       cur.pts.forEach((p) => {
         if (p.got) return;
         p.ring.scale.setScalar(1 + Math.sin(tt * 4) * 0.15);
+        if (cur.o.hold) p.mk.children[0].visible = p.mk.children[2].visible = Math.hypot(px - p.x, pz - p.z) > 1.8; // από κοντά μένει μόνο ο δακτύλιος
         if (Math.hypot(px - p.x, pz - p.z) < 1.3) {
           if (cur.o.hold) {
             // θέλει να μείνει εκεί: ο δακτύλιος κλείνει όσο κρατά (γεννήτρια, πάγος στην πόρτα, σήμα)
@@ -857,7 +869,7 @@ const LVL = (() => {
     } else {
       // ο στόχος της πίστας κατακτήθηκε: μένει μόνο η έξοδος
       L.exitM.visible = true;
-      if (FEAR.outro && Math.hypot(px - d.exit.x, pz - d.exit.z) < 1.6) return void (L.outro = true); // το τέλος έχει δική του σκηνή
+      if (FEAR.outro && Math.hypot(px - d.exit.x, pz - d.exit.z) < 1.6) return void ((L.outro = true), (L.exitM.visible = false), document.documentElement.classList.add("lvOut")); // το τέλος έχει δική του σκηνή
       if (!L.won && Math.hypot(px - d.exit.x, pz - d.exit.z) < 1.6) {
         L.won = true;
         score += 200;
@@ -1241,6 +1253,7 @@ const LVL = (() => {
     const lv = L.on && typeof LV !== "undefined" ? LV.get(L.id) : null,
       r = f0.apply(this, arguments);
     fireEl.style.display = "none";
+    document.documentElement.classList.remove("lvOut");
     if (!lv) return r;
     FEAR.quiet();
     const nx = LV.list[lv.order + 1],

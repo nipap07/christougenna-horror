@@ -13,7 +13,7 @@ const BOT = `var BOT = (() => {
     const b = LVL.d.bounds, W = Math.round((b.x1 - b.x0) / C), H = Math.round((b.z1 - b.z0) / C), D = new Int32Array(W * H).fill(-1),
       X = (c) => b.x0 + ((c % W) + 0.5) * C, Z = (c) => b.z0 + (Math.floor(c / W) + 0.5) * C, o = LVL.open;
     LVL.open = new Set([...o, ...LVL.keys]);
-    const hz = LVL.haz.filter((q) => soft || q.h.kind !== "vent"), key = [...o].join() + LVL.block.length + "|" + hz.length, ok = (B.ck === key && B.id === LVL.id ? B.ok : ((B.ck = key), (B.id = LVL.id), (B.ok = new Map()))),
+    const hz = LVL.haz.filter((q) => soft || q.h.kind !== "vent"), key = [...o, ...LVL.keys].join() + LVL.block.length + "|" + hz.length, ok = (B.ck === key && B.id === LVL.id ? B.ok : ((B.ck = key), (B.id = LVL.id), (B.ok = new Map()))),
       fine = (c) => { if (!ok.has(c)) { const x = X(c), z = Z(c); ok.set(c, LVL.body(x, z) && !hz.some((q) => h(x - q.h.x, z - q.h.z) < q.h.r + 0.4)); } return ok.get(c); };
     let s = -1; for (let c = 0; c < W * H; c++) if (h(X(c) - gx, Z(c) - gz) < 1.4 && (s < 0 || h(X(c) - gx, Z(c) - gz) < h(X(s) - gx, Z(s) - gz)) && fine(c)) s = c;
     const Q = [s]; D[s] = 0;
@@ -48,7 +48,7 @@ const BOT = `var BOT = (() => {
     if (LVL.d.mechanic.type === "ice" && cur) {
       const m = o.ice || "light", L = FEAR.log, thin = LVL.thin(px, pz) || LVL.thin(px + Math.sin(camYaw) * 1.1, pz + Math.cos(camYaw) * 1.1);
       if (thin && m === "light") keys.KeyC = true;
-      if (thin && m === "stop") { keys.KeyC = true; B.sp = (B.sp || 0) + dt; const u = B.sp % 5.2; if (u > 2.6 && u < 2.6 + (Math.floor(B.sp / 5.2) % 2 ? 2.2 : 1.2)) return; }
+      if (thin && m === "stop") { keys.KeyC = true; B.sp = (B.sp || 0) + dt; const u = B.sp % 6.4; if (u > 2.6 && u < 2.6 + [1.2, 2.2, 3.4][Math.floor(B.sp / 6.4) % 3]) return; }
       if (m === "late") {
         const e = L.filter((q) => q[1] === "warn" || q[1] === "found"), T = FEAR.t;
         if (e.length && T - e[e.length - 1][0] > 0.7 && T - e[e.length - 1][0] < 3.2) keys.KeyC = true;

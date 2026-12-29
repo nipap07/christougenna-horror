@@ -79,7 +79,7 @@ const GREEN = (() => {
           if (d < 2 && R() < 0.1) crack(px, py, a + (R() < 0.5 ? 1 : -1) * (0.6 + R() * 0.7), (l * (0.25 + R() * 0.4)) | 0, w * 0.55, d + 1);
         }
         wrap(x, S, () => {
-          [[w * 5, 0.05], [w * 2.2, 0.16], [w, 0.85]].forEach(([k, o]) => {
+          [[w * 7, 0.05], [w * 2.4, 0.14], [w, 0.8]].forEach(([k, o]) => {
             x.lineWidth = k;
             x.strokeStyle = "rgba(255,0,0," + o + ")";
             x.beginPath();
@@ -88,7 +88,7 @@ const GREEN = (() => {
           });
         });
       };
-      for (let i = 0; i < 9; i++) crack(R() * S, R() * S, R() * 6.3, 26 + R() * 26, 1.1 + R() * 1.5, 0);
+      for (let i = 0; i < 5; i++) crack(R() * S, R() * S, R() * 6.3, 24 + R() * 30, 0.7 + R() * 1.0, 0);
       for (let c = 0; c < 26; c++) {
         const cx = R() * S,
           cy = R() * S,
@@ -347,18 +347,21 @@ const GREEN = (() => {
     sh.uniforms.tIce = { value: T.ice };
   };
   // Πάχνη: άσπρη εκεί που κοιτά προς τα πάνω και σε κηλίδες, πιο πυκνή χαμηλά. k: πόση
-  const rime = (m, k) => {
+  const rime = (m, k, up) => {
     m.onBeforeCompile = (sh) => {
       wpos(sh);
-      sh.uniforms.uRime = { value: k };
+      sh.uniforms.uRime = { value: new THREE.Vector2(k, up == null ? 0.2 : up) };
       sh.fragmentShader = sh.fragmentShader
-        .replace("uniform sampler2D tIce;", "uniform sampler2D tIce;\nuniform float uRime;\nfloat rimeK;")
+        .replace("uniform sampler2D tIce;", "uniform sampler2D tIce;\nuniform vec2 uRime;\nfloat rimeK;")
         .replace(
           "#include <color_fragment>",
           `#include <color_fragment>
-          float rn = texture2D(tIce, (vWp.xz + vWp.y * vec2(0.71, 0.37)) * 0.19).b * 0.6 + texture2D(tIce, (vWp.xy + vWp.z * vec2(0.6, 0.2)) * 0.53).b * 0.4;
-          rimeK = uRime * smoothstep(0.42, 0.74, rn + max(0.0, vWn.y) * 0.34 - clamp(vWp.y, 0.0, 3.0) * 0.045);
-          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.56, 0.68, 0.78) * (0.75 + 0.5 * rn), rimeK);`,
+          vec3 ra = abs(vWn);
+          vec2 rq = ra.y > 0.6 ? vWp.xz : ra.x > ra.z ? vWp.zy : vWp.xy, rp = rq + 0.31;
+          vec3 r3 = texture2D(tIce, rq * 1.31).rgb;
+          float rn = texture2D(tIce, rp * 0.17).b * 0.44 + texture2D(tIce, rq * 0.47).b * 0.34 + r3.b * 0.22;
+          rimeK = uRime.x * smoothstep(0.55, 0.71, rn + max(0.0, vWn.y) * uRime.y + r3.r * 0.05 - clamp(vWp.y, 0.0, 3.0) * 0.02);
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.5, 0.62, 0.72) * (0.55 + 0.75 * r3.b), rimeK);`,
         )
         .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.62, rimeK);")
         .replace("#include <metalnessmap_fragment>", "#include <metalnessmap_fragment>\nmetalnessFactor *= 1.0 - rimeK;");
@@ -384,9 +387,14 @@ const GREEN = (() => {
       sharpTex(M.deck, "floor");
       useTex(M.pipe, "pipe", 1, 1, 0.5);
     }
-    rime(M.wood, 0.55);
-    rime(M.deck, 1);
-    M.wall = rime(tex(0x8f9c94, 0.72, 0.15), 0.75); // μέσα: ξεθωριασμένο πράσινο
+    rime(M.wood, 0.5);
+    rime(M.deck, 1, 0.12);
+    // μέσα στο πλοίο: ξύλο και σιδερένιο πάτωμα με λίγη μόνο πάχνη
+    M.woodIn = std(0x6a5a48, 0.8);
+    if (typeof useTex === "function") useTex(M.woodIn, "floor", 1, 1, [0.66, 0.5, 0.37]), sharpTex(M.woodIn, "floor");
+    rime(M.woodIn, 0.3, -0.03);
+    M.floorIn = rime(tex(0x2b2f31, 0.55, 0.4), 0.3, -0.03);
+    M.wall = rime(tex(0x8f9c94, 0.72, 0.15), 0.6, 0); // μέσα: ξεθωριασμένο πράσινο
     M.dado = rime(tex(0x3f5650, 0.7, 0.15), 0.6);
     M.ceil = rime(tex(0x6a736e, 0.8, 0.15), 0.35);
     M.hull = rime(tex(0x20262c, 0.62, 0.3), 0.8);
@@ -409,8 +417,10 @@ const GREEN = (() => {
         "#include <color_fragment>",
         `#include <color_fragment>
         vec3 si = texture2D(tIce, vWp.xz * 0.21 + vWp.y * 0.33).rgb; vec3 sj = texture2D(tIce, vWp.zy * 0.27 + vWp.x * 0.1).rgb;
-        diffuseColor.rgb = mix(vec3(0.03, 0.13, 0.19), vec3(0.4, 0.58, 0.68), clamp(vWp.y * 0.42 + si.b * 0.8 - 0.12, 0.0, 1.0));
-        diffuseColor.rgb += vec3(0.4, 0.5, 0.55) * (sj.r * 0.55 + si.r * 0.3);`,
+        diffuseColor.rgb = mix(vec3(0.02, 0.075, 0.115), vec3(0.16, 0.29, 0.37), clamp(vWp.y * 0.3 + si.b * 0.9 - 0.16, 0.0, 1.0));
+        diffuseColor.rgb += vec3(0.3, 0.4, 0.45) * (sj.r * 0.6 + si.r * 0.25 + sj.g * 0.25);
+        float su = normalize(cross(dFdx(vWp), dFdy(vWp))).y * (gl_FrontFacing ? 1.0 : -1.0);
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.38, 0.47, 0.56), smoothstep(0.45, 0.8, abs(su) * step(0.0, vWn.y) + si.b * 0.22 - 0.1));`,
       );
     };
     M.slab.customProgramCacheKey = () => "slab";
@@ -432,7 +442,7 @@ const GREEN = (() => {
           float fn = texture2D(tIce, q0 * 0.037).b, f2 = texture2D(tIce, q0 * 0.21 + 0.5).b;
           float fr = smoothstep(0.5, 0.78, fn * 0.72 + f2 * 0.36);
           float fz = pow(1.0 - clamp(-vd.y, 0.0, 1.0), 4.0);
-          diffuseColor.rgb = mix(vec3(0.006, 0.05, 0.066), vec3(0.03, 0.15, 0.18), f2) + vec3(0.42, 0.62, 0.68) * w * 0.55 + vec3(0.36, 0.55, 0.6) * bu * 0.42 + vec3(0.4, 0.5, 0.56) * fr * 0.55;
+          diffuseColor.rgb = mix(vec3(0.004, 0.022, 0.032), vec3(0.018, 0.07, 0.09), f2) + vec3(0.44, 0.58, 0.64) * w * 0.4 + vec3(0.36, 0.5, 0.56) * bu * 0.34 + vec3(0.36, 0.44, 0.5) * fr * 0.5;
           diffuseColor.a = clamp(uOp + w * 0.42 + bu * 0.26 + fr * 0.42 + fz * 0.5, 0.0, 0.97);`,
         );
       };
@@ -452,11 +462,13 @@ const GREEN = (() => {
         float w = texture2D(tIce, q0 * 0.2).r + texture2D(tIce, (q0 + pr * 0.1) * 0.2).r * 0.55 + texture2D(tIce, (q0 + pr * 0.22) * 0.2).r * 0.3;
         float bu = texture2D(tIce, (q0 + pr * 0.15) * 0.42).g * 0.7 + texture2D(tIce, (q0 + pr * 0.4) * 0.3 + 0.3).g * 0.4;
         float f2 = texture2D(tIce, q0 * 0.34).b, ed = smoothstep(0.52, 0.8, f2 + 0.16 * smoothstep(1.5, 2.5, vWp.y) + 0.34 * smoothstep(0.75, 0.0, vWp.y));
-        diffuseColor.rgb = mix(vec3(0.02, 0.09, 0.12), vec3(0.09, 0.24, 0.3), f2) + vec3(0.5, 0.66, 0.72) * (w * 0.5 + bu * 0.32) + vec3(0.42, 0.52, 0.58) * ed;
+        diffuseColor.rgb = mix(vec3(0.02, 0.09, 0.12), vec3(0.09, 0.24, 0.3), f2) + vec3(0.5, 0.66, 0.72) * (w * 0.34 + bu * 0.22) + vec3(0.2, 0.28, 0.33) * ed;
         diffuseColor.a = clamp(0.26 + w * 0.45 + bu * 0.25 + ed * 0.6, 0.0, 0.96);`,
       );
     };
     M.wallIce.customProgramCacheKey = () => "wallice";
+    // Θολό νερό ανάμεσα στον πάγο και στον βυθό: ό,τι κολυμπά πιο κάτω από αυτό είναι μόνο σκιά, ό,τι ανεβεί φαίνεται
+    M.murk = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.005, 0.024, 0.032), transparent: true, opacity: 0.74, depthWrite: false });
     // βάθος κάτω από τον πάγο
     M.deep = new THREE.MeshBasicMaterial({ color: 0xffffff });
     M.deep.onBeforeCompile = (sh) => {
@@ -464,7 +476,7 @@ const GREEN = (() => {
       sh.vertexShader = sh.vertexShader.replace("vWn=normalize(mat3(modelMatrix)*objectNormal);", "vWn=vec3(0.0,1.0,0.0);");
       sh.fragmentShader = sh.fragmentShader.replace("#include <color_fragment>", `#include <color_fragment>
         float dn = texture2D(tIce, vWp.xz * 0.021).b * 0.65 + texture2D(tIce, vWp.zx * 0.057).b * 0.35;
-        diffuseColor.rgb = mix(vec3(0.004, 0.03, 0.04), vec3(0.03, 0.16, 0.185), smoothstep(0.3, 0.72, dn));`);
+        diffuseColor.rgb = mix(vec3(0.002, 0.012, 0.018), vec3(0.018, 0.078, 0.096), smoothstep(0.34, 0.74, dn));`);
     };
     M.deep.customProgramCacheKey = () => "deep";
     M.sea = std(0x05141b, 0.12, 0, { bumpMap: T.ice, bumpScale: 0.05 });
@@ -557,7 +569,7 @@ const GREEN = (() => {
         c = 1 - 0.55 * Math.max(Math.abs(x - (x0 + x1) / 2) / (w / 2), Math.min(1, Math.abs(z - (z0 + z1) / 2) / (d / 2)) * (d > 12 ? 0.2 : 1)),
         s = 0.7 + R() * 1.1,
         hh = h * c * (0.5 + R() * 0.8);
-      shard(g, s * 1.25, 0.24 + R() * 0.3, s * (0.8 + R() * 0.6), x, hh * 0.45, z, R, (R() - 0.5) * 1.5, R() * 6.3, 0.5 + (R() - 0.3) * 1.1);
+      shard(g, s * 1.35, 0.16 + R() * 0.22, s * (0.8 + R() * 0.6), x, hh * 0.45, z, R, (R() - 0.5) * 1.5, R() * 6.3, 0.5 + (R() - 0.3) * 1.1);
       if (i % 3 === 0) drift(g, x + (R() - 0.5), z + (R() - 0.5), 0.9 + R() * 0.8, 0.22 + R() * 0.3);
     }
   };

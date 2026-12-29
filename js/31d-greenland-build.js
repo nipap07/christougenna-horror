@@ -551,7 +551,7 @@
       cz = (r.z0 + r.z1) / 2,
       w = r.x1 - r.x0,
       dp = r.z1 - r.z0;
-    if (o.floor !== null) B(g, w, 0.1, dp, o.floor || M.deck, cx, -0.05, cz, 0, 0, 0, 2);
+    if (o.floor !== null) B(g, w, 0.1, dp, o.floor || M.floorIn, cx, -0.05, cz, 0, 0, 0, 2);
     B(g, w, 0.1, dp, M.ceil, cx, h + 0.05, cz, 0, 0, 0, 1.7);
     [[true, r.x0, 1], [true, r.x1, -1], [false, r.z0, 1], [false, r.z1, -1]].forEach(([v, c, s], wi) => {
       const a0 = v ? r.z0 : r.x0,
@@ -613,7 +613,7 @@
     for (let k = r.x0 + 0.85; k < r.x1 - 0.2; k += 1.7) B(g, 0.09, 0.17, dp - 0.2, M.iron, k, h - 0.085, cz), B(g, 0.17, 0.02, dp - 0.2, M.iron, k, h - 0.17, cz);
     // χιόνι και πάχνη που μαζεύτηκαν στη χαμηλή μεριά
     const R = KIT.rnd((o.seed || 1) * 13);
-    if (o.floor !== null) for (let i = 0; i < Math.round((w * dp) / 11); i++) drift(g, r.x1 - 0.25 - R() * 0.35, r.z0 + 0.4 + R() * (dp - 0.8), 0.35 + R() * 0.4, 0.07 + R() * 0.12, PI / 2);
+    if (o.floor === undefined) for (let i = 0; i < Math.round((w * dp) / 26); i++) drift(g, r.x1 - 0.12 - R() * 0.12, r.z0 + 0.5 + R() * (dp - 1), 0.4 + R() * 0.5, 0.12 + R() * 0.2, PI / 2);
   };
 
   // ---- Το πλοίο απ' έξω ----
@@ -755,13 +755,15 @@
       const S = GREEN.ship;
       quiet(flat(g, 56, 62, M.deep, 0, -2.4, 46));
       const ice = flat(g, 50.4, 62, M.thin, 0, -0.03, 46);
+      const mk = flat(g, 50.4, 62, M.murk, 0, -0.62, 46);
+      mk.userData.dyn = true;
       ice.renderOrder = 1;
       ice.userData.dyn = true;
       d.isles.forEach((p) => isle(g, p));
       around(g, { x0: -24.6, x1: 24.6, z0: 14.6, z1: 76.6 }, 0);
       // το πλοίο, μπηγμένο στον πάγο και γερμένο προς τον παίκτη
       const q = new THREE.Group();
-      q.position.set(0, -0.35, 9.2);
+      q.position.set(0, -0.35, 12.3);
       q.rotation.set(0.1, 0, 0.022);
       HULL(q, { full: true });
       g.add(q);
@@ -772,16 +774,15 @@
         const x = -25 + R() * 50;
         if (Math.abs(x - 5.6) < 1.7) continue;
         const s = 0.8 + R() * 1.5;
-        shard(g, s * 1.3, 0.25 + R() * 0.3, s, x, 0.25 + R() * 0.9, 15.6 + R() * 1.0 - Math.max(0, Math.abs(x) - 15) * 0.25, R, 0.7 + R() * 0.7, R() * 0.8 - 0.4, (R() - 0.5) * 0.7);
+        shard(g, s * 1.3, 0.25 + R() * 0.3, s, x, 0.2 + R() * 0.7, 17.1 + R() * 0.7, R, 0.7 + R() * 0.7, R() * 0.8 - 0.4, (R() - 0.5) * 0.7);
       }
       // σκάλα από σχοινί: ξετυλίγεται όταν ο παίκτης ρίξει τον γάντζο
       const l = ladder(g, 5.6, 18.4, PI, 0, 5.6, true);
-      l.position.z = 17.35;
-      l.rotation.x = -0.1;
+      l.position.z = 17.62;
+      l.rotation.x = -0.06;
       SPEED.fuse(l);
       l.traverse((o) => (o.userData.dyn = true));
       S.rope = l;
-      B(g, 2.2, 5.0, 0.2, M.hull, 5.6, 2.45, 16.9, 0.08, 0, 0, 2.6); // γεμίζει το σκαρί πίσω από τη σκάλα
       // σημαιάκια της αποστολής: δείχνουν τον χοντρό πάγο γύρω γύρω
       [[9, 65], [14.8, 60.5], [18.6, 54.6], [19.6, 47], [18.4, 40.4], [13.4, 36.6], [3.4, 34.4], [-4.6, 52.4]].forEach(([x, z], i) => {
         const t = (i % 3) * 0.06 - 0.05;
@@ -794,8 +795,8 @@
       // ό,τι έμεινε από την αποστολή, μισοθαμμένο
       [[-6.8, 66.4], [4.6, 71.6], [-19, 60], [8.4, 26.2]].forEach(([x, z], i) => (crate(g, 0.6, 0.5, 0.5, x, 0.12, z, i, 0.35), drift(g, x + 0.2, z + 0.1, 0.7, 0.2)));
       [[-10, 25], [12, 24.4], [-7, 21.4], [16, 22]].forEach((q, i) => drift(g, q[0], q[1], 1.6 + i * 0.3, 0.4));
-      S.lamp = light(g, 0xffb060, 1.6, 26, 12.6, 8.2, 14.2);
-      S.lampG = glow(g, 12.6, 8.75, 12.9, 5.5, 0xffa040, 0.85);
+      S.lamp = light(g, 0xffb060, 1.6, 26, 12.6, 8.2, 16.6);
+      S.lampG = glow(g, 12.6, 8.75, 16.0, 5.5, 0xffa040, 0.85);
       S.lampG.userData.dyn = true;
     },
     deck(g, d) {
@@ -848,9 +849,9 @@
     below(g, d) {
       const R = (id) => d.rooms.find((r) => r.id === id);
       shell(g, d, R("stairs"), { h: 2.55, seed: 1 });
-      shell(g, d, R("mess"), { h: 2.55, seed: 2, dado: M.wood, floor: M.wood });
+      shell(g, d, R("mess"), { h: 2.55, seed: 2, dado: M.woodIn, floor: M.woodIn });
       shell(g, d, R("passage"), { h: 2.4, seed: 3 });
-      shell(g, d, R("bunks"), { h: 2.4, seed: 4, wall: M.wood, dado: M.wood, floor: M.wood });
+      shell(g, d, R("bunks"), { h: 2.4, seed: 4, wall: M.woodIn, dado: M.woodIn, floor: M.woodIn });
       shell(g, d, R("engine"), { h: 3.3, seed: 5, wall: M.wall });
       shell(g, d, R("store"), { h: 2.5, seed: 6 });
       shell(g, d, R("hold"), { h: 4.3, seed: 7, floor: null, wall: M.red, dado: M.red, pipes: true });
@@ -929,8 +930,8 @@
     },
     bridge(g, d) {
       const R = (id) => d.rooms.find((r) => r.id === id);
-      shell(g, d, R("bridge"), { h: 2.7, seed: 8, wall: M.wood, dado: M.wood, floor: M.wood, open: [2, 3], pipes: false });
-      shell(g, d, R("radio"), { h: 2.7, seed: 9, wall: M.wood, dado: M.wood, floor: M.wood });
+      shell(g, d, R("bridge"), { h: 2.7, seed: 8, wall: M.woodIn, dado: M.woodIn, floor: M.woodIn, open: [2, 3], pipes: false });
+      shell(g, d, R("radio"), { h: 2.7, seed: 9, wall: M.woodIn, dado: M.woodIn, floor: M.woodIn });
       // τζάμια μπροστά και πίσω: χαμηλό τοίχωμα, σειρά από παράθυρα, κουτί από πάνω
       [[-8.95, 1], [-0.05, -1]].forEach(([z, s], n) => {
         const door = n === 1; // στην πίσω πλευρά βγαίνει η σκάλα προς τον πάγο
@@ -980,7 +981,7 @@
       GREEN.ship.radioL = light(g, 0x7fa6d8, 0.45, 6, 39.6, 1.8, -7.8);
       lantern(g, 28.4, -4.6, 2.7, 0.8, 0.4);
       lantern(g, 33.6, -4.2, 2.7, 0.7, 0.4);
-      lantern(g, 38.6, -4.4, 2.7, 0.7, 0.4);
+      lantern(g, 38.2, -2.0, 2.7, 0.7, 0.4);
       flat(g, 200, 200, M.sheet, 30, -9, -4, 1);
       // πλώρη και κατάρτια, όπως φαίνονται από ψηλά μέσα από τα τζάμια
       B(g, 1.2, 0.3, 8, M.snow, 21.8, -3.6, -4.5);
@@ -1022,17 +1023,16 @@
         shard(g, s * 1.2, 0.3, s, x, -0.34 + R() * 0.12, z, R, (R() - 0.5) * 0.22, R() * 3, (R() - 0.5) * 0.22, R() < 0.55 ? M.snow : M.slab);
       }
       // παγόβουνα στο βάθος
-      [[18, 40, 7], [76, 62, 9], [16, 92, 8], [78, 26, 6], [74, 104, 7]].forEach(([x, z, h], i) => {
+      [[18, 40, 7], [76, 62, 9], [12, 108, 7], [78, 26, 6], [74, 104, 7]].forEach(([x, z, h], i) => {
         for (let k = 0; k < 7; k++) shard(g, h * (0.8 + R() * 0.7), h * (0.6 + R() * 0.8), h * (0.8 + R() * 0.6), x + (R() - 0.5) * h, h * 0.2, z + (R() - 0.5) * h, R, R() * 0.6, R() * 3, R() * 0.6, k % 3 ? M.slab : M.snow);
       });
       // το πλοίο πίσω, πιο γερμένο
       const q = S.hull.clone();
-      q.position.set(40.4, -0.6, 1.0);
+      q.position.set(40.4, -0.6, 2.6);
       q.rotation.set(0.2, 0, 0.05);
       g.add(q);
       S.hull2 = q;
       ladder(g, 46, 9.6, PI, 0, 6.4, true).rotation.x = -0.16;
-      B(g, 2.4, 6, 0.2, M.hull, 46, 2.6, 7.6, 0.18, 0, 0, 2.6);
       // το πλοίο που ήρθε: πλώρη παγοθραυστικού, ράμπα, προβολέας
       const RS = new THREE.Group(),
         BW = [];
@@ -1113,7 +1113,7 @@
     const w = flat(g, 19.8, 10.8, M.sea, 2, -0.5, -28.5, 1);
     w.rotation.z = 0.012;
     w.userData.dyn = true;
-    quiet(B(g, 20, 0.1, 11, M.black, 2, -2.2, -28.5));
+    quiet(B(g, 20, 0.1, 11, M.black, 2, -2.6, -28.5));
     // χαμηλά τοιχώματα κάτω από το 0
     [[2, -23.05, 20, 0.1], [2, -33.95, 20, 0.1], [-7.95, -28.5, 0.1, 11], [11.95, -28.5, 0.1, 11]].forEach((q) => B(g, q[2], 2.2, q[3], M.red, q[0], -1.1, q[1], 0, 0, 0, 1.7));
     const R = KIT.rnd(70);

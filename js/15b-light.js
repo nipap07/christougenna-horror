@@ -117,7 +117,7 @@ const MOOD = (() => {
       o.updateMatrix();
       o.matrixWorld.copy(o.matrix);
     });
-    moon.shadow.needsUpdate = true;
+    moon.shadow.needsUpdate = moon.intensity > 0.02; // κάτω από το κατάστρωμα δεν φτάνει φεγγάρι
   }
 
   // ---- Κάθε καρέ, λίγο πριν ζωγραφιστεί ο κόσμος ----
