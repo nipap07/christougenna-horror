@@ -7,7 +7,7 @@
 #
 # Τι μένει από τον άνθρωπο: ο χρόνος, οι γοφοί, η πλάτη, οι ώμοι, το κεφάλι, τα χέρια και τα πόδια, βήμα βήμα. Κάθε κύκλος είναι
 # τέσσερις διαφορετικοί διασκελισμοί (οκτώ βήματα). Τι διορθώνεται: το πέλμα που πατά μένει στη θέση του, τα γόνατα δεν κλειδώνουν,
-# και το δεξί χέρι κρατά το όπλο έξω από τον γοφό με το 60% της δικής του κίνησης πάνω σε αυτή τη στάση.
+# και το δεξί χέρι κρατά το όπλο έξω από τον γοφό με το 45% της δικής του κίνησης πάνω σε αυτή τη στάση.
 import json, sys, struct, itertools, os
 import numpy as np
 from scipy.spatial.transform import Rotation as Ro
@@ -206,7 +206,7 @@ def bend(D, X, s):
     D["ball" + s] = tip(R, -g1(np.maximum(0, down - room), 0.5, mode="wrap")) * D["ball" + s]
 
 
-def make(G, still=False, sm=45, M=6, pitch=2, lean=0, low=0.014, wide=0, arm="Walk_Loop", keep=0.6, out=0, name=""):
+def make(G, still=False, sm=45, M=6, pitch=2, lean=0, low=0.014, wide=0, arm="Walk_Loop", keep=0.45, side=6, out=0, name=""):
     TK = [take(g[0], sm, still, (g[1], g[2]) if still else None) for g in G]
     if still:
         G, V = [(g[0], g[3], g[4]) for g in G], 0
@@ -251,11 +251,14 @@ def make(G, still=False, sm=45, M=6, pitch=2, lean=0, low=0.014, wide=0, arm="Wa
         Q[k] = Ro.from_rotvec([0, -y * z, 0]) * Q[k]
         Q[k] = tip(Q[k] * W0[k].inv(), (pitch - h) * z) * Q[k]
     f = np.degrees(np.arcsin(-(Q["Head"] * W0["Head"].inv()).apply([0, 0, 1])[:, 1])) - pitch  # ως 12 μοίρες πάνω-κάτω όπως είναι, από εκεί και πέρα μαλακώνει
-    Q["Head"] = tip(Q["Head"] * W0["Head"].inv(), -0.65 * np.sign(f) * np.maximum(0, abs(f) - 12)) * Q["Head"]
+    for k, z in (("Head", 0.65), ("neck_01", 0.5)):
+        Q[k] = tip(Q[k] * W0[k].inv(), -z * np.sign(f) * np.maximum(0, abs(f) - 12)) * Q[k]
     old = dict(Q)
     for k in ("upperarm_r", "lowerarm_r", "hand_r"):
         l = old[SK[k]["par"]].inv() * old[k]
         Q[k] = Q[SK[k]["par"]] * (Ro.from_quat(ARM[arm][k]) * Ro.from_rotvec((l.mean().inv() * l).as_rotvec() * keep))
+    for k in ("upperarm_r", "lowerarm_r", "hand_r"):
+        Q[k] = Ro.from_rotvec([0, 0, rad(-side)]) * Q[k]
     if out:  # πιο ογκώδες σώμα: το αριστερό χέρι ανοίγει
         for k in ("upperarm_l", "lowerarm_l", "hand_l"):
             Q[k] = Ro.from_rotvec([0, 0, rad(out)]) * Q[k]
@@ -370,18 +373,18 @@ if WHO == "man":
     walk = cycle(f(132, 17, 18, 19, 20, 21, 22), 1.3, 2.3, 1.0)
     run = cycle(f(35, 18, 21, 24, 25, 26), 2.3, 5.5, 0.7, sm=30, turn=20)
     slow = cycle(f(91, 14), 0.6, 1.2, 1.45, turn=20)
-    A = dict(walk=dict(pitch=6, lean=2), run=dict(pitch=5, lean=1, wide=0.022), slow=dict(pitch=8, lean=2, wide=0.05), idle=dict(pitch=8, lean=4, low=0.03, wide=-0.03))
+    A = dict(walk=dict(pitch=6, lean=2), run=dict(pitch=5, lean=1, wide=0.022, side=11), slow=dict(pitch=8, lean=2, wide=0.05), idle=dict(pitch=8, lean=4, low=0.03, wide=-0.03))
     idle = ("77_02", 0, 900, 228, 816)
 else:
     walk = cycle(f(91, 17), 1.4, 2.1, 0.95)
     run = cycle(f(35, 17, 19, 20, 22, 23), 2.3, 5.5, 0.7, sm=30, turn=20)
     slow = cycle(f(91, 14), 0.5, 1.2, 1.45, turn=20)
-    A = dict(walk=dict(pitch=5, lean=1, wide=0.055), run=dict(pitch=4, lean=2, wide=0.045), slow=dict(pitch=7, lean=0, wide=0.05), idle=dict(pitch=6, lean=3, low=0.03, wide=-0.075))
+    A = dict(walk=dict(pitch=5, lean=1, wide=0.075), run=dict(pitch=4, lean=2, wide=0.045), slow=dict(pitch=7, lean=0, wide=0.06), idle=dict(pitch=6, lean=3, low=0.03, wide=-0.075))
     idle = ("77_02", 0, 900, 60, 600)
 
 
 def person(**k):
-    b = lambda n: {**A[n], **{q: A[n].get(q, 0.014 if q == "low" else 0) + v for q, v in k.items() if q != "arm"}}
+    b = lambda n: {**A[n], **{q: A[n].get(q, dict(low=0.014, side=6).get(q, 0)) + v for q, v in k.items() if q != "arm"}}
     c = dict(
         Walk_Loop=make(walk, name="Walk_Loop", **b("walk")),
         Run_Loop=make(run, sm=30, arm="Run_Loop", name="Run_Loop", **b("run")),
@@ -396,5 +399,5 @@ def person(**k):
 
 own = person()
 ARM = json.load(open(f"{HERE}/arm.json"))[WHO + "_heavy"]
-heavy = person(lean=5, pitch=4, low=0.028, wide=0.022, out=7)
+heavy = person(lean=5, pitch=4, low=0.028, wide=0.022, out=7, side=2)
 write(dict(own=own, heavy=heavy), OUT)
