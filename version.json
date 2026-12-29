@@ -1,5 +1,5 @@
 {
- "v": "6acf303e1e43",
+ "v": "c37fe4bd5d02",
  "files": {
   "assets/fonts/barlow-condensed-600.woff2": "215a93c696f44203",
   "assets/fonts/fell-sc.woff2": "f0f85c4edd2c3dc6",
@@ -136,9 +136,9 @@
   "js/31-level-run.js": "1aa84ba63b59f7fe",
   "js/31b-scares.js": "b02a2deffbd8bc48",
   "js/32-rewards.js": "3f05ab901f6c84fc",
-  "js/33-road.js": "f05c4d4724bc2a55",
-  "js/33a-gifts.js": "0e42849b3e7a6d4b",
-  "js/33b-road-view.js": "6fccce87ca544746",
+  "js/33-road.js": "71c632e0e7c6f380",
+  "js/33a-gifts.js": "15f582f33159efdc",
+  "js/33b-road-view.js": "f303a703952e5ac5",
   "js/40-speed.js": "514d5d8be0c0cbcb",
   "js/40b-stages.js": "4222753f283ba72e",
   "js/99-start.js": "a3148dc5019f414f",
