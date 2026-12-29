@@ -23,10 +23,10 @@
 | `textures/factory_wall_*.jpg` | Factory Brick | Rob Tuytel | https://polyhaven.com/a/factory_brick | CC0 |
 | `textures/factory_floor_*.jpg` | Hangar Concrete Floor | Dimitrios Savva | https://polyhaven.com/a/hangar_concrete_floor | CC0 |
 | `textures/pipe_*.jpg` | Rusty Metal Sheet | Amal Kumar | https://polyhaven.com/a/rusty_metal_sheet | CC0 |
-| `models/woman.glb`, `models/woman_hair.glb`, `models/man_c.glb`, `models/man_hair_c.glb` | Βασικό σώμα, δέρματα young_caucasian_female2 και young_caucasian_male2, μαλλιά long01 και short01, eyebrow009/010, eyelashes01/02, μάτια | MakeHuman Community (Data Collection AB, Joel Palmius, Jonas Hauquier) | https://github.com/makehumancommunity/makehuman και https://github.com/Makehuman-2/MH2_Asset_Repository_CCO | CC0 |
-| `models/folk.glb` | Βασικό σώμα και μορφοποιήσεις, δέρματα young_caucasian_male, old_caucasian_male, old_asian_male, middleage_caucasian_female, μαλλιά short02, short04, ponytail01, eyebrow001/009, eyelashes01, μάτια | MakeHuman Community (Data Collection AB, Joel Palmius, Jonas Hauquier) | https://github.com/makehumancommunity/makehuman και https://github.com/Makehuman-2/MH2_Asset_Repository_CCO | CC0 |
-| `models/drowned.glb` | Βασικό σώμα και μορφοποιήσεις, δέρμα old_caucasian_male (μόνο για πόρους και ρυτίδες), δόντια teeth_shape01 | MakeHuman Community (Data Collection AB, Joel Palmius, Jonas Hauquier) | https://github.com/makehumancommunity/makehuman και https://github.com/Makehuman-2/MH2_Asset_Repository_CCO | CC0 |
-| σκελετός μέσα στα `models/folk.glb`, `man_c.glb`, `woman.glb`, `mon_*.glb`, `drowned.glb` | Universal Base Characters (Standard): Superhero Male και Female | Quaternius | https://quaternius.com/packs/universalbasecharacters.html | CC0 |
+| `models/woman_c.glb`, `models/woman_hair_c.glb`, `models/man_c.glb`, `models/man_hair_c.glb` | Βασικό σώμα, δέρματα young_caucasian_female2 και young_caucasian_male2, μαλλιά long01 και short01, eyebrow009/010, eyelashes01/02, μάτια | MakeHuman Community (Data Collection AB, Joel Palmius, Jonas Hauquier) | https://github.com/makehumancommunity/makehuman και https://github.com/Makehuman-2/MH2_Asset_Repository_CCO | CC0 |
+| `models/folk_c.glb` | Βασικό σώμα και μορφοποιήσεις, δέρματα young_caucasian_male, old_caucasian_male, old_asian_male, middleage_caucasian_female, μαλλιά short02, short04, ponytail01, eyebrow001/009, eyelashes01, μάτια | MakeHuman Community (Data Collection AB, Joel Palmius, Jonas Hauquier) | https://github.com/makehumancommunity/makehuman και https://github.com/Makehuman-2/MH2_Asset_Repository_CCO | CC0 |
+| `models/drowned_c.glb` | Βασικό σώμα και μορφοποιήσεις, δέρμα old_caucasian_male (μόνο για πόρους και ρυτίδες), δόντια teeth_shape01 | MakeHuman Community (Data Collection AB, Joel Palmius, Jonas Hauquier) | https://github.com/makehumancommunity/makehuman και https://github.com/Makehuman-2/MH2_Asset_Repository_CCO | CC0 |
+| σκελετός μέσα στα `models/folk_c.glb`, `man_c.glb`, `woman_c.glb`, `mon_*_c.glb`, `drowned.glb` | Universal Base Characters (Standard): Superhero Male και Female | Quaternius | https://quaternius.com/packs/universalbasecharacters.html | CC0 |
 | `models/hero_anims.glb` | Universal Animation Library (Standard), 18 κινήσεις | Quaternius | https://quaternius.com/packs/universalanimationlibrary.html | CC0 |
 | `../js/01b-icons.js` | Εικονίδια, απλοποιημένα και με δικά μας χρώματα· λίγα είναι εξ ολοκλήρου δικά μας | Lorc, Delapouite και συνεργάτες | https://game-icons.net | CC BY 3.0 (θέλει αναφορά: `credits.html`) |
 | `ui/arctic-map.webp` | Ακτογραμμές του χάρτη | Natural Earth | https://www.naturalearthdata.com | Κοινό κτήμα |
@@ -40,7 +40,7 @@
 
 ## Επεξεργασία
 
-Τα αρχεία με κατάληξη `_c` (`man_c`, `man_hair_c`, `mon_giatros_c`, `mon_chasapis_c`) είναι τα ίδια σχήματα με εικόνα ξαναβαμμένη με κώδικα (`tools/colour`), χωρίς νέα πηγή.
+Τα μοντέλα με κατάληξη `_c` είναι τα ίδια σχήματα με εικόνα ξαναβαμμένη με κώδικα (`tools/colour`), χωρίς νέα πηγή.
 
 Τα μοντέλα κατέβηκαν σε μορφή glTF με υφές 1k και πακεταρίστηκαν σε ένα αρχείο `.glb` το καθένα, με υφές JPEG έως 1024 px (`gltf-transform resize` και `gltf-transform jpeg`). Η γεωμετρία δεν άλλαξε.
 
@@ -60,7 +60,7 @@
 
 ## Ο Πνιγμένος
 
-`models/drowned.glb` (Greenland): δικό μας σχέδιο, φτιαγμένο με κώδικα στο Blender (`tools/monsters/drowned*.py`). Αναλογίες, πρόσωπο, ρούχα, σχοινί, μαλλιά, πάγος, χρώματα και οι δέκα κινήσεις είναι δικά μας, χωρίς εικόνα-οδηγό. Από έξω ήρθαν μόνο το βασικό σώμα, η φωτογραφία του δέρματος και τα δόντια του MakeHuman (CC0) και ο σκελετός του Quaternius (CC0). Η φωνή του φτιάχνεται με κώδικα (`js/08b-voices.js`). Δεν απεικονίζει πραγματικό πρόσωπο.
+`models/drowned_c.glb` (Greenland): δικό μας σχέδιο, φτιαγμένο με κώδικα στο Blender (`tools/monsters/drowned*.py`). Αναλογίες, πρόσωπο, ρούχα, σχοινί, μαλλιά, πάγος, χρώματα και οι δέκα κινήσεις είναι δικά μας, χωρίς εικόνα-οδηγό. Από έξω ήρθαν μόνο το βασικό σώμα, η φωτογραφία του δέρματος και τα δόντια του MakeHuman (CC0) και ο σκελετός του Quaternius (CC0). Η φωνή του φτιάχνεται με κώδικα (`js/08b-voices.js`). Δεν απεικονίζει πραγματικό πρόσωπο.
 
 ## Λόγκο
 
@@ -68,7 +68,7 @@
 
 Προέλευση: ο Νίκος δήλωσε στις 19/12/2026 ότι η αρχική εικόνα και το πρότυπο της φιγούρας με την κουκούλα προέρχονται από το ίντερνετ, ότι το πρόσωπο είναι το δικό του, και ότι αναλαμβάνει ο ίδιος την ευθύνη για τη χρήση του λόγκου. Άδεια χρήσης της αρχικής εικόνας δεν έχει καταγραφεί.
 
-Οι άλλοι άνθρωποι (`models/folk.glb`: εργάτες, κρατούμενοι, Στρατηγός): τέσσερα πρόσωπα και σώματα δικά μας, φτιαγμένα με κώδικα πάνω στη βάση του MakeHuman (`tools/lady/people.py`, `folk.py`, `paint_folk.py`). Όλοι ενήλικες· δεν απεικονίζουν πραγματικά πρόσωπα. Ο σκελετός είναι του Quaternius (CC0) και οι κινήσεις ίδιες με των ηρώων. Τα ρούχα και τα εξαρτήματά τους φτιάχνονται από τον κώδικα του παιχνιδιού. Η αντιγραφή του σκελετού γίνεται με το `SkeletonUtils.js` της three.js (άδεια MIT).
+Οι άλλοι άνθρωποι (`models/folk_c.glb`: εργάτες, κρατούμενοι, Στρατηγός): τέσσερα πρόσωπα και σώματα δικά μας, φτιαγμένα με κώδικα πάνω στη βάση του MakeHuman (`tools/lady/people.py`, `folk.py`, `paint_folk.py`). Όλοι ενήλικες· δεν απεικονίζουν πραγματικά πρόσωπα. Ο σκελετός είναι του Quaternius (CC0) και οι κινήσεις ίδιες με των ηρώων. Τα ρούχα και τα εξαρτήματά τους φτιάχνονται από τον κώδικα του παιχνιδιού. Η αντιγραφή του σκελετού γίνεται με το `SkeletonUtils.js` της three.js (άδεια MIT).
 
 `assets/ui/loading.jpg` — εικόνα της οθόνης φόρτωσης. Την έφτιαξε ο Πέτρος με το ChatGPT για το παιχνίδι (το επιβεβαίωσε ο Νίκος στις 25/12/2026).
 

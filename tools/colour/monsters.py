@@ -56,7 +56,7 @@ def thermastis():
     IRON = [11545, 10419, 10609, 11362, 10685, 11979, 11594, 10440, 10455, 10630, 10645]; s.paint(IRON, 0x3f3b3a, 0x2c2826, .6, 1., 0x8a837b, .6); rust(s, IRON, .75)
     CO = s.rest(s.metal) + HE + VI; CO = list(dict.fromkeys(CO)); s.paint(CO, 0x74482c, 0x54382a, .8, .95, 0xb97f50, .45); s.tint(CO, sm(.50, .64, s.B * .65 + s.D * .35) * .75, 0x2f6456); s.tint(CO, sm(.55, .75, s.A) * sm(1.62, 1.9, s.y) * .7, 0x14100f); s.tint(HE, sm(-.1, .9, s.nor[..., 1]) * .25, 0x1a1512)
     s.paint(s.rest(), 0x2f241d, 0x201b19, .6, 1.1)
-    write(s, {1: AP, 2: TR, 3: TU + ARM, 5: [5904], 8: [5250, 5755, 5635, 8504, 8746], 9: [9482, 10218], 10: [2558, 2754], 11: BOOT, 12: IRON, 13: CO}); s.finish("mon_thermastis_c", .95)
+    write(s, {1: AP, 2: TR, 3: TU + ARM, 5: [5904], 8: [5250, 5755, 5635, 8504, 8746], 9: [9482, 10218], 10: [2558, 2754], 11: BOOT, 12: IRON, 13: CO}); s.finish("mon_thermastis_c", .7)
 
 def plasma():
     # Πλάσμα: νεκρό δέρμα με λαδί και μελανιές, μαύρα δάχτυλα, κουρέλι, λινές λωρίδες, σκουριασμένα καρφιά
@@ -66,7 +66,7 @@ def plasma():
     s.tint(SK, np.maximum(sm(.78, 1.02, s.x), sm(.16, .03, s.y)) * .75, 0x171315); s.tint(SK, s.red * .5, 0x3a1a18)
     s.paint(RAG, 0x292019, 0x1c1a1c, .8, 1.3, None, 0, .1, .75); s.paint([13724], 0x3a3022, 0x26211d, .7, 1.3); s.paint([13506], 0x4a3826, 0x2c241d, .6, 1.); MET = s.rest(s.metal); s.paint(MET, 0x4d4a48, 0x393330, .5, 1., 0x8f8880, .5); rust(s, MET, .9, 0x75391a)
     CL = [i for i in s.rest() if s.size[i] < 700 and (box(s, i)[1][0] > 1.1 or box(s, i)[0][0] < -1.1)]; s.paint(CL, 0x2c2320, 0x1a1617, .6, 1.); s.paint(s.rest(), 0x4a4336, 0x322a24, .7, 1.)
-    write(s, {2: RAG, 4: SK, 9: CL, 10: [13724, 13506] + [i for i in s.ids if 13800 < i < 16400], 12: MET}); s.finish("mon_plasma_c", .85)
+    write(s, {2: RAG, 4: SK, 9: CL, 10: [13724, 13506] + [i for i in s.ids if 13800 < i < 16400], 12: MET}); s.finish("mon_plasma_c", .75)
 
 def drowned():
     # Ο Πνιγμένος: βρεγμένο ναυτικό μάλλινο, κιτρινισμένος μουσαμάς, γκριζογάλανο δέρμα με μοβ αρθρώσεις, σκοινί, σκουριά

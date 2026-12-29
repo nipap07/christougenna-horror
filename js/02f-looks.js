@@ -183,7 +183,7 @@ const LOOKS = {};
     mats: [[0x3a4250, 0x202833, .5], [0x5a2f48, 0x2a2438, .4], [0x26344c, 0x1b2030, .4], [0x4c2c44, 0x28283e, .4], [0x6e8290, 0x4a4a68, .45], [0x33465a, 0x222c3e, .5], [0x2c3a52, 0x202436, .5], [0x5a6468, 0x3a444e, .8], [0x4a4440, 0x262b36, .45], [0x1a2230, 0x121826, .35], [0x6a7478, 0x3e4852, .8], [0x18202e, 0x10141e, .35], [0x5e6e7c, 0x4a3e3a, .35, .5], [0x7a7058, 0x3e5a5a, .35, .5]],
     glsl:
       "float v=lkN(p*7.)*.6+lkN(p*19.)*.4,up=smoothstep(-.1,.85,n.y+(v-.5)*.9),k=lkC(p*6.5,.09);" +
-      "c=mix(vec3(.004,.014,.034),vec3(.025,.09,.17),clamp(L*1.8+v*.3,0.,1.));c=mix(c,mB*vec3(.62,.86,1.25),.72);" +
+      "c=mix(vec3(.004,.014,.034),vec3(.025,.09,.17),clamp(L*1.8+v*.3,0.,1.));c=mix(c,mB*vec3(.55,.76,1.12),.62);" +
       "up*=smoothstep(.42,.72,v+up*.22);c=mix(c,vec3(.19,.32,.43),up*.75);" +
       "c=mix(c,vec3(.4,.7,.85),k*.4);ro=mix(.16,.75,up);me=max(.05,vMt.y*(1.-up));" +
       // βαθύ φως μέσα από τον πάγο, δυνατό στις άκρες και μέσα στο κλουβί του κεφαλιού
@@ -280,7 +280,7 @@ const LOOKS = {};
     glsl:
       "float v=lkN(p*6.+vec3(0.,uT*.03,0.)),g=step(12.5,i_),k=lkC(p*vec3(8.,4.,8.),.075)*(1.-g*.3);" +
       "vec3 cl=floor(p*42.);float st=step(.982,lkH(cl))*(1.-smoothstep(.12,.42,length(fract(p*42.)-.5)))*(.6+.4*sin(uT*1.3+cl.x));" +
-      "c=mix(mB*.72+vec3(.003,.001,.007),mB*.62,g);ro=mix(vMt.x,.24,g);me=vMt.y;" +
+      "c=mix(mB*.48+vec3(.003,.001,.007),mB*.62,g);ro=mix(vMt.x,.24,g);me=vMt.y;" +
       "float deep=smoothstep(1.2,.3,p.y)*smoothstep(.45,.75,v);" +
       "e=vec3(.3,.03,.75)*k*.85+vec3(.05,.004,.15)*deep*.55+vec3(.75,.55,1.)*st*1.2*(1.-g)+vec3(.06,.008,.15)*fr+vec3(.8,.35,1.4)*old*1.5;",
     more(K) {
@@ -403,7 +403,7 @@ const LOOKS = {};
     mats: [[0x6a6052, 0x3e342c, .8], [0x3a1a16, 0x20140f, .9], [0x3a1816, 0x1e1210, .9], [0x4a2a20, 0x2a1a16, .9], [0xffffff, 0xffffff, .5], [0x3a2a20, 0x201814, .9], [0xffffff, 0xffffff, .5], [0x6a5a40, 0x3a3024, .9], [0x4a3020, 0x2a1c14, .6], [0x2c1c1a, 0x140e10, .3], [0x6e6048, 0x46302a, .9], [0x20181a, 0x141012, .5], [0x5a5654, 0x7a3a1a, .4, .5], [0x7a6238, 0x4a4430, .4, .6]],
     glsl:
       "float v=lkN(p*8.),w=lkN(p*30.),k=lkC(p*vec3(9.,5.,9.),.085); float sk=step(3.5,i_)*step(i_,4.5);" +
-      "c=mix(vec3(.5,.47,.41),vec3(.86,.83,.75),v)*(.35+smoothstep(0.,.16,L)*.75);c=mix(c,vec3(.40,.27,.13),smoothstep(.52,.78,v)*.55);c=mix(c,vec3(.27,.26,.34),smoothstep(.55,.8,lkN(p*13.+4.))*.6);c=mix(c,vec3(.3,.2,.13),smoothstep(.6,.85,w)*.4);c=mix(mB*1.1,c,sk);" +
+      "c=mix(vec3(.5,.47,.41),vec3(.86,.83,.75),v)*(.35+smoothstep(0.,.16,L)*.75);c=mix(c,vec3(.36,.20,.075),smoothstep(.45,.75,v)*.7);c=mix(c,vec3(.15,.145,.21),smoothstep(.50,.78,lkN(p*13.+4.))*.7);c*=.82;c=mix(c,vec3(.3,.2,.13),smoothstep(.6,.85,w)*.4);c=mix(mB*1.1,c,sk);" +
       "c=mix(c,vec3(.02,.006,.006),k*sk);" +
       "float so=smoothstep(.62,.88,abs(p.x))*sk;c=mix(c,vec3(.03,.02,.02),so);" + // χέρια βουτηγμένα στο μαύρο
       "ro=mix(vMt.x,.85,k*sk);me=vMt.y;" +

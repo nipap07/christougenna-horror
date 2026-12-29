@@ -948,7 +948,7 @@ const GIFTS = (() => {
     "knife.bone": "<g transform='rotate(45 32 32)'><path d='M27 36Q24 12 36-8 40 14 37 36z' fill='#dccfae' stroke='#4a3a28'/><path d='M27 31l-6-3 6-3M27 23l-5-4 6-2M29 14l-4-4 6-1' fill='#dccfae' stroke='#4a3a28'/><rect x='21' y='36' width='22' height='5' rx='2.4' fill='#b7a57f' stroke='#2a1c12'/><rect x='28' y='41' width='8' height='14' rx='2' fill='#3a1914'/><path d='M28 45h8M28 50h8' stroke='#b01c18' stroke-width='1.6'/>" + SK(32, 61, 0.55, "#ff4a2a") + "</g>",
     "knife.key": "<g transform='rotate(45 32 32)' stroke='#1a1210' stroke-width='1'><path d='M29.5 42V4L32-9 34.5 4V42z' fill='#8c7c6c'/><path d='M34 2h12v5h-6v4h4v4h-4v4h6v5H34z' fill='#776757'/><rect x='27' y='38' width='10' height='4' rx='1.5' fill='#a5652f'/><path fill-rule='evenodd' d='M32 41q12 0 12 12T32 66 20 53t12-12zm0 6q-6 0-6 6.5t6 6.5 6-6.5-6-6.5z' fill='#8c7c6c'/></g>",
   };
-  // Πορτρέτο μορφής (assets/ui/looks.webp: πάνω οι έξι κανονικές, κάτω οι σκοτεινές, φωτογραφίες των ίδιων των σχημάτων)
+  // Πορτρέτο μορφής (assets/ui/looks_c.webp: πάνω οι έξι κανονικές, κάτω οι σκοτεινές, φωτογραφίες των ίδιων των σχημάτων)
   const face = (id) => "--i:" + MON6.indexOf(id.replace("2", "")) + ";--r:" + (/2$/.test(id) ? 1 : 0),
     art = (g) =>
       g.big ? "<picture class=\"rdP lkP\" style=\"" + face(g.id) + "\"></picture>"

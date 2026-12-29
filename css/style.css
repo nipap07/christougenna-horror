@@ -3065,7 +3065,7 @@ html.hold #load {
 /* δώρα-έκπληξη (js/33a-gifts.js): κουτιά πάνω στον δρόμο, πιθανότητες, άνοιγμα */
 .lkP {
   display: block;
-  background: url(../assets/ui/looks.webp) calc(var(--i) * 20%) calc(var(--r) * 100%) / 600% 200%;
+  background: url(../assets/ui/looks_c.webp) calc(var(--i) * 20%) calc(var(--r) * 100%) / 600% 200%;
 }
 .rdS.bx > .in {
   display: block;
