@@ -1269,7 +1269,7 @@ FEAR.add(
       }
       if (a !== "floes") return aboard(dt, q, S, r, x, z);
       if (r.in) (r.in = r.own = null), hide(q), dim(warm, 0, 0.1);
-      if (r.fl < 0) (r.fl = 0), once("floes"), play("crack", 1, x, z - 4, true), GUIDE.say && GUIDE.say("run");
+      if (r.fl < 0) (r.fl = 0), once("floes"), play("crack", 1, x, z - 4, true); // χωρίς εικονίδιο εδώ: θα έκρυβε το πρώτο του σκαρφάλωμα
       r.fl += dt;
       G.perch = perch(dt, q, r, x, z); // στέκεται εκεί που δεν πατά κανείς άλλος
       if (G.perch) return;
