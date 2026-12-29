@@ -812,26 +812,79 @@ FEAR.add(
       camRoll = G.roll;
     };
     // το πλήρωμα στον πάγο της τραπεζαρίας: τέσσερις, και μετά τρεις
+    // Ναύτες: σκούρα μάλλινα, ψηλός γιακάς, σκούφος. Ένας φορά το κίτρινο αδιάβροχο, για να τον θυμάσαι όταν λείψει.
+    // [x, z, στροφή, ποιος, παλτό, παντελόνι, σκούφος]
+    const MEN = [
+      [1.42, -21.7, -1.5, "alex", 0x18222e, 0x14181d, 0x3a1614], // σε κοιτά κατάματα
+      [1.45, -20.4, -1.35, "maker1", 0x2b2f33, 0x1a1c1e, 0x1a242e], // μαζεμένος κάτω, αγκαλιά τα γόνατα
+      [1.42, -19.05, -1.571, "tobias", 0x8f7000, 0x171c22, 0x14181c], // το χέρι του στον πάγο
+      [1.5, -17.75, -0.45, "peter", 0x22303c, 0x171b20, 0x23282c], // γυρισμένος στο πλάι, το χέρι μπροστά στο πρόσωπο
+    ];
     const crew = (i) => {
       if (!GREEN.men) {
-        GREEN.men = [[1.45, -21.7, -1.4, 0x3a4a5a], [1.52, -20.4, -1.75, 0x5a4a32], [1.4, -19.05, -1.5, 0x2e3a30], [1.5, -17.8, -1.2, 0x4a3030]].map((q, k) => {
+        GREEN.men = MEN.map((q) => {
           const g = new THREE.Group();
           g.userData.body = new THREE.Group();
           g.position.set(q[0], 0, q[1] + OZ);
           g.rotation.y = q[2];
           scene.add(g);
-          NPCQ.push({ g, ice: true, o: { coat: q[3], pants: 0x24282c, boots: 0x14110e, skin: 0x8fa6b4, hair: 0x2a2420, s: 1, who: ["alex", "maker1", "tobias", "peter"][k] } });
+          NPCQ.push({ g, ice: true, o: { coat: q[4], pants: q[5], boots: 0x0c0d0e, skin: 0x8fa6b4, hair: 0x2a2420, s: 1, who: q[3], as: { cap: 0, apron: 0, polo: 1, beanie: q[6], wear: { coat: q[4], pants: q[5], boots: 0x0c0d0e, fabric: { coat: q[3] === "tobias" ? "leather" : "knit", pants: q[3] === "tobias" ? "leather" : "wool" } } } } });
           return g;
         });
       }
       G.men = i > 5 ? 3 : 4;
     };
-    // μόλις ντυθούν, η κίνησή τους σταματά για πάντα σε μια στιγμή της (όποιος έχει nc και δεν κουνιέται μένει ακίνητος, js/02c-npc.js)
+    // Στρίβει ένα κόκαλο ώστε το παιδί του να κοιτά προς (δεξιά του, πάνω, μπροστά του)
+    const ga = new THREE.Vector3(),
+      gb = new THREE.Vector3(),
+      gq = new THREE.Quaternion(),
+      gw = new THREE.Quaternion();
+    const aim = (n, a, b, x, y, z) => {
+      const o = n.bones[a],
+        r = n.g.rotation.y;
+      n.bones[b].getWorldPosition(gb).sub(o.getWorldPosition(ga)).normalize();
+      ga.set(-x * Math.cos(r) + z * Math.sin(r), y, x * Math.sin(r) + z * Math.cos(r)).normalize();
+      gq.setFromUnitVectors(gb, ga);
+      o.getWorldQuaternion(gw).premultiply(gq);
+      o.parent.getWorldQuaternion(gq).invert();
+      o.quaternion.copy(gq.multiply(gw));
+      o.updateMatrixWorld(true);
+    };
+    const nod = (n, a, x, y, z) => ((n.bones[a].rotation.x += x), (n.bones[a].rotation.y += y), (n.bones[a].rotation.z += z), n.bones[a].updateMatrixWorld(true));
+    const drop = (n, y, z) => {
+      const p = n.bones.pelvis,
+        r = n.g.rotation.y;
+      p.getWorldPosition(ga);
+      ga.y += y;
+      (ga.x += z * Math.sin(r)), (ga.z += z * Math.cos(r));
+      p.position.copy(p.parent.worldToLocal(ga));
+      p.updateMatrixWorld(true);
+    };
+    const arm = (n, s, u, l, h) => (aim(n, "upperarm_" + s, "lowerarm_" + s, ...u), aim(n, "lowerarm_" + s, "hand_" + s, ...l), aim(n, "hand_" + s, "middle_01_" + s, ...h));
+    const leg = (n, s, u, l) => (aim(n, "thigh_" + s, "calf_" + s, ...u), aim(n, "calf_" + s, "foot_" + s, ...l));
+    // δεξιά και αριστερά είναι του ναύτη
+    const POSE = [
+      (n) => (arm(n, "r", [0.4, -0.85, 0.25], [-0.25, -0.35, 0.8], [0, 0.5, 0.8]), arm(n, "l", [-0.35, -0.9, 0.2], [0.05, -0.75, 0.6], [0, -0.6, 0.7]), nod(n, "Head", 0, 0, 0.12)),
+      (n) => (drop(n, -0.56, -0.12), leg(n, "r", [0.22, 0.25, 0.9], [0.02, -0.95, -0.25]), leg(n, "l", [-0.2, 0.12, 0.95], [-0.02, -0.95, -0.2]), aim(n, "spine_01", "neck_01", 0, 0.86, 0.5), arm(n, "r", [0.35, -0.5, 0.8], [-0.85, -0.1, 0.35], [-0.9, -0.2, 0.2]), arm(n, "l", [-0.35, -0.45, 0.8], [0.85, 0.1, 0.35], [0.9, 0, 0.2])),
+      (n) => (arm(n, "r", [0.86, 0.12, 0.42], [0.12, 0.93, 0.25], [0.05, 1, 0.08]), arm(n, "l", [-0.5, -0.75, 0.45], [-0.12, -0.1, 0.98], [-0.05, 0.9, 0.3])),
+      (n) => (arm(n, "r", [0.35, 0.2, 0.9], [-0.75, 0.6, 0.1], [-0.8, 0.5, 0]), arm(n, "l", [-0.25, -0.9, 0.1], [0.3, -0.7, 0.5], [0.4, -0.7, 0.4]), aim(n, "spine_02", "neck_01", 0.12, 0.97, -0.12)),
+    ];
+    // μόλις ντυθούν, παίρνουν τη στάση που τους βρήκε ο πάγος, και δεν την αφήνουν ποτέ (n.still, js/02c-npc.js)
     const freeze = () =>
       NPC.list.forEach((n) => {
         if (!n.q.ice || n.q.nc || !n.mixer) return;
-        n.mixer.update(0.7 + GREEN.men.indexOf(n.g) * 0.55);
+        const k = GREEN.men.indexOf(n.g);
+        n.mixer.setTime(0.3 + k * 0.5);
         n.q.nc = {};
+        n.still = true;
+        n.g.updateMatrixWorld(true);
+        POSE[k](n);
+        const M = new Map();
+        n.wrap.traverse((o) => {
+          if (!o.isMesh) return;
+          const fr = (m) => (M.has(m) || M.set(m, GREEN.frost(m, k === 2 ? 0.45 : 0.85)), M.get(m));
+          o.material = Array.isArray(o.material) ? o.material.map(fr) : fr(o.material);
+        });
       });
     const menTick = () => (area() === "below" && freeze(), GREEN.men.forEach((g, k) => (g.visible = area() === "below" && (k !== 2 || G.men === 4))));
 

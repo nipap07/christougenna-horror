@@ -374,6 +374,30 @@ const GREEN = (() => {
     m.customProgramCacheKey = () => "rime";
     return m;
   };
+  // Πάχνη επάνω στο πλήρωμα: κρύο δέρμα, κρύα ρούχα, άσπρο στους ώμους, στα μαλλιά και σε κηλίδες. Αντίγραφο υλικού: οι ίδιοι χαρακτήρες
+  // αλλού μένουν όπως ήταν.
+  G.frost = (m, k) => {
+    if (!m.isMeshStandardMaterial) return m;
+    const c = m.clone(),
+      was = m.onBeforeCompile,
+      key = m.customProgramCacheKey();
+    c.onBeforeCompile = (sh, r) => {
+      was && was.call(m, sh, r);
+      sh.uniforms.tFr = { value: T.ice };
+      sh.uniforms.uFr = { value: k };
+      sh.vertexShader = sh.vertexShader.replace("void main() {", "varying vec3 vFp;\nvarying vec3 vFn;\nvoid main() {").replace("#include <project_vertex>", "#include <project_vertex>\nvFp = (modelMatrix * vec4(transformed, 1.0)).xyz;\nvFn = normalize(mat3(modelMatrix) * objectNormal);");
+      sh.fragmentShader = sh.fragmentShader.replace("void main() {", "varying vec3 vFp;\nvarying vec3 vFn;\nuniform sampler2D tFr;\nuniform float uFr;\nvoid main() {").replace(
+        "#include <roughnessmap_fragment>",
+        `float fa = texture2D(tFr, vFp.zy * 0.9).b * 0.5 + texture2D(tFr, vFp.xy * 2.3 + 0.3).b * 0.3 + texture2D(tFr, vFp.zy * 4.1).b * 0.2;
+        float fk = uFr * smoothstep(0.58, 0.8, fa + max(0.0, vFn.y) * 0.22);
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11))) * vec3(0.72, 0.95, 1.12), uFr * uFr * 0.5);
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.3, 0.39, 0.46), fk);
+        #include <roughnessmap_fragment>`,
+      );
+    };
+    c.customProgramCacheKey = () => key + "frost";
+    return c;
+  };
   const materials = () => {
     if (M) return M;
     textures();
@@ -470,7 +494,15 @@ const GREEN = (() => {
         float bu = texture2D(tIce, (q0 + pr * 0.15) * 0.42).g * 0.7 + texture2D(tIce, (q0 + pr * 0.4) * 0.3 + 0.3).g * 0.4;
         float f2 = texture2D(tIce, q0 * 0.34).b, ed = smoothstep(0.52, 0.8, f2 + 0.16 * smoothstep(1.5, 2.5, vWp.y) + 0.34 * smoothstep(0.75, 0.0, vWp.y));
         diffuseColor.rgb = mix(vec3(0.02, 0.09, 0.12), vec3(0.09, 0.24, 0.3), f2) + vec3(0.5, 0.66, 0.72) * (w * 0.34 + bu * 0.22) + vec3(0.2, 0.28, 0.33) * ed;
-        diffuseColor.a = clamp(0.26 + w * 0.45 + bu * 0.25 + ed * 0.6, 0.0, 0.96);`,
+        // θολός πάγος, με καθαρά παράθυρα εκεί που ένα πρόσωπο ή ένα χέρι φτάνει ως την επιφάνειά του
+        float cl = an.x > an.z ? 1.0 : 0.0;
+        vec2 cz = vec2(vWp.z - 400.0, vWp.y) + (f2 - 0.5) * 0.35;
+        cl *= smoothstep(0.16, 0.5, length((cz - vec2(-21.7, 1.58)) * vec2(1.0, 0.75)));
+        cl *= smoothstep(0.18, 0.55, length((cz - vec2(-20.45, 0.95)) * vec2(1.0, 0.8)));
+        cl *= smoothstep(0.34, 0.8, length((cz - vec2(-19.12, 1.58)) * vec2(1.0, 0.62)));
+        cl *= smoothstep(0.16, 0.5, length((cz - vec2(-17.75, 1.55)) * vec2(1.0, 0.75)));
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.045, 0.115, 0.145) * (0.5 + f2), cl * 0.75);
+        diffuseColor.a = clamp(0.2 + w * 0.42 + bu * 0.22 + ed * 0.6 + cl * 0.46, 0.0, 0.96);`,
       );
     };
     M.wallIce.customProgramCacheKey = () => "wallice";
