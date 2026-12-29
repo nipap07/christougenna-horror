@@ -1,12 +1,12 @@
 {
- "v": "ec9c82d377ad",
+ "v": "ee7099841187",
  "files": {
   "assets/fonts/barlow-condensed-600.woff2": "215a93c696f44203",
   "assets/fonts/fell-sc.woff2": "f0f85c4edd2c3dc6",
   "assets/models/armchair.glb.gz": "f3fe49c93d95f8c9",
   "assets/models/bookshelf.glb.gz": "49b44011d9551368",
   "assets/models/chandelier.glb.gz": "e9e4fc198233ceca",
-  "assets/models/drowned.glb.gz": "5cde218872a21636",
+  "assets/models/drowned.glb.gz": "0955bf532cc483bf",
   "assets/models/folk.glb.gz": "88319253a58bbca5",
   "assets/models/grandfather_clock.glb.gz": "61aa2c2beea9d3be",
   "assets/models/hero_anims.glb.gz": "1dbe24c7a52367eb",
