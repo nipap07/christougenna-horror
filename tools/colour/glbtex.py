@@ -29,6 +29,8 @@ class Glb:
         t = s.j["textures"][tex]; return t.get("source", t.get("extensions", {}).get("EXT_texture_webp", {}).get("source"))
     def image(s, tex): return Image.open(io.BytesIO(s.V[s.j["images"][s.src(tex)]["bufferView"]]))
     def put(s, tex, im, q):
+        a = s.image(tex)
+        if a.mode == "RGBA" and im.mode == "RGB": im = im.copy(); im.putalpha(a.getchannel("A"))   # οι τρύπες (κουρέλια, μαλλιά) είναι στη διαφάνεια
         o = io.BytesIO(); im.save(o, "WEBP", quality=q, method=6, alpha_quality=95, exact=True)
         i = s.j["images"][s.src(tex)]; assert i["mimeType"] == "image/webp"; s.V[i["bufferView"]] = o.getvalue(); return len(o.getvalue())
     def save(s, path):
