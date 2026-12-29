@@ -41,21 +41,49 @@ const LVL = (() => {
       const hw = (d.w || 1.4) / 2 - 0.15;
       return d.v ? Math.abs(z - d.z) <= hw && Math.abs(x - d.x) <= pad : Math.abs(x - d.x) <= hw && Math.abs(z - d.z) <= pad;
     });
+  // Γροιλανδία: κομμάτια πάνω στο νερό (pads), λευκά νησιά μέσα στον λεπτό πάγο (isles). Ίδιοι τύποι με το tools/level-lib.js.
+  const inPad = (L.inPad = (p, x, z) => {
+    if (p.rx === undefined) return x > p.x0 && x < p.x1 && z > p.z0 && z < p.z1;
+    const dx = (x - p.x) / p.rx,
+      dz = (z - p.z) / p.rz,
+      a = Math.atan2(dz, dx);
+    return Math.hypot(dx, dz) * (1 + 0.05 * Math.sin(3 * a + p.x) + 0.03 * Math.sin(7 * a + p.z)) < 1;
+  });
+  const at0 = (x, z) => L.d.rooms.find((r) => inR(r, x, z, 0)),
+    dry = (x, z) => {
+      const r = at0(x, z);
+      return !r || !r.pads || r.pads.some((p) => !p.off && inPad(p, x, z)) || !!doorAt(x, z, 0.5);
+    };
+  // είναι λεπτός ο πάγος εδώ;
+  L.thin = (x, z) => {
+    const r = at0(x, z);
+    if (!r) return false;
+    if (r.ice) return !L.d.isles.some((p) => inPad(p, x, z));
+    if (!r.pads) return false;
+    let t = false;
+    for (const p of r.pads)
+      if (!p.off && inPad(p, x, z)) {
+        if (!p.thin) return false;
+        t = true;
+      }
+    return t;
+  };
   // πατιέται το (x, z); m = πόσο μακριά από τοίχους και εμπόδια
   const walk = (x, z, m) => {
     if (!L.d.rooms.some((r) => inR(r, x, z, m)) && !doorAt(x, z, 0.5)) return false;
+    if (L.d.wet && !dry(x, z)) return false;
     const hits = (s) => !s.off && x > s.x0 - m && x < s.x1 + m && z > s.z0 - m && z < s.z1 + m;
     return !(L.d.solids || []).some(hits) && !L.block.some(hits);
   };
   L.walk = walk;
   // Το ίδιο για το σώμα του παίκτη: οι τοίχοι έχουν πάχος και παράθυρα που προεξέχουν, οι φωτιές είναι στερεές.
   const near = (r) => (r.outside && L.d.mechanic.type === "noise" ? 0.98 : 0.6), // στη σπηλιά προεξέχουν πάγοι
-    door = (x, z) =>
+    door = (L.doorAt = (x, z) =>
       (L.d.doors || []).find((d) => {
         if (d.locked && !L.open.has(d.locked)) return false;
         const hw = (d.w || 1.4) / 2 - 0.34;
         return d.v ? Math.abs(z - d.z) <= hw && Math.abs(x - d.x) <= 1.05 : Math.abs(x - d.x) <= hw && Math.abs(z - d.z) <= 1.05; // λίγο βαθύτερα από το near της σπηλιάς, αλλιώς κολλούσε στην έξοδο της στοάς
-      }),
+      })),
     body = (x, z) =>
       walk(x, z, 0.3) &&
       (L.d.rooms.some((r) => inR(r, x, z, near(r))) || !!door(x, z)) &&
@@ -75,6 +103,22 @@ const LVL = (() => {
     late.userData.zone = true;
     late.visible = false;
     g.add(late);
+    d.wet = d.rooms.some((r) => r.pads);
+    if (d.mechanic.type === "ice") {
+      // Η Γροιλανδία χτίζει μόνη της τους χώρους της (js/31d-greenland-build.js)· στόχοι, αστέρια, άνθρωποι και εχθρός είναι κοινά
+      const roomAt = (x, z) => d.rooms.find((r) => inR(r, x, z, 0)),
+        iron = M(0x30343a, 0.5);
+      d.doors.forEach((o) => {
+        const a = d.rooms.find((r) => r.id === o.a);
+        o.v = Math.abs(a.x0 - o.x) < 0.01 || Math.abs(a.x1 - o.x) < 0.01;
+      });
+      L.doorM = [];
+      L.lint = d.doors.filter((o) => o.v).map((o) => ["x", o.x, o.z - (o.w || 1.4) / 2 + OZ, o.z + (o.w || 1.4) / 2 + OZ, 2.05, 0]).concat(d.doors.filter((o) => !o.v).map((o) => ["z", o.z + OZ, o.x - (o.w || 1.4) / 2, o.x + (o.w || 1.4) / 2, 2.05, 0]));
+      GREEN.build(d, g, L);
+      late.visible = false;
+      things(d, g, main, late, roomAt, iron);
+      return zones(d, g, main);
+    }
     const wood = M(0x3a2a1e),
       plank = M(0x2e2118),
       snow = M(0xb9c4d0, 1),
@@ -384,6 +428,40 @@ const LVL = (() => {
         for (let t = 0; t < 6; t++) box(g, 0.12, 0.05, 0.12, t % 3 ? glow : toy[t % 5], cx + (long ? ((t + 0.5) / 6 - 0.5) * (w - 0.3) : 0), h * 0.76, cz + (long ? 0 : ((t + 0.5) / 6 - 0.5) * (dp - 0.3)));
       } else KIT.crate(g, w, h, dp, plank, cx, h / 2, cz);
     });
+    things(d, g, main, late, roomAt, iron);
+    // κρεμαστές λάμπες: μία ανά δωμάτιο, δύο στα μεγάλα· φανοστάτες στην αυλή
+    // Κάθε λάμπα ανήκει σε έναν χώρο: ανάβει μόνο όταν ο παίκτης είναι εκεί ή σε γειτονικό (L.near).
+    L.lit = [];
+    d.rooms.forEach((r) => {
+      const w = r.x1 - r.x0,
+        h = r.z1 - r.z0,
+        cx = (r.x0 + r.x1) / 2,
+        cz = (r.z0 + r.z1) / 2,
+        g = r.late ? late : main;
+      if (r.outside) {
+        for (let i = 0; i < Math.round(w / 15); i++) {
+          const x = r.x0 + 6 + i * 15,
+            z = i % 2 ? r.z1 - 1.6 : r.z0 + 2.2;
+          if (!d.warm || !d.warm.some((q) => Math.hypot(q.x - x, q.z - z) < 4)) {
+            KIT.post(g, x, z, x < cx ? 1 : -1);
+            (d.posts = d.posts || []).push([x, z]);
+          }
+        }
+        return;
+      }
+      if (!cold && (r.id === "tunnel" || r.id === "icehall")) return; // οι σπηλιές φωτίζονται μόνο από τα κλουβιά
+      const n = Math.max(w, h) > 13 ? 2 : 1;
+      for (let i = 0; i < n; i++) {
+        const o = n > 1 ? (i - 0.5) * Math.max(w, h) * 0.5 : 0;
+        KIT.lamp(g, cx + (w >= h ? o : 0), cz + (w >= h ? 0 : o), WH, { k: cold ? 0.95 : 0.8 });
+      }
+    });
+    return zones(d, g, main);
+  }
+  // Ό,τι έχουν όλες οι πίστες πάνω στο χτισμένο σκηνικό: άνθρωποι, φωτιές, ατμοί, στόχοι, αστέρια, κίνδυνοι, έξοδος.
+  function things(d, g, main, late, roomAt, iron) {
+    // σε πίστα με πολλούς χώρους (L.area) κάθε πράγμα ανήκει στον δικό του και κρύβεται μαζί του
+    const own = (q) => (L.area && L.area[(roomAt(q.x, q.z) || {}).area]) || g;
     // άνθρωποι που περιμένουν να ελευθερωθούν (π.χ. οι μάστορες στο κελί): στέκονται ακίνητοι
     L.folk = (d.people || []).map((q, qi) => {
       const fg = new THREE.Group();
@@ -429,7 +507,7 @@ const LVL = (() => {
           mk.add(beam, ring, ic);
           mk.position.set(q.x, 0, q.z);
           mk.visible = false;
-          g.add(mk);
+          own(q).add(mk);
           q.mk = mk;
           q.ring = ring;
           q.got = false;
@@ -446,7 +524,7 @@ const LVL = (() => {
         ic.position.y = 1.2;
         m.add(ic);
         m.position.set(q.x, 0, q.z);
-        g.add(m);
+        own(q).add(m);
         return { q, m, got: false };
       });
     L.stars = pick(d.stars, "⭐", 0.8);
@@ -487,37 +565,15 @@ const LVL = (() => {
     L.exitM.add(ei, er);
     L.exitM.position.set(d.exit.x, 0, d.exit.z);
     L.exitM.visible = false;
-    g.add(L.exitM);
-    // κρεμαστές λάμπες: μία ανά δωμάτιο, δύο στα μεγάλα· φανοστάτες στην αυλή
-    // Κάθε λάμπα ανήκει σε έναν χώρο: ανάβει μόνο όταν ο παίκτης είναι εκεί ή σε γειτονικό (L.near).
+    own(d.exit).add(L.exitM);
+  }
+  // Ποια φώτα και ποιοι χώροι φαίνονται από πού, και οι εχθροί.
+  function zones(d, g, main) {
+    const roomAt = (x, z) => d.rooms.find((r) => inR(r, x, z, 0));
     L.lit = [];
-    d.rooms.forEach((r) => {
-      const w = r.x1 - r.x0,
-        h = r.z1 - r.z0,
-        cx = (r.x0 + r.x1) / 2,
-        cz = (r.z0 + r.z1) / 2,
-        g = r.late ? late : main;
-      if (r.outside) {
-        for (let i = 0; i < Math.round(w / 15); i++) {
-          const x = r.x0 + 6 + i * 15,
-            z = i % 2 ? r.z1 - 1.6 : r.z0 + 2.2;
-          if (!d.warm || !d.warm.some((q) => Math.hypot(q.x - x, q.z - z) < 4)) {
-            KIT.post(g, x, z, x < cx ? 1 : -1);
-            (d.posts = d.posts || []).push([x, z]);
-          }
-        }
-        return;
-      }
-      if (!cold && (r.id === "tunnel" || r.id === "icehall")) return; // οι σπηλιές φωτίζονται μόνο από τα κλουβιά
-      const n = Math.max(w, h) > 13 ? 2 : 1;
-      for (let i = 0; i < n; i++) {
-        const o = n > 1 ? (i - 0.5) * Math.max(w, h) * 0.5 : 0;
-        KIT.lamp(g, cx + (w >= h ? o : 0), cz + (w >= h ? 0 : o), WH, { k: cold ? 0.95 : 0.8 });
-      }
-    });
     LIGHTS.src.forEach((l) => {
       let o = l;
-      while (o && o !== main) o = o.parent;
+      while (o && o !== main) o = o.parent; // μόνο όσα ανήκουν σε αυτή την πίστα
       if (!o || L.warm.some((w) => w.li === l)) return;
       const r = roomAt(l.position.x, l.position.z);
       if (r) L.lit.push({ l, r: r.id });
@@ -531,7 +587,7 @@ const LVL = (() => {
       fg.position.set(e.x, 0, e.z + OZ);
       fg.visible = false;
       scene.add(fg);
-      if (typeof NPCQ !== "undefined") NPCQ.push(e.kind === "listener" && FEAR.has(d.id) ? { g: fg, nc: {}, k: 5 } : { g: fg, nc: {}, k: 0, shade: true });
+      if (typeof NPCQ !== "undefined") NPCQ.push(e.kind === "drowned" ? GREEN.body(fg) : e.kind === "listener" && FEAR.has(d.id) ? { g: fg, nc: {}, k: 5 } : { g: fg, nc: {}, k: 0, shade: true });
       return { e, g: fg, pi: 0, chase: 0, cool: 0 };
     });
     g.visible = false;
@@ -595,6 +651,7 @@ const LVL = (() => {
   let saved = null;
   L.start = async function (id) {
     let d = L.cache[id];
+    L.area = null;
     if (!d) {
       d = await (await fetch("levels/" + id + ".json")).json();
       L.cache[id] = d;
@@ -602,7 +659,7 @@ const LVL = (() => {
       const grp = build(d);
       grp.userData.zone = true; // ό,τι είναι ακίνητο ενώνεται μέσα στην ομάδα της πίστας
       SPEED.pass(grp);
-      d.rt = { grp, objs: L.objs, doorM: L.doorM, warm: L.warm, foes: L.foes, exitM: L.exitM, folk: L.folk, cover: L.cover, stars: L.stars, heals: L.heals, haz: L.haz, lit: L.lit, sled: L.sled, late: L.late };
+      d.rt = { grp, objs: L.objs, doorM: L.doorM, warm: L.warm, foes: L.foes, exitM: L.exitM, folk: L.folk, cover: L.cover, stars: L.stars, heals: L.heals, haz: L.haz, lit: L.lit, sled: L.sled, late: L.late, lint: L.lint, area: L.area };
     }
     L.d = d;
     Object.assign(L, d.rt);
@@ -612,11 +669,13 @@ const LVL = (() => {
     L.won = false;
     L.here = null;
     L.grp.visible = true;
-    L.doorM.forEach((m) => ((m.a = 0), (m.leaf.visible = true), (m.leaf.position.y = 1.2), (m.lock.visible = true)));
+    L.ride = null;
+    L.outro = false;
+    L.doorM.forEach((m) => ((m.a = 0), (m.leaf.visible = true), m.move ? m.move(0) : (m.leaf.position.y = 1.2), (m.lock.visible = !m.move)));
     L.warm.forEach((w) => (w.on = !w.w.after));
     L.foes.forEach((f) => (f.g.position.set(f.e.x, 0, f.e.z + OZ), (f.g.visible = false), (f.chase = 0), (f.cool = 0), (f.heard = null)));
     L.folk.forEach((f) => (f.visible = true));
-    L.objs.forEach((q) => q.pts.forEach((p) => (p.got = false)));
+    L.objs.forEach((q) => q.pts.forEach((p) => ((p.got = false), (p.h = 0))));
     L.stars.concat(L.heals).forEach((q) => ((q.got = false), (q.m.visible = true)));
     L.haz.forEach((q) => (q.cool = 0));
     tStart = performance.now();
@@ -659,6 +718,7 @@ const LVL = (() => {
   L.stop = function () {
     if (!L.on) return;
     L.on = false;
+    if (L.ride) (L.ride = null), (climb = false), ($("fade").style.transition = ""), ($("fade").style.opacity = 0);
     FEAR.stop();
     if (L.grp) L.grp.visible = false;
     (L.foes || []).forEach((f) => (f.g.visible = false));
@@ -680,12 +740,16 @@ const LVL = (() => {
   L.step = function (dt) {
     const d = L.d;
     tt += dt;
+    L.tt = tt;
+    if (L.ride) return ride(dt);
+    if (L.outro) return FEAR.outro(dt) && ((L.won = true), (score += 200), finish(true));
     const here = d.rooms.find((r) => inR(r, PL.x, PL.z - OZ, 0));
     if (here && here !== L.here) {
       L.here = here;
       L.lit.forEach((q) => (q.l.visible = d.near[here.id].has(q.r)));
       // πόρτες που είναι δύο δωμάτια μακριά, και το έλκηθρο, δεν φαίνονται από εδώ: δεν ζωγραφίζονται
       L.doorM.forEach((m) => m.a < 1 && ((m.far = !d.near[here.id].has(m.o.a) && !d.near[here.id].has(m.o.b)), (m.leaf.visible = !m.far), (m.lock.visible = !m.far && !m.a)));
+      if (L.area) for (const k in L.area) L.area[k].visible = k === here.area;
       if (L.sled) L.sled.visible = !L.objs[L.i] || d.near[here.id].has("garage");
     }
     // κίνηση: ίδια ταχύτητα, σκύψιμο και άλμα με το υπόλοιπο παιχνίδι
@@ -699,7 +763,7 @@ const LVL = (() => {
     let px = PL.x,
       pz = PL.z - OZ,
       mv = false;
-    if (fw || sd) {
+    if ((fw || sd) && !(L.lock > 0)) {
       const dx0 = Math.sin(camYaw) * fw - Math.cos(camYaw) * sd,
         dz0 = Math.cos(camYaw) * fw + Math.sin(camYaw) * sd,
         dd = Math.hypot(dx0, dz0) || 1,
@@ -727,8 +791,12 @@ const LVL = (() => {
     }
     const landed = L.wasAir && jy === 0;
     L.wasAir = jy > 0;
+    L.sp = dt > 0 ? Math.hypot(px - PL.x, pz + OZ - PL.z) / dt : 0; // πόσο γρήγορα πάει στ' αλήθεια
+    L.landed = landed;
+    L.lock = Math.max(0, (L.lock || 0) - dt); // το κλειδώνει για λίγο η σκηνοθεσία
     PL.set(px, jy, pz + OZ);
     INT.mv = mv;
+    if (d.links && links(dt, px, pz, fw || sd)) return;
     if (d.mechanic.type === "noise") {
       const hear = d.mechanic.hear,
         inCover = L.cover.some((c) => Math.hypot(px - c.c.x, pz - c.c.z) < c.c.r) || FEAR.deaf(px, pz), // ατμός, ή ο σταθμός που φυσάει
@@ -748,8 +816,9 @@ const LVL = (() => {
       }
       if (L.open.has(m.o.locked) && m.a < 1) {
         m.a = Math.min(1, m.a + dt * 1.2);
-        m.leaf.position.y = 1.2 + m.a * 2.6; // η πόρτα σηκώνεται σαν ρολό
-        if (m.a >= 1) m.leaf.visible = false;
+        if (m.move) m.move(m.a);
+        else m.leaf.position.y = 1.2 + m.a * 2.6; // η πόρτα σηκώνεται σαν ρολό
+        if (m.a >= 1 && !m.stay) m.leaf.visible = false;
         m.lock.visible = false;
       }
     });
@@ -762,6 +831,12 @@ const LVL = (() => {
         if (p.got) return;
         p.ring.scale.setScalar(1 + Math.sin(tt * 4) * 0.15);
         if (Math.hypot(px - p.x, pz - p.z) < 1.3) {
+          if (cur.o.hold) {
+            // θέλει να μείνει εκεί: ο δακτύλιος κλείνει όσο κρατά (γεννήτρια, πάγος στην πόρτα, σήμα)
+            p.h = (p.h || 0) + dt;
+            p.ring.scale.setScalar(1.45 - 0.95 * Math.min(1, p.h / cur.o.hold));
+            if (p.h < cur.o.hold) return;
+          }
           p.got = true;
           score += 25;
           if (typeof snd === "function") snd(540, 0.15, "sine", 0.25, 10);
@@ -782,6 +857,7 @@ const LVL = (() => {
     } else {
       // ο στόχος της πίστας κατακτήθηκε: μένει μόνο η έξοδος
       L.exitM.visible = true;
+      if (FEAR.outro && Math.hypot(px - d.exit.x, pz - d.exit.z) < 1.6) return void (L.outro = true); // το τέλος έχει δική του σκηνή
       if (!L.won && Math.hypot(px - d.exit.x, pz - d.exit.z) < 1.6) {
         L.won = true;
         score += 200;
@@ -858,6 +934,120 @@ const LVL = (() => {
       if (typeof hud === "function") hud();
       finish(false);
     }
+  };
+  // ---- Σκάλες που ενώνουν χώρους (links στο σχέδιο) ----
+  // Κάθε χώρος έχει το δικό του πάτωμα. Στη σκάλα ο ήρωας σκαρφαλώνει με την κανονική του κίνηση, στη μέση η εικόνα
+  // σκοτεινιάζει ήρεμα, και βγαίνει στον άλλο χώρο, πάλι σκαρφαλώνοντας. a: κάτω, b: πάνω· ry: προς τα πού κοιτά όταν ανεβαίνει.
+  const isOpen = (l) => (!l.locked || L.keys.has(l.locked)) && !(l.until && L.objs.findIndex((q) => q.o.id === l.until) < L.i);
+  L.linkOpen = isOpen;
+  let armed = true,
+    lt = 0;
+  function links(dt, px, pz, push) {
+    let on = null;
+    for (const l of L.d.links)
+      for (const k of ["a", "b"]) {
+        const r = Math.hypot(px - l[k].x, pz - l[k].z);
+        if (r < 1.25 && (!on || r < on.r)) on = { l, k, r };
+      }
+    if (!on) return void ((armed = true), (lt = 0));
+    if (!armed || on.r > 0.62 || !isOpen(on.l) || jy > 0) return void (lt = 0);
+    if ((lt += dt) < 0.12) return;
+    armed = false;
+    lt = 0;
+    const up = on.k === "a",
+      l = on.l,
+      to = up ? l.b : l.a;
+    L.ride = { kind: "ladder", t: 0, up, l, x0: px, z0: pz, r0: player.rotation.y, to: { x: to.x, z: to.z }, sw: false };
+    if (FEAR.climb) FEAR.climb(l, up);
+    return true;
+  }
+  const BACK = 0.95, // από το σκαλοπάτι ως εκεί που πατά όταν βγει πάνω
+    mixA = (a, b, k) => a + ad(a, b) * k;
+  const e3 = (k) => k * k * (3 - 2 * k),
+    seg = (t, a, b) => clamp((t - a) / (b - a), 0, 1);
+  function ride(dt) {
+    const R = L.ride,
+      l = R.l,
+      fade = $("fade");
+    R.t += dt;
+    INT.mv = false;
+    crouchAmt += -crouchAmt * Math.min(1, dt * 10);
+    MOVE.k = 0;
+    if (R.kind !== "ladder") {
+      if (FEAR.ride(R, dt)) L.ride = null;
+      return;
+    }
+    const at = (q, off, y, ry) => (PL.set(q.x + Math.sin(ry) * off, y, q.z + Math.cos(ry) * off + OZ), (player.rotation.y = ry)),
+      t = R.t,
+      A = l.a,
+      B = l.b;
+    jy = vy = 0;
+    if (t < 0.35) {
+      // στη θέση του, μπροστά στα σκαλιά
+      const k = e3(t / 0.35),
+        q = R.up ? [A.x, A.z, A.ry] : [B.x - Math.sin(B.ry) * BACK, B.z - Math.cos(B.ry) * BACK, B.ry];
+      PL.set(R.x0 + (q[0] - R.x0) * k, 0, R.z0 + (q[1] - R.z0) * k + OZ);
+      player.rotation.y = mixA(R.r0, q[2], k);
+    } else if (t < 1.55) {
+      climb = true;
+      const y = 1.9 * seg(t, 0.35, 1.55);
+      R.up ? at(A, 0, y, A.ry) : at(B, -BACK, -y, B.ry);
+    } else if (!R.sw) {
+      R.sw = true;
+      R.up ? at(B, -BACK, -1.75, B.ry) : at(A, 0, 1.5, A.ry);
+      camYaw = player.rotation.y;
+      cut(300);
+      const h = L.d.rooms.find((r) => inR(r, R.to.x, R.to.z, 0));
+      if (h && L.area) for (const k in L.area) L.area[k].visible = k === h.area;
+      if (h) (L.here = h), L.lit.forEach((q) => (q.l.visible = L.d.near[h.id].has(q.r)));
+      if (FEAR.arrive) FEAR.arrive(l, R.up, h);
+    } else if (R.up) {
+      if (t < 2.65) at(B, -BACK, -1.75 * (1 - seg(t, 1.55, 2.65)), B.ry);
+      else {
+        climb = false;
+        at(B, -BACK * (1 - e3(seg(t, 2.65, 3.05))), 0, B.ry);
+      }
+    } else if (t < 2.45) at(A, 0, 1.5 * (1 - seg(t, 1.6, 2.45)), A.ry);
+    else {
+      climb = false;
+      player.rotation.y = mixA(A.ry, A.ry + Math.PI, e3(seg(t, 2.45, 2.95)));
+      PL.set(A.x - Math.sin(A.ry) * 0.25 * seg(t, 2.45, 2.95), 0, A.z - Math.cos(A.ry) * 0.25 * seg(t, 2.45, 2.95) + OZ);
+      camYaw = player.rotation.y;
+    }
+    const f = t < 1.55 ? seg(t, 1.0, 1.5) : 1 - seg(t, 1.7, 2.3);
+    fade.style.transition = "none";
+    fade.style.opacity = f;
+    if (FEAR.on) FEAR.step(dt, PL.x, PL.z - OZ, false);
+    if (t >= (R.up ? 3.05 : 2.95)) {
+      L.ride = null;
+      climb = false;
+      fade.style.opacity = 0;
+      fade.style.transition = "";
+      if (!R.up) (camYaw = player.rotation.y = A.ry + Math.PI), L.d.links && (armed = false);
+      L.save();
+    }
+  }
+  // Σε ποιον χώρο είναι ένα σημείο, και από ποια σκάλα πρέπει να φύγει ο παίκτης για να φτάσει εκεί: το βέλος δείχνει τη σκάλα.
+  L.via = (p) => {
+    if (!L.d.links || !L.here) return p;
+    const area = (x, z) => (at0(x, z) || {}).area,
+      to = area(p.x, p.z - OZ),
+      me = L.here.area;
+    if (!to || to === me) return p;
+    const Q = [[me, null]],
+      was = new Set([me]);
+    while (Q.length) {
+      const [a, first] = Q.shift();
+      if (a === to) return first ? { x: first.x, z: first.z + OZ, y: 0, ic: "🪜" } : p;
+      for (const l of L.d.links) {
+        if (!isOpen(l)) continue;
+        for (const [s, e] of [[l.a, l.b], [l.b, l.a]]) {
+          const n = area(e.x, e.z);
+          if (area(s.x, s.z) === a && !was.has(n)) was.add(n), Q.push([n, first || s]);
+        }
+      }
+    }
+    return p;
   };
   // Οι απλοί εχθροί, για πίστα χωρίς δικές της σκηνές φόβου (FEAR.on): περιπολία και κυνήγι.
   function patrol(dt, px, pz, cur) {
@@ -937,7 +1127,8 @@ const LVL = (() => {
   const top = () => PLAYERS.pct(L.id, pct(L.objs.reduce((k, q) => k + q.pts.filter((p) => p.got).length, 0)));
   L.save = () => {
     if (!L.on || L.won || hurt >= 0.999) return;
-    const cur = L.objs[L.i];
+    const cur = L.objs[L.i],
+      at = L.ride ? L.ride.to : { x: PL.x, z: PL.z - OZ };
     top();
     write(L.id, {
       v: 2, // από τότε που η έξοδος απέκτησε κυνηγητό
@@ -952,8 +1143,8 @@ const LVL = (() => {
       hurt: +hurt.toFixed(3),
       score,
       t: Math.round(performance.now() - tStart),
-      x: +PL.x.toFixed(2),
-      z: +(PL.z - OZ).toFixed(2),
+      x: +at.x.toFixed(2),
+      z: +at.z.toFixed(2),
       yaw: +camYaw.toFixed(3),
       pc: pct(L.objs.reduce((k, q) => k + q.pts.filter((p) => p.got).length, 0)),
     });
@@ -1000,7 +1191,7 @@ const LVL = (() => {
     mark(L.heals, s.he);
     L.warm.forEach((w) => (w.on = !w.w.after || done.includes(w.w.after)));
     (L.d.people || []).forEach((q, k) => done.includes(q.free) && (L.folk[k].visible = false));
-    L.doorM.forEach((m) => L.open.has(m.o.locked) && ((m.a = 1), (m.leaf.visible = m.lock.visible = false)));
+    L.doorM.forEach((m) => L.open.has(m.o.locked) && ((m.a = 1), m.stay ? m.move(1) : (m.leaf.visible = m.lock.visible = false)));
     hurt = Math.min(0.85, s.hurt);
     score = s.score;
     tStart = performance.now() - s.t;
@@ -1035,11 +1226,13 @@ const LVL = (() => {
   };
   // Η κάμερα δεν βγαίνει έξω από τους τοίχους: πλησιάζει τον παίκτη μέχρι να χωρέσει.
   L.cam = function (want) {
+    const top = (L.here && L.here.h) || WH;
+    if (L.ride) return;
     for (let q = 0; q < 12 && !(L.d.rooms.some((r) => inR(r, want.x, want.z - OZ, 0.25)) || doorAt(want.x, want.z - OZ, 0.8)); q++) {
       want.x = PL.x + (want.x - PL.x) * 0.78;
       want.z = PL.z + (want.z - PL.z) * 0.78;
     }
-    want.y = Math.min(want.y, WH - 0.3);
+    want.y = Math.min(want.y, top - 0.3);
   };
 
   // ---- Οθόνη τέλους: εικόνες αντί για την ιστορία του Πόλου ----
@@ -1093,7 +1286,7 @@ const LVL = (() => {
     L.stop();
     return r0.apply(this, arguments);
   };
-  const t0 = tryClimb;
+  const t0 = tryClimb; // στις πίστες οι σκάλες δουλεύουν μόνες τους (links)
   tryClimb = function () {
     if (L.on) return; // στις πίστες δεν υπάρχει (ακόμη) σκαρφάλωμα
     return t0.apply(this, arguments);

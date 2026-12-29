@@ -30,7 +30,7 @@
 </div>
 <script>
 // Το ποσοστό όσο έρχονται τα ίδια τα scripts (το πρώτο 15%). Μετά το συνεχίζει το js/40b-stages.js.
-window.SG_BOOT = () => Math.min(0.15, (0.15 * document.querySelectorAll("script[src]").length) / 62);
+window.SG_BOOT = () => Math.min(0.15, (0.15 * document.querySelectorAll("script[src]").length) / 65);
 {
   const el = document.getElementById("load"),
     iv = setInterval(() => {
@@ -159,6 +159,9 @@ window.SG_BOOT = () => Math.min(0.15, (0.15 * document.querySelectorAll("script[
 <script src="js/30-levels.js"></script>
 <script src="js/31-level-run.js"></script>
 <script src="js/31b-scares.js"></script>
+<script src="js/31c-greenland-look.js"></script>
+<script src="js/31d-greenland-build.js"></script>
+<script src="js/31e-greenland.js"></script>
 <script src="js/32-rewards.js"></script>
 <script src="js/33-road.js"></script>
 <script src="js/33a-gifts.js"></script>
