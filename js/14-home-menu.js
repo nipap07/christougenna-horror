@@ -151,8 +151,8 @@
     });
     fg.appendChild(row);
   }
-  // καρτέλες: χρώματα, μορφές, κατοικίδια (τα γεμίζει το js/32-rewards.js)
-  const TABS = { c: ["aRows", ""], f: ["aForms", "grid"], p: ["aPets", "grid"] };
+  // καρτέλες: χρώματα, μορφές, κατοικίδια, όπλα (τα δύο τελευταία τα γεμίζει το js/32-rewards.js)
+  const TABS = { c: ["aRows", ""], f: ["aForms", "grid"], p: ["aPets", "grid"], w: ["aArms", "grid"] };
   document.querySelectorAll("#aTabs [data-t]").forEach(
     (b) =>
       (b.onclick = () => {
@@ -345,6 +345,8 @@
     hHt = 0,
     hTall = 0, // 0–1: πόσο πίσω στέκεται η κάμερα, για κέρατα, στεφάνια και ό,τι ψηλώνει τον ήρωα
     hTurn = null, // προς τα πού γυρίζει ο ήρωας για να φανεί το κατοικίδιό του· null: η κανονική του στάση
+    hNear = false, // οθόνη WEAPON: η κάμερα πιο κοντά, στο ύψος του χεριού
+    hIn = 0,
     hRel = -1e9;
   try {
     const cv = $("hCv");
@@ -540,7 +542,7 @@
   };
   // το βάθρο, για ό,τι στολίζεται πάνω του (js/33a-gifts.js)
   window.SG_STAGE = () => (pdm ? { scene: hsc, r: hH * 0.5 } : null);
-  window.SG_TURN = (a) => ((hTurn = a), (hRel = -1e9));
+  window.SG_TURN = (a, near) => ((hTurn = a), (hNear = !!near), (hRel = -1e9));
   window.HOME_FRAME = () => homeLoop("once");
   window.HOME_WARM = () => hr && (hr.compile(hsc, hcam), hr); // ζητά τα προγράμματα σχεδίασης του ήρωα, χωρίς να τα περιμένει
   function homeLoop(t) {
@@ -584,8 +586,9 @@
       // το κάδρο πιάνει τον ήρωα και ολόκληρο το βάθρο με το μάτι
       const up = /2$/.test(HUMAN.form) ? 1 : typeof ROAD !== "undefined" && ROAD.on("hat") ? 0.55 : 0;
       hTall += (up - hTall) * Math.min(1, dt * 5);
-      const R = hH * (2.86 + 0.62 * hTall),
-        y = hH * (0.345 + 0.085 * hTall);
+      hIn += ((hNear && $("home").classList.contains("ap") ? 1 : 0) - hIn) * Math.min(1, dt * 4);
+      const R = hH * (2.86 + 0.62 * hTall) * (1 - 0.13 * hIn),
+        y = hH * (0.345 + 0.085 * hTall + 0.055 * hIn);
       hcam.position.set(0, y + R * Math.sin(hph + 0.05), R * Math.cos(hph + 0.05));
       hcam.lookAt(0, y, 0);
     }
