@@ -1,6 +1,13 @@
-// Χώρος που πιάνει το σώμα γύρω από τον αριστερό ώμο, ανά ομάδα κινήσεων ➜ αρχείο. Και αναζήτηση θέσης.
-process.chdir('/home/claude/wk-pets');const M=require('/home/claude/wk-pets/tools/sim/pets-motion.js'),fs=require('fs');
-(async()=>{const girl=process.argv[2]==='lady'?1:0;const G=await M.load(girl);G.ctx.process_NOBACK=!!process.env.NOBACK;G.ctx.ONLYBACK=!!process.env.BACK;G.ctx.PETMclock=()=>{G.clock.now+=1000/60};
+// Πρώτο βήμα του πίνακα SEAT (js/33a-gifts.js): γράφει στο /tmp/occ τον χώρο που πιάνει το σώμα γύρω από τον αριστερό ώμο, για κάθε
+// μορφή και ομάδα κινήσεων, τον χάρτη ύψους της πλάτης, και τα σημεία των κατοικιδίων. Δεύτερο βήμα: tools/sim/pets-seat.py.
+//   mkdir -p /tmp/occ && node tools/sim/pets-seat.js pts && node tools/sim/pets-seat.js man && node tools/sim/pets-seat.js lady     (ή man μορφή,μορφή)
+const M=require('./pets-motion.js'),fs=require('fs');
+// ---- Μόνο τα σχήματα των κατοικιδίων: node pets-seat.js pts ----
+if(process.argv[2]==='pts')(async()=>{const G=await M.load(0);G.ctx.PETMclock=()=>{G.clock.now+=170};
+const r=G.ev(`(()=>{const R={},I=PETM.I;for(const id of ["raven","skull"]){ROAD.data().on.pal=id;GIFTS.dress(true);const n=I.gf[0],p=I.pal;for(const air of [0,1]){const K={};for(let t=0;t<40;t++){p.root.position.set(0,0,0);p.root.quaternion.identity();p.air=air;G_CLOCK();p.root.parent.remove(p.root);p.root.updateMatrixWorld(true);p.root.traverse(m=>m.isMesh&&m.onBeforeRender&&PETM.vis(m)&&m.onBeforeRender());p.root.updateMatrixWorld(true);I.root.add(p.root);const s=new THREE.Vector3();PETM.pet(p.root,id).forEach(q=>{if(!PETM.vis(q.m))return;for(let i=0;i<q.S.length;i+=3){s.set(q.S[i],q.S[i+1],q.S[i+2]).applyMatrix4(q.m.matrixWorld);K[[s.x,s.y,s.z].map(v=>Math.round(v/0.02)*2).join()]=1}})}R[id+air]=Object.keys(K).map(k=>k.split(',').map(v=>v/100))}}return JSON.stringify(R)})()`.replace('G_CLOCK()','PETMclock()'));
+require('fs').writeFileSync('/tmp/occ/pts.json',r);const q=JSON.parse(r);for(const k in q){const c=[0,1,2].map(i=>[Math.min(...q[k].map(p=>p[i])),Math.max(...q[k].map(p=>p[i]))].join('..'));console.log(k,q[k].length,c.join(' '))}process.exit()})()
+;
+else (async()=>{const girl=process.argv[2]==='lady'?1:0;const G=await M.load(girl);G.ctx.process_NOBACK=!!process.env.NOBACK;G.ctx.ONLYBACK=!!process.env.BACK;G.ctx.PETMclock=()=>{G.clock.now+=1000/60};
 const forms=process.argv[3]?process.argv[3].split(','):M.FORMS;
 for(const f of forms){
 const r=G.ev(`(()=>{const I=PETM.I,NX=74,NY=90,NZ=74,S=0.015,O=[-0.4,-0.6,-0.6],C=NX*NY*NZ,GR={g:new Uint8Array(C),a:new Uint8Array(C),h:new Uint8Array(C),l:new Uint8Array(C),p:new Uint8Array(C),i:new Uint8Array(C),c:new Uint8Array(C),r:new Uint8Array(C)};
