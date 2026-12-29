@@ -127,8 +127,8 @@ T["leap"] = async () => {
     return{n:S.size,Q,has:(x,z)=>{const a=Math.round((x-x0)/g),b=Math.round((z-z0)/g);for(let u=-1;u<2;u++)for(let v=-1;v<2;v++)if(S.has(k(a+u,b+v)))return true;return false}}};`;
   let all = 0, far = [], G;
   const batch = async (name, n, setup, okS, y, reset) => {
-    G.ev(FLOOD + setup); const cells = G.ev(`(FLD=FL_((ax,az,x,z)=>{${okS}},PL.x,PL.z,0.25,60000)).n`); let real = 0, why = ""; let badN = 0, w = "", long = 0, over = 0;
-    for (let i = 0; i < n; i++) {
+    G.ev(FLOOD + "SHOCK.go=()=>-1;SHOCK.stop();" + setup); const cells = G.ev(`(FLD=FL_((ax,az,x,z)=>{${okS}},PL.x,PL.z,0.25,60000)).n`); let real = 0, why = ""; let badN = 0, w = "", long = 0, over = 0;
+    for (let i = 0; i < n * 3 && real < n; i++) {
       // σημείο στην τύχη μέσα στον χώρο που πατιέται, κατεύθυνση στην τύχη
       G.ev(`{${reset || ""};const q=FLD.Q[Math.floor(Math.random()*FLD.Q.length)],x=${"FLX"}+q[0]*.25,z=FLZ+q[1]*.25;PL.set(x,${y},z);jy=vy=0;hurt=0;climb=false;onR=0;crouchAmt=0;player.rotation.y=Math.random()*6.283;MOVE.k=0;STICK.on=false;POW.cd=0;POW.jump=null;POW.air=false;LV0=lvl}`);
       G.frame(); const a = G.J("[PL.x,PL.z]"); if (!G.ev("POW.use()")) { why = G.J("[state,TLK.on,AMB.on,+$('fade').style.opacity,P8.end,PRI.kp,jy,vy,onR,climb,LVL.on&&LVL.lock,SHOCK.on,PRI.vph,PRI.done,hurt]"); continue; } real++;

@@ -193,14 +193,16 @@ const POW = (() => {
   // ==== STOKER: λάδι και φωτιά ====
   // Μία εντολή σχεδίασης για το λάδι, μία για τις φλόγες, ένα φως. Φτιάχνονται στη φόρτωση για να μην κολλήσει η εικόνα μετά.
   const MAX = N.thermastis.n,
+    // λεκές με ακανόνιστη άκρη· αδιάφανος, για να μη φαίνονται οι κύκλοι εκεί που σκεπάζει ο ένας τον άλλον
+    blot = new THREE.CircleGeometry(0.34, 18).rotateX(-Math.PI / 2),
     oilM = new THREE.InstancedMesh(
-      new THREE.CircleGeometry(0.36, 12).rotateX(-Math.PI / 2),
-      new THREE.MeshStandardMaterial({ color: 0x050403, roughness: 0.16, metalness: 0.35, transparent: true, opacity: 0.86, depthWrite: false }),
+      blot,
+      new THREE.MeshStandardMaterial({ color: 0x060403, roughness: 0.2, metalness: 0.3 }),
       MAX,
     ),
     fireU = { t: { value: 0 }, k: { value: 0 } },
     fireM = new THREE.InstancedMesh(
-      new THREE.PlaneGeometry(0.95, 1.25).translate(0, 0.6, 0),
+      new THREE.PlaneGeometry(0.8, 1.45).translate(0, 0.7, 0),
       new THREE.ShaderMaterial({
         uniforms: fireU,
         transparent: true,
@@ -211,7 +213,7 @@ const POW = (() => {
         vertexShader:
           "varying vec2 q;varying float s,f;void main(){q=uv;vec3 o=vec3(instanceMatrix[3]);s=fract(o.x*3.17+o.z*7.31);vec3 w=(modelMatrix*vec4(o,1.)).xyz;vec2 d=normalize(cameraPosition.xz-w.xz+1e-4);float h=.8+.45*s;w+=vec3(d.y,0.,-d.x)*position.x+vec3(0.,position.y*h,0.);f=smoothstep(.7,2.2,distance(cameraPosition,w))*instanceMatrix[0][0];gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}",
         fragmentShader:
-          "uniform float t,k;varying vec2 q;varying float s,f;float h(vec2 p){vec3 a=fract(vec3(p.xyx)*.1031);a+=dot(a,a.yzx+33.33);return fract((a.x+a.y)*a.z);}float n(vec2 p){vec2 i=floor(p),e=fract(p);e=e*e*(3.-2.*e);return mix(mix(h(i),h(i+vec2(1.,0.)),e.x),mix(h(i+vec2(0.,1.)),h(i+vec2(1.,1.)),e.x),e.y);}void main(){float y=q.y,v=n(vec2(q.x*3.+s*40.,y*2.6-t*1.5))*.65+n(vec2(q.x*6.+s*17.,y*5.-t*2.6))*.35;float x=(q.x-.5)*2.+(v-.5)*.9*y;float a=smoothstep(1.,.15,abs(x)/(1.02-y*.86))*smoothstep(1.,.35,y+(1.-v)*.55)*smoothstep(0.,.08,y);a*=k*f;vec3 c=mix(vec3(1.5,.22,.02),vec3(2.4,1.15,.3),smoothstep(.35,.95,a*(1.15-y)));gl_FragColor=vec4(c*a*.85,1.);}",
+          "uniform float t,k;varying vec2 q;varying float s,f;float h(vec2 p){vec3 a=fract(vec3(p.xyx)*.1031);a+=dot(a,a.yzx+33.33);return fract((a.x+a.y)*a.z);}float n(vec2 p){vec2 i=floor(p),e=fract(p);e=e*e*(3.-2.*e);return mix(mix(h(i),h(i+vec2(1.,0.)),e.x),mix(h(i+vec2(0.,1.)),h(i+vec2(1.,1.)),e.x),e.y);}void main(){float y=q.y,v=n(vec2(q.x*3.+s*40.,y*2.2-t*1.7))*.62+n(vec2(q.x*7.+s*17.,y*4.6-t*2.9))*.38;float x=abs((q.x-.5)*2.+(v-.5)*1.1*y);float w=.62*(1.-y)*(.55+.9*v)+.05;float a=smoothstep(w,w*.35,x)*smoothstep(.98,.45,y+(.5-v)*.7)*smoothstep(0.,.05,y);a*=k*f;vec3 c=mix(vec3(.62,.075,.006),vec3(1.25,.5,.09),smoothstep(.3,1.,a*(1.25-y)));gl_FragColor=vec4(c*a*.62,1.);}",
       }),
       MAX * 2,
     ),
@@ -219,6 +221,11 @@ const POW = (() => {
     grpF = new THREE.Group(),
     m4 = new THREE.Matrix4(),
     zero = new THREE.Matrix4().makeScale(0, 0, 0);
+  for (let i = 1, p = blot.attributes.position; i < p.count; i++) {
+    const a = ((i - 1) / 18) * 6.2832,
+      k = 1 + 0.13 * Math.sin(a * 3 + 1) + 0.09 * Math.sin(a * 5);
+    p.setXYZ(i, p.getX(i) * k, 0, p.getZ(i) * k);
+  }
   [oilM, fireM].forEach((m) => {
     m.frustumCulled = false;
     m.count = 0;
@@ -419,6 +426,7 @@ const POW = (() => {
   dart.visible = false;
   dart.userData.dyn = true;
   dart.frustumCulled = false;
+  dart.scale.setScalar(1.5); // στον αέρα λίγο μεγαλύτερη, αλλιώς σε κινητό δεν φαίνεται
   scene.add(dart);
   // είναι ο Στρατηγός μέσα στον κύκλο της μέσης, χωρίς τοίχο ανάμεσα;
   const aimed = (b) => {
@@ -739,7 +747,7 @@ const POW = (() => {
           fireU.t.value = (fireU.t.value + dt) % 400;
           glow = Math.min(1, (N.thermastis.t - S.burn) * 3, S.burn / 0.9); // ανάβει γρήγορα, σβήνει μαλακά
           fireU.k.value = glow;
-          fireL.intensity = 2.1 * glow; // σταθερό φως, χωρίς τρεμόπαιγμα
+          fireL.intensity = 0.9 * glow; // σταθερό φως, χωρίς τρεμόπαιγμα
         }
       }
       if (S.burn <= 0) drip(false);
