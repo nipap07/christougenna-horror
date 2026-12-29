@@ -422,10 +422,16 @@ FEAR.add(
       lz = 0;
     const body = (dt) => {
       const q = f().g.position,
+        N = GREEN.actor,
         v = dt > 0 ? Math.min(9, hyp(q.x - lx, q.z - lz) / dt) : 0;
       lx = q.x;
       lz = q.z;
       G.v = mix(G.v || 0, v, Math.min(1, dt * 8));
+      if (N) {
+        // τα μάτια του πιάνουν λίγο φως: περισσότερο όταν πρέπει να διαβαστεί το πρόσωπο. Στις σιωπές δεν ακούγεται ούτε η ανάσα του
+        N.gleam && N.gleam(A.sh || A.run ? 2 : q.y < DEEP.near + 0.1 ? 0.7 : 1.6);
+        N.mute = F.mood === "off" || q.y < DEEP.far + 0.05;
+      }
       GREEN.sync(dt, A.run && A.run.up != null ? undefined : G.v); // στο ξεπρόβαλμα κρατά τον δικό του ρυθμό
     };
     // Βάθη: πού κολυμπά για να είναι σκιά, πού ανεβαίνει η παλάμη, πόσο βαθιά φεύγει. (Θολό νερό: -0,62, M.murk.) Εξαρτώνται από το σώμα.
