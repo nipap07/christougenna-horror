@@ -304,7 +304,7 @@ const GUARD = (() => {
     G.x += (vx *= c) * dt;
     G.z += (vz *= c) * dt;
     // ανάμεσα σε δύο ελέγχους μπορούσε να ξύσει τοίχο για λίγα καρέ: μένει στο προηγούμενο, ελεύθερο σημείο
-    if (v > 0.4 && !free(G.x, G.z, 0.31) && free(x0, z0, 0.31)) (G.x = x0), (G.z = z0), (vx = vz = yT = 0), (G.slot = -1), (tick = Math.min(tick, 0.02));
+    if (v > 0.02 && !free(G.x, G.z, 0.3) && free(x0, z0, 0.3)) (G.x = x0), (G.z = z0), (vx = vz = yT = 0), (G.slot = -1), (tick = Math.min(tick, 0.02));
     // ούτε αυτός μπαίνει μέσα στον παίκτη: περνά γύρω του
     const dx = G.x - PL.x, dz = G.z - PL.z, d = hyp(dx, dz);
     if (d < R + 0.02 && d > 0.01 && Math.abs(PL.y - G.y) < 2.2) {

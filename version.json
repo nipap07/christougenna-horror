@@ -1,5 +1,5 @@
 {
- "v": "0603a76083b9",
+ "v": "0800f9f8a722",
  "files": {
   "assets/fonts/barlow-condensed-600.woff2": "215a93c696f44203",
   "assets/fonts/fell-sc.woff2": "f0f85c4edd2c3dc6",
@@ -160,7 +160,7 @@
   "js/33c-heroes.js": "585aaa474c93d267",
   "js/34-powers.js": "5f056e0583ff305c",
   "js/34a-quad.js": "f41d6df7c941392b",
-  "js/34b-guard.js": "b2beb69422af336a",
+  "js/34b-guard.js": "1b73e94fbc0db9d8",
   "js/40-speed.js": "514d5d8be0c0cbcb",
   "js/40b-stages.js": "736aaea8ef237b1e",
   "js/99-start.js": "a3148dc5019f414f",
