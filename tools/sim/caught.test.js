@@ -67,7 +67,7 @@ const PHONES = [[568, 320, 0], [667, 375, 0], [736, 414, 0], [812, 375, 62], [84
     let j = 0; for (; j < 240 && G.ev("state") === "play"; j++) { G.ev(quiet); G.frame(); }
     const r = G.J("[state,CAUGHT.on,CAUGHT.kind,FACE(),EYE,SCR]");
     ok(NAMES[k] + ": αυτός που τον έπιασε", r[0] === "over" && r[1] && r[2] === k && r[3] === 1 && r[4] === 0, r.join());
-    ok("  πρώτα σκοτάδι και σιωπή", r[5] === 0);
+    G.frame(); ok("  πρώτα σκοτάδι και σιωπή", r[5] === 0 && !G.ev("CAUGHT.scene.children.find((o)=>o.type==='Group').visible||SCR"));
     const t = await wait(), s = G.J("[EYE,SCR,CAUGHT.t]");
     ok("  τα κουμπιά στον ίδιο χρόνο με πριν, ένας ήχος, κανένα μάτι", t > 1.7 && t <= 1.95 && s[0] === 0 && s[1] === 1, t.toFixed(2) + " δευτ.");
     room(k, "  " + NAMES[k]);
