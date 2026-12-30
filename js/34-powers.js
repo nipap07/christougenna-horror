@@ -32,7 +32,7 @@ const POW = (() => {
   const base = (k) => String(k || "").replace(/2$/, "");
   // MYTHIC (απόφαση του Πέτρου, 30/12): φορές οι τιμές του N. Ό,τι δεν γράφεται εδώ μένει ίδιο με της Legendary.
   const M = {
-    plasma: { cd: 0.75, k: 1.25 }, // 8,7 μ/δ
+    plasma: { cd: 0.75, t: 1.2, k: 1.05 }, // 7,3 μ/δ για 7,2 δευτερόλεπτα (δεύτερη απόφαση, ίδια μέρα)
     archiereas: { cd: 0.75, t: 1.25 },
     chasapis: { life: 1.25, hurt: 0.9 },
     giatros: { cd: 0.75, miss: 0.75, gone: 1.25 },
