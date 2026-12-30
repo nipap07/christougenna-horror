@@ -2477,7 +2477,7 @@ button .lkI .ic {
 }
 .hW .hc {
   width: calc(46 * var(--vh));
-  max-width: calc(25 * var(--vw));
+  max-width: min(25 * var(--vw), (56 * var(--vw) - var(--sal) - 20px) / 2); /* και οι δύο μέσα στην καρτέλα, και με την εγκοπή του iPhone */
   height: calc(50 * var(--vh));
 }
 .hW .rs .ic {
@@ -2504,15 +2504,15 @@ button .lkI .ic {
   place-items: center;
   width: clamp(34px, calc(11.5 * var(--vh)), 48px);
   aspect-ratio: 1;
-  color: #ffe3da;
+  color: #fff1ea;
   background: radial-gradient(circle, #4a1416, #12080a 76%);
   border: 1px solid var(--rc);
   border-radius: 50%;
 }
 .upP .ic,
 button .upP .ic {
-  width: 58%;
-  height: 58%;
+  width: 64%;
+  height: 64%;
   margin: 0;
 }
 .upP .upA,
@@ -4165,6 +4165,21 @@ html.hold #load {
   }
   .hc > .nm.lg {
     font-size: 0.68rem;
+  }
+  /* στενή οθόνη: το Back μένει βέλος, για να χωρά δίπλα ο τρόπος που κερδίζεται */
+  .hK .hB {
+    min-width: 46px;
+    padding: 0;
+    font-size: 0;
+  }
+  .hK .hB .ic {
+    width: 20px;
+    height: 20px;
+    margin: 0;
+  }
+  .hK > .hHow {
+    gap: 8px;
+    padding: 0 9px;
   }
   #rdOdds .hd {
     width: 96px;
