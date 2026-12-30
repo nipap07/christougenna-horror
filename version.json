@@ -1,5 +1,5 @@
 {
- "v": "94d5fd016e36",
+ "v": "82102f142552",
  "files": {
   "assets/fonts/barlow-condensed-600.woff2": "215a93c696f44203",
   "assets/fonts/fell-sc.woff2": "f0f85c4edd2c3dc6",
@@ -125,7 +125,7 @@
   "js/13b-guide.js": "6bb75a5b80d71fb8",
   "js/13c-noletters.js": "7bcd99a29b5abfc6",
   "js/14-home-menu.js": "71b566844b08c565",
-  "js/14b-players.js": "ba63c3c781a43620",
+  "js/14b-players.js": "96f2d16d16b877b5",
   "js/14c-move.js": "9bb14ad35b6544e0",
   "js/15-intro.js": "2cb491cdf9f4aa81",
   "js/15a-house.js": "fd586a093c3c4d13",
