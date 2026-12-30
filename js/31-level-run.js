@@ -1311,7 +1311,7 @@ const LVL = (() => {
     if (win) L.forget(lv.id);
     else top(), checkpoint();
     $("ov").classList.toggle("lost", !win);
-    $("ot").innerHTML = ICONS.html(win ? lv.goal[0] + " ✓" : hurt >= 0.999 && L.d.mechanic.type === "cold" ? "❄️" : "💀");
+    $("ot").innerHTML = ICONS.html(win ? lv.goal[0] + " ✓" : hurt >= 0.999 && L.d.mechanic.type === "cold" && !CAUGHT.on ? "❄️" : "💀");
     $("op").innerHTML = ICONS.html(
       "<span>★ " + score + "</span><span>" + (POW.marked(lv.id) ? "⚡🏆 " + (LV.rec(lv.id).pb || 0) : "🏆 " + LV.rec(lv.id).best) + "</span>" +
         (L.stars.length ? "<span>" + "⭐".repeat(got) + "☆".repeat(L.stars.length - got) + "</span>" : "") +

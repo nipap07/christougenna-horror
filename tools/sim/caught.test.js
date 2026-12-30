@@ -123,6 +123,8 @@ const PHONES = [[568, 320, 0], [667, 375, 0], [736, 414, 0], [812, 375, 62], [84
     for (let i = 0; i < 600 && !G.ev(`LVL.on&&LVL.id==='${id}'`); i++) await G.run(0.1);
     // κρύο, πάγος, παγίδα: κανείς δεν τον έπιασε
     await G.run(0.5); G.ev("EYE=0;hurt=1;finish(false)"); await G.run(2.2); ok("  χωρίς χτύπημα από τέρας: το κόκκινο μάτι", !G.ev("CAUGHT.on") && G.ev("EYE") > 0 && G.ev("OV()"));
+    // τον χτύπησε, σώθηκε, και αργότερα χάθηκε αλλιώς
+    G.ev("$('ov').style.display='none';state='play';EYE=0;CAUGHT.by(LVL.foes[0].g)"); await G.run(1); G.ev("hurt=1;finish(false)"); ok("  παλιό χτύπημα δεν μετρά", !G.ev("CAUGHT.on") && G.ev("EYE") > 0);
     G.ev("LVL.stop();$('ov').style.display='none';state='play';hurt=0");
   }
   ok("κανένα λάθος", !G.stats.errors.length, [...new Set(G.stats.errors)].slice(0, 3).join(" || ").slice(0, 600));
