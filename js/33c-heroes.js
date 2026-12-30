@@ -11,6 +11,7 @@
 // αυτά, και δεν αλλάζουν. Ένας παίκτης είναι ανοιχτός όταν έχει ανοίξει έστω μία από τις εμφανίσεις του.
 //
 // ΙΔΙΟΤΗΤΑ. Αν υπάρχει POWERS[κλειδί].i (emoji του παιχνιδιού ή έτοιμο svg), φαίνεται δίπλα στην καρδιά. Αν όχι, τίποτα.
+// POWERS[κλειδί].up = η εμφάνιση την έχει πιο δυνατή: στην κάρτα της μπαίνει η ίδια εικόνα με ένα βέλος προς τα πάνω.
 //
 // Αποθήκευση, στο ενεργό προφίλ: p.fav = ο αγαπημένος, p.skin = { κλειδί: η εμφάνιση που διάλεξε τελευταία }.
 const HEROES = (() => {
@@ -46,6 +47,10 @@ const HEROES = (() => {
       const w = typeof POWERS === "undefined" ? null : POWERS,
         i = w && w[k] && w[k].i;
       return i ? "<span class=\"pw\">" + (/^</.test(i) ? i : ICONS.html(i)) + "</span>" : "";
+    },
+    stronger = (k) => {
+      const w = typeof POWERS === "undefined" ? null : POWERS[k];
+      return w && w.up ? "<i class=\"upP\">" + w.i + "<svg class=\"ic upA\" viewBox=\"0 0 64 64\" aria-hidden=\"true\"><path d=\"M32 5L58 33H43V59H21V33H6z\"/></svg></i>" : "";
     };
   let at = null, // ο παίκτης της ανοιχτής σελίδας
     sk = false, // οι εμφανίσεις του
@@ -95,7 +100,7 @@ const HEROES = (() => {
         .map((k) => {
           const own = REW.has(k),
             r = RARITY.form(k);
-          return "<button class=\"fm hc r" + r + (own ? "" : " lk") + (own && k === cur ? " on" : "") + (k === see ? " pk" : "") + "\" data-s=\"" + k + "\" aria-label=\"" + name(at) + ", " + RARITY.NAME[r] + (own ? "" : ", locked") + "\">" + face(k) + RARITY.stars(r) + (own ? "" : lock) + (own && k === cur ? "<i class=\"ckI\">" + ICONS.svg("check") + "</i>" : "") + "</button>";
+          return "<button class=\"fm hc r" + r + (own ? "" : " lk") + (own && k === cur ? " on" : "") + (k === see ? " pk" : "") + "\" data-s=\"" + k + "\" aria-label=\"" + name(at) + ", " + RARITY.NAME[r] + (own ? "" : ", locked") + "\">" + face(k) + RARITY.stars(r) + (own ? "" : lock) + (own && k === cur ? "<i class=\"ckI\">" + ICONS.svg("check") + "</i>" : "") + stronger(k) + "</button>";
         })
         .join("") +
       "</div>" +
