@@ -328,6 +328,7 @@ const GUIDE = { on: !/[?&]text\b/.test(location.search), t: 0, seen: {} };
       chipEl.style.display = c ? "flex" : "none";
     }
     const t = playing ? way(target()) : null;
+    GUIDE.dn = !!(t && t.dn);
     if (!t) {
       grp.visible = false;
       arrow.style.display = "none";
@@ -386,6 +387,10 @@ const GUIDE = { on: !/[?&]text\b/.test(location.search), t: 0, seen: {} };
 
   // ---- μηνύματα: οι οδηγίες γίνονται εικονίδιο, οι ατάκες με ομιλητή μένουν κείμενο ----
   const MAP = [
+    // ο Στρατηγός: η κουκούλα, για να μη μοιάζει η προειδοποίηση με τον στόχο «πήγαινε στην πόρτα»
+    [/General is coming in/i, "🚪 ➜ 🎖️"],
+    [/can't reach you up/i, "🪜 ✔️"],
+    [/lost sight of you/i, "👣"],
     [/unlocked|safe opens|to unlock/i, "🔓"],
     [/power went out/i, "⚡"],
     [/power restored/i, "💡"],
@@ -400,6 +405,7 @@ const GUIDE = { on: !/[?&]text\b/.test(location.search), t: 0, seen: {} };
     [/to climb the|climb down the wall/i, "🧗"],
     [/new task|complete/i, "⭐"],
     [/up in the pipe/i, "🔒 🔑 ⬆️ 🧗"],
+    [/key is on the hill/i, "🔒 🔑"],
     [/locked|need.*key|no key/i, "🔒"],
     [/key/i, "🔑"],
     [/\brun\b|quick|hurry/i, "🏃"],

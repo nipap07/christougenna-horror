@@ -656,7 +656,7 @@ const PROPS = (() => {
       }),
     );
     // χυμένο κρασί
-    const w = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.62), BLOODM[1]);
+    const w = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.62), STAINM[1]);
     w.rotation.set(-Math.PI / 2, 0, 0.4);
     w.position.set(0.5, 0.003, 0.36);
     g.add(w);
