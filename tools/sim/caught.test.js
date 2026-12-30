@@ -105,7 +105,7 @@ const PHONES = [[568, 320, 0], [667, 375, 0], [736, 414, 0], [812, 375, 62], [84
   // ---- Ο Στρατηγός τον αρπάζει: φυλακή και αυλή ----
   G.ev("BUILT(NPCQ.find((q)=>q.g===santa))");
   G.ev(quiet + house + "EYE=0;var DONE=0;santa.visible=true;CAUGHT.show(()=>DONE++,santa)"); await G.run(1); ok("Στρατηγός: φαίνεται ο ίδιος", G.ev("CAUGHT.on&&CAUGHT.kind==='gen'&&!DONE"));
-  room("gen", "  Στρατηγός"); G.ev("CAUGHT.cut=0"); await G.run(1.1); ok("  και μετά συνεχίζει η ιστορία μόνη της", G.ev("DONE===1&&!CAUGHT.on&&FACE()===0&&state==='play'"));
+  G.ev("CAUGHT.brief=false"); room("gen", "  Στρατηγός"); G.ev("CAUGHT.cut=0;CAUGHT.brief=true"); await G.run(1.1); ok("  και μετά συνεχίζει η ιστορία μόνη της", G.ev("DONE===1&&!CAUGHT.on&&FACE()===0&&state==='play'"));
   // ---- Πίστες ----
   G.ev("MON.ask('greenland')"); for (let i = 0; i < 600 && !G.ev("MON.G.drowned"); i++) await G.run(0.1);
   // στο κυνηγητό του τέλους, όπου ο διώκτης φτάνει όποιον στέκεται· στη Γροιλανδία και με το χτύπημα κάτω από τον λεπτό πάγο
@@ -114,7 +114,7 @@ const PHONES = [[568, 320, 0], [667, 375, 0], [736, 414, 0], [812, 375, 62], [84
     G.ev(`var LS=0;(async()=>{await LVL.start('${id}');${act ? "" : `const n=LVL.objs.length,p=LVL.objs[n-1].pts[0];LVL.stop();await LVL.start('${id}',{v:2,fl:0,n,i:n,got:'',keys:LVL.objs.map((q)=>q.o.gives).filter(Boolean),open:[],st:'',he:'',hurt:0,score:0,t:0,x:p.x,z:p.z,yaw:3.14})`}})().then(()=>LS=1,(e)=>LS=String(e))`);
     for (let i = 0; i < 1800 && !G.ev("LS"); i++) await G.run(0.1);
     await G.run(0.5); G.ev("EYE=0;CAUGHT.kind=''");
-    let i = 0; for (; i < 5400 && G.ev("state") === "play"; i++) { G.ev(`hurt=.97;${act || ""}`); G.frame(); if (i % 60 === 0) await G.micro(); }
+    let i = 0; for (; i < 5400 && G.ev("state") === "play"; i++) { G.ev(`hurt=.97;${act || ""}`); G.frame(); if (G.ev("state") === "play") G.ev("EYE=0"); if (i % 60 === 0) await G.micro(); }
     const r = G.J("[LVL.id,state,CAUGHT.on,CAUGHT.kind,FACE(),EYE,+hurt.toFixed(2)]");
     if (!r[2]) console.log(G.ev("JSON.stringify([LS,LVL.i,LVL.objs&&LVL.objs.length,FEAR.info&&FEAR.info(),LVL.foes.map((f)=>[f.g.visible,f.g.position.x-PL.x,f.g.position.z-PL.z])])").slice(0, 500));
     ok(id + (act ? ", από κάτω από τον πάγο" : "") + ": ο διώκτης της πίστας", r[1] === "over" && r[2] && r[3] === k && r[4] === 1 && !r[5], r.join());
@@ -124,7 +124,7 @@ const PHONES = [[568, 320, 0], [667, 375, 0], [736, 414, 0], [812, 375, 62], [84
     // κρύο, πάγος, παγίδα: κανείς δεν τον έπιασε
     await G.run(0.5); G.ev("EYE=0;hurt=1;finish(false)"); await G.run(2.2); ok("  χωρίς χτύπημα από τέρας: το κόκκινο μάτι", !G.ev("CAUGHT.on") && G.ev("EYE") > 0 && G.ev("OV()"));
     // τον χτύπησε, σώθηκε, και αργότερα χάθηκε αλλιώς
-    G.ev("$('ov').style.display='none';state='play';EYE=0;CAUGHT.by(LVL.foes[0].g)"); await G.run(1); G.ev("hurt=1;finish(false)"); ok("  παλιό χτύπημα δεν μετρά", !G.ev("CAUGHT.on") && G.ev("EYE") > 0);
+    G.ev("$('ov').style.display='none';state='play';hurt=0;CAUGHT.stop();CAUGHT.by(LVL.foes[0].g)"); await G.run(1); G.ev('EYE=0'); G.ev("hurt=1;finish(false)"); ok("  παλιό χτύπημα δεν μετρά", !G.ev("CAUGHT.on") && G.ev("EYE") > 0);
     G.ev("LVL.stop();$('ov').style.display='none';state='play';hurt=0");
   }
   ok("κανένα λάθος", !G.stats.errors.length, [...new Set(G.stats.errors)].slice(0, 3).join(" || ").slice(0, 600));

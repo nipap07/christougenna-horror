@@ -471,6 +471,8 @@ const CAUGHT = (() => {
       return false;
     }
     S.brief = !!g;
+    scareId++; // ένα μικρό τρόμαγμα που έπαιζε ακόμη δεν μένει πάνω του
+    $("scare").style.display = "none";
     S.on = true;
     S.n++;
     S.cut = 0;
