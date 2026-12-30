@@ -52,18 +52,18 @@
         s.fragmentShader
           .replace(
             "#include <normal_fragment_maps>",
-            "#include <normal_fragment_maps>\nvec3 lkE=vec3(0.),vw=normalize(vViewPosition);normal*=dot(normal,vw)<0.?-1.:1.;{vec3 p=vLp,n=normalize(vLn),e=vec3(0.),c;float i_=floor(vA.x+.5),tp=vA.z,gw=vA.w,fo=clamp(vF,-1.,1.),a=lkN(p*9.),b=lkN(p*31.)*.62+lkN(p*93.)*.38,fa=1.-smoothstep(.0012,.0035,length(fwidth(p))),ro=vMt.x,me=vMt.y,h=vMt.z*lkN(p*78.),fr=pow(1.-clamp(dot(normal,vw),0.,1.),2.5);" +
+            "#include <normal_fragment_maps>\nfloat rK=1.;vec3 lkE=vec3(0.),vw=normalize(vViewPosition);normal*=dot(normal,vw)<0.?-1.:1.;{vec3 p=vLp,n=normalize(vLn),e=vec3(0.),c;float i_=floor(vA.x+.5),tp=vA.z,gw=vA.w,fo=clamp(vF,-1.,1.),a=lkN(p*9.),b=lkN(p*31.)*.62+lkN(p*93.)*.38,fa=1.-smoothstep(.0012,.0035,length(fwidth(p))),ro=vMt.x,me=vMt.y,h=vMt.z*lkN(p*78.),fr=pow(1.-clamp(dot(normal,vw),0.,1.),2.5);" +
               "c=mix(vMa,vMb,smoothstep(.3,.7,a*.7+b*.3))*(.55+.75*b);c*=mix(1.,.30,smoothstep(.0,.8,fo))*(1.+.45*smoothstep(.05,.7,-fo));" +
               Q.glsl +
               // ανάγλυφο από το h, που σβήνει μακριά για να μη σπιθίζει
-              "vec3 dx=dFdx(-vViewPosition),dy=dFdy(-vViewPosition),r1=cross(dy,normal),r2=cross(normal,dx);float dt=dot(dx,r1),far=1.-smoothstep(.0035,.011,length(dx)+length(dy));" +
-              "vec3 gr=sign(dt)*(dFdx(h)*r1+dFdy(h)*r2);normal=normalize(mix(normal,normalize(abs(dt)*normal-gr+1e-12),far));" +
+              "vec3 dx=dFdx(-vViewPosition),dy=dFdy(-vViewPosition),ga=cross(dy,normal),gb=cross(normal,dx);float dt=dot(dx,ga),far=1.-smoothstep(.0035,.011,length(dx)+length(dy));" +
+              "vec3 gr=sign(dt)*(dFdx(h)*ga+dFdy(h)*gb);normal=normalize(mix(normal,normalize(abs(dt)*normal-gr+1e-12),far));" +
               "float lit=1.-uDark;diffuseColor.rgb=max(c,vec3(0.))*lit;roughnessFactor=mix(clamp(ro,.08,1.),1.,uDark);metalnessFactor=me*lit;lkE=e*lit;}",
           )
           .replace(
             "#include <emissivemap_fragment>",
             "totalEmissiveRadiance+=lkE;float rimF=pow(1.-min(1.,abs(dot(normal,vw))),3.5);" +
-              "totalEmissiveRadiance+=uRim*rimF*smoothstep(-.3,.9,(vec4(normal,0.)*viewMatrix).y)*(1.-.6*uDark);" +
+              "totalEmissiveRadiance+=uRim*rK*rimF*smoothstep(-.3,.9,(vec4(normal,0.)*viewMatrix).y)*(1.-.6*uDark);" +
               "totalEmissiveRadiance+=uShock*diffuseColor.rgb*vec3(2.,1.55,1.25)*pow(max(0.,dot(normal,normalize(vec3(.25,-.5,.75)))),1.6);",
           );
     };
@@ -373,9 +373,9 @@
     rim: [0.1, 0.115, 0.14],
     eye: [0xe8f4ff, 0.037, 1.697, 0.122, 0.075],
     // 0 ύφασμα, 1 φόδρα, 2 σίδερο, 3 γούνα, 4 δέρμα, 5 παλιό χρυσάφι, 6 παγωμένα κρόσσια, 7 σκοτάδι, 8 σχισμές των ματιών
-    mats: [[0x20202a, 0x101016, .92, 0, 1.1], [0x5e1019, 0x2c080f, .9, 0, .8], [0x555a64, 0x2a2d36, .42, .5, 1.5], [0x3a3a42, 0x1a1a20, .95, 0, 0], [0x2a211d, 0x15110f, .55, 0, .9], [0x9a7636, 0x4a4034, .42, .5, 1.1], [0x9fb0ba, 0x56646e, .3, 0, .5], [0, 0, 1], [0, 0, 1]],
+    mats: [[0x20202a, 0x101016, .92, 0, 1.1], [0x5e1019, 0x2c080f, .9, 0, .8], [0x555a64, 0x2a2d36, .42, .5, .9], [0x3a3a42, 0x1a1a20, .95, 0, 0], [0x2a211d, 0x15110f, .55, 0, .9], [0x9a7636, 0x4a4034, .42, .5, 1.1], [0x9fb0ba, 0x56646e, .3, 0, .5], [0, 0, 1], [0, 0, 1]],
     glsl:
-      "float cloth=step(i_,1.5),iron=step(1.5,i_)*step(i_,2.5),fur=step(2.5,i_)*step(i_,3.5);" +
+      "float cloth=step(i_,1.5);rK=1.-.6*cloth;float iron=step(1.5,i_)*step(i_,2.5),fur=step(2.5,i_)*step(i_,3.5);" +
       // πάχνη: φτερωτή, πάνω στις επιφάνειες που κοιτούν ψηλά και ανεβαίνει από τον ποδόγυρο
       "float s1=lkN(p*vec3(74.,26.,74.)),s2=lkN(p*170.),up=smoothstep(.3,1.,n.y+(a-.5)*.7),hem=smoothstep(.62,.06,p.y+(a-.5)*.3)*cloth;" +
       "float f=max(up*(iron*.27+cloth*.30+step(5.5,i_)*.3),hem*.62+tp*.30*step(i_,.5));f=smoothstep(1.-f,1.35-f*.9,s1*.62+s2*.30+b*.22)*step(i_,5.5)*(1.-fur);" +
@@ -385,7 +385,7 @@
       "float hr=lkN(p*vec3(210.,13.,210.));c=mix(c,mix(vec3(.005,.005,.007),mix(vec3(.050,.043,.042),vec3(.46,.50,.55),smoothstep(.55,1.0,tp+(hr-.5)*.7)),tp)*(.45+1.1*hr),fur);" +
       // ρωγμές με φως, μόνο εκεί όπου το gw το ζητά: προσωπείο, θώρακας, ράχη της κάπας
       "float cr=0.,co=0.;if(gw>.01){vec2 q=p.y>1.5?vec2(p.x*2.6-.16,p.y*2.6+.02):p.xy;float d=lkB(q),wd=.0075*smoothstep(.0,.5,gw)*(.55+.9*a);cr=1.-smoothstep(wd*.5,wd*1.9,d);co=1.-smoothstep(wd*.12,wd*.75,d);}c*=1.-.85*cr;f*=1.-cr;" +
-      "c=mix(c,vec3(.27,.30,.335)*(.5+.8*s2),f*.85);ro=mix(ro,.78,f);me*=1.-f;h+=f*.0011*s2-cr*.003;" +
+      "c=mix(c,vec3(.27,.30,.335)*(.5+.8*s2),f*.85);ro=mix(ro,.78,f);me*=1.-f;h+=f*.0005*s2-cr*.003;" +
       "c=mix(c,vec3(0.),step(6.5,i_));" +
       "e=vec3(.50,.70,.86)*(cr*.07+co*.68*(.3+.9*smoothstep(.35,.62,a)))*(.93+.07*sin(uT*.7+p.y*2.))+step(7.5,i_)*vec3(1.5,1.75,1.9)*tp+vec3(.02,.028,.036)*fr*(1.-fur);",
     make({ put, part, limb, foot, rnd, J, C, both }) {
@@ -575,9 +575,9 @@
     // 0 μαύρο ύφασμα, 1 σάβανο, 2 κόκαλο, 3 ασήμι, 4 οβολοί, 5 πανί της φτερούγας, 6 σκοτάδι, 7 φως
     mats: [[0x1d1a24, 0x0d0c12, .93, 0, 1.1], [0x4d4a42, 0x292824, .95, 0, 1.3], [0x9c8d6e, 0x5c4d39, .66, 0, 1.6], [0xa4a7a8, 0x5f5b66, .34, .5, .9], [0x5b6256, 0x4e3f26, .5, .5, .8], [0x2c2833, 0x131118, .92, 0, .9], [0, 0, 1], [0, 0, 1]],
     glsl:
-      "float cl=step(i_,.5)+step(4.5,i_)*step(i_,5.5),bo=step(1.5,i_)*step(i_,2.5),si=step(2.5,i_)*step(i_,4.5),li=step(.5,i_)*step(i_,1.5);" +
+      "float cl=step(i_,.5)+step(4.5,i_)*step(i_,5.5),bo=step(1.5,i_)*step(i_,2.5),si=step(2.5,i_)*step(i_,4.5),li=step(.5,i_)*step(i_,1.5);rK=1.-.7*(cl+li);" +
       // ύφασμα: ξεφτισμένες, πιο ανοιχτές άκρες, υφάδι που φαίνεται, χώμα χαμηλά
-      "float we=(.5+.5*sin((p.x+p.z*.6)*900.+b*5.))*fa,s1=lkN(p*vec3(85.,22.,85.));c=mix(c,vec3(.090,.082,.100)*(.4+.9*b),cl*smoothstep(.35,1.,tp+(b-.5)*.5)*.8);c*=1.-(.35*we)*(cl+li);c*=mix(1.,.55+.9*s1,cl+li);" +
+      "float we=(.5+.5*sin((p.x+p.z*.6)*900.+b*5.))*fa,s1=lkN(p*vec3(85.,22.,85.));c=mix(c,vec3(.066,.060,.073)*(.4+.9*b),cl*smoothstep(.35,1.,tp+(b-.5)*.5)*.8);c*=1.-(.35*we)*(cl+li);c*=mix(1.,.55+.9*s1,cl+li);" +
       "c=mix(c,vec3(.040,.034,.026)*(.4+b),(cl+li)*smoothstep(.62,.04,p.y+(a-.5)*.25+(s1-.5)*.35)*.75);" +
       // κόκαλο: λεκέδες, ρωγμές, μαύρο στις κοιλότητες
       "float k=bo>.5?lkC(p*vec3(30.,13.,30.),.09):0.;c=mix(c,vec3(.075,.048,.024),bo*smoothstep(.45,.75,a)*.65);c*=1.-.75*k;c=mix(c,vec3(.05,.085,.055)*(.4+b),bo*smoothstep(.6,.8,b)*.4);" +

@@ -5,7 +5,9 @@
 // όλα, τελείωσαν.
 //
 // ΜΟΡΦΕΣ. Τα έξι τέρατα κερδίζονται ΜΟΝΟ από εδώ, ποτέ επειδή τους ξέφυγες: έξι κανονικές μορφές και έξι σκοτεινές
-// (js/02f-looks.js), δώδεκα χωριστά δώρα. Η σκοτεινή μπορεί να έρθει και πριν από την κανονική, και φοριέται μόνη της.
+// (js/02f-looks.js), δώδεκα χωριστά δώρα. Μαζί τους οι σκοτεινές του General και του Deathbringer (js/02h-mythic.js), που η κανονική
+// τους μορφή ανοίγει με πίστα (js/32-rewards.js): δεκατέσσερα μεγάλα δώρα, οκτώ από αυτά Mythic.
+// Η σκοτεινή μπορεί να έρθει και πριν από την κανονική, και φοριέται μόνη της.
 // Όποιος είχε ανοίξει μια μορφή με τον παλιό κανόνα (p.won) την κρατά, και δεν του ξαναβγαίνει.
 // Η μορφή κρατά το μαχαίρι που έχει διαλέξει ο παίκτης. Το εργαλείο του κακού είναι χωριστό δώρο.
 //
@@ -27,12 +29,13 @@
 // καινούργιο κουτί στη μέση του δρόμου να μη μετακινεί ό,τι έχει ήδη ανοιχτεί.
 const GIFTS = (() => {
   const SURE = 5, // το πολύ κάθε τόσα κουτιά, μία μορφή
+    DARK8 = [...REW.MONS, "santa", "shade"], // όσοι έχουν σκοτεινή εμφάνιση
     MON6 = REW.MONS, // η σειρά τους είναι και η σειρά στα πορτρέτα
     // το εργαλείο κάθε κακού: χωριστό δώρο, η μορφή του έρχεται με το μαχαίρι του Survivor (js/33a1-weapons.js)
     TOOL = { nutcracker: "cleaver", giatros: "syringe", archiereas: "sceptre", chasapis: "hook", thermastis: "tongs", plasma: "claw" },
     POOL = [
       ...MON6.map((k) => ["form", k]),
-      ...MON6.map((k) => ["look", k + "2"]),
+      ...DARK8.map((k) => ["look", k + "2"]),
       ["pal", "raven"], ["pal", "skull"], ["pal", "spider"],
       ["hat", "crown"], ["hat", "candles"], ["hat", "eye"],
       ["aura", "moths"], ["aura", "ash"], ["aura", "mist"],
@@ -612,6 +615,7 @@ const GIFTS = (() => {
   const TOP = {
     survivor: [1.755, 1, 0], elf: [1.815, 1.1, 0], santa: [1.85, 1.15, 0], reindeer: [1.765, 1, 0], shade: [1.83, 1.05, 0],
     nutcracker: [1.83, 1.12, 0.02], giatros: [1.88, 1, -0.03], archiereas: [1.91, 0.9, 0], chasapis: [1.77, 0.95, 0], thermastis: [1.88, 1.35, 0], plasma: [1.82, 0.9, 0],
+    santa2: [1.86, 1.12, 0], shade2: [1.945, 0.95, 0.01],
   };
   // ---- Πού κάθεται το κατοικίδιο ----
   // Το κοράκι και το κρανίο δεν κρέμονται από κόκαλο: σε κάθε καρέ μπαίνουν δίπλα στην ΑΡΘΡΩΣΗ του αριστερού ώμου, αφού τελειώσει
@@ -819,7 +823,7 @@ const GIFTS = (() => {
         I.pal = { id, root, k: [0, 0, 0, 0, 0], hop: 0, run: 0, y: null, air: 0, seat: seatOf(id, I) };
       }
       const pal = slot === "pal" ? I.pal : null;
-      const T = TOP[HUMAN.form.replace("2", "")] || TOP.survivor;
+      const T = TOP[HUMAN.form] || TOP[HUMAN.form.replace("2", "")] || TOP.survivor;
       if (Q.at === "root" || I.pal && I.pal.root === root) I.root.add(root);
       else {
         const seat = root;
@@ -946,9 +950,11 @@ const GIFTS = (() => {
     "knife.key": "<g transform='rotate(45 32 32)' stroke='#1a1210' stroke-width='1'><path d='M29.5 42V4L32-9 34.5 4V42z' fill='#8c7c6c'/><path d='M34 2h12v5h-6v4h4v4h-4v4h6v5H34z' fill='#776757'/><rect x='27' y='38' width='10' height='4' rx='1.5' fill='#a5652f'/><path fill-rule='evenodd' d='M32 41q12 0 12 12T32 66 20 53t12-12zm0 6q-6 0-6 6.5t6 6.5 6-6.5-6-6.5z' fill='#8c7c6c'/></g>",
   };
   // Πορτρέτο μορφής (assets/ui/looks_c.webp: πάνω οι έξι κανονικές, κάτω οι σκοτεινές, φωτογραφίες των ίδιων των σχημάτων)
-  const face = (id) => "--i:" + MON6.indexOf(id.replace("2", "")) + ";--r:" + (/2$/.test(id) ? 1 : 0),
+  // General και Deathbringer: assets/ui/mythic_c.webp, πάνω άντρας και κάτω γυναίκα
+  const two = (id) => ["santa2", "shade2"].indexOf(id),
+    face = (id) => (two(id) < 0 ? "--i:" + MON6.indexOf(id.replace("2", "")) + ";--r:" + (/2$/.test(id) ? 1 : 0) : "--i:" + two(id) + ";--r:" + (HUMAN.girl ? 1 : 0)),
     art = (g) =>
-      g.big ? "<picture class=\"rdP lkP\" style=\"" + face(g.id) + "\"></picture>"
+      g.big ? "<picture class=\"rdP " + (two(g.id) < 0 ? "lkP" : "myP") + "\" style=\"" + face(g.id) + "\"></picture>"
         : g.key === "trail.eye" ? ""
           : svg(ART[g.key]);
   // Το κουτί: σιδερένιο, με αλυσίδες. st 0 δεν κερδήθηκε ακόμη, 1 περιμένει να ανοίξει (φως στις χαραμάδες), 2 ανοιχτό

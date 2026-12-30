@@ -3461,6 +3461,11 @@ html.hold #load {
   display: block;
   background: url(../assets/ui/looks_c.webp) calc(var(--i) * 20%) calc(var(--r) * 100%) / 600% 200%;
 }
+/* οι σκοτεινές του General και του Deathbringer: στήλη ο παίκτης, σειρά άντρας ή γυναίκα */
+.myP {
+  display: block;
+  background: url(../assets/ui/mythic_c.webp) calc(var(--i) * 100%) calc(var(--r) * 100%) / 200% 200%;
+}
 .rdS.bx > .in {
   display: block;
   width: 100%;
@@ -3511,7 +3516,8 @@ html.hold #load {
   padding: 5px;
   filter: drop-shadow(0 0 5px rgba(255, 190, 110, 0.4));
 }
-.rdS.bx.on > .in > .lkP {
+.rdS.bx.on > .in > .lkP,
+.rdS.bx.on > .in > .myP {
   border-radius: 7px;
 }
 .rdS.bx.sel > .in {
@@ -3538,7 +3544,9 @@ html.hold #load {
   color: #8fce86;
 }
 #rdTop .pp .lkP,
-#rdCard .lkP {
+#rdTop .pp .myP,
+#rdCard .lkP,
+#rdCard .myP {
   border-radius: 7px;
 }
 #bRoad .rn {
