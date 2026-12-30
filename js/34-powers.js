@@ -683,20 +683,25 @@ const POW = (() => {
     S.hold = true;
     const at = between(a),
       b = Math.atan2(at[0] - PL.x, at[1] - PL.z);
-    // ο Θάνατος στη μέση της εικόνας, ο ήρωας αριστερά του. Αν πίσω από τον ήρωα είναι τοίχος, η κάμερα στέκεται από την άλλη
+    // Ο Θάνατος στη μέση της εικόνας, ο ήρωας αριστερά του. Αν εκεί που θα στεκόταν η κάμερα είναι τοίχος ή ψηλό έπιπλο, στέκεται από
+    // αλλού· πάνω από τραπέζια περνά. Και όσο λιγότερο γυρίσει, τόσο το καλύτερο
+    const seat = (x, z) =>
+      evzObs(x, z) < 2.2 && Math.hypot(x - TX, z - TZ) > 4 && (z < ZN ? Math.abs(x) < 19 && z > -69 && z < ZN - 0.6 : x < -15 ? z > -11.4 && z < -4.6 : Math.abs(x) < 14.4 && z < 7.4 && z > ZN + 0.5);
     const back = (Y) => {
       let r = 0;
-      for (const k of [0.8, 1.6, 2.4, 3.2]) if (GUARD.free(PL.x - Math.sin(Y) * k - Math.cos(Y) * 0.24 * k, PL.z - Math.cos(Y) * k + Math.sin(Y) * 0.24 * k, 0.2)) r++; else break;
+      for (const k of [0.8, 1.6, 2.4, 3.2]) if (seat(PL.x - Math.sin(Y) * k - Math.cos(Y) * 0.24 * k, PL.z - Math.cos(Y) * k + Math.sin(Y) * 0.24 * k)) r++;
+        else break;
       return r;
     };
     let best = -9;
-    for (const e of [0.7, 0.45, -1.15, 1.05]) {
-      const v = back(b + e) - (e === 0.7 ? 0 : e === 0.45 ? 0.6 : 1.2);
+    for (const e of [0.7, 0.45, 1.05, -1.15]) {
+      const v = back(b + e) - (e === 0.7 ? 0 : e === 0.45 ? 0.6 : 1.2) - 0.4 * Math.abs(ad(camYaw, b + e));
       if (v > best) (best = v), (MC.y1 = b + e);
     }
     Object.assign(MC, { a, y0: camYaw, y1: camYaw + ad(camYaw, MC.y1), p0: pitch, x: at[0], z: at[1], y, said: false, cam: true });
     hud();
     FIRST.quiet(true);
+    GUIDE.sign("");
     return true;
   };
   function mercyRise() {

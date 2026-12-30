@@ -329,7 +329,7 @@ const GUIDE = { on: !/[?&]text\b/.test(location.search), t: 0, seen: {} };
       chipEl.innerHTML = ICONS.html(c);
       chipEl.style.display = c ? "flex" : "none";
     }
-    const t = esc ? (esc.up ? null : esc) : playing ? way(target()) : null;
+    const t = POW.hold ? null : esc ? (esc.up ? null : esc) : playing ? way(target()) : null; // όσο μιλά ο Θάνατος, κανένα σημάδι
     GUIDE.dn = !!(t && t.dn);
     if (!t) {
       grp.visible = false;
@@ -348,9 +348,9 @@ const GUIDE = { on: !/[?&]text\b/.test(location.search), t: 0, seen: {} };
       k = 0.5 + 0.5 * Math.sin(GUIDE.t * 4);
     ring.scale.setScalar(1 + 0.35 * k);
     ring.material.opacity = 0.9 - 0.5 * k;
-    beam.material.opacity = d < 3 ? 0.08 : 0.2 + 0.08 * k;
+    beam.material.opacity = d < 3 ? 0.08 : (esc ? 0.34 : 0.2) + 0.08 * k;
     // το εικονίδιο κρατά περίπου ίδιο μέγεθος στην οθόνη όσο απομακρύνεσαι
-    const sz = Math.min(3.2, Math.max(0.55, cam.position.distanceTo(grp.position) * 0.075));
+    const sz = Math.min(3.2, Math.max(0.55, cam.position.distanceTo(grp.position) * 0.075)) * (esc ? 1.7 : 1); // στο κυνηγητό δεν έχει χρόνο να ψάξει
     spr.scale.set(sz, sz, 1);
     spr.position.y = 2.3 + sz * 0.4 + Math.sin(GUIDE.t * 3) * 0.08;
     // βέλος στην άκρη της οθόνης όταν ο στόχος δεν φαίνεται
@@ -503,12 +503,14 @@ const GUIDE = { on: !/[?&]text\b/.test(location.search), t: 0, seen: {} };
 
   // ένα εικονίδιο μόνο του, για ms χιλιοστά
   GUIDE.sign = (ic, ms) => {
+    clearTimeout(toastT);
+    signT = 0;
+    if (!ic) return void (toast.className = "");
     toast.innerHTML = ICONS.html(ic);
     toast.className = "";
     void toast.offsetWidth;
     toast.className = "on sign";
     signT = performance.now() + ms; // τίποτα δεν το σκεπάζει
-    clearTimeout(toastT);
     toastT = setTimeout(() => (toast.className = ""), ms);
   };
 
