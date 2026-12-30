@@ -521,7 +521,8 @@ const POW = (() => {
     prison: {
       zone: (x, z) => {
         const i = PRA.findIndex((r) => x >= r[0] && x <= r[1] && z >= r[2] && z <= r[3]);
-        return i >= 0 ? i : 50 + PRF.findIndex((r) => x >= r[0] && x <= r[1] && z >= r[2] && z <= r[3]);
+        // στο πέρασμα προς το εργοστάσιο το σκοτεινό άνοιγμα (z = -170,2) είναι πόρτα: ποτέ από πάνω της
+        return i >= 0 ? i : z < -170.2 ? 60 : 50 + PRF.findIndex((r) => x >= r[0] && x <= r[1] && z >= r[2] && z <= r[3]);
       },
       top: () => 2.9,
       ok: (ax, az, x, z, h) => prOK(x, z, 0.34) && !PRI.cells.hit(x, z, 0.32) && !PRI.ob.some((o) => h < o[4] - 0.05 && Math.abs(x - o[0]) < o[2] + 0.34 && Math.abs(z - o[1]) < o[3] + 0.34),

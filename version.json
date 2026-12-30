@@ -1,5 +1,5 @@
 {
- "v": "8ad7f7c632dd",
+ "v": "de512162be52",
  "files": {
   "assets/fonts/barlow-condensed-600.woff2": "215a93c696f44203",
   "assets/fonts/fell-sc.woff2": "f0f85c4edd2c3dc6",
@@ -149,7 +149,7 @@
   "js/33a1-weapons.js": "14db30ff7184cfed",
   "js/33b-road-view.js": "9e134f339a64114d",
   "js/33c-heroes.js": "3c6bb0b25b6c26bf",
-  "js/34-powers.js": "f19fddee24745c45",
+  "js/34-powers.js": "ddad6b9000e61206",
   "js/40-speed.js": "514d5d8be0c0cbcb",
   "js/40b-stages.js": "2c063c3d24980f8e",
   "js/99-start.js": "a3148dc5019f414f",

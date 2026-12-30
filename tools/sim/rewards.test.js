@@ -57,7 +57,10 @@ const quiet = "tm=1e9;pwT=musT=scareT=blackT=1e9;WATCH.on=false;WATCH.next=1e9;"
   v = cards(G).map((b) => (b.querySelectorAll(".rs svg").length)).join(""); ok("αστέρια: ένα στους τρεις Common, δύο στους οκτώ Legendary", v === "11122222222", v);
   // βλέπω κάποιον: δεν διαλέγεται, και τα χρώματά μου μένουν
   G.click("[data-f=plasma]"); ok("πατώντας μια κάρτα: φαίνεται στο βάθρο, δεν διαλέγεται", G.ev("HUMAN.form") === "plasma" && now(G) === "giatros2" && has(G, ".hGo") && has(G, ".hF") && has(G, ".hS"), G.ev("HUMAN.form"));
-  ok("χωρίς POWERS δεν φαίνεται τίποτα στη θέση της ιδιότητας", !has(G, ".pw"), "");
+  // js/34-powers.js: το Creature έχει ιδιότητα, και η σελίδα τη δείχνει· αν το αρχείο λείψει, η θέση της μένει άδεια
+  ok("η ιδιότητά του φαίνεται με εικονίδιο", has(G, ".pw svg"), "");
+  G.ev("globalThis.PW0=POWERS;globalThis.POWERS=undefined"); G.click("#aForms .hB"); G.click("[data-f=plasma]"); ok("χωρίς POWERS δεν φαίνεται τίποτα στη θέση της ιδιότητας", !has(G, ".pw"), "");
+  G.ev("globalThis.POWERS=PW0"); G.click("#aForms .hB"); G.click("[data-f=plasma]");
   G.click("#aForms .hB"); ok("πίσω: ξαναφαίνεται ο δικός του", G.ev("HUMAN.form") === "giatros2" && cards(G).length === 11, G.ev("HUMAN.form"));
   G.click("[data-f=plasma]"); G.click("#aForms .hGo"); ok("SELECT: διαλέγεται και γράφεται", now(G) === "plasma" && app(G).form === "plasma", now(G));
   // κλειδωμένος

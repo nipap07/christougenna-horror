@@ -155,7 +155,7 @@ T["leap"] = async () => {
   G = await start("nutcracker"); G.ev("startPrison();PRI.free=true;var OK_,FLD,LV0,FLX,FLZ"); await G.run(1.2);
   const PK = "return prOK(x,z,0.3)&&!prBlk(x,z,0.3)", PR = "PRI.gp=99;PRI.vt=1e9;PRI.gt=1e9;PRI.gsI=99;PRI.vph=0;santa.visible=false;PRI.g.forEach((f)=>f.g.visible=false);TLK.on=false;PRI.pr.forEach((p)=>p.g.visible=false)";
   await batch("φυλακή χωρίς κλειδί", 150, "PL.set(FLX=0,0,FLZ=-197);PRI.key=false;", PK, 0, PR); ok("  δεν πέρασε ποτέ στο εργοστάσιο ή σε κλειστό κελί", !G.ev("PRI.fac") && G.ev("Math.abs(PL.x)<22"), "");
-  await batch("εργοστάσιο", 90, "PRI.key=true;PL.set(FLX=0,0,FLZ=-160);enterFactory();", PK + "&&z>-169", 0, PR + ";PRI.lever=true"); done(G);
+  await batch("εργοστάσιο", 90, "PRI.key=true;PL.set(FLX=0,0,FLZ=-160);enterFactory();", PK + "&&z>-170.2", 0, PR + ";PRI.lever=true"); done(G);
   G = await start("nutcracker"); G.ev("startPrison()"); await G.run(1.2); ok("μέσα στο κελί δεν γίνεται άλμα", !G.ev("POW.use()"), ""); done(G);
   for (const [id, i] of [["lapland", 0], ["lapland", 9], ["iceland", 0], ["iceland", 8], ["greenland", 0], ["greenland", 11]]) {
     G = await level(id, "nutcracker", i); G.ev("var OK_,FLD,LV0,FLX,FLZ;FEAR.step=()=>{}");
