@@ -1552,6 +1552,7 @@ html.inLevel #bPw {
 
 /* ---- Αρχική οθόνη ---- */
 #home {
+  --lg: max(96px, min(100 * var(--vh) - 196px, 210px) - var(--sar) * 0.5); /* πλευρά της εικόνας του λογότυπου */
   position: fixed;
   inset: 0;
   z-index: 200;
@@ -1688,11 +1689,12 @@ html.inLevel #bPw {
 }
 #hT {
   position: absolute;
-  left: 57%;
+  /* στη μέση της σκηνής, αλλά ποτέ κάτω από το MAP: 3em είναι το μισό πλάτος του τίτλου, 153px το MAP με τα κενά του */
+  left: min(57%, calc(100% - var(--sar) - 153px - 3em));
   top: calc(1.5 * var(--vh) + var(--sat));
   transform: translateX(-50%);
   margin: 0;
-  font: 400 clamp(2.8rem, calc(17 * var(--vh)), 6rem) / 1 var(--title);
+  font: 400 clamp(2.4rem, min(17 * var(--vh), (100 * var(--vw) - var(--sal) - var(--sar) - 400px) / 6), 6rem) / 1 var(--title); /* χωρά ανάμεσα στο FULL SCREEN και στο MAP */
   letter-spacing: 0.09em;
   text-indent: 0.09em;
   white-space: nowrap;
@@ -1726,10 +1728,9 @@ html.inLevel #bPw {
 #hLogo {
   position: absolute;
   right: calc(26px + var(--sar));
-  top: calc(74px + var(--sat));
-  height: calc(100 * var(--vh) - 196px);
-  max-height: 210px;
-  min-height: 96px;
+  /* στο iPhone το «νησάκι» σπρώχνει τη στήλη προς τα μέσα· η εικόνα μικραίνει λίγο, για να χωρά δίπλα της το MAN / LADY */
+  top: calc(74px + var(--sat) + var(--sar) * 0.25);
+  height: var(--lg);
   aspect-ratio: 1;
   object-fit: cover;
   border-radius: 5px;
@@ -1793,7 +1794,7 @@ html:not(.ready) #dCard .dBtns {
 #hBadge {
   position: absolute;
   z-index: 3;
-  left: calc(57% + 48px);
+  left: min(57% + 48px, 100% - var(--sar) - var(--lg) - 114px); /* δίπλα στον ήρωα, ποτέ πάνω στην εικόνα */
   top: 36%;
   display: flex;
   flex-direction: column;
@@ -3023,8 +3024,8 @@ button .lkI .ic {
 
 /* μικρά κινητά (πλάτος κάτω από 760): μικρότερο λογότυπο και πιο στενά κουμπιά */
 @media (orientation: landscape) and (max-width: 760px), (orientation: portrait) and (max-height: 760px) {
-  #hLogo {
-    max-height: 124px;
+  #home {
+    --lg: max(96px, min(100 * var(--vh) - 196px, 124px) - var(--sar) * 0.5);
   }
   #hT {
     font-size: clamp(2.2rem, calc(13 * var(--vh)), 4rem);
@@ -3115,9 +3116,8 @@ html.hold #load {
   #hBadge {
     top: calc(70px + var(--sat));
   }
-  #hLogo {
-    min-height: 0;
-    height: calc(100 * var(--vh) - 172px);
+  #home {
+    --lg: calc(100 * var(--vh) - 172px - var(--sar) * 0.25);
   }
   #bPlay {
     min-height: 54px;
