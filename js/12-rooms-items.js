@@ -526,7 +526,7 @@ function tickX(dt) {
       wake(3);
     }
   }
-  if (AW.length) {
+  if (AW.length && !POW.gone) {
     awT -= dt;
     summonTick(dt);
     cam.getWorldDirection(V3);

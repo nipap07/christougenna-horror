@@ -432,7 +432,8 @@ function loop() {
       } else e.alert = Math.max(0, e.alert - dt * 0.5);
     });
     // Αϊ-Βασίλης
-    if (st === "out") {
+    if (POW.scared) sm = POW.flee > 0 ? 1 : 0; // ο Θάνατος τον έδιωξε: η ώρα του στέκεται ώσπου να ξαναγυρίσει (js/34-powers.js)
+    else if (st === "out") {
       tm -= dt;
       if (Math.random() < dt * 0.03) {
         snd(90, 0.35, "square", 0.25, -30);
@@ -963,7 +964,7 @@ function loop() {
     fz = Math.cos(Y),
     rx = -Math.cos(Y),
     rz = Math.sin(Y);
-  const wy = Math.max(PL.y + 0.6, PL.y + 2.8 - crouchAmt * 0.5),
+  const wy = Math.max(PL.y + 0.6, PL.y + 2.8 - crouchAmt * 0.5 - QUAD.low * 0.95), // στα τέσσερα η κάμερα κατεβαίνει μαζί του (js/34a-quad.js)
     zm = wy < IY + 0.4 ? 7.6 : 14.6;
   const inC = lvl === "up" && PL.x > 14.6;
   const want = cPipe
@@ -1087,8 +1088,9 @@ function loop() {
     );
   else if (PRI.on && !PRI.free)
     cam.lookAt(PL.x + fx * 1.2, PL.y + 1.2 + pitch * 2 - (2.2 - cellD) * 0.2, PL.z + fz * 1.2);
-  else cam.lookAt(PL.x + fx * 4 + rx * 0.8, PL.y + 1.6 + pitch * 5, PL.z + fz * 4 + rz * 0.8);
+  else cam.lookAt(PL.x + fx * 4 + rx * 0.8, PL.y + 1.6 - QUAD.low * 0.95 + pitch * 5, PL.z + fz * 4 + rz * 0.8);
   SHOCK.tick(POW.wd(dt));
+  if (!DEATH.gone) DEATH.step(state === "play" ? dt : 0); // ο Θάνατος (js/02h-death.js), στον χρόνο του παίκτη
   ZONES.tick();
   SPEED.tick();
   QUAL.tick();

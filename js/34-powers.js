@@ -1,8 +1,9 @@
 // Ιδιότητες των ηρώων (ιδέα του Πέτρου, 29/12). Ο παίκτης φορά μια μορφή και έχει τη δύναμή της· οι σκοτεινές μορφές έχουν
-// την ίδια με τον ήρωά τους. Survivor, Cleaner, Grandpa και Shadow δεν έχουν καμία.
+// την ίδια με τον ήρωά τους. Survivor, Cleaner και Grandpa δεν έχουν καμία.
 //
 //   Creature τρέχει πιο γρήγορα · Priest σταματά τον χρόνο · Butcher ζωή 200, πιο αργός (χωρίς κουμπί) · Doctor πετά τη βελόνα
-//   στον Στρατηγό · Executioner μεγάλο άλμα · Stoker βάζει φωτιά στο λάδι του · General στρέφει τους κακούς στον αληθινό
+//   στον Στρατηγό · Executioner μεγάλο άλμα · Stoker βάζει φωτιά στο λάδι του · General στρέφει τους κακούς στον αληθινό ·
+//   The Deathbringer (κλειδί shade) καλεί τον Θάνατο και οι κακοί εξαφανίζονται
 //
 // ΚΑΝΟΝΑΣ: η δύναμη είναι μία ανάσα, όχι συνήθεια. Ένα κυνηγητό στο σπίτι κρατά 20 έως 40 δευτερόλεπτα, άρα με αναμονή 30 και πάνω
 // βοηθά μία φορά στο καθένα. Όλοι οι αριθμοί είναι στον πίνακα N. Η αναμονή (cd) αρχίζει όταν τελειώσει η δύναμη.
@@ -16,17 +17,18 @@
 // Δοκιμή: tools/sim/powers.test.js
 const POW = (() => {
   const N = {
-    plasma: { t: 5, cd: 35, k: 1.5 }, // k: φορές πιο γρήγορα (6,3 μ/δ· ο πιο γρήγορος διώκτης έχει 5,3)
+    plasma: { t: 6, cd: 35, k: 1.65 }, // στα τέσσερα (js/34a-quad.js)· k: φορές πιο γρήγορα (6,9 μ/δ· ο πιο γρήγορος διώκτης έχει 5,3)
     archiereas: { t: 4, cd: 60 }, // η πιο δυνατή, άρα και η πιο σπάνια
     chasapis: { slow: 0.9, grace: 3 }, // 3,8 μ/δ αντί για 4,2· grace: τόσο μένουν σαστισμένοι οι κακοί αφού τον πιάσουν
     giatros: { t: 0, cd: 45, miss: 15, away: 70, far: 18, v: 17, stag: 1.6 }, // away: τόσα δευτερόλεπτα παραπάνω λείπει ο Στρατηγός (κανονικά 8 έως 13)
-    nutcracker: { t: 0, cd: 30, far: 6.5, up: 3 }, // το απλό άλμα έχει ύψος 1,2
+    nutcracker: { t: 0, cd: 20, far: 8.5, up: 3.8, v: 7.3 }, // v: μέτρα το δευτερόλεπτο στον αέρα· // το απλό άλμα έχει ύψος 1,2
     thermastis: { t: 8, cd: 40, n: 24, step: 0.5, r: 0.62 }, // λάδι ως 12 μέτρα· r: τόσο κοντά στη φωτιά φτάνει ο εχθρός
     santa: { t: 7, cd: 45 },
+    shade: { flee: 3, turn: 1.7, t: 10, last: 4, cd: 75, far: 11 }, // flee: τόσο υποχωρούν πριν χαθούν· turn: τότε απλώνει το χέρι του (DEATH.hit) και του γυρίζουν την πλάτη· t: τόσο λείπουν· last: στα τελικά κυνηγητά· far: από τόσο μακριά ξανάρχονται
   };
   const OZ = 400,
     hyp = Math.hypot,
-    S = { N, key: "", on: 0, cd: 0, cdMax: 1, stop: false, order: 0, grace: 0, wound: 0, stag: 0, fast: false, two: false, air: false, oil: [], burn: 0, log: [] };
+    S = { N, key: "", on: 0, cd: 0, cdMax: 1, stop: false, order: 0, grace: 0, wound: 0, stag: 0, fast: false, two: false, air: false, oil: [], burn: 0, flee: 0, gone: false, scared: false, hid: [], log: [] };
   const base = (k) => String(k || "").replace(/2$/, "");
   const house = () => !INT.on && !PRI.on,
     yard = () => INT.on && !LVL.on;
@@ -40,6 +42,7 @@ const POW = (() => {
     giatros: I("<circle cx='32' cy='32' r='17'/><path d='M32 5v14M32 45v14M5 32h14M45 32h14'/><circle cx='32' cy='32' r='2.500' fill='currentColor'/>"),
     nutcracker: I("<path d='M6 52C14 6 44 4 53 40M42 33l11 9 7-13M4 58h14M46 58h14'/>"),
     thermastis: I("<path d='M33 5c3 12 17 16 17 32a18 18 0 0 1-36 0c0-8 5-12 7-18 3 4 5 5 6 9 5-6 7-13 6-23z' fill='currentColor' fill-opacity='.3'/><path d='M6 59h52'/>"),
+    shade: I("<path d='M14 60L27 6M19 40l9 4'/><path d='M24 10Q50 4 58 34 45 17 24 19z' fill='currentColor' fill-opacity='.85'/>"),
     santa: I("<path d='M8 26v12h9l19 12V14L17 26zM45 23q6 9 0 18M52 15q11 17 0 34'/>"),
   };
   const POWERS = {};
@@ -83,6 +86,7 @@ const POW = (() => {
       add(santa, santa);
       AW.forEach((f) => add(f.g, f));
       if (WATCH.on) add(WATCH.g, WATCH);
+      if (S.scared && PL.x < -15.5) HALL.figs.forEach((f) => add(f.g, { fig: f }));
       elves.forEach((e) => !e.dead && !e.dave3 && lvl === "down" && add(e.g, { w: e }));
     }
     return LIST;
@@ -97,6 +101,7 @@ const POW = (() => {
     if (S.key === "nutcracker") return floorOK();
     if (S.key === "thermastis") return S.oil.length > 0;
     if (S.key === "santa") return threat();
+    if (S.key === "shade") return prey().length > 0;
     if (S.key === "giatros") return !climb && !cPipe && !!boss() && hyp(boss().position.x - PL.x, boss().position.z - PL.z) < N.giatros.far;
     return true;
   };
@@ -113,6 +118,7 @@ const POW = (() => {
     else if (S.key === "nutcracker") return leap();
     else if (S.key === "giatros") shoot();
     else if (S.key === "thermastis") ignite();
+    else if (S.key === "shade") summonDeath();
     else if (S.key === "santa") {
       S.on = S.order = n.t;
       atk = 0.35;
@@ -124,6 +130,7 @@ const POW = (() => {
   };
   const end = () => {
     if (S.key === "archiereas") halt(false);
+    if (S.scared) comeBack();
     if (S.key === "santa" && house() && st === "chase") GN.lost = Math.max(GN.lost, 4.5); // ο αληθινός σε έχει σχεδόν χάσει: χρειάζονται άλλα 2,5 δευτερόλεπτα κρυμμένος
     S.on = S.order = 0;
     S.fast = false;
@@ -184,7 +191,7 @@ const POW = (() => {
   };
   // true: αυτό το τέρας δεν κυνηγά τώρα τον παίκτη (js/12-rooms-items.js)
   S.holds = (f, i, dt) => {
-    if (S.stop || S.grace > 0) return true;
+    if (S.stop || S.grace > 0 || S.scared) return true;
     if (S.order <= 0) return false;
     herd(f, i, dt);
     return true;
@@ -321,14 +328,14 @@ const POW = (() => {
   // όποιος στέκεται δίπλα στη δική του φωτιά δεν παγώνει (Λαπωνία)· δεν παίρνει όμως ζωή
   S.heat = () => S.burn > 0 && toFire(PL.x, PL.z) < 2.6;
 
-  S.safe = (g) => S.stop || S.grace > 0 || S.order > 0 || (S.air && jy > 0.3) || (S.burn > 0 && Math.abs(g.position.y - S.fy) < 1.5 && wall(g.position.x, g.position.z, PL.x, PL.z));
+  S.safe = (g) => S.stop || S.flee > 0 || (S.gone && !g.visible) || S.grace > 0 || S.order > 0 || (S.air && jy > 0.3) || (S.burn > 0 && Math.abs(g.position.y - S.fy) < 1.5 && wall(g.position.x, g.position.z, PL.x, PL.z));
 
   // Κάθε καρέ, γύρω από την κίνηση των εχθρών: before() θυμάται πού ήταν, after() διορθώνει. Έτσι η φωτιά, η διαταγή και το τρέκλισμα
   // δουλεύουν ίδια σε όλους τους τόπους, χωρίς να ξέρουν πώς σκέφτεται ο καθένας. Όταν δεν τρέχει τίποτα, δεν κοστίζουν.
-  const needs = () => S.burn > 0 || S.stag > 0 || (S.order > 0 && !house()) || (S.order > 0 && WATCH.on);
+  const needs = () => S.scared || S.burn > 0 || S.stag > 0 || (S.order > 0 && !house()) || (S.order > 0 && WATCH.on);
   S.before = () => {
     if (state !== "play" || !needs()) return;
-    list().forEach((q) => ((q.g.userData.px = q.g.position.x), (q.g.userData.pz = q.g.position.z), (q.g.userData.pt = S.n)));
+    list().forEach((q) => ((q.g.userData.px = q.g.position.x), (q.g.userData.pz = q.g.position.z), (q.g.userData.pr = q.g.rotation.y), (q.g.userData.pt = S.n)));
   };
   // Ένα βήμα προς την κατεύθυνση a, ή όσο πιο κοντά γίνεται σε αυτήν, χωρίς τοίχο και χωρίς φωτιά
   const stepTo = (g, x, z, a, m) => {
@@ -346,6 +353,7 @@ const POW = (() => {
   };
   S.after = (dt) => {
     if (state !== "play" || !needs()) return;
+    if (S.scared) return banish(dt);
     const R = N.thermastis.r;
     for (const { g, o } of list()) {
       const U = g.userData,
@@ -487,6 +495,306 @@ const POW = (() => {
     return v;
   };
 
+  // ==== THE DEATHBRINGER: ο Θάνατος ====
+  // Βγαίνει από καπνό δίπλα στον παίκτη. Όσοι κακοί είναι εκεί οπισθοχωρούν κοιτώντας τον, γυρίζουν την πλάτη, φεύγουν και χάνονται
+  // στο σκοτάδι. Μετά από λίγο ξανάρχονται από μακριά. Η ιστορία και οι σκηνοθέτες των πιστών δεν το ξέρουν: κάθε καρέ, αφού
+  // κουνήσουν τους εχθρούς τους, εδώ κρύβονται και κρατιούνται εκεί που χάθηκαν (banish). Οι σκηνές που παίζονται μία φορά
+  // (act) δεν πειράζονται ποτέ: ό,τι πρέπει να φανεί, φαίνεται.
+  const isRun = () => (LVL.on ? !!(FEAR.on && FEAR.info().run) : !PRI.on && TK.s === 22);
+  const act = (f) => {
+    const I = FEAR.info(),
+      r = I.run;
+    if (I.sh && I.sh.f === f) return true; // το ένα ξάφνιασμα
+    if (LVL.id === "lapland") return !r && (LVL.i === 1 || (LVL.i === 2 && !I.done.has("hunt"))); // η φιγούρα στο φανάρι, το πέρασμα έξω από την ξυλαποθήκη
+    if (LVL.id === "iceland") return !!r && f === LVL.foes[2] && !r.woke && r.ph < 2; // αυτό που κοιμάται
+    if (LVL.id === "greenland") return !!r && !!(r.per || r.own); // σκαρφαλώνει μπροστά, στο φως
+    return false;
+  };
+  // ποιοι φεύγουν: { g, o, k: τι είναι }
+  const prey = () => {
+    const L = [],
+      add = (g, k, o) => g.visible && hyp(g.position.x - PL.x, g.position.z - PL.z) < 26 && L.push({ g, k, o });
+    if (LVL.on) FEAR.on && LVL.foes.forEach((f) => (LVL.id !== "greenland" || FEAR.info().run || GREEN.state().thin) && !act(f) && add(f.g, "foe", f));
+    else if (PRI.on) {
+      if (PRI.vph !== 0 && PRI.vph !== 7) return L; // η επιθεώρηση είναι σκηνή
+      if (PRI.vph === 7) add(santa, "boss");
+      if (PRI.fac) !PRI.lever && FAC.w.forEach((w) => add(w.f.g, "work", w));
+      else PRI.g.forEach((f) => add(f.g, "guard", f));
+    } else {
+      if (st !== "out" && st !== "cut") add(santa, "boss");
+      AW.forEach((f) => add(f.g, "evz", f));
+      if (WATCH.on) add(WATCH.g, "watch");
+      if (PL.x < -15.5) HALL.figs.forEach((f) => add(f.g, "fig", f));
+    }
+    return L;
+  };
+  // Καπνός: λίγες σκούρες τούφες, πάντα οι ίδιες.
+  const PUFF = Array.from({ length: 14 }, () => {
+    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: GLOW, color: 0x020203, transparent: true, opacity: 0, depthWrite: false }));
+    s.visible = false;
+    s.userData.dyn = true;
+    scene.add(s);
+    return { s, t: 9, T: 1, r: 1, y: 0 };
+  });
+  const smoke = (x, y, z, r, T) => {
+    const p = PUFF.reduce((a, b) => (b.t / b.T > a.t / a.T ? b : a));
+    Object.assign(p, { t: 0, T, r, y });
+    p.s.position.set(x, y, z);
+    p.s.visible = true;
+  };
+  const smokeTick = (dt) => {
+    for (const p of PUFF) {
+      if (p.t >= p.T) continue;
+      p.t += dt;
+      const k = Math.min(1, p.t / p.T);
+      p.s.scale.setScalar(p.r * (0.5 + k * 1.1));
+      p.s.position.y = p.y + k * 0.7;
+      p.s.material.opacity = 0.95 * Math.min(1, k * 5) * (1 - k * k);
+      if (k >= 1) p.s.visible = false;
+    }
+  };
+  // Η μορφή του έρχεται από το js/02h-death.js (DEATH.spawn, το DEATH.step το καλεί ο κύριος βρόχος). Αν λείπει ή δεν έχει κατέβει
+  // ακόμη, βγαίνει μια σκοτεινή σιλουέτα με ράσο: η δύναμη δεν περιμένει ποτέ το μοντέλο.
+  const body = () => (typeof DEATH !== "undefined" && typeof DEATH.spawn === "function" ? DEATH : null);
+  const DH = { t: 9, on: false, left: false, real: false, x: 0, y: 0, z: 0, g: null };
+  {
+    const g = (DH.g = new THREE.Group()),
+      m = new THREE.MeshStandardMaterial({ color: 0x050507, roughness: 1 }),
+      robe = new THREE.Mesh(new THREE.LatheGeometry([[0, 2.45], [0.13, 2.36], [0.2, 2.16], [0.15, 1.98], [0.36, 1.82], [0.34, 1.2], [0.46, 0.45], [0.62, 0]].map((q) => new THREE.Vector2(...q)), 18), m),
+      pole = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.025, 2.7, 6), m);
+    pole.position.set(0.5, 1.35, 0.2);
+    pole.rotation.z = -0.08;
+    g.add(robe, pole);
+    g.traverse((o) => (o.userData.dyn = true));
+    g.visible = false;
+    scene.add(g);
+  }
+  // δίπλα ή μπροστά του, εκεί όπου χωρά και δεν τον κρύβει ο ίδιος
+  const where_ = (to) => {
+    const a0 = Math.atan2(to.x - PL.x, to.z - PL.z);
+    for (const [a, r] of [[-0.75, 1.9], [0.75, 1.9], [-1.3, 1.6], [1.3, 1.6], [0, 2.2], [-0.4, 1.3], [0.4, 1.3], [2, 1.5], [-2, 1.5]]) {
+      const x = PL.x + Math.sin(a0 + a) * r,
+        z = PL.z + Math.cos(a0 + a) * r;
+      if ([0.5, 1].every((k) => BODY.free(PL.x + (x - PL.x) * k, PL.z + (z - PL.z) * k))) return [x, z];
+    }
+    return [PL.x + Math.sin(a0) * 0.9, PL.z + Math.cos(a0) * 0.9];
+  };
+  function summonDeath() {
+    const L = prey().sort((a, b) => hyp(a.g.position.x - PL.x, a.g.position.z - PL.z) - hyp(b.g.position.x - PL.x, b.g.position.z - PL.z)),
+      n = N.shade,
+      to = L[0].g.position,
+      [x, z] = where_(to),
+      D = body();
+    S.scared = true;
+    S.gone = false;
+    S.hid = [];
+    S.flee = n.flee;
+    S.last = isRun();
+    S.on = n.flee + (S.last ? n.last : n.t);
+    n.now = S.on; // για το δαχτυλίδι
+    const ry = Math.atan2(to.x - x, to.z - z),
+      real = !!D && D.spawn(x, z, ry, { y: PL.y - jy }) === true;
+    Object.assign(DH, { t: 0, on: true, left: false, real, x, y: PL.y - jy, z });
+    if (!real) DH.g.position.set(x, DH.y - 2.4, z), (DH.g.rotation.y = ry), (DH.g.visible = true);
+    if (!real) for (let i = 0; i < 4; i++) smoke(x + Math.sin(i * 1.7) * 0.4, DH.y + 0.4 + i * 0.5, z + Math.cos(i * 1.7) * 0.4, 1.7, 1.5 + i * 0.15);
+    if (!real) snd(44, 2.2, "sine", 0.6, -14), snd(88, 1.6, "triangle", 0.22, -40), noise(0.9, 0.16);
+    if (LVL.on && LVL.id === "greenland" && !S.last) {
+      const G = GREEN.state(); // κάτω από τον πάγο: βουτά και απομακρύνεται, και το χτύπημα που ετοίμαζε χάνεται
+      G.st = null;
+      G.s = 0;
+      G.cool = Math.max(G.cool || 0, S.on + 1);
+    }
+  }
+  S.sil = () => DH.g.visible; // φαίνεται η πρόχειρη σιλουέτα;
+  const deathTick = (dt) => {
+    if (!DH.on) return;
+    DH.t += dt;
+    const stay = N.shade.flee + 0.9;
+    if (!DH.real) DH.g.position.y = DH.y - 2.4 * (1 - Math.min(1, DH.t / 0.7)) ** 2 - 2.4 * Math.max(0, Math.min(1, (DH.t - stay - 0.2) / 0.7)) ** 2;
+    if (!DH.left && DH.t > stay) {
+      DH.left = true;
+      if (!DH.real) for (let i = 0; i < 3; i++) smoke(DH.x, DH.y + 0.4 + i * 0.6, DH.z, 1.8, 1.4);
+    }
+    if (DH.t > stay + 3) (DH.on = false), (DH.g.visible = false);
+  };
+  const vanish = (q, quiet) => {
+    const p = q.g.position;
+    if (!quiet) smoke(p.x, p.y + 0.6, p.z, 1.9, 1.2), smoke(p.x, p.y + 1.5, p.z, 1.7, 1.4);
+    q.x = p.x;
+    q.z = p.z;
+    q.g.visible = false;
+    if (q.k === "watch") WATCH.on = false;
+    S.hid.push(q);
+  };
+  // κάθε καρέ, μετά την κίνηση όλων
+  function banish(dt) {
+    if (S.flee > 0) {
+      S.flee -= dt;
+      const t = N.shade.flee - S.flee;
+      for (const q of prey()) {
+        const U = q.g.userData,
+          P = q.g.position;
+        if (U.pt !== S.n) continue;
+        const x = U.px,
+          z = U.pz,
+          a = Math.atan2(x - PL.x, z - PL.z);
+        if (hyp(P.x - x, P.z - z) > 1.2) continue;
+        if (P.y < -0.3) continue;
+        // πρώτα πίσω, κοιτώντας τον Θάνατο· μετά του γυρίζουν την πλάτη και τρέχουν
+        if (q.k === "guard") (P.x = x), (P.z = z), (P[q.o.ax === "x" ? "x" : "z"] += (Math.sign(P[q.o.ax === "x" ? "x" : "z"] - PL[q.o.ax === "x" ? "x" : "z"]) || 1) * (t < N.shade.turn ? 0.8 : 3) * dt), prOK(P.x, P.z, 0.3, true) || ((P.x = x), (P.z = z));
+        else stepTo(q.g, x, z, a, (t < N.shade.turn ? 0.8 : 3.4) * dt);
+        const want = t < N.shade.turn ? Math.atan2(DH.x - x, DH.z - z) : a;
+        q.g.rotation.y = (U.pr === undefined ? q.g.rotation.y : U.pr) + ad(U.pr === undefined ? q.g.rotation.y : U.pr, want) * Math.min(1, dt * 7);
+        if (q.k === "foe") (q.o.st = 0), (q.o.chase = 0);
+      }
+      if (S.flee > 0) return;
+      S.flee = 0;
+      S.gone = true;
+      prey().forEach((q) => vanish(q));
+      if (house() && st === "chase") (S.was = "chase"), S.last || (st = "in");
+      noise(0.5, 0.12);
+    }
+    // λείπουν: όποιον ξαναδείξει ο σκηνοθέτης του, κρύβεται, εκτός αν είναι η σκηνή του
+    prey().forEach((q) => {
+      const h = S.hid.find((e) => e.g === q.g);
+      if (h) q.g.visible = false;
+      else vanish(q, true);
+    });
+    for (const h of S.hid) {
+      if (h.k === "foe") {
+        const f = h.o;
+        if (act(f)) continue;
+        if (LVL.id !== "greenland" || S.last) h.g.visible = false; // όσο μακριά κι αν είναι
+        f.st = 0;
+        f.chase = 0;
+        f.cool = Math.max(f.cool, 0.3);
+        if (LVL.id === "lapland" && !S.last) f.wait = Math.max(f.wait || 0, 0.4); // ώσπου να τελειώσει, ο κυνηγός «περιμένει»
+        if (h.g.position.y > -0.3) (h.g.position.x = h.x), (h.g.position.z = h.z);
+      } else if (h.k === "fig" || h.k === "evz") (h.g.position.x = h.x), (h.g.position.z = h.z);
+    }
+  }
+  // Σημείο μακριά, που δεν το βλέπει τώρα ο παίκτης.
+  const farHouse = () => {
+    let b = [-12, -30],
+      bd = -1;
+    for (let i = 0; i < 60; i++) {
+      const x = -13 + Math.random() * 26,
+        z = ZN + 2 + Math.random() * (5 - ZN),
+        d = hyp(x - PL.x, z - PL.z);
+      if (evzObs(x, z) > 0.1 || hyp(x - TX, z - TZ) < 4.8) continue;
+      const front = ((x - PL.x) * Math.sin(camYaw) + (z - PL.z) * Math.cos(camYaw)) / d > 0.4,
+        v = d - (front ? 8 : 0);
+      if (d >= N.shade.far && !front) return [x, z];
+      if (v > bd) (bd = v), (b = [x, z]);
+    }
+    return b;
+  };
+  const farLevel = (h) => {
+    const px = PL.x,
+      pz = PL.z - OZ,
+      e = LVL.d.exit,
+      F = FEAR.nav.flow({}, px, pz),
+      R = S.last && LVL.id === "greenland" && FEAR.info().run, // ξαναβγαίνει πίσω του, και πριν από τη λεπτή γέφυρα αν δεν την έχει σπάσει ακόμη
+      zm = R ? Math.min(pz - 8, R.brk ? 999 : 47) : 999;
+    let b = null,
+      bs = -1e9;
+    for (let i = 0; i < 90; i++) {
+      const a = Math.random() * 6.283,
+        r = N.shade.far + Math.random() * 7,
+        x = px + Math.sin(a) * r,
+        z = pz + Math.cos(a) * r;
+      if (!LVL.walk(x, z, 0.4)) continue;
+      const w = FEAR.nav.far(F, x, z);
+      if (w > 60) continue; // δεν φτάνει ως εδώ
+      const front = Math.cos(a - camYaw) > 0.4,
+        // στο τελικό κυνηγητό ποτέ πιο κοντά στην έξοδο απ' όσο ήταν ο ίδιος: ό,τι τον περιμένει στον δρόμο (η γέφυρα που σπάει) θα γίνει
+        ahead = R ? z > zm : S.last && hyp(x - e.x, z - e.z) < Math.max(hyp(px - e.x, pz - e.z) + 4, hyp(h.x - e.x, h.z - OZ - e.z) - 0.5),
+        s = -Math.abs(w - 16) - (front ? 12 : 0) - (ahead ? 40 : 0);
+      if (s > bs) (bs = s), (b = [x, z]);
+    }
+    const d0 = hyp(h.x - px, h.z - OZ - pz);
+    return b && (d0 < 9 || (R && bs > -40) || !S.last) && !(bs < -40 && d0 > 6) ? [b[0], b[1] + OZ] : [h.x, h.z];
+  };
+  function comeBack() {
+    const L = S.hid;
+    S.scared = S.gone = false;
+    S.flee = 0;
+    S.hid = [];
+    for (const h of L) {
+      const p = h.g.position,
+        near = () => hyp(p.x - PL.x, p.z - PL.z);
+      if (h.k === "boss" && house()) {
+        if (st === "out") continue;
+        const d = hyp(D[0][0] * 0.84 - PL.x, D[0][1] - PL.z) > hyp(D[1][0] * 0.84 - PL.x, D[1][1] - PL.z) ? D[0] : D[1];
+        if (st === "enter") p.set(door[0] * 1.13, 0, door[1]);
+        else if (st === "leave") p.set(door[0] * 0.9, 0, door[1]);
+        else p.set(d[0] * 0.84, 0, d[1]), (santa.rotation.y = d[0] < 0 ? Math.PI / 2 : -Math.PI / 2);
+        santa.visible = true;
+        if (POLE.fake) (POLE.fake = null), (tm = Math.min(tm, 8));
+        if (S.was === "chase") {
+          st = "chase";
+          // στην τελευταία νύχτα συνεχίζει· αλλιώς ψάχνει εκεί που σε είδε, και αν δεν σε βρει σε χάνει
+          GN.lost = S.last ? 0 : 4.5;
+          if (S.last) GN.target = [PL.x, PL.z];
+        }
+      } else if (h.k === "boss") {
+        const q = PRI.route.slice().sort((a, b) => hyp(b[0] - PL.x, b[1] - PL.z) - hyp(a[0] - PL.x, a[1] - PL.z))[0];
+        p.set(q[0], 0, q[1]);
+        PRI.wi = PRI.route.indexOf(q);
+        santa.visible = PRI.on && PRI.vph !== 0;
+      } else if (h.k === "evz") {
+        if (!AW.includes(h.o)) continue;
+        const q = farHouse();
+        p.set(q[0], 0, q[1]);
+        h.o.sd = h.o.ld = 0;
+        h.g.visible = true;
+      } else if (h.k === "watch") WATCH.next = Math.max(WATCH.next, 8);
+      else if (h.k === "guard" || h.k === "work") {
+        const ax = h.k === "work" || h.o.ax === "x" ? "x" : "z",
+          E = h.k === "work" ? [-11.5, 11.5] : ax === "x" ? [-9.5, 9.5] : [-215.5, -186.5];
+        if (near() < N.shade.far && !(h.o.go && h.o.go.length)) p[ax] = Math.abs(E[0] - PL[ax]) > Math.abs(E[1] - PL[ax]) ? E[0] : E[1];
+        h.g.visible = true;
+      } else if (h.k === "fig") near() > 6 ? (h.g.visible = true) : late.push(h);
+      else if (h.k === "foe") {
+        const f = h.o;
+        if (!LVL.on || !LVL.foes.includes(f) || act(f)) continue;
+        f.st = 0;
+        if (LVL.id === "greenland" && !S.last) continue; // κάτω από τον πάγο: ξανάρχεται μόνος του
+        const q = farLevel(h);
+        p.x = q[0];
+        p.z = q[1];
+        if (LVL.id === "lapland" && !S.last) f.wait = 0.5; // ο κυνηγός βγαίνει μόνος του από μακριά, με μια ανάσα (js/31b-scares.js)
+        else {
+          h.g.visible = true;
+          f.rest = 0.4;
+          f.cool = 0.9;
+          if (LVL.id === "iceland") (f.heard = null), S.last || (f.m = null);
+        }
+      }
+    }
+    S.was = "";
+  }
+  const late = []; // αγάλματα της δυτικής αίθουσας που περιμένουν να απομακρυνθεί ο παίκτης
+  // απότομο τέλος (θάνατος, άλλος τόπος, σκηνή): όλοι εκεί που ήταν
+  const dropDeath = () => {
+    if (S.scared) {
+      S.hid.forEach((h) => {
+        if (h.k === "evz") h.g.visible = AW.includes(h.o);
+        else if (h.k === "fig" || h.k === "work" || (h.k === "guard" && !P8.inPr)) h.g.visible = true;
+        else if (h.k === "boss" && house() && !AMB.on) h.g.visible = st !== "out";
+      });
+      S.hid = [];
+      S.scared = S.gone = false;
+      S.flee = 0;
+      S.was = "";
+    }
+    if (DH.on && DH.real && DEATH.clear) DEATH.clear();
+    DH.on = false;
+    DH.g.visible = false;
+    late.splice(0).forEach((h) => (h.g.visible = true));
+    PUFF.forEach((p) => ((p.t = p.T), (p.s.visible = false)));
+  };
+
   // ==== EXECUTIONER: το άλμα ====
   // Προσγειώνεται μόνο σε πάτωμα όπου θα μπορούσε να είχε πάει και με τα πόδια, μέσα στον ίδιο χώρο. Πετά πάνω από χαμηλά έπιπλα και
   // κενά, ποτέ πάνω από τοίχο, κάγκελα, φράχτη ή πόρτα. Τα όρια είναι τα ίδια που σταματούν το βάδισμα· δεν υπάρχουν δεύτερα.
@@ -505,7 +813,7 @@ const POW = (() => {
   const RULE = {
     house: {
       zone: (x, z) => (lvl === "up" ? (x > 14.4 ? (Math.abs(z - DZ) < CW / 2 ? "c" : "r" + ROOMS.findIndex((r) => Math.abs(x - r.x) < 3 && r.s < 0 === z < DZ)) : "b") : z < ZN + 0.4 ? "w" : x < -14.3 ? "h" : "d"),
-      top: (q) => ({ b: 3, d: 3, h: 3, w: 2.6 })[q] || 1.05,
+      top: (q) => ({ b: 3.8, d: 3.8, h: 3.7, w: 2.6 })[q] || 1.05,
       // το homeBound κρίνει από εκεί που στέκεται ο παίκτης: τον βάζουμε για μια στιγμή στο προηγούμενο βήμα
       ok(ax, az, x, z, h) {
         const px = PL.x,
@@ -524,14 +832,14 @@ const POW = (() => {
         // στο πέρασμα προς το εργοστάσιο το σκοτεινό άνοιγμα (z = -170,2) είναι πόρτα: ποτέ από πάνω της
         return i >= 0 ? i : z < -170.2 ? 60 : 50 + PRF.findIndex((r) => x >= r[0] && x <= r[1] && z >= r[2] && z <= r[3]);
       },
-      top: () => 2.9,
+      top: (q) => (q === 51 ? 3.8 : 2.9), // 51: η μεγάλη αίθουσα του εργοστασίου
       ok: (ax, az, x, z, h) => prOK(x, z, 0.34) && !PRI.cells.hit(x, z, 0.32) && !PRI.ob.some((o) => h < o[4] - 0.05 && Math.abs(x - o[0]) < o[2] + 0.34 && Math.abs(z - o[1]) < o[3] + 0.34),
     },
     level: {
       zone: (x, z) => (LVL.d.rooms.find((r) => x > r.x0 && x < r.x1 && z - OZ > r.z0 && z - OZ < r.z1) || {}).id,
       top: (id) => {
         const r = LVL.d.rooms.find((q) => q.id === id) || {};
-        return r.outside ? 3 : clamp((r.h || 3.6) - 2.05, 1.05, 3);
+        return r.outside ? 3.8 : clamp((r.h || 3.6) - 2.05, 1.05, 3.8);
       },
       ok(ax, az, x, z, h) {
         z -= OZ;
@@ -550,7 +858,7 @@ const POW = (() => {
       z0 = PL.z,
       zone = q.zone(x0, z0),
       up = Math.min(N.nutcracker.up, q.top(zone)),
-      far = Math.min(N.nutcracker.far, 6.2 * 2 * Math.sqrt((2 * up) / 22)),
+      far = Math.min(N.nutcracker.far, N.nutcracker.v * 2 * Math.sqrt((2 * up) / 22)),
       sx = Math.sin(a),
       sz = Math.cos(a),
       C = [];
@@ -679,7 +987,7 @@ const POW = (() => {
     if (k) {
       const c = S.on > 0 || S.jump ? "tb live" : S.cd > 0 ? "tb wait" : S.can() ? "tb" : "tb off",
         // δαχτυλίδι: χρυσό που αδειάζει όσο κρατά η δύναμη, αχνό που γεμίζει όσο ξεκουράζεται
-        v = S.on > 0 ? S.on / N[k].t : S.cd > 0 ? 1 - S.cd / S.cdMax : 1,
+        v = S.on > 0 ? S.on / (N[k].now || N[k].t) : S.cd > 0 ? 1 - S.cd / S.cdMax : 1,
         q = Math.round(v * 72) / 72;
       if (c !== bCls) btn.className = bCls = c;
       if (q !== bK) (bK = q), btn.children[0].style.setProperty("--k", Math.round(q * 360) + "deg");
@@ -694,6 +1002,7 @@ const POW = (() => {
     if (S.stop) halt(false);
     S.on = S.order = S.grace = S.stag = S.wound = 0;
     S.fast = S.stop = false;
+    dropDeath();
     S.shot = null;
     dart.visible = false;
     drop();
@@ -718,6 +1027,7 @@ const POW = (() => {
       S.key = k;
       S.cd = 0;
       S.two = k === "chasapis";
+      if (k === "shade" && body() && DEATH.load) DEATH.load(); // το σώμα του κατεβαίνει μόνο για όποιον το χρειάζεται
       hvLast = -1;
     }
     if (!k) return void (bKey && paint());
@@ -732,6 +1042,11 @@ const POW = (() => {
     if (S.grace > 0) S.grace -= dt;
     if (S.stag > 0) S.stag -= dt;
     if (S.shot) fling(dt);
+    if (k === "shade") {
+      deathTick(dt);
+      smokeTick(dt);
+      for (let i = late.length - 1; i >= 0; i--) if (hyp(late[i].g.position.x - PL.x, late[i].g.position.z - PL.z) > 6) late.splice(i, 1)[0].g.visible = true;
+    }
     if (S.wound && PRI.on && (PRI.vph === 0 || PRI.vph === 6)) (PRI.vt += N.giatros.away), (S.wound = 0); // φυλακή: αργεί η επόμενη επιθεώρηση
     const w = place();
     if (w !== where) {

@@ -29,6 +29,7 @@ const LOAD = {
     pr: /textures\/(prison_floor|prison_wall)_[a-z]+\.|bookshelf/,
     fac: /factory_/,
     lvl: /textures\/(snow|floor|pipe)_[a-z]+\.|fir_|folk|mon_|drowned/,
+    form: /models\/death/, // ό,τι ζητά μια μορφή του παίκτη μέσα στο παιχνίδι (js/02h-death.js)
   },
 };
 // Από πού θα συνεχίσει ο παίκτης; Πρώτη ματιά, πριν φορτώσουν οι παίκτες και οι πίστες, για να μην κατεβαίνει στην αρχή η
@@ -49,6 +50,8 @@ try {
   LOAD.first = f.length;
 } catch (e) {}
 LOAD.rank = (url) => {
+  const c = LOAD.cap(); // μέσα σε πίστα ο Θάνατος κατεβαίνει μαζί με τα δικά της: τον καλεί ο παίκτης εκεί (js/02h-death.js)
+  if (c < 1e9 && LOAD.NEED.form.test(url)) return c;
   const i = LOAD.order.findIndex((k) => LOAD.NEED[k].test(url));
   return i < 0 ? (Object.values(LOAD.NEED).some((r) => r.test(url)) ? 90 : 0) : i;
 };

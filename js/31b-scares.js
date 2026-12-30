@@ -1457,6 +1457,6 @@ const FEAR = (() => {
   };
   // θόρυβος που σκεπάζει τα βήματα: η βάνα που φυσά, ή όλος ο σταθμός
   F.deaf = (x, z) => F.on && LVL.id === "iceland" && !run && (!!ICE.deaf || (!!ICE.cl && ICE.cl.t > 0 && hyp(x - ICE.cl.x, z - ICE.cl.z) < S.valve.r));
-  F.info = () => ({ run, drops, lamps, side, grp, done, PF });
+  F.info = () => ({ run, sh, drops, lamps, side, grp, done, PF });
   return F;
 })();
