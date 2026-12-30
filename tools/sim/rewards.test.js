@@ -33,7 +33,7 @@ const quiet = "tm=1e9;pwT=musT=scareT=blackT=1e9;WATCH.on=false;WATCH.next=1e9;"
   ok("ως εδώ ούτε χτύπημα ούτε κυνηγητό του Στρατηγού", !R().h && !R().s, R());
   G.ev("hurt=0"); await G.run(0.3); G.ev("hurt=0.2"); await G.run(0.3); ok("χτύπημα: χάνεται η ❤", R().h === 1 && !R().s, R());
   // ο στόχος της πίστας
-  const before = G.ev("score"); G.ev("PLAYERS.cur().run.pole={t:900};P8.end=true;finish(true)");
+  const before = G.ev("score"); G.ev("SG_FORM.set('survivor');PLAYERS.cur().run.pole={t:900};P8.end=true;finish(true)"); // με ήρωα που έχει ιδιότητα θα γραφόταν χωριστά (powers.test.js)
   v = JSON.parse(G.ev("JSON.stringify([PLAYERS.cur().lv.pole.md,PLAYERS.cur().lv.pole.tm,REW.has('santa'),REW.has('shade'),PLAYERS.cur().run.pole||null])"));
   ok("Πόλος χωρίς χτύπημα, στον χρόνο: τρεις προκλήσεις και ο General", v[0] === 7 && v[1] >= 900 && v[2] && !v[3] && !v[4], v);
   ok("πόντοι προκλήσεων στο σκορ", G.ev("score") - before >= 750 + 500, G.ev("score") - before);

@@ -654,7 +654,7 @@ function loop() {
       }
       if (onR) rCd = 0.6;
       else rCd -= dt;
-      if (lvl === "up" && !onR && rCd <= 0 && !climb && !cPipe && jy > 0.8 && vy <= 1) {
+      if (lvl === "up" && !onR && !POW.air && rCd <= 0 && !climb && !cPipe && jy > 0.8 && vy <= 1) {
         let t = 0;
         if (PL.z >= 8.2 && PL.z < 8.9 && PL.x > -12.6 && PL.x < 14.3) {
           t = 1;

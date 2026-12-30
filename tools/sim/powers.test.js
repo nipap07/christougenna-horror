@@ -124,38 +124,40 @@ T["doctor"] = async () => {
 T["leap"] = async () => {
   // Ο ελεγκτής είναι ανεξάρτητος: βάδισμα με τους κανόνες του παιχνιδιού (πλέγμα 25 εκ.) από την αρχή σε όλο τον προσβάσιμο χώρο.
   const FLOOD = `var FL_=(ok,x0,z0,g,max)=>{const k=(i,j)=>i+","+j,S=new Set([k(0,0)]),Q=[[0,0]];for(let h=0;h<Q.length&&h<max;h++){const[i,j]=Q[h],x=x0+i*g,z=z0+j*g;for(const[u,v]of[[1,0],[-1,0],[0,1],[0,-1]]){const n=k(i+u,j+v);if(S.has(n)||!ok(x,z,x+u*g,z+v*g))continue;S.add(n);Q.push([i+u,j+v])}}
-    return{n:S.size,Q,has:(x,z)=>{const a=Math.round((x-x0)/g),b=Math.round((z-z0)/g);for(let u=-1;u<2;u++)for(let v=-1;v<2;v++)if(S.has(k(a+u,b+v)))return true;return false}}};`;
+    return{n:S.size,Q,hit:(x,z)=>{const a=Math.round((x-x0)/g),b=Math.round((z-z0)/g);return S.has(k(a,b))&&Math.hypot(x0+a*g-x,z0+b*g-z)<.09},has:(x,z)=>{const a=Math.round((x-x0)/g),b=Math.round((z-z0)/g);for(let u=-1;u<2;u++)for(let v=-1;v<2;v++)if(S.has(k(a+u,b+v)))return true;return false}}};
+    // στενό πέρασμα που το πλέγμα των 25 εκ. δεν το πιάνει: βάδισμα από το σημείο προς τα πίσω, με βήμα 8 εκ., ώσπου να βρει τον χώρο
+    var BACK_=(ok,x0,z0)=>{const k=(i,j)=>i+","+j,S=new Set([k(0,0)]),Q=[[0,0]];for(let h=0;h<Q.length&&h<6000;h++){const[i,j]=Q[h],x=x0+i*.08,z=z0+j*.08;if(FLD.hit(x,z))return true;for(const[u,v]of[[1,0],[-1,0],[0,1],[0,-1]]){const n=k(i+u,j+v);if(S.has(n)||!ok(x,z,x+u*.08,z+v*.08))continue;S.add(n);Q.push([i+u,j+v])}}return false};`;
   let all = 0, far = [], G;
   const batch = async (name, n, setup, okS, y, reset) => {
-    G.ev(FLOOD + "SHOCK.go=()=>-1;SHOCK.stop();" + setup); const cells = G.ev(`(FLD=FL_((ax,az,x,z)=>{${okS}},PL.x,PL.z,0.25,60000)).n`); let real = 0, why = ""; let badN = 0, w = "", long = 0, over = 0;
+    G.ev(FLOOD + "SHOCK.go=()=>-1;SHOCK.stop();" + setup); const cells = G.ev(`(OK_=(ax,az,x,z)=>{${okS}},onR=0,jy=0,FLD=FL_(OK_,PL.x,PL.z,0.25,60000)).n`); let real = 0, why = ""; let badN = 0, w = "", long = 0, over = 0;
     for (let i = 0; i < n * 3 && real < n; i++) {
       // σημείο στην τύχη μέσα στον χώρο που πατιέται, κατεύθυνση στην τύχη
       G.ev(`{${reset || ""};const q=FLD.Q[Math.floor(Math.random()*FLD.Q.length)],x=${"FLX"}+q[0]*.25,z=FLZ+q[1]*.25;PL.set(x,${y},z);jy=vy=0;hurt=0;climb=false;onR=0;crouchAmt=0;player.rotation.y=Math.random()*6.283;MOVE.k=0;STICK.on=false;POW.cd=0;POW.jump=null;POW.air=false;LV0=lvl}`);
       G.frame(); const a = G.J("[PL.x,PL.z]"); if (!G.ev("POW.use()")) { why = G.J("[state,TLK.on,AMB.on,+$('fade').style.opacity,P8.end,PRI.kp,jy,vy,onR,climb,LVL.on&&LVL.lock,SHOCK.on,PRI.vph,PRI.done,hurt]"); continue; } real++;
       let t = 0; for (; t < 150 && G.ev("!!POW.jump"); t++) { G.ev(reset || ""); G.frame(); }
-      const e = G.J("[PL.x,PL.z,jy,lvl===LV0,state,climb,FLD.has(PL.x,PL.z)]"), d = Math.hypot(e[0] - a[0], e[1] - a[1]); all++; far.push(d); if (d > 3) long++;
+      const e = G.J("[PL.x,PL.z,jy,lvl===LV0,state,climb,FLD.has(PL.x,PL.z)||BACK_(OK_,PL.x,PL.z),onR]"), d = Math.hypot(e[0] - a[0], e[1] - a[1]); all++; far.push(d); if (d > 3) long++;
       G.frame(); const s = G.J("[PL.x,PL.z]"), slip = Math.hypot(s[0] - e[0], s[1] - e[1]); // αν το σημείο δεν ήταν καλό, το δίχτυ ασφαλείας θα τον μετακινούσε
-      if (e[2] !== 0 || !e[3] || e[4] !== "play" || e[5] || !e[6] || slip > 0.03 || d > 6.7) { badN++; w = JSON.stringify([a, e, +slip.toFixed(3)]); } void over;
+      if (e[2] !== 0 || !e[3] || e[4] !== "play" || e[5] || !e[6] || e[7] || slip > 0.03 || d > 6.7) { badN++; w = JSON.stringify([a, e, +slip.toFixed(3)]); } void over;
     }
     ok(name + ": πάντα σε πάτωμα όπου φτάνει και με τα πόδια", !badN && cells > 60 && real > n * 0.8, real + " άλματα, " + cells + " κελιά, " + long + " πάνω από 3 μ. " + w + (real < n * 0.8 ? JSON.stringify(why) : ""));
   };
   const HK = "const X=PL.x,Z=PL.z;PL.x=ax;PL.z=az;const r=homeFree(x,z,0);PL.x=X;PL.z=Z;return r";
   G = await start("nutcracker"); const R = calm + "manualT=1e9";
-  G.ev("var FLD,LV0,FLX,FLZ;frontDoorStep=()=>{}"); // η εξώπορτα βγάζει στην αυλή όποιον την πλησιάσει, και με τα πόδια
+  G.ev("var OK_,FLD,LV0,FLX,FLZ;frontDoorStep=()=>{}"); // η εξώπορτα βγάζει στην αυλή όποιον την πλησιάσει, και με τα πόδια
   await batch("αίθουσα (κλειδωμένο εργαστήριο και δυτική αίθουσα)", 160, "WS.open=false;TK.s=0;dif=1;HALL.on=false;lvl='down';PL.set(FLX=9,0,FLZ=-6);", HK, 0, R);
   ok("  δεν πέρασε ποτέ στο εργαστήριο", G.ev("PL.z>ZN"), "");
   await batch("εξώστης και διάδρομος, κλειδωμένα δωμάτια", 130, "lvl='up';ROOMS.forEach((r)=>r.open=false);PL.set(FLX=4,IY,FLZ=12.5);", HK, "IY", R + ";TK.s=0");
   await batch("διάδρομος με ανοιχτά δωμάτια", 60, "lvl='up';ROOMS.forEach((r)=>r.open=true);PL.set(FLX=22,IY,FLZ=11.5);", HK, "IY", R);
   await batch("εργαστήριο", 110, "lvl='down';TK.s=15;TK.talk=true;WS.open=true;PL.set(FLX=9,0,FLZ=-40);", HK, 0, R + ";TLK.on=false");
   done(G);
-  G = await start("nutcracker"); G.ev("startPrison();PRI.free=true;var FLD,LV0,FLX,FLZ"); await G.run(1.2);
+  G = await start("nutcracker"); G.ev("startPrison();PRI.free=true;var OK_,FLD,LV0,FLX,FLZ"); await G.run(1.2);
   const PK = "return prOK(x,z,0.3)&&!prBlk(x,z,0.3)", PR = "PRI.gp=99;PRI.vt=1e9;PRI.gt=1e9;PRI.gsI=99;PRI.vph=0;santa.visible=false;PRI.g.forEach((f)=>f.g.visible=false);TLK.on=false;PRI.pr.forEach((p)=>p.g.visible=false)";
   await batch("φυλακή χωρίς κλειδί", 150, "PL.set(FLX=0,0,FLZ=-197);PRI.key=false;", PK, 0, PR); ok("  δεν πέρασε ποτέ στο εργοστάσιο ή σε κλειστό κελί", !G.ev("PRI.fac") && G.ev("Math.abs(PL.x)<22"), "");
   await batch("εργοστάσιο", 90, "PRI.key=true;PL.set(FLX=0,0,FLZ=-160);enterFactory();", PK + "&&z>-169", 0, PR + ";PRI.lever=true"); done(G);
   G = await start("nutcracker"); G.ev("startPrison()"); await G.run(1.2); ok("μέσα στο κελί δεν γίνεται άλμα", !G.ev("POW.use()"), ""); done(G);
   for (const [id, i] of [["lapland", 0], ["lapland", 9], ["iceland", 0], ["iceland", 8], ["greenland", 0], ["greenland", 11]]) {
-    G = await level(id, "nutcracker", i); G.ev("var FLD,LV0,FLX,FLZ;FEAR.step=()=>{}");
-    if (id === "greenland" && i) G.ev("LVL.d.exit={x:999,z:999};PL.set(46,0,413)");
+    G = await level(id, "nutcracker", i); G.ev("var OK_,FLD,LV0,FLX,FLZ;FEAR.step=()=>{}");
+    if (id === "greenland" && i) G.ev("LVL.d.exit={x:999,z:999};LVL.d.links=[];PL.set(46,0,413)");
     if (id === "lapland" && i) G.ev("PL.set(0,0,403)"); if (id === "iceland" && i) G.ev("PL.set(6,0,403)"); await G.run(0.3);
     await batch(id + ", στόχος " + i, 90, "FLX=PL.x;FLZ=PL.z;", "return LVL.body(x,z-400)", 0, "manualT=1e9;LVL.foes.forEach((f)=>f.g.visible=false)"); done(G);
   }
