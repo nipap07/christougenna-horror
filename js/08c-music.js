@@ -1,5 +1,6 @@
 // Η μουσική. Δεν είναι κομμάτι που γυρίζει γύρω γύρω: είναι σκηνές με απόλυτη σιωπή ανάμεσα.
 //   Ησυχία: 14 έως 34 δευτερόλεπτα τίποτα, μετά μία σκηνή, και πάλι τίποτα. Κάθε φορά άλλη και σε άλλη στιγμή.
+//   Κάθε σκηνή βγαίνει σιγά από τη σιωπή. Απότομο είναι μόνο το μεγάλο χτύπημα, το πολύ μία φορά κάθε τεσσεράμισι λεπτά.
 //   Κάποιος κοντά: καρδιά και χαμηλά έγχορδα, με μικρότερες παύσεις.
 //   Κυνηγητό: ξερός, γρήγορος παλμός που κάθε τέσσερα μέτρα κόβεται τελείως. Χωρίς βαριά «μπουμ» και χωρίς στριγκλιές.
 //   Μόλις γλιτώσεις, κόβεται απότομα.
@@ -192,7 +193,8 @@ SCORE.NAMES = ["hit", "rev", "strings", "bow", "under", "piano", "heart", "pulse
     want = false,
     beat = 0;
   const now = () => AC.currentTime,
-    note = (k, t, v, rate) => {
+    // a: σε πόσα δευτερόλεπτα ανεβαίνει (0: αμέσως)
+    note = (k, t, v, rate, a, how) => {
       const q = SCORE.make(k);
       // Αν ένας χρόνος δεν είναι αριθμός (παγωμένο ρολόι, SHOCK.go χωρίς απάντηση), το start() πετά σφάλμα και σταματά το καρέ.
       if (!Number.isFinite(t)) t = now() + 0.02;
@@ -211,10 +213,13 @@ SCORE.NAMES = ["hit", "rev", "strings", "bow", "under", "piano", "heart", "pulse
         g = AC.createGain();
       s.buffer = q.buf;
       if (s.playbackRate) s.playbackRate.value = rate || 1;
-      g.gain.value = v;
+      if (a > 0) SOFT.rise(g.gain, t, v, a);
+      else g.gain.value = v;
       s.connect(g);
       g.connect(bus);
+      s.sc = how || (SCORE.mode === "chase" ? "keep" : "soft");
       s.start(t);
+      if (!/under|heart/.test(k)) SOFT.heard(t + q.d * 0.6);
       live.push(s);
       s.onended = () => (live = live.filter((o) => o !== s));
       if (SCORE.log) SCORE.log.push([+t.toFixed(2), k]);
@@ -232,12 +237,13 @@ SCORE.NAMES = ["hit", "rev", "strings", "bow", "under", "piano", "heart", "pulse
       });
       bus = null;
       live = [];
+      SOFT.end = Math.min(SOFT.end, t + d);
     };
   SCORE.note = note; // για τους ελέγχους (tools/sound)
   const bang = (t) => {
     if (typeof DREAD !== "undefined") DREAD.yield(); // η στιγμή είναι δική του (js/08e-dread.js)
-    note("shock", t, 1.15, U(0.94, 1.05));
-    return note("hit", t, 0.9, U(0.92, 1.06));
+    note("shock", t, 1.15, U(0.94, 1.05), 0, "big");
+    return note("hit", t, 0.9, U(0.92, 1.06), 0, "big");
   };
   SCORE.bang = () => AC && mg && (AC.state === "running" || SCORE.force) && state === "play" && bang(now() + 0.01);
   // Οι σκηνές. Καθεμιά επιστρέφει πόσο κρατά.
@@ -255,7 +261,7 @@ SCORE.NAMES = ["hit", "rev", "strings", "bow", "under", "piano", "heart", "pulse
         k = U(-3, 2);
       let u = t;
       for (let i = 0; i < n; i++) {
-        note("piano", u, U(0.55, 0.9), Math.pow(2, (M[i] + k + R() * 0.18) / 12));
+        note("piano", u, U(0.55, 0.9) * Math.min(1, 0.45 + 0.2 * i), Math.pow(2, (M[i] + k + R() * 0.18) / 12), [0.8, 0.4, 0.2][i] || 0.08); // οι πρώτες νότες σαν να έρχονται από μακριά
         u += U(0.9, 1.3) * (i === 3 ? 2 : 1);
       }
       return u - t + 2.4;
@@ -271,7 +277,7 @@ SCORE.NAMES = ["hit", "rev", "strings", "bow", "under", "piano", "heart", "pulse
     // ο ήχος που ρουφά προς τα μέσα: άλλοτε καταλήγει σε χτύπημα, άλλοτε στο τίποτα
     lure: (t) => {
       const d = note("rev", t, 0.9, 1);
-      if (t - struck < 60 || Math.random() < 0.55) return d;
+      if (t - struck < SOFT.GAP || Math.random() < 0.55) return d;
       struck = t + d;
       return d + bang(t + d + 0.02);
     },
@@ -279,7 +285,7 @@ SCORE.NAMES = ["hit", "rev", "strings", "bow", "under", "piano", "heart", "pulse
       const n = 6 + Math.floor(Math.random() * 6);
       let u = t;
       for (let i = 0; i < n; i++) {
-        note("heart", u, 0.5 + 0.4 * Math.min(1, i / 4), U(0.98, 1.02));
+        note("heart", u, 0.2 + 0.7 * Math.min(1, i / 5), U(0.98, 1.02), 0, "beat");
         u += 1.12 - 0.045 * i;
       }
       if (Math.random() < 0.5) note("under", t + 1, 0.6, 1);
@@ -302,8 +308,8 @@ SCORE.NAMES = ["hit", "rev", "strings", "bow", "under", "piano", "heart", "pulse
       if (want && W.exhale) return (want = false), (last = "exhale"); // μόλις πλησίασε κάτι: πρώτα η ανάσα
       want = false;
     }
-    if (W.strike && t - struck > 90) return (last = "strike"); // ποτέ πάνω από ενάμισι λεπτό ησυχίας χωρίς τρόμαγμα
-    const K = Object.keys(W).filter((k) => k !== last && (k !== "strike" || t - struck > 45));
+    if (W.strike && t - struck > SOFT.GAP * 1.6) return (last = "strike"); // αργεί πολύ: τώρα
+    const K = Object.keys(W).filter((k) => k !== last && (k !== "strike" || t - struck > SOFT.GAP));
     let r = Math.random() * K.reduce((s, k) => s + W[k], 0);
     return (last = K.find((k) => (r -= W[k]) <= 0) || K[0]);
   };
@@ -320,8 +326,10 @@ SCORE.NAMES = ["hit", "rev", "strings", "bow", "under", "piano", "heart", "pulse
         s = beat & 15,
         u = Math.max(SCORE.next, t);
       if (b < 3) {
-        if (!s && !b && beat) note("stab", u, 0.5, 1);
-        if (PAT[b][s] === "x") note("pulse", u, s ? 0.42 : 0.62, [1, 1.06, 0.944][b] * (s === 10 ? 1.19 : 1));
+        // μετά το βουβό μέτρο ο παλμός ξαναβγαίνει σιγά· στην αρχή του κυνηγητού όχι
+        const up = beat > 15 && !b ? 0.12 + 0.88 * (s / 15) ** 1.3 : 1;
+        if (!s && b === 1 && beat > 16) note("stab", u, 0.45, 1, 0.12);
+        if (PAT[b][s] === "x") note("pulse", u, (s ? 0.42 : 0.62) * up, [1, 1.06, 0.944][b] * (s === 10 ? 1.19 : 1));
         if (b === 2 && s === 8) note("bow", u, 0.22, 1.12);
       }
       beat++;
@@ -337,7 +345,8 @@ SCORE.NAMES = ["hit", "rev", "strings", "bow", "under", "piano", "heart", "pulse
     if (!AC || !mg) return;
     cut(now(), 0.1);
     SCORE.mode = "off";
-    struck = now() - 30;
+    struck = now() - SOFT.GAP + 90; // στο πρώτο ενάμισι λεπτό κανένα μεγάλο χτύπημα
+    SOFT.end = SOFT.at = -99;
   };
   SCORE.tick = () => {
     if (!AC || !mg || (AC.state !== "running" && !SCORE.force)) return;
@@ -374,4 +383,5 @@ const startMusic = () => SCORE.start(),
   musicUpdate = (dt) => {
     SCORE.tick();
     DREAD.tick(dt);
+    SOFT.hurt = hurt; // όποιος ήχος βρει τη ζωή πιο χαμηλά από εδώ είναι χτύπημα πάνω στον παίκτη
   };

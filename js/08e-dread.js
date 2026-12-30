@@ -8,10 +8,13 @@
 //   Τελικό κυνηγητό  scythe + hit, αφού τελειώσουν οι κραυγές που προειδοποιούν
 // ΚΑΝΟΝΕΣ. Ποτέ δύο μαζί. Ποτέ ο ίδιος δύο φορές μέσα σε GAP δευτερόλεπτα. Μετά από κάθε ήχο, σιωπή. Κάθε φορά λίγο άλλο
 // ύψος και μήκος. Αν ένα τέρας βγάλει τη φωνή του, αυτοί χαμηλώνουν. Στο μεγάλο χτύπημα κόβονται.
+// Μετά από σιωπή φουσκώνουν (SOFT, js/08-audio.js), και το μακρινό χτύπημα έχει μπροστά του μια αναρρόφηση ενός δευτερολέπτου.
+// Κοφτοί μένουν μόνο όσοι έχουν own: η διαταγή του Θανάτου και η αρχή του κυνηγητού.
 // Κατεβαίνουν μετά το PLAY. Όσο λείπουν, παίζει το συνθεσάιζερ όπως πριν: κάθε κλήση γυρίζει 0 και ο καλών το ξέρει.
 const DREAD = { LIST: ["breath", "exhale", "sweep", "scythe", "bell", "hit", "thud", "wind", "wind2"], raw: {}, B: {}, log: null };
 (function () {
-  const GAP = 60, // ο ίδιος ήχος
+  const LEAD = 1,
+    GAP = 60, // ο ίδιος ήχος
     REST = 25, // δύο οποιοιδήποτε, εκτός από τον Θάνατο και το κυνηγητό
     // ένταση στο μίγμα· το μεγάλο χτύπημα (SCORE.bang) μένει πάντα το πιο δυνατό
     V = (DREAD.V = { breath: 0.8, sweep: 0.8, bell: 1.2, scythe: 0.75, hit: 1, exhale: 0.6, thud: 0.75, wind: 0.5, wind2: 0.5 }),
@@ -32,6 +35,20 @@ const DREAD = { LIST: ["breath", "exhale", "sweep", "scythe", "bell", "hit", "th
         F = LOAD.ask(u, LOAD.fetch(u, "arrayBuffer"), (b) => ((DREAD.raw[k] = b), LOAD.end(F)), () => {});
     });
   };
+  // Το ίδιο χτύπημα, με την ουρά του ανάποδα μπροστά: μεγαλώνει ως αυτό, αντί να πέφτει από το πουθενά.
+  const lead = (buf, i0) => {
+    const sr = buf.sampleRate,
+      x = buf.getChannelData(0),
+      m = Math.round(sr * LEAD),
+      n = x.length - i0,
+      b = AC.createBuffer(1, m + n, sr),
+      y = b.getChannelData(0);
+    for (let i = 0; i < m; i++) y[i] = (x[i0 + m - i] || 0) * 0.8 * Math.pow(10, -1.1 * (1 - i / m)) * Math.min(1, i / (sr * 0.2));
+    // και η αρχή του στρογγυλεμένη: από το 55% στο 100% μέσα σε 60 ms
+    for (let i = 0; i < n; i++) y[m + i] = x[i0 + i] * Math.min(1, 0.55 + (0.45 * i) / (sr * 0.06));
+    if (buf.name) b.name = buf.name;
+    return { buf: b, off: 0, lead: true };
+  };
   // Αποκωδικοποίηση: ένα κάθε φορά, μόλις υπάρξει AudioContext (το iPhone το δίνει μετά το πρώτο άγγιγμα).
   const open = () => {
     const k = busy ? null : DREAD.LIST.find((q) => DREAD.raw[q]);
@@ -49,6 +66,7 @@ const DREAD = { LIST: ["breath", "exhale", "sweep", "scythe", "bell", "hit", "th
         if (!(top > 0)) return;
         while (i < n && Math.abs(a[i]) < top * 0.06) i++;
         DREAD.B[k] = { buf, off: i < n ? Math.max(0, i / buf.sampleRate - 0.002) : 0 };
+        if (k === "thud") DREAD.B[k].soft = lead(buf, i < n ? i : 0);
       },
       no = () => (busy = false); // μένει το συνθεσάιζερ
     delete DREAD.raw[k];
@@ -66,7 +84,7 @@ const DREAD = { LIST: ["breath", "exhale", "sweep", "scythe", "bell", "hit", "th
   // Παίζει και γυρίζει πόσα δευτερόλεπτα κρατά· 0: δεν έπαιξε.   o: { at: σε πόσα δευτ., own, len: ως ποιο μέρος του, rate }
   DREAD.play = (k, v, o = {}) => {
     if (o.own ? !(ready() && DREAD.B[k]) : !DREAD.can(k)) return 0;
-    const q = DREAD.B[k],
+    const q = (!o.own && DREAD.B[k].soft) || DREAD.B[k],
       t = now() + (o.at || 0),
       r = (o.rate || 1) * U(0.94, 1.05),
       d = ((q.buf.duration - q.off) / r) * (o.len || 1),
@@ -76,11 +94,14 @@ const DREAD = { LIST: ["breath", "exhale", "sweep", "scythe", "bell", "hit", "th
     if (![t, r, d, v].every(Number.isFinite)) return 0;
     s.buffer = q.buf;
     if (s.playbackRate) s.playbackRate.value = r;
-    g.gain.setValueAtTime(v * U(0.9, 1), t);
-    if (o.len < 1) g.gain.setValueAtTime(v * 0.9, t + d - Math.min(1, d * 0.3)), g.gain.linearRampToValueAtTime(0, t + d);
+    const [w, a] = SOFT.plan(v * U(0.9, 1), 2, o.own ? "keep" : "soft");
+    SOFT.rise(g.gain, t, w, q.lead ? 0.5 : a);
+    if (o.len < 1) g.gain.setValueAtTime(w, t + d - Math.min(1, d * 0.3)), g.gain.linearRampToValueAtTime(0, t + d);
     s.connect(g);
     g.connect(dk);
     dk.connect(mg);
+    s.sc = o.own || "soft";
+    SOFT.heard(t + d * 0.8);
     s.start(t, q.off);
     s.stop(t + d + 0.02);
     const e = { s, dk, k, t, end: t + d, low: false };

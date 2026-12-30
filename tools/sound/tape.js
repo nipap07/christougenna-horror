@@ -5,6 +5,8 @@
 "use strict";
 const fs = require("fs"), path = require("path"), http = require("http"), { execFileSync } = require("child_process");
 const ROOT = path.join(__dirname, "../..");
+// ποια γραμμή του παιχνιδιού ζήτησε τον ήχο (για τη λίστα των απότομων στιγμών, tools/sound/jumps.py)
+const who = () => (new Error().stack.split("\n").slice(3).map((q) => (q.match(/js\/([\w-]+\.js):(\d+)/) || []).slice(1).join(":")).filter((q) => q && !/^08/.test(q))[0] || "");
 const mp3 = {};
 const decode = (f, sr) => mp3[f + sr] || (mp3[f + sr] = (() => { const b = execFileSync("ffmpeg", ["-v", "error", "-i", f, "-f", "f32le", "-ac", "1", "-ar", String(sr), "-"], { maxBuffer: 1 << 28 }); return new Float32Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)); })());
 function tape(o = {}) {
@@ -31,7 +33,7 @@ function tape(o = {}) {
       r.onended = null;
       r.start = (t, off) => {
         if (t !== undefined && !Number.isFinite(t)) throw new TypeError("non-finite start " + t);
-        n.t0 = Math.max(t || 0, now()); n.off = off || 0;
+        n.t0 = Math.max(t || 0, now()); n.off = off || 0; if (r.sc) n.cls = r.sc; if (o.who) n.who = who();
         n.freq = n.p.frequency && n.p.frequency.e.length ? n.p.frequency.e[0][1] : undefined;
         if (r.buffer) {
           let i = B.indexOf(r.buffer); if (i < 0) i = B.push(r.buffer) - 1;
@@ -58,6 +60,7 @@ function tape(o = {}) {
       decodeAudioData(b, ok) { const a = decode(b.file, 44100), q = { a: [a], sampleRate: 44100, length: a.length, duration: a.length / 44100, numberOfChannels: 1, name: path.basename(b.file, ".mp3"), getChannelData: () => a }; ok && ok(q); return Promise.resolve(q); }
     };
   };
+  T.names = (I) => { for (const k in I) { const i = I[k].buf ? B.indexOf(I[k].buf) : -1; if (i >= 0) N.forEach((n) => n.buf === i && (n.name = n.name || k)); } };
   T.save = (f, info) => {
     const used = B.map((b) => ({ sr: b.sampleRate, n: b.length, c: b.numberOfChannels, at: 0 }));
     let at = 0; const fd = fs.openSync(f + ".bin", "w");

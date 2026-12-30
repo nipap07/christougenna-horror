@@ -144,7 +144,7 @@ const FEAR = (() => {
       F.cue = F.t;
     }
     if (danger) F.heard++;
-    return VOICE.play(VOICE.B["f_" + k] ? "f_" + k : k, vol, pan * 0.85);
+    return VOICE.play(VOICE.B["f_" + k] ? "f_" + k : k, vol, pan * 0.85, danger ? "keep" : ""); // ό,τι δεν προειδοποιεί φουσκώνει
   };
   const cues = (dt) =>
     side.forEach((q) => {

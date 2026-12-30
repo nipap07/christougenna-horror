@@ -547,7 +547,7 @@ function loop() {
       const sf = Math.floor(sph_ / Math.PI);
       if (sf !== lastSf) {
         lastSf = sf;
-        snd(65, 0.28, "triangle", Math.max(0, 1 - d / 26) * 0.8, -30);
+        stepSnd(d); // js/08-audio.js
       }
       // μόνο αφού περάσει την πόρτα: παλιά έβλεπε μέσα από τον τοίχο και έμενε να φωνάζει έξω από την αίθουσα
       GN.sees = !!(vis && !(POW.order > 0) && PL.x > -14.5 && PL.z > ZN + 0.3 && Math.abs(santa.position.x) < 14);
@@ -653,8 +653,7 @@ function loop() {
     heartT -= dt;
     if (stress > 0.08 && heartT <= 0) {
       heartT = 1.15 - stress * 0.8;
-      snd(55, 0.16, "sine", 0.35 + stress * 0.5, -15);
-      setTimeout(() => snd(48, 0.14, "sine", 0.3 + stress * 0.4, -12), 170);
+      heartSnd(stress); // js/08-audio.js
     }
     {
       if (hush > 0) hush -= dt;
@@ -910,7 +909,7 @@ function loop() {
           hush = 2.6;
           setTimeout(() => maybeScare(1, Math.random() < 0.3 ? 1 : 0), 2500);
         } else {
-          if (!DREAD.instead("thud", 1.25)) noise(0.6, 0.7), snd(60, 0.5, "sawtooth", 0.5, -20);
+          if (!DREAD.instead("thud", 0.9)) noise(0.6, 0.7), snd(60, 0.5, "sawtooth", 0.5, -20);
           say("A loud thud from somewhere...", 2500);
         }
       }

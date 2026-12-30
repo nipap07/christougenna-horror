@@ -19,8 +19,8 @@ const path = require("path"), boot = require("../sim/boot.js"), { tape, render, 
   at("η πόρτα της δυτικής αίθουσας ανοίγει", "snd(110,.9,'sawtooth',.3,-60)");
   at("η Σκιά εμφανίζεται", "snd(46,1.4,'sine',.22,-6)");
   at("μπλακ άουτ", "snd(80,.7,'sawtooth',.25,-50)");
-  at("καρδιά όταν σε βλέπει", "snd(55,.16,'sine',.7,-15);snd(48,.14,'sine',.6,-12)");
-  at("βήμα του Στρατηγού, 10 μ.", "snd(65,.28,'triangle',.5,-30)");
+  for (const k of [0.15, 0.5, 1]) at("καρδιά, κίνδυνος " + k, `typeof heartSnd==='function'?heartSnd(${k}):(snd(55,.16,'sine',.35+${k}*.5,-15),snd(48,.14,'sine',.3+${k}*.4,-12))`);
+  for (const d of [20, 10, 4]) at("βήμα του Στρατηγού, " + d + " μ.", `typeof stepSnd==='function'?stepSnd(${d}):snd(65,.28,'triangle',(1-${d}/26)*.8,-30)`);
   at("μοχλός του εργοστασίου", "snd(80,.6,'sawtooth',.35,-30);noise(.5,.5)");
   at("μικρή κραυγή", "screamSnd(false)");
   at("μεγάλη κραυγή (ήττα)", "screamSnd(true)");

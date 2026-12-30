@@ -8,12 +8,12 @@ const SEED = `(()=>{let s=${seed * 7919 + 13};Math.random=()=>((s=(s*16807)%2147
 // Οι ήχοι του Πέτρου κατεβαίνουν στο παιχνίδι από το LOAD· εδώ δίνονται κατευθείαν από τον δίσκο.
 const petros = (G) => { if (!G.ev("typeof DREAD!=='undefined'")) return; G.ctx.__R = Object.fromEntries(G.ev("DREAD.LIST").map((k) => [k, { file: path.join(ROOT, "assets/sounds/" + k + ".mp3") }])); G.ev("DREAD.raw=__R"); };
 const WATCH_ = "[state,typeof SCORE!=='undefined'?SCORE.mode:'',hush>0?1:0,typeof LVL!=='undefined'&&LVL.on&&LVL.here?LVL.here.id:'',typeof LVL!=='undefined'&&LVL.on?FEAR.log.length:0,PRI.al?1:0]";
-const done = (G, T, id, t0, extra) => { T.save(path.join(out, id), Object.assign({ id, t0, end: G.clock.now / 1000 + 1, seed }, extra)); console.log(id + " " + (G.clock.now / 1000 - t0).toFixed(0) + " s, κόμβοι " + T.N.length + (G.stats.errors.length ? " ΛΑΘΗ " + G.stats.errors[0].slice(0, 300) : "")); };
+const done = (G, T, id, t0, extra) => { T.names(G.ev('SCORE.I')); T.names(G.ev('VOICE.B')); T.save(path.join(out, id), Object.assign({ id, t0, end: G.clock.now / 1000 + 1, seed }, extra)); console.log(id + " " + (G.clock.now / 1000 - t0).toFixed(0) + " s, κόμβοι " + T.N.length + (G.stats.errors.length ? " ΛΑΘΗ " + G.stats.errors[0].slice(0, 300) : "")); };
 const LV3 = ["lapland", "iceland", "greenland"];
 (async () => {
   for (const id of only.filter((q) => LV3.includes(q))) {
     // ο ίδιος ο έλεγχος των πιστών ανοίγει το παιχνίδι· εδώ του δίνουμε το μαγνητόφωνο
-    const T = tape(); process.env.TAPE = "1"; bot.AC = T.AC;
+    const T = tape({ who: true }); process.env.TAPE = "1"; bot.AC = T.AC;
     const G = await bot.open(id); G.ev(SEED); petros(G);
     const t0 = G.clock.now / 1000, W = []; let n = 0;
     const r = await bot.play(G, { quiet: true }, 420, (t) => { if (n++ % 15 === 0) W.push([+(G.clock.now / 1000).toFixed(2), ...G.ev(WATCH_)]); });
@@ -22,7 +22,7 @@ const LV3 = ["lapland", "iceland", "greenland"];
   }
   const pole = only.filter((q) => !LV3.includes(q));
   for (const id of pole) {
-    const T = tape(), G = boot({ AC: T.AC, models: true, stages: true, patch: [] });
+    const T = tape({ who: true }), G = boot({ AC: T.AC, models: true, stages: true, patch: [] });
     for (let i = 0; i < 1500 && !G.ev("SPEED.ready&&NPC.ready&&MON.done"); i++) await G.run(0.1);
     G.click("#bMap"); G.click("#pole"); G.click(G.$("dCont") ? "#dCont" : "#dNew"); await G.run(0.5);
     G.ev(SEED); petros(G);
