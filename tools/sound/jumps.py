@@ -63,7 +63,7 @@ if __name__ == "__main__":
         for r in Q:
             c = by.setdefault(cls(" + ".join(r[4])) + "  " + " + ".join(r[4][:2]), []); c.append(r)
         o = sum(1 for r in Q if cls(" + ".join(r[4])) == "A")
-        print(f"{k:10} {T:4.0f} δευτ.  όλα {len(A) * 600 / T:4.0f}/10λ  από ησυχία {len(Q) * 600 / T:4.0f}/10λ  χωρίς νόημα {o * 600 / T:4.1f}/10λ ({o})")
+        print(f"{k:10} {T:4.0f} δευτ.  όλα {len(A) * 600 / T:4.0f}/10λ  από ησυχία {len(Q) * 600 / T:4.0f}/10λ  χωρίς νόημα {o * 600 / T:4.1f}/10λ ({o})  " + " ".join(f"{c}{sum(cls(' + '.join(r[4])) == c for r in Q)}" for c in "SDCWP"))
         if v:
             for s, L in sorted(by.items(), key=lambda q: -len(q[1])):
                 print(f"     {len(L) * 600 / T:5.1f}/10λ  +{np.mean([r[1] for r in L]):.0f} dB ως {max(r[2] for r in L):.0f}  {s[:110]}   " + " ".join(f"{r[0]:.0f}" for r in L[:6]))

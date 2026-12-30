@@ -436,7 +436,7 @@ function sirenOn() {
     l.connect(lg);
     lg.connect(o.frequency);
     g.gain.setValueAtTime(0.002, AC.currentTime); // η σειρήνα παίρνει μπρος, δεν ξεσπά
-    g.gain.exponentialRampToValueAtTime(0.11, AC.currentTime + 1.4);
+    g.gain.exponentialRampToValueAtTime(0.11, AC.currentTime + 2);
     o.connect(g);
     g.connect(AOUT());
     o.start();

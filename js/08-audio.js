@@ -40,16 +40,16 @@ function initAudio() {
   }
 }
 // ---- Κανένα απότομο πέρασμα από ησυχία σε ήχο (απόφαση του Πέτρου, 30/12) ----
-// Κάθε ήχος ρωτά το SOFT πόσο δυνατά και πόσο αργά θα ανέβει. Η άνοδος είναι ίση σε dB: 30 dB σε 0,6 έως 1,2 δευτερόλεπτα.
+// Κάθε ήχος ρωτά το SOFT πόσο δυνατά και πόσο αργά θα ανέβει. Η άνοδος είναι ίση σε dB: 30 dB σε 0,6 έως 1,3 δευτερόλεπτα.
 //   "keep"  σημαίνει κάτι και μένει κοφτός: μεγάλο χτύπημα, αρχή κυνηγητού, προειδοποίηση τέρατος, χτύπημα πάνω στον παίκτη
 //   "own"   απάντηση σε κάτι που μόλις έκανε ο παίκτης: ακούγεται αμέσως, αλλά πιο σιγανά μετά από σιωπή
 //   "soft"  όλα τα άλλα: φουσκώνουν
 // Όποιος δεν λέει τίποτα παίρνει τη σειρά του από μόνος του (SOFT.how).
-const SOFT = { GAP: 270, end: -99, at: -99, q: 99, tap: -99, hurt: 0 };
+const SOFT = { GAP: 270, end: -99, at: -99, q: 99, woke: -99, tap: -99, hurt: 0 };
 SOFT.quiet = () => {
   const t = AC.currentTime;
   // ήχοι της ίδιας στιγμής είναι ένας ήχος: ο δεύτερος δεν βρίσκει «φασαρία» επειδή μόλις άρχισε ο πρώτος
-  if (t - SOFT.at > 0.03 || t < SOFT.at) (SOFT.q = t - SOFT.end), (SOFT.at = t);
+  if (t - SOFT.at > 0.03 || t < SOFT.at) (SOFT.q = t - SOFT.end), (SOFT.at = t), SOFT.q > 2 && (SOFT.woke = t);
   return SOFT.q;
 };
 SOFT.how = (chime) => (st === "chase" || hurt > SOFT.hurt + 0.005 ? "keep" : chime || AC.currentTime - SOFT.tap < 0.35 ? "own" : "soft");
@@ -59,8 +59,9 @@ SOFT.plan = (v, d, how) => {
     k = Math.max(0, Math.min(1, (q - 1) / 7)); // όσο πιο μεγάλη η σιωπή, τόσο πιο σιγανά
   if (how === "keep") return [v, 0];
   if (how === "own") return [v * (1 - 0.6 * k), q > 0.5 ? 0.05 : 0.01];
-  if (d < 0.28) return [v * (1 - 0.6 * k), Math.min(0.06, d * 0.3)];
-  return [v * (1 - 0.45 * k), q > 0.5 ? Math.max(0.6, Math.min(1.2, 0.5 + 0.4 * d)) : 0.35];
+  // σύντομοι ήχοι που έρχονται στη σειρά (βήματα φρουρού, τρίξιμο πόρτας): ο πρώτος στο ένα τέταρτο, γεμίζουν σε δυόμισι δευτερόλεπτα
+  if (d < 0.28) return [v * Math.min(1, 0.25 + (0.3 * Math.max(0, SOFT.at - SOFT.woke))), Math.min(0.06, d * 0.3)];
+  return [v * (1 - 0.45 * k), q > 0.5 ? Math.max(0.75, Math.min(1.3, 0.6 + 0.4 * d)) : 0.6];
 };
 // Ανεβάζει το κουμπί της έντασης p από τη στιγμή t
 SOFT.rise = (p, t, v, a) => {
@@ -111,25 +112,40 @@ function noise(d, v, how) {
   SOFT.heard(t + up + d * 0.7);
 }
 // Ένας χτύπος με σώμα: τα χαμηλά για τα ακουστικά, και τρεις τόνοι ανάμεσα στα 200 και στα 700 Hz για το ηχείο του κινητού.
-// low, mid: ένταση στα χαμηλά και στα μεσαία
+// Γράφεται μία φορά σε δύο μικρούς ήχους (χαμηλά, μεσαία)· κάθε χτύπος τούς παίζει με άλλη ένταση. low, mid: οι δύο εντάσεις.
+const KNOCK = {};
+const knockBuf = (f, d, mid) => {
+  const id = f + (mid ? "m" : "l");
+  if (KNOCK[id]) return KNOCK[id];
+  const sr = 22050,
+    P = mid ? [[4.1, 0.72, 0.85, 0.8], [6.3, 0.7, 0.6, 0.6], [11, 0.65, 0.25, 0.28]] : [[1, 0.72, 1, 1]], // [ύψος, πού κατεβαίνει, διάρκεια, ένταση]
+    n = Math.ceil(sr * (d + 0.03)),
+    b = AC.createBuffer(1, n, sr),
+    a = b.getChannelData(0);
+  for (const [h, to, l, v] of P) {
+    let p = 0;
+    for (let i = 0; i < n; i++) {
+      const t = i / sr;
+      p += (Math.PI * 2 * f * h * Math.pow(to, Math.min(1, t / (d * l)))) / sr;
+      // στρογγυλή αρχή 14 ms, όχι κλικ· μετά σβήνει 60 dB μέσα στη διάρκειά του
+      a[i] += Math.sin(p) * v * Math.min(1, t / 0.014) * Math.pow(10, (-3 * Math.max(0, t - 0.014)) / (d * l)) * Math.min(1, (n - i) / 200);
+    }
+  }
+  return (KNOCK[id] = b);
+};
 function knock(at, f, low, mid, d, how) {
   if (!AC || AC.state !== "running" || mMute || state === "paused") return;
   const t = AC.currentTime + at;
-  [[f, 1, d, low, "sine"], [f * 4.1, 0.72, d * 0.85, mid, "triangle"], [f * 6.3, 0.7, d * 0.6, mid * 0.6, "sine"], [f * 11, 0.65, d * 0.25, mid * 0.28, "sine"]].forEach(([h, to, l, v, type]) => {
-    if (!(v > 0.002)) return;
-    const o = AC.createOscillator(),
+  [low, mid].forEach((v, i) => {
+    if (!(v > 0.003)) return;
+    const s = AC.createBufferSource(),
       g = AC.createGain();
-    o.type = type;
-    o.frequency.setValueAtTime(h, t);
-    o.frequency.exponentialRampToValueAtTime(h * to, t + l);
-    g.gain.setValueAtTime(0.0005, t);
-    g.gain.linearRampToValueAtTime(v, t + 0.014); // στρογγυλή αρχή, όχι κλικ
-    g.gain.exponentialRampToValueAtTime(0.0005, t + l + 0.02);
-    o.connect(g);
+    s.buffer = knockBuf(f, d, i);
+    g.gain.value = v;
+    s.connect(g);
     g.connect(AOUT());
-    o.sc = how;
-    o.start(t);
-    o.stop(t + l + 0.03);
+    s.sc = how;
+    s.start(t);
   });
   if (mid > 0.05) SOFT.heard(t + d);
 }
@@ -149,7 +165,7 @@ function screamSnd(big, how) {
   // Το μικρό (το μάτι που ορμά) φουσκώνει σαν γρύλισμα που πλησιάζει· κοφτό μένει μόνο στην ήττα και στην αρχή του κυνηγητού.
   const d = big ? 1.3 : 0.55,
     h = how || (big ? "keep" : SOFT.how());
-  noise(d * 0.5, big ? 0.32 : 0.2, h);
+  noise(big ? 0.65 : 0.3, big ? 0.32 : 0.2, h);
   snd(120, d, "sawtooth", big ? 0.5 : 0.36, -70, h);
   snd(84, d * 1.1, "sawtooth", 0.42, -38, h);
   snd(46, d * 1.2, "sine", 0.6, -14, h);
