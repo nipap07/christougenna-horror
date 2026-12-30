@@ -1,7 +1,7 @@
 [
  ["S", "\\bbig\\b|shock"],
  ["D", "\\bdeath\\b"],
- ["C", "\\brun\\b|stab|pulse|04-climb-pipes-logic"],
+ ["C", "(?<!-)\\brun\\b(?![.-])|stab|pulse|04-climb-pipes-logic"],
  ["W", "\\b(keep|beat|step)\\b"],
  ["W", "demios|giatros|archiereas|chasapis|thermastis|plasma|drowned|10-main-loop.js:(550|656|657) |02d-watcher.js:79 "],
  ["W", "^(?!.* soft )[^+]*  ?f_(cry|breath|crack|knock|scrape|crunch|thud|boom|glide|groan|tap)"],
