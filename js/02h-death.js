@@ -76,8 +76,9 @@ const DEATH = { FORM: "shade", FILE: "assets/models/death.glb", T: { rise: 0.9, 
           float nF = texture2D( uN, nq * .55 + vec2( 0., - uT * .16 ) ).r * .6 + texture2D( uN, nq * 1.9 + vec2( .3, - uT * .3 ) ).r * .4;
           // ξεφτίζει σε καπνό χαμηλά, και όλος μαζί όταν έρχεται ή φεύγει
           float cutF = max( vFx.w * vFx.w * .80 * smoothstep( .55, 0., hF / uH ), 1.25 - uShow * 1.6 + hF / uH * .12 );
+          if ( vFx.z < .01 ) nF += .35;
           if ( nF < cutF ) discard;
-          float burn = smoothstep( .16, .0, nF - cutF ) * step( .02, cutF );
+          float burn = smoothstep( .16 + .5 * ( 1. - uShow ), .0, nF - cutF ) * step( .02, cutF );
           diffuseColor.rgb *= 1. - .85 * burn;`)
         .replace("#include <emissivemap_fragment>", `
           { // δικό του λίγο φως, ώστε να διαβάζεται σε κάθε χώρο: ψυχρό από ψηλά, βαθύ κόκκινο στη μία άκρη
@@ -117,11 +118,11 @@ const DEATH = { FORM: "shade", FILE: "assets/models/death.glb", T: { rise: 0.9, 
         void main(){ q=position.xy; vec3 P; float R; float an=a.y*6.283; vec4 v; s=vec3(a.z*7.,a.w*5.,0.);
           if(a.x<.5){ // σκοτάδι γύρω του, απλωμένο στο πάτωμα
             v=modelViewMatrix*vec4(q.x*1.75,.03,q.y*1.75,1.); c=vec4(0.,0.,0.,.80*max(uCol,uMist)); s.z=1.; hW=9.;
-          } else if(a.x>2.5){ v=viewMatrix*vec4(a.y<.5?uE1:uE2,1.); v.xy+=q*.062*uK; v.xyz*=1.-.05/max(.2,-v.z); c=vec4(uEyes); s.z=2.; hW=9.; }
+          } else if(a.x>2.5){ v=viewMatrix*vec4(a.y<.5?uE1:uE2,1.); v.xy+=q*.062*uK*max(1.,-v.z/5.5); v.xyz*=1.-.05/max(.2,-v.z); c=vec4(uEyes); s.z=2.; hW=9.; }
           else { float life,al; vec3 col;
             if(a.x<1.5){ life=fract(a.z+uT*.055); an=3.1416+(a.y-.5)*3.6; R=.75+.5*a.w; P=vec3(sin(an)*(.75+.5*a.w),.25+life*2.3,cos(an)*(.55+.3*a.w)); al=sin(life*3.1416)*.34*uMist; col=vec3(.060,.080,.118)*uAir; }
-            else { float w=step(.5,a.w); life=fract(a.z+uT*mix(.30,.62,uCol)*(.7+.6*a.w)); float r0=mix(.62,.40,uCol)+.35*a.w; R=mix(.26,.62,life)*(1.+.35*uCol); an+=uT*.35+life*1.6;
-              P=vec3(sin(an)*r0*(1.-.35*life*uCol),mix(.62,2.75,uCol)*life*(.55+.6*a.w)+.05,cos(an)*r0*(1.-.35*life*uCol)); al=smoothstep(0.,.18,life)*smoothstep(1.,.45,life)*mix(.42*uMist,.86,uCol); col=mix(vec3(.0035,.004,.0055),vec3(.012,.015,.021),a.y); }
+            else { float w=step(.5,a.w); life=fract(a.z+uT*mix(.30,.62,uCol)*(.7+.6*a.w)); float r0=mix(.66,.62,uCol)+.38*a.w; R=mix(.28,.64,life)*(1.+.55*uCol); an+=uT*.35+life*1.6;
+              P=vec3(sin(an)*r0*(1.-.35*life*uCol),mix(.62,3.0,uCol)*life*(.60+.55*a.w)+.05,cos(an)*r0*(1.-.35*life*uCol)); al=smoothstep(0.,.18,life)*smoothstep(1.,.45,life)*mix(.44*uMist,.95,uCol); col=mix(vec3(.0035,.004,.0055),vec3(.012,.015,.021),a.y); }
             v=modelViewMatrix*vec4(P,1.); hW=(P.y+q.y*R)*uK; v.xy+=q*R*uK; c=vec4(col*al,al); }
           c*=uFade; gl_Position=projectionMatrix*v; }`,
       fragmentShader: `uniform sampler2D uN;uniform float uT;varying vec2 q;varying vec4 c;varying vec3 s;varying float hW;
@@ -266,7 +267,9 @@ const DEATH = { FORM: "shade", FILE: "assets/models/death.glb", T: { rise: 0.9, 
     level = (n, k) => { // το κρεμαστό μέρος μένει κατακόρυφο όσο κι αν στρίψει το χέρι (k: πόσο)
       Qa.identity();
       for (let b = B[n].parent; b && b.isBone && b !== B.root; b = b.parent) Qa.premultiply(b.quaternion);
-      B[n].quaternion.identity().slerp(Qa.invert(), k);
+      // κρατά το πού κοιτά το χέρι (στροφή γύρω από τον κατακόρυφο), χάνει μόνο την κλίση του
+      Qb.set(0, Qa.y, 0, Qa.w).normalize();
+      B[n].quaternion.identity().slerp(Qa.invert().multiply(Qb), k);
     };
   function pose(up, hit, bow, t) {
     // up: δρεπάνι ψηλά, hit: χέρι απλωμένο, bow: πόσο σκυφτός
@@ -282,9 +285,9 @@ const DEATH = { FORM: "shade", FILE: "assets/models/death.glb", T: { rise: 0.9, 
     rot("scythe", -(bow * 0.8 + st * 1.6) * 0.92, -tuck * 0.5 - hit * 0.15, -(a + f) * 0.86 + 0.02 * sl);
     // ελεύθερο χέρι: χαμηλά μπροστά στο σώμα ➜ απλωμένο με ανοιχτή παλάμη
     const r = 1 - hit;
-    rot("armL", r * 0.42 + tuck * -0.2 * hit, r * -0.10 - tuck * 0.35, r * -0.62 + br * 0.012 + hit * 0.02);
-    rot("foreL", r * -0.18, r * -0.62, r * -0.12 + sl * 0.01);
-    rot("handL", r * 0.35 - hit * 0.05, r * -0.1, r * -0.35 + hit * br * 0.03);
+    rot("armL", r * 0.26 + tuck * -0.2 * hit, r * -0.10 - tuck * 0.35, r * -0.44 + br * 0.012 + hit * 0.02);
+    rot("foreL", r * -0.10, r * -0.34, r * -0.14 + sl * 0.01);
+    rot("handL", r * 0.22 - hit * 0.05, r * -0.1, r * -0.30 + hit * br * 0.03);
     AX.fromArray(X.fwd).cross(V.fromArray(X.palm)).normalize();
     FING.forEach((n, i) => {
       const w = 0.03 * Math.sin(t * 1.9 + i * 0.9), c = r * (i ? 0.34 : 0.2) + w - hit * 0.05;
@@ -348,14 +351,14 @@ const DEATH = { FORM: "shade", FILE: "assets/models/death.glb", T: { rise: 0.9, 
     U.uT.value = t + 3;
     U.uShow.value = Math.min(ease(0.12, 1, rk), 1 - ease(0.1, 0.95, sk));
     U.uGust.value = 1 + 1.3 * (1 - ease(0.5, 1.8, t)) + 1.1 * hit * (1 - ease(0.7, 1.9, g)) + 1.2 * sk;
-    U.uCol.value = Math.max(ease(0, 0.16, rk) * (1 - ease(0.75, 1.75, t)), ease(0, 0.25, sk) * (1 - ease(0.7, 1, sk) * 0.25));
+    U.uCol.value = Math.max(ease(0, 0.16, rk) * (1 - ease(0.85, 2.0, t)), ease(0, 0.25, sk) * (1 - ease(0.7, 1, sk) * 0.25));
     U.uMist.value = ease(0.2, 1, rk) * (1 - sk);
     U.uFade.value = ease(0, 0.13, rk) * (1 - ease(0.62, 1, sk));
     U.uEyes.value = ease(0.62, 0.95, rk) * (1 - ease(0, 0.45, sk)) * (0.8 + 0.35 * hit);
     // Στο χιόνι έχει ήδη φως: εκεί μένει μαύρος, χωρίς το δικό του
     const out = typeof moon !== "undefined" && moon.intensity > 0.02;
-    U.uLift.value = out ? 0.3 : 1;
-    U.uDim.value = out ? 0.5 : 1;
+    U.uLift.value = out ? 0.35 : 1.5;
+    U.uDim.value = out ? 0.58 : 1;
     U.uAir.value = out ? 1.6 : 1;
     // μακριά τον σκεπάζει η ομίχλη του χώρου, όπως όλα
     const F = scene.fog, d = cam.position.distanceTo(G.position), q = F ? (F.isFogExp2 ? Math.exp(-F.density * F.density * d * d) : 1 - clamp1((d - F.near) / (F.far - F.near))) : 1;

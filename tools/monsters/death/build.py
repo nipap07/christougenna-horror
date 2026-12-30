@@ -151,6 +151,7 @@ def cloth(name, nr, nc, rect, base, w, col, red, length, circ, seed, edge_tip=(9
     th = noise(h, wd, h / 26, wd / 2.6, seed + 9, False, 1); e2 = e + np.clip(th - .25, 0, 1) * .040 * (e < .015); px = length / h; al = np.clip(.5 + e2 / (2.2 * px), 0, 1)
     if name == "hood": e = V_ * .8 - .004 - .016 * np.clip(noise(h, wd, 3, wd / 9, 77, False, 3), 0, 1); al = np.clip(.5 + e / .005, 0, 1)
     bump = noise(h, wd, h / 3.2, wd / 2.4, seed + 5, False, 1) * .00035 + noise(h, wd, h / 70, wd / 9, seed + 6, False, 2) * .0030; pt.bake(cloth_col(base, red, e, seed), al, .93, 0, bump)
+    low_ = np.concatenate([P, P[:, :1]], 1)[..., 1] if wu else P[..., 1]; f2 = np.where(low_ < .07, -1, f2) if name in ("gown", "under") else f2  # κομμάτια πεσμένα στο πάτωμα
     n = pt.low.reshape(-1, 3); fr_ = np.clip(pt.v.reshape(-1), 0, 1); Mesh.add(name, n, pt.lown.reshape(-1, 3), pt.uv.reshape(-1, 2), w(n, fr_), col(n, fr_, pt.u.reshape(-1)), pt.faces(np.where(np.linspace(0, 1, H)[:, None] < dict(gown=.05, mantle=.07).get(name, -1), -1, f2) if name != "hood" else None)); return pt
 def C4(sw, ph, fr_, void=0): n = len(sw); return np.stack([np.clip(sw, 0, 1) * 255, (np.asarray(ph) % 1) * 255, np.full(n, 255. - 255 * void), np.clip(fr_, 0, 1) * 255], 1)
 def arm_w(sd):
@@ -189,7 +190,7 @@ def wood(U, V_, hp, hn, cav, o):
 SHF.bake(wood, 1, .84, 0, maxd=.03, aomin=.45)
 SPR.bake(lambda U, V_, hp, hn, cav, o: mix(srgb((62, 50, 44)), srgb((86, 52, 38)), np.clip(noise(*U.shape, 5, 14, 5, False, 3) + .3, 0, 1)[..., None]) * np.clip(1 + cav / .002, .4, 1.8)[..., None], 1, .7, .2, maxd=.03, aomin=.45)
 def steel(U, V_, hp, hn, cav, o):
-    h, w = U.shape; q = 1 - np.abs(V_ * 2 - 1); n = noise(h, w, 6, 46, 420, False, 3); s = noise(h, w, 40, 14, 421, False, 2); c = mix(srgb((62, 57, 56)), srgb((88, 52, 38)), np.clip(n * 1.5 + .10, 0, 1)[..., None]); e = ss(.56, .66, q + n * .06); c = mix(c, srgb((150, 138, 128)) * (1 + .25 * s)[..., None], (e * np.clip(.80 - n * 1.1, .10, 1))[..., None]); c = c * (1 - .6 * np.exp(-((q - .56) / .02) ** 2))[..., None]; return c * np.clip(1 + cav / .0012, .45, 1.6)[..., None]
+    h, w = U.shape; q = 1 - np.abs(V_ * 2 - 1); n = noise(h, w, 6, 46, 420, False, 3); s = noise(h, w, 40, 14, 421, False, 2); c = mix(srgb((62, 57, 56)), srgb((74, 47, 37)), np.clip(n * 1.5 + .10, 0, 1)[..., None]); e = ss(.56, .66, q + n * .06); c = mix(c, srgb((150, 138, 128)) * (1 + .25 * s)[..., None], (e * np.clip(.80 - n * 1.1, .10, 1))[..., None]); c = c * (1 - .6 * np.exp(-((q - .56) / .02) ** 2))[..., None]; return c * np.clip(1 + cav / .0012, .45, 1.6)[..., None]
 V_, U = BLD.texels(); e = nd.map_coordinates(np.concatenate([BLF, BLF[:1]]), [V_ * 160, U * 1023], order=1)
 BLD.bake(steel, np.clip(.5 + e / .003, 0, 1), .46, .30, noise(160, 1024, 40, 300, 77, False, 2) * .0005, maxd=.05, aomin=.6)
 # ---- Αρχείο ----
