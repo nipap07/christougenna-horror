@@ -555,7 +555,7 @@ function loop() {
       seen = GN.sees
         ? Math.min(1, seen + dt * (0.7 + (24 - Math.min(d, 24)) / 20))
         : Math.max(0, seen - dt * 0.6);
-      if (seen >= 1 && GN.sees && st !== "chase") startChase();
+      if (seen >= 1 && GN.sees && st !== "chase" && !(POW.mer > 0)) startChase();
     } else {
       GN.sees = false;
       seen = Math.max(0, seen - dt);
@@ -932,7 +932,7 @@ function loop() {
     }
     if (blk > 0) blk -= dt;
   }
-  if (!POW.stop) musicUpdate(dt), VOICE.tick(dt);
+  if (!POW.stop && !FIRST.hush) musicUpdate(dt), VOICE.tick(dt);
   if (!POW.stop) {
     // η σκόνη κρέμεται ακίνητη όταν σταματά ο χρόνος
     for (let i = 0; i < DN; i++) {
@@ -963,7 +963,8 @@ function loop() {
   if (keys.ArrowLeft) camYaw += 1.8 * dt;
   if (keys.ArrowRight) camYaw -= 1.8 * dt;
   const wallCam = climb && !onDeck();
-  if (state === "play" && manualT <= 0 && (wallCam || follow > 0)) {
+  if (state === "play" && POW.look());
+  else if (state === "play" && manualT <= 0 && (wallCam || follow > 0)) {
     camYaw += ad(camYaw, player.rotation.y) * Math.min(1, dt * (wallCam ? 7 : 2.4 * follow));
     pitch += (0.1 - pitch) * Math.min(1, dt * 2.5);
   }

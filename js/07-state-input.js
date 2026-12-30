@@ -264,6 +264,7 @@ const cv = rend.domElement;
 const keys = {};
 
 function tryClimb() {
+  if (POW.hold) return; // η σκηνή του Θανάτου (js/34-powers.js)
   if (cableTry() || p8Door()) return;
   if (PRI.on && !TLK.on) {
     prE();
@@ -434,7 +435,7 @@ setInterval(fitView, 500);
 
 function alertAt(p) {
   AL = p.clone();
-  if (st === "out" || st === "leave") enter();
+  if ((st === "out" && !POLE.first) || st === "leave") enter(); // στα πρώτα 20 δευτερόλεπτα της πρώτης νύχτας δεν έρχεται
 }
 function enter() {
   door = D[POLE.side()];

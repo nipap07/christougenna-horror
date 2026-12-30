@@ -815,6 +815,11 @@ html.lvOut #lvIce {
   height: 17px;
   color: var(--dim);
 }
+/* η κουκούλα του Θανάτου με την ασπίδα: ψηλά, για να μην κρύβει τον ίδιο */
+#gToast.sign {
+  top: 25%;
+  animation-duration: 3.2s;
+}
 @keyframes toast {
   0% {
     opacity: 0;
@@ -984,6 +989,26 @@ body.touch #touch {
   border-radius: 50%;
   background: radial-gradient(circle at 42% 34%, rgba(255, 246, 226, 0.62), rgba(190, 172, 140, 0.34) 62%, rgba(120, 104, 80, 0.34));
   box-shadow: 0 2px 10px rgba(0, 0, 0, 0.55);
+}
+/* πρώτο παιχνίδι, κανείς δεν τον άγγιξε: δείχνει μόνος του πώς κινείται (js/34c-first.js) */
+#joy.show #jr {
+  opacity: 0.95;
+  border-color: rgba(217, 178, 90, 0.6);
+}
+#joy.show #knob {
+  animation: stick 2.6s ease-in-out infinite;
+}
+@keyframes stick {
+  0%,
+  12%,
+  88%,
+  100% {
+    transform: none;
+  }
+  38%,
+  62% {
+    transform: translate(0, -44px);
+  }
 }
 .tb {
   position: fixed;

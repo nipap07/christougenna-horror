@@ -321,13 +321,15 @@ const GUIDE = { on: !/[?&]text\b/.test(location.search), t: 0, seen: {} };
     GUIDE.t += dt;
     if (PRI.on && PRI.pc >= 0) GUIDE.seen[PRI.pc] = 1; // σημείωμα της φυλακής που μόλις διαβάστηκε
     const playing = state === "play",
-      c = playing ? chip() : "";
+      esc = playing && typeof FIRST !== "undefined" ? FIRST.esc() : null, // στο πρώτο κυνηγητό: από πού ξεφεύγει (js/34c-first.js)
+      c = esc ? "🏃 ➜ " + esc.ic : playing ? chip() : "";
+    GUIDE.esc = esc;
     if (c !== lastChip) {
       lastChip = c;
       chipEl.innerHTML = ICONS.html(c);
       chipEl.style.display = c ? "flex" : "none";
     }
-    const t = playing ? way(target()) : null;
+    const t = esc ? (esc.up ? null : esc) : playing ? way(target()) : null;
     GUIDE.dn = !!(t && t.dn);
     if (!t) {
       grp.visible = false;
@@ -423,7 +425,8 @@ const GUIDE = { on: !/[?&]text\b/.test(location.search), t: 0, seen: {} };
     [/light|torch|battery|dark/i, "🔦"],
     [/hurt|fell|fall|ouch/i, "💔"],
   ];
-  let toastT = 0;
+  let toastT = 0,
+    signT = 0;
   // ---- Σημειώματα χωρίς γράμματα ----
   // Κάθε σημείωμα του παιχνιδιού αποδίδεται με δύο-τρεις σειρές εικονιδίων που λένε την ίδια ιστορία.
   // Το κείμενο του Πέτρου μένει όπως είναι στον κώδικα· εδώ αλλάζει μόνο αυτό που βλέπει ο παίκτης.
@@ -487,7 +490,7 @@ const GUIDE = { on: !/[?&]text\b/.test(location.search), t: 0, seen: {} };
     const who = /^[A-Z][A-Za-z ]{1,14}: (.*)/.exec(t),
       said = who && !/^(Space|Climbing|Pipe|Hint|Tip|Note|Task|Warning|Alarm|Lost letter)/i.test(t);
     const m = said ? [0, SAYS(who[1])] : MAP.find((q) => q[0].test(t));
-    if (m) {
+    if (m && performance.now() > signT) {
       toast.innerHTML = ICONS.html(m[1]);
       toast.className = "";
       void toast.offsetWidth;
@@ -496,6 +499,17 @@ const GUIDE = { on: !/[?&]text\b/.test(location.search), t: 0, seen: {} };
       toastT = setTimeout(() => (toast.className = ""), said ? 2800 : 1500); // μια φράση θέλει λίγο περισσότερο
     }
     return true;
+  };
+
+  // ένα εικονίδιο μόνο του, για ms χιλιοστά
+  GUIDE.sign = (ic, ms) => {
+    toast.innerHTML = ICONS.html(ic);
+    toast.className = "";
+    void toast.offsetWidth;
+    toast.className = "on sign";
+    signT = performance.now() + ms; // τίποτα δεν το σκεπάζει
+    clearTimeout(toastT);
+    toastT = setTimeout(() => (toast.className = ""), ms);
   };
 
   // ---- κουμπιά αφής: εικονίδια αντί για λέξεις ----
