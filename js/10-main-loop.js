@@ -899,7 +899,7 @@ function loop() {
           hush = 2.6;
           setTimeout(() => maybeScare(1, Math.random() < 0.3 ? 1 : 0), 2500);
         } else {
-          if (!DREAD.instead("thud")) noise(0.6, 0.7), snd(60, 0.5, "sawtooth", 0.5, -20);
+          if (!DREAD.instead("thud", 1.25)) noise(0.6, 0.7), snd(60, 0.5, "sawtooth", 0.5, -20);
           say("A loud thud from somewhere...", 2500);
         }
       }

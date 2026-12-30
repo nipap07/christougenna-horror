@@ -28,6 +28,7 @@ const path = require("path"), boot = require("../sim/boot.js"), { tape, render, 
   at("ΤΟ ΜΕΓΑΛΟ ΧΤΥΠΗΜΑ", "SCORE.force=true;SCORE.bang()");
   for (const k of ["demios", "giatros", "archiereas", "chasapis", "thermastis", "plasma", "drowned"]) at("φωνή στα 5 μ.: " + k, `VOICE.on=0;VOICE.play("${k}",.25,0)`);
   if (G.ev("typeof DREAD!=='undefined'")) for (const [k, v] of Object.entries(JSON.parse(G.ev("JSON.stringify(DREAD.V)")))) at("του Πέτρου: " + k, `DREAD.clear();DREAD.play("${k}",${v},{own:"test"})`);
+  if (D) at("μακρινός γδούπος, νέος", `DREAD.clear();DREAD.play("thud",1.25,{own:"test"})`);
   // ο Θάνατος: ολόκληρη η εμφάνιση
   G.clock.now += 12000; const t = G.clock.now / 1000;
   L.push(["Θάνατος: ανάσα", t], ["Θάνατος: διαταγή", t + 1.75], ["Θάνατος: φεύγει", t + 3.4]);

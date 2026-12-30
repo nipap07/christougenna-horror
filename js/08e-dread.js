@@ -198,5 +198,5 @@ const DREAD = { LIST: ["breath", "exhale", "sweep", "scythe", "bell", "hit", "th
     if (d) n++, (ask = null);
   };
   // Στη θέση των παλιών ήχων: true αν έπαιξε ο δικός του
-  DREAD.instead = (k) => DREAD.play(k, V[k]) > 0;
+  DREAD.instead = (k, v) => DREAD.play(k, v || V[k]) > 0;
 })();

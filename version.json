@@ -1,5 +1,5 @@
 {
- "v": "bc6dfd18340f",
+ "v": "e8f0ab768b15",
  "files": {
   "assets/fonts/barlow-condensed-600.woff2": "215a93c696f44203",
   "assets/fonts/fell-sc.woff2": "f0f85c4edd2c3dc6",
@@ -121,10 +121,10 @@
   "js/08b-voices.js": "e9f09f41c3997e9b",
   "js/08c-music.js": "233234a9f2f0814e",
   "js/08d-shock.js": "1eccca78457edfff",
-  "js/08e-dread.js": "d1ca4a40af719ae4",
+  "js/08e-dread.js": "5ae1a9a68c71e774",
   "js/09-touch-controls.js": "392bb58d13b6203e",
   "js/09b-camera-walls.js": "f1b8d448544657de",
-  "js/10-main-loop.js": "6485d3abce5f778d",
+  "js/10-main-loop.js": "0e830905dcf6d080",
   "js/11-corridor-postfx.js": "20f0ee08152209d1",
   "js/11b-post.js": "7f472d7e70ee84ae",
   "js/11c-kit.js": "ab7ec0760cc24c0e",
