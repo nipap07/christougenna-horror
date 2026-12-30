@@ -809,30 +809,34 @@ const LVL = (() => {
         dz0 = Math.cos(camYaw) * fw + Math.sin(camYaw) * sd,
         dd = Math.hypot(dx0, dz0) || 1,
         sp = runSpeed(mvi) * (1 - crouchAmt * 0.5) * (1 - hurt * 0.3),
-        nx = px + (dx0 / dd) * sp * dt,
-        nz = pz + (dz0 / dd) * sp * dt;
+        n = hops(sp * dt), // js/10-main-loop.js
+        go = (sp * dt) / n;
       const ok = body(px, pz) ? body : (x, z) => walk(x, z, BODY); // αν βρεθεί ήδη πιο κοντά, βγαίνει χωρίς να κολλήσει
       const rim = L.d.wet && L.here && L.here.pads; // πάνω σε πλάκες οι άκρες είναι στρογγυλές
-      if (ok(nx, nz)) (px = nx), (pz = nz);
-      else {
-        // μπροστά σε ανοιχτή πόρτα γλιστρά προς τη μέση της, αντί να σκαλώνει στην κάσα
-        const d = (L.d.doors || []).find((q) => (!q.locked || L.open.has(q.locked)) && Math.abs(q.v ? pz - q.z : px - q.x) < (q.w || 1.4) / 2 + 0.1 && Math.abs(q.v ? px - q.x : pz - q.z) < 1.1 && Math.abs(q.v ? dx0 : dz0) > Math.abs(q.v ? dz0 : dx0)),
-          s = sp * dt * 0.8;
-        if (d && d.v && ok(px, pz + clamp(d.z - pz, -s, s))) pz += clamp(d.z - pz, -s, s);
-        else if (d && !d.v && ok(px + clamp(d.x - px, -s, s), pz)) px += clamp(d.x - px, -s, s);
-        else if ((!rim || Math.abs(dx0) > 0.35 * dd) && ok(nx, pz)) px = nx;
-        else if ((!rim || Math.abs(dz0) > 0.35 * dd) && ok(px, nz)) pz = nz;
-        else if (rim)
-          // στρογγυλές άκρες: γλιστρά κατά μήκος τους, όσο στραβά κι αν τις πάρει
-          for (const a of [0.6, -0.6, 1.1, -1.1, 1.5, -1.5]) {
-            const c = Math.cos(a),
-              e = Math.sin(a),
-              qx = px + ((dx0 * c - dz0 * e) / dd) * s,
-              qz = pz + ((dx0 * e + dz0 * c) / dd) * s;
-            if (!ok(qx, qz)) continue;
-            (px = qx), (pz = qz);
-            break;
-          }
+      for (let i = 0; i < n; i++) {
+        const nx = px + (dx0 / dd) * go,
+          nz = pz + (dz0 / dd) * go;
+        if (ok(nx, nz)) (px = nx), (pz = nz);
+        else {
+          // μπροστά σε ανοιχτή πόρτα γλιστρά προς τη μέση της, αντί να σκαλώνει στην κάσα
+          const d = (L.d.doors || []).find((q) => (!q.locked || L.open.has(q.locked)) && Math.abs(q.v ? pz - q.z : px - q.x) < (q.w || 1.4) / 2 + 0.1 && Math.abs(q.v ? px - q.x : pz - q.z) < 1.1 && Math.abs(q.v ? dx0 : dz0) > Math.abs(q.v ? dz0 : dx0)),
+            s = go * 0.8;
+          if (d && d.v && ok(px, pz + clamp(d.z - pz, -s, s))) pz += clamp(d.z - pz, -s, s);
+          else if (d && !d.v && ok(px + clamp(d.x - px, -s, s), pz)) px += clamp(d.x - px, -s, s);
+          else if ((!rim || Math.abs(dx0) > 0.35 * dd) && ok(nx, pz)) px = nx;
+          else if ((!rim || Math.abs(dz0) > 0.35 * dd) && ok(px, nz)) pz = nz;
+          else if (rim)
+            // στρογγυλές άκρες: γλιστρά κατά μήκος τους, όσο στραβά κι αν τις πάρει
+            for (const a of [0.6, -0.6, 1.1, -1.1, 1.5, -1.5]) {
+              const c = Math.cos(a),
+                e = Math.sin(a),
+                qx = px + ((dx0 * c - dz0 * e) / dd) * s,
+                qz = pz + ((dx0 * e + dz0 * c) / dd) * s;
+              if (!ok(qx, qz)) continue;
+              (px = qx), (pz = qz);
+              break;
+            }
+        }
       }
       player.rotation.y += ad(player.rotation.y, Math.atan2(dx0, dz0)) * Math.min(1, dt * 10);
       mv = true;
@@ -939,7 +943,7 @@ const LVL = (() => {
       if (Math.hypot(px - q.q.x, pz - q.q.z) < 1.2) {
         q.got = true;
         q.m.visible = false;
-        hurt = Math.max(0, hurt - POW.hp(0.3));
+        hurt = Math.max(0, hurt - POW.heal(0.3));
         if (typeof snd === "function") snd(500, 0.3, "sine", 0.3, 8);
       }
     });
@@ -973,7 +977,7 @@ const LVL = (() => {
       if (w.on && Math.hypot(px - w.w.x, pz - w.w.z) < w.w.r * (0.5 + 0.5 * w.k)) warm = true;
     });
     if (d.mechanic.type === "cold") {
-      hurt = warm ? Math.max(0, hurt - POW.hp(d.mechanic.regen || 0.05) * wd) : hurt + (POW.heat() ? 0 : POW.hp(d.mechanic.drain) * FEAR.drain * wd);
+      hurt = warm ? Math.max(0, hurt - POW.heal(d.mechanic.regen || 0.05) * wd) : hurt + (POW.heat() ? 0 : POW.hp(d.mechanic.drain) * FEAR.drain * wd);
       L.cold += ((warm ? 0 : 1) - L.cold) * Math.min(1, dt * 1.5);
       frost.style.opacity = Math.min(0.85, L.cold * (0.25 + hurt * 0.75));
       chip.classList.toggle("warm", warm);

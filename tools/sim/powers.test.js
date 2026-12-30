@@ -1,5 +1,5 @@
 // Ιδιότητες των ηρώων (js/34-powers.js), με εικονικό ρολόι 60 βημάτων το δευτερόλεπτο.
-// node tools/sim/powers.test.js [κουμπί|creature|priest|butcher|doctor|leap|fire|general|φύλακας|ρεκόρ]   (THREE_DIR=φάκελος του three r128)
+// node tools/sim/powers.test.js [κουμπί|creature|τέσσερα|priest|butcher|doctor|leap|leap2|fire|general|θάνατος|φύλακας|mythic|τοίχοι|πίστες2|ρεκόρ]   (THREE_DIR=φάκελος του three r128)
 const boot = require("./boot.js"), { open } = require("./levels-bot.js");
 const only = process.argv[2];
 let bad = 0;
@@ -76,7 +76,7 @@ T["τέσσερα"] = async () => {
           QUAD.limb.forEach((L,j)=>{const e=B[["foot_l","foot_r","hand_l","hand_r"][j]].getWorldPosition(v);if(L.down&&pv[j]&&pv[j][2])o.slip=Math.max(o.slip,Math.hypot(e.x-pv[j][0],e.z-pv[j][1]));pv[j]=[e.x,e.z,L.down]});
           ["middle_04_leaf_l","middle_04_leaf_r","ball_l","ball_r"].forEach((q)=>B[q]&&(o.low=Math.min(o.low,B[q].getWorldPosition(v).y)))}return o}`);
       G.ev("player.position.set(-6,0,2);player.rotation.set(0,0,0);POW.fast=false"); G.ev("QT(4.2,60,0)");
-      G.ev("POW.fast=true"); const T0 = G.J("QT(6.9,30,29)"), R = G.J("QT(6.9,240,30)"), W = G.J("QT(2,240,60)"), S = G.J("QT(0,120,60)");
+      const V = form === "plasma" ? 6.93 : 7.28; G.ev("POW.fast=true"); const T0 = G.J(`QT(${V},30,29)`), R = G.J(`QT(${V},240,30)`), W = G.J("QT(2,240,60)"), S = G.J("QT(0,120,60)");
       const n = who + ", " + form + ": ";
       const y4 = G.ev("PETM.I.bones.Head.getWorldPosition(new THREE.Vector3()).y"); G.ev("HUMAN.tick(0,false);player.updateMatrixWorld(true)"); ok(n + "όταν ο χρόνος στέκεται (δτ = 0) μένει στη στάση του", Math.abs(G.ev("PETM.I.bones.Head.getWorldPosition(new THREE.Vector3()).y") - y4) < 0.02, y4);
       ok(n + "κατεβαίνει ομαλά στα τέσσερα", G.ev("QUAD.w") === 1 && T0.jump < 0.13, "μεγαλύτερο βήμα κεφαλιού " + T0.jump.toFixed(3) + " μ. ανά καρέ");
@@ -85,7 +85,7 @@ T["τέσσερα"] = async () => {
       ok(n + "δεν χώνεται στο πάτωμα", Math.min(R.low, W.low, S.low) > -0.07, [R.low, W.low, S.low].map((v) => +v.toFixed(3)));
       ok(n + "το όπλο δεν φαίνεται", !R.knife && !S.knife, "");
       G.ev("POW.fast=false"); const E = G.J("QT(4.2,40,39)"); ok(n + "ξανασηκώνεται ομαλά, με το όπλο στο χέρι", G.ev("QUAD.w===0&&knife.visible") && E.jump < 0.13 && E.head > 1.3, E.jump.toFixed(3));
-      for (const [id, r] of M.run(G, form, { eye: 10, gap: 3, act: [["όρθιος", 0.5, "climb=cPipe=cWall=false;jy=vy=0;go(0)"], ["στα τέσσερα", 3, "POW.fast=true;go(6.9)"], ["αργά στα τέσσερα", 2, "go(2)"], ["ξανά όρθιος", 0.8, "POW.fast=false;go(3.6)"]] })) {
+      for (const [id, r] of M.run(G, form, { eye: 10, gap: 3, act: [["όρθιος", 0.5, "climb=cPipe=cWall=false;jy=vy=0;go(0)"], ["στα τέσσερα", 3, `POW.fast=true;go(${V})`], ["αργά στα τέσσερα", 2, "go(2)"], ["ξανά όρθιος", 0.8, "POW.fast=false;go(3.6)"]] })) {
         const s = M.sum(r); ok(n + id + " έξω από το σώμα" + (id === "spider" ? "" : ", όρθιο"), s.ins === 0 && (id === "spider" || (s.hit < 0.02 && s.up < 12)), "ακουμπά " + (s.hit * 100).toFixed(1) + "%, κλίση " + s.up.toFixed(1) + "°");
       }
       G.ev("BODY.free=FR0");
@@ -155,7 +155,7 @@ T["doctor"] = async () => {
   }
 };
 
-T["leap"] = async () => {
+const LEAP = (form, cap, hi, wait) => async () => {
   // Ο ελεγκτής είναι ανεξάρτητος: βάδισμα με τους κανόνες του παιχνιδιού (πλέγμα 25 εκ.) από την αρχή σε όλο τον προσβάσιμο χώρο.
   const FLOOD = `var FL_=(ok,x0,z0,g,max)=>{const k=(i,j)=>i+","+j,S=new Set([k(0,0)]),Q=[[0,0]];for(let h=0;h<Q.length&&h<max;h++){const[i,j]=Q[h],x=x0+i*g,z=z0+j*g;for(const[u,v]of[[1,0],[-1,0],[0,1],[0,-1]]){const n=k(i+u,j+v);if(S.has(n)||!ok(x,z,x+u*g,z+v*g))continue;S.add(n);Q.push([i+u,j+v])}}
     return{n:S.size,Q,hit:(x,z)=>{const a=Math.round((x-x0)/g),b=Math.round((z-z0)/g);return S.has(k(a,b))&&Math.hypot(x0+a*g-x,z0+b*g-z)<.09},has:(x,z)=>{const a=Math.round((x-x0)/g),b=Math.round((z-z0)/g);for(let u=-1;u<2;u++)for(let v=-1;v<2;v++)if(S.has(k(a+u,b+v)))return true;return false}}};
@@ -171,12 +171,12 @@ T["leap"] = async () => {
       let t = 0; for (; t < 150 && G.ev("!!POW.jump"); t++) { G.ev(reset || ""); G.frame(); }
       const e = G.J("[PL.x,PL.z,jy,lvl===LV0,state,climb,FLD.has(PL.x,PL.z)||BACK_(OK_,PL.x,PL.z),onR]"), d = Math.hypot(e[0] - a[0], e[1] - a[1]); all++; far.push(d); if (d > 3) long++;
       G.frame(); const s = G.J("[PL.x,PL.z]"), slip = Math.hypot(s[0] - e[0], s[1] - e[1]); // αν το σημείο δεν ήταν καλό, το δίχτυ ασφαλείας θα τον μετακινούσε
-      if (e[2] !== 0 || !e[3] || e[4] !== "play" || e[5] || !e[6] || e[7] || slip > 0.03 || d > 8.7) { badN++; w = JSON.stringify([a, e, +slip.toFixed(3)]); } void over;
+      if (e[2] !== 0 || !e[3] || e[4] !== "play" || e[5] || !e[6] || e[7] || slip > 0.03 || d > cap) { badN++; w = JSON.stringify([a, e, +slip.toFixed(3)]); } void over;
     }
     ok(name + ": πάντα σε πάτωμα όπου φτάνει και με τα πόδια", !badN && cells > 60 && real > n * 0.8, real + " άλματα, " + cells + " κελιά, " + long + " πάνω από 3 μ. " + w + (real < n * 0.8 ? JSON.stringify(why) : ""));
   };
   const HK = "const X=PL.x,Z=PL.z;PL.x=ax;PL.z=az;const r=homeFree(x,z,0);PL.x=X;PL.z=Z;return r";
-  G = await start("nutcracker"); const R = calm + "manualT=1e9";
+  G = await start(form); const R = calm + "manualT=1e9";
   G.ev("var OK_,FLD,LV0,FLX,FLZ;frontDoorStep=()=>{}"); // η εξώπορτα βγάζει στην αυλή όποιον την πλησιάσει, και με τα πόδια
   await batch("αίθουσα (κλειδωμένο εργαστήριο και δυτική αίθουσα)", 160, "WS.open=false;TK.s=0;dif=1;HALL.on=false;lvl='down';PL.set(FLX=9,0,FLZ=-6);", HK, 0, R);
   ok("  δεν πέρασε ποτέ στο εργαστήριο", G.ev("PL.z>ZN"), "");
@@ -184,23 +184,25 @@ T["leap"] = async () => {
   await batch("διάδρομος με ανοιχτά δωμάτια", 60, "lvl='up';ROOMS.forEach((r)=>r.open=true);PL.set(FLX=22,IY,FLZ=11.5);", HK, "IY", R);
   await batch("εργαστήριο", 110, "lvl='down';TK.s=15;TK.talk=true;WS.open=true;PL.set(FLX=9,0,FLZ=-40);", HK, 0, R + ";TLK.on=false");
   done(G);
-  G = await start("nutcracker"); G.ev("startPrison();PRI.free=true;var OK_,FLD,LV0,FLX,FLZ"); await G.run(1.2);
+  G = await start(form); G.ev("startPrison();PRI.free=true;var OK_,FLD,LV0,FLX,FLZ"); await G.run(1.2);
   const PK = "return prOK(x,z,0.3)&&!prBlk(x,z,0.3)", PR = "PRI.gp=99;PRI.vt=1e9;PRI.gt=1e9;PRI.gsI=99;PRI.vph=0;santa.visible=false;PRI.g.forEach((f)=>f.g.visible=false);TLK.on=false;PRI.pr.forEach((p)=>p.g.visible=false)";
   await batch("φυλακή χωρίς κλειδί", 150, "PL.set(FLX=0,0,FLZ=-197);PRI.key=false;", PK, 0, PR); ok("  δεν πέρασε ποτέ στο εργοστάσιο ή σε κλειστό κελί", !G.ev("PRI.fac") && G.ev("Math.abs(PL.x)<22"), "");
   await batch("εργοστάσιο", 90, "PRI.key=true;PL.set(FLX=0,0,FLZ=-160);enterFactory();", PK + "&&z>-170.2", 0, PR + ";PRI.lever=true"); done(G);
-  G = await start("nutcracker"); G.ev("startPrison()"); await G.run(1.2); ok("μέσα στο κελί δεν γίνεται άλμα", !G.ev("POW.use()"), ""); done(G);
+  G = await start(form); G.ev("startPrison()"); await G.run(1.2); ok("μέσα στο κελί δεν γίνεται άλμα", !G.ev("POW.use()"), ""); done(G);
   for (const [id, i] of [["lapland", 0], ["lapland", 9], ["iceland", 0], ["iceland", 8], ["greenland", 0], ["greenland", 11]]) {
-    G = await level(id, "nutcracker", i); G.ev("var OK_,FLD,LV0,FLX,FLZ;FEAR.step=()=>{}");
+    G = await level(id, form, i); G.ev("var OK_,FLD,LV0,FLX,FLZ;FEAR.step=()=>{}");
     if (id === "greenland" && i) G.ev("LVL.d.exit={x:999,z:999};LVL.d.links=[];PL.set(46,0,413)");
     if (id === "lapland" && i) G.ev("PL.set(0,0,403)"); if (id === "iceland" && i) G.ev("PL.set(6,0,403)"); await G.run(0.3);
     await batch(id + ", στόχος " + i, 90, "FLX=PL.x;FLZ=PL.z;", "return LVL.body(x,z-400)", 0, "manualT=1e9;LVL.foes.forEach((f)=>f.g.visible=false)"); done(G);
   }
   const m = far.slice().sort((a, b) => a - b); console.log("   σύνολο " + all + " άλματα, μεσαίο " + m[m.length >> 1].toFixed(1) + " μ., μεγαλύτερο " + m[m.length - 1].toFixed(1) + " μ.");
   // το άλμα μοιάζει με άλμα, και σώζει
-  G = await start("nutcracker"); G.ev(calm + "PL.set(9,0,-7);player.rotation.y=Math.PI;camYaw=Math.PI"); await G.run(0.1); tap(G); let top = 0, dip = 0, t = 0; for (; t < 200 && G.ev("!!POW.jump"); t++) { G.frame(); top = Math.max(top, G.ev("jy")); dip = Math.max(dip, G.ev("crouchAmt")); } ok("μαζεύεται, πετάει ψηλά, πέφτει βαριά", top > 3.6 && dip > 0.6 && t > 70, [top.toFixed(2) + " μ.", (t / 60).toFixed(2) + "″"]); ok("αναμονή 20 δευτερολέπτων", G.ev("POW.cd") > 19 && G.ev("POW.cd") <= 20, G.ev("POW.cd"));
+  G = await start(form); G.ev(calm + "PL.set(9,0,-7);player.rotation.y=Math.PI;camYaw=Math.PI"); await G.run(0.1); tap(G); let top = 0, dip = 0, t = 0; for (; t < 200 && G.ev("!!POW.jump"); t++) { G.frame(); top = Math.max(top, G.ev("jy")); dip = Math.max(dip, G.ev("crouchAmt")); } ok("μαζεύεται, πετάει ψηλά, πέφτει βαριά", Math.abs(top - hi) < 0.05 && dip > 0.6 && t > 70, [top.toFixed(2) + " μ.", (t / 60).toFixed(2) + "″"]); ok("αναμονή " + wait + " δευτερολέπτων", G.ev("POW.cd") > wait - 1 && G.ev("POW.cd") <= wait, G.ev("POW.cd"));
   G.ev(quiet + "POW.cd=0;PL.set(9,0,-7);player.rotation.y=Math.PI;st='chase';santa.visible=true;santa.position.set(-9,0,-25);awT=40;{const f=HALL.mk(1,9,-9.6);f.gd=true;AW.push(f)}GN.target=[9,-7]"); G.ev("POW.use()"); for (t = 0; t < 70; t++) G.frame(); ok("πηδά πάνω από το τέρας που του κλείνει τον δρόμο", G.ev("state") === "play" && G.ev("PL.z") < -11, G.J("[state,PL.z]"));
   G.ev("finish(false)"); await G.run(0.3); ok("θάνατος στη μέση: το άλμα σβήνει", !G.ev("POW.jump") && !G.ev("POW.air"), ""); done(G);
 };
+T["leap"] = LEAP("nutcracker", 8.7, 3.8, 20);
+T["leap2"] = LEAP("nutcracker2", 10.8, 4.75, 15); // Mythic: ψηλότερα και μακρύτερα, με τον ίδιο ελεγκτή
 
 T["fire"] = async () => {
   let G = await start("thermastis");
@@ -325,6 +327,89 @@ T["αληθινός"] = async () => {
   if (was === undefined) delete process.env.SIM_MODELS; else process.env.SIM_MODELS = was;
 };
 
+// LEGENDARY και MYTHIC δίπλα δίπλα, μετρημένα μέσα στο παιχνίδι και όχι διαβασμένα από τον πίνακα. [τώρα, Mythic]
+T["mythic"] = async () => {
+  const eq = (a, b, e) => Math.abs(a - b) <= (e || 0.06), both = (n, got, want, e, u) => ok(n, got.every((v, i) => eq(v, want[i], e)), got.map((v) => +(+v).toFixed(2)).join(" ➜ ") + (u || ""));
+  const F = (k) => [k, k + "2"], until = async (G, c, max, keep) => { let n = 0; for (; n < max * 60 && !G.ev(c); n++) { if (keep) G.ev(keep); G.frame(); if (n % 30 === 0) await G.micro(); } return n / 60; };
+  let G = await start("plasma"); G.ev("POLE.rest=()=>10"); const wear = async (f) => { G.ev(`SG_FORM.set('${f}')`); await G.run(0.1); G.ev("POW.cd=0"); }, wait = () => until(G, "POW.cd===0", 90, calm);
+  // ---- αναμονή, και όσα κρατούν ----
+  { const W = [], D = [], V = []; for (const f of F("plasma")) { await wear(f); G.ev(calm + "PL.set(9,0,-6)"); walk(G, Math.PI); tap(G); await G.run(0.3); const z = G.ev("PL.z"); await G.run(1); V.push(z - G.ev("PL.z")); stand(G); G.ev(calm + "PL.set(9,0,-6)"); D.push(1.3 + (await until(G, "POW.on<=0", 20, calm))); W.push(await wait()); }
+    both("Creature: ταχύτητα", V, [6.93, 7.28], 0.1, " μ/δ"); both("  κρατά", D, [6, 7.2]); both("  αναμονή", W, [35, 26.25]); }
+  { const W = [], D = []; for (const f of F("archiereas")) { await wear(f); tap(G); D.push(await until(G, "!POW.stop", 20, calm)); W.push(await wait()); } both("Priest: ο χρόνος στέκεται", D, [4, 5]); both("  αναμονή", W, [60, 45]); }
+  { const W = [], D = []; for (const f of F("santa")) { await wear(f); G.ev(quiet + "TK.s=14;PL.set(9,0,-12);santa.visible=true;santa.position.set(-8,0,-22);st='chase';GN.lost=0;GN.target=[9,-12];awT=40"); G.frame(); tap(G); D.push(await until(G, "POW.order<=0", 20, "hurt=0;scareT=1e9")); G.ev(calm); W.push(await wait()); } both("General: η διαταγή", D, [7, 8.75]); both("  αναμονή", W, [45, 33.75]); }
+  { const W = [], D = [], L = []; for (const f of F("shade")) { for (const last of [0, 1]) { await wear(f); if (last) G.ev("TK.s=22;P8.dl=performance.now()+1e7"); G.ev(quiet + (last ? "" : "TK.s=14;") + "SUM.q=[];hurt=0;lvl='down';PL.set(9,0,-14);AW.length=0;santa.visible=true;santa.position.set(4,0,-24);st='chase';tm=9;GN.lost=0;GN.target=[9,-14];awT=60;{const f=HALL.mk(1,11,-16);f.gd=true;AW.push(f)}"); G.frame(); tap(G); const k = "scareT=blackT=awT=1e9;hurt=0"; await until(G, "POW.gone", 9, k); (last ? L : D).push(await until(G, "!POW.gone", 30, k)); if (!last) { G.ev(calm); W.push(await wait()); } G.ev(calm + "TK.s=14"); } } both("Deathbringer: λείπουν", D, [10, 12.5], 0.08); both("  στο τελικό κυνηγητό", L, [4, 5], 0.08); both("  αναμονή", W, [75, 56.25]); }
+  { const W = [], D = [], n = [], len = []; for (const f of F("thermastis")) { await wear(f); G.ev(calm + "PL.set(9,0,-6);POW.oil.length=0"); walk(G, Math.PI); for (let i = 0; i < 300; i++) { G.ev(calm); G.frame(); } stand(G); n.push(G.ev("POW.oil.length")); len.push(G.ev("POW.oil.reduce((a,q,i,L)=>a+(i?Math.hypot(q.x-L[i-1].x,q.z-L[i-1].z):0),0)")); tap(G); D.push(await until(G, "POW.burn<=0", 20, calm)); W.push(await wait()); } both("Stoker: σταγόνες λάδι", n, [24, 30], 0); both("  μήκος", len, [12.9, 16.2], 0.3, " μ."); both("  η φωτιά καίει", D, [8, 10]); both("  αναμονή", W, [40, 30]); }
+  { const W = [], H = [], X = []; for (const f of F("nutcracker")) { await wear(f); G.ev(calm + "PL.set(9,0,-7);player.rotation.y=Math.PI;camYaw=Math.PI"); G.frame(); const z = G.ev("PL.z"); tap(G); let top = 0; while (G.ev("!!POW.jump")) { G.frame(); top = Math.max(top, G.ev("jy")); } H.push(top); X.push(z - G.ev("PL.z")); W.push(await wait()); } both("Executioner: ύψος", H, [3.8, 4.75], 0.02, " μ."); both("  μήκος", X, [8.5, 10.625], 0.13, " μ."); both("  αναμονή", W, [20, 15]); }
+  { const W = [], D = [], M = []; for (const f of F("giatros")) { const put = "lvl='down';PL.set(9,0,-6);camYaw=Math.PI;manualT=1e9;pitch=0.1;st='in';tm=5;santa.visible=true;santa.position.set(9,0,-16);santa.rotation.y=Math.PI;seen=0;hurt=0;AL=null;TK.s=14;";
+      await wear(f); G.ev(calm + put + "camYaw=Math.PI+0.9"); await G.run(0.8); G.ev("camYaw=Math.PI+0.9"); tap(G); M.push(await wait());
+      G.ev(calm + put); await G.run(0.3); G.ev("cam.updateMatrixWorld(true)"); tap(G); const cd = G.ev("POW.cd"); await G.run(0.8); await until(G, "st==='out'", 60, quiet + "seen=0;hurt=0;PL.set(9,IY,12.5);lvl='up'"); D.push(await until(G, "st!=='out'", 130, quiet + "SUM.q=[];hurt=0")); G.ev(calm + put); await G.run(0.3); G.ev(`POW.cd=0;cam.updateMatrixWorld(true)`); tap(G); await G.run(0.8); W.push(0.8 + (await wait())); void cd; }
+    both("Doctor: ο Στρατηγός λείπει (κανονικά 10)", D, [80, 100], 0.2); both("  αναμονή", W, [45, 33.75]); both("  αναμονή αν αστοχήσει", M, [15, 11.25]); }
+  // ---- αλλαγή εμφάνισης στη μέση ----
+  await wear("plasma2"); tap(G); await G.run(1); G.ev("SG_FORM.set('plasma')"); G.frame(); ok("Mythic ➜ Legendary όσο τρέχει: σταματά, και η αναμονή αρχίζει", G.ev("POW.on===0&&POW.pace()===1&&POW.cd>26&&POW.cd<=26.25"), G.ev("POW.cd"));
+  G.ev("SG_FORM.set('plasma2')"); await G.run(5); ok("  και πίσω: ούτε γεμίζει ούτε μικραίνει", eq(G.ev("POW.cd"), 21.25, 0.1), G.ev("POW.cd"));
+  G.ev("SG_FORM.set('survivor')"); await G.run(2); G.ev("SG_FORM.set('archiereas2')"); await G.run(0.1); ok("  ούτε από άλλον ήρωα", eq(G.ev("POW.cd"), 19.15, 0.15) && !G.ev("POW.can()"), G.ev("POW.cd"));
+  G.ev("POW.cd=0;SG_FORM.set('chasapis2')"); await G.run(0.1); G.ev("hurt=0.36"); G.frame(); const h0 = G.$("hpn").textContent; G.ev("SG_FORM.set('survivor')"); await G.run(0.1); const h1 = G.$("hpn").textContent; G.ev("SG_FORM.set('chasapis2')"); await G.run(0.1); ok("η ζωή δεν γεμίζει αλλάζοντας", h0 === "160" && h1 === "64" && G.$("hpn").textContent === "160", [h0, h1, G.$("hpn").textContent]);
+  G.ev("INT.on=true"); for (const f of ["plasma2", "nutcracker2", "archiereas2", "thermastis2"]) { G.ev(`SG_FORM.set('${f}');POW.cd=0`); G.ev("POW.tick(0.016)"); if (G.ev("POW.can()")) ok("στην αυλή δεν ανάβει " + f, false, ""); } G.ev("INT.on=false"); ok("στην αυλή καμία δύναμη δεν ανάβει", true, ""); done(G);
+  // ---- Butcher ----
+  G = await start("chasapis"); G.ev("SHOCK.go=()=>-1"); const life = () => (1 - G.ev("hurt")) * G.ev("POW.life"), R = {};
+  for (const f of F("chasapis")) { const put = (k, v) => (R[k] = R[k] || []).push(v); await wear(f); G.ev(calm + "lvl='down';PL.set(9,0,-14);hurt=0"); await G.run(0.1); put("ζωή", +G.$("hpn").textContent); put("μπάρα", parseFloat(G.$("hp").style.width));
+    G.ev("fallHit(4.2)"); put("πτώση 4,2 μ.", G.ev("POW.life") - life()); G.ev("hurt=0;WATCH.g.visible=WATCH.on=true;WATCH.t=3;WATCH.g.position.set(9.9,0,-14)"); await G.run(0.1); put("Σκιά", G.ev("POW.life") - life());
+    G.ev(calm + "hurt=0"); let n = 0; while (G.ev("POW.caught()")) n++; put("πιασίματα που αντέχει", n); G.ev(calm + "hurt=0;POW.caught()"); put("πιάσιμο", G.ev("POW.life") - life()); await G.run(0.1); put("δείχνει μετά", +G.$("hpn").textContent); G.ev("POW.grace=0"); }
+  both("Butcher: ζωή", R["ζωή"], [200, 250], 0); both("  η μπάρα είναι γεμάτη", R["μπάρα"], [100, 100], 0); both("  πτώση 4,2 μ.", R["πτώση 4,2 μ."], [33.33, 30], 0.1); both("  Σκιά", R["Σκιά"], [25, 22.5], 0.1); both("  πιάσιμο", R["πιάσιμο"], [100, 90], 0.1); both("  ο αριθμός μετά", R["δείχνει μετά"], [100, 160], 0); both("  πιασίματα που αντέχει", R["πιασίματα που αντέχει"], [1, 2], 0); done(G);
+  { const cold = [], trap = [], heat = []; for (const f of F("chasapis")) { G = await level("lapland", f, 6, 0, 3); const far = "LVL.foes.forEach((q)=>{q.cool=q.wait=9;q.g.visible=false});"; G.ev(far + "hurt=0"); let t = 0; for (; t < 300; t++) { G.ev(far); G.frame(); } cold.push(G.ev("hurt*POW.life")); G.ev("hurt=0.8;{const w=LVL.warm[0];w.on=true;w.k=1;PL.set(w.w.x+1,0,w.w.z+400)}"); for (t = 0; t < 120; t++) { G.ev(far + "LVL.warm[0].on=true"); G.frame(); } heat.push((0.8 - G.ev("hurt")) * G.ev("POW.life")); G.ev("hurt=0;LVL.haz.push({h:{kind:'trap',x:PL.x,z:PL.z-400,r:.8},cool:0})"); const a = G.ev("hurt"); G.frame(); trap.push((G.ev("hurt") - a) * G.ev("POW.life")); done(G); }
+    ok("  κρύο: 10% λιγότερο", eq(cold[1] / cold[0], 0.9, 0.02), cold); ok("  παγίδα: 20 ➜ 18", eq(trap[0], 20, 0.4) && eq(trap[1], 18, 0.4), trap); ok("  η φωτιά του δίνει την ίδια ζωή", heat[0] > 1 && eq(heat[1] / heat[0], 1, 0.04), heat); }
+  // ---- πίστες και φυλακή: Doctor ----
+  for (const [id, i, x, z, f, want] of [["lapland", 6, 0, 3, 1, [32, 32]], ["iceland", 4, 6, 10, 0, [25, 25]]]) { const D = []; for (const form of F("giatros")) { G = await level(id, form, i, x, z); const at = G.J(`(()=>{for(let a=0;a<6.28;a+=.2){const x=PL.x+Math.sin(a)*4,z=PL.z-400+Math.cos(a)*4;if(LVL.walk(x,z,.4)&&FEAR.nav.clear(x,z,PL.x,PL.z-400,.1))return[x,z,a]}})()`); G.ev(`LVL.foes.forEach((f)=>f.g.visible=false);camYaw=${at[2]};manualT=1e9`); for (let k = 0; k < 36; k++) { G.ev(`{const f=LVL.foes[${f}];f.cool=0;f.un=0;f.g.visible=true;f.wait=0;f.gaze=0;f.g.position.set(${at[0]},0,${at[1]}+400)}`); G.frame(); } G.ev("cam.updateMatrixWorld(true)"); tap(G); await until(G, "POW.log.includes('hit')", 3); D.push(await until(G, id === "lapland" ? `!(LVL.foes[${f}].wait>0)` : `!(LVL.foes[${f}].cool>0)`, 60, "hurt=0")); done(G); } both(id + ": το τέρας λείπει ή δεν ακούει", D, want, 0.4); }
+  { const D = []; for (const form of F("giatros")) { G = await start(form); G.ev("startPrison();PRI.free=true;PRI.gp=0"); await G.run(1.2); G.ev("PRI.vph=0;PRI.vt=12;POW.wound=POW.now().gone"); G.frame(); D.push(G.ev("PRI.vt")); done(G); } both("φυλακή: η επόμενη επιθεώρηση", D, [82, 102.5], 0.1); }
+  // ---- η σελίδα των εμφανίσεων ----
+  { const Q = J(boot({ patch: [] })); await Q.run(0.5); Q.click("#bApp"); Q.click("#aTabs [data-t=f]"); const got = []; for (const k of ["shade", "santa", "nutcracker", "giatros", "archiereas", "chasapis", "thermastis", "plasma"]) { Q.click(`[data-f=${k}]`); Q.click("#aForms .hS"); const q = (s) => !!Q.D.document.querySelector(s); if (q(`[data-s=${k}2] .upP .pwI`) && q(`[data-s=${k}2] .upA`) && !q(`[data-s=${k}] .upP`)) got.push(k); Q.click("#aForms .hB"); Q.click("#aForms .hB"); } ok("το σημάδι της πιο δυνατής ιδιότητας: σε κάθε Mythic, σε καμία Legendary", got.length === 8, got); done(Q); }
+};
+
+// Ο Mythic Creature με όλη του την ταχύτητα πάνω σε τοίχους, κλειδωμένες πόρτες και έπιπλα, στα 60 και στα 20 καρέ. Ο ελεγκτής
+// ξέρει μόνο πού φτάνει κανείς με τα πόδια (βάδισμα σε πλέγμα, με κλειστές πόρτες).
+T["τοίχοι"] = async () => {
+  const FL = `var FLX,FLZ,FLD,OK_;var FL_=(ok,x0,z0,g)=>{const k=(i,j)=>i+","+j,S=new Set([k(0,0)]),Q=[[0,0]];for(let h=0;h<Q.length&&h<60000;h++){const[i,j]=Q[h],x=x0+i*g,z=z0+j*g;for(const[u,v]of[[1,0],[-1,0],[0,1],[0,-1]]){const n=k(i+u,j+v);if(S.has(n)||!ok(x,z,x+u*g,z+v*g))continue;S.add(n);Q.push([i+u,j+v])}}return{n:S.size,Q,has:(x,z)=>{const a=Math.round((x-x0)/g),b=Math.round((z-z0)/g);for(let u=-2;u<3;u++)for(let v=-2;v<3;v++)if(S.has(k(a+u,b+v)))return true;return false},hit:(x,z)=>{const a=Math.round((x-x0)/g),b=Math.round((z-z0)/g);return S.has(k(a,b))&&Math.hypot(x0+a*g-x,z0+b*g-z)<.09}}};
+    var WAY_=(x0,z0)=>{const k=(i,j)=>i+","+j,S=new Set([k(0,0)]),Q=[[0,0]];for(let h=0;h<Q.length&&h<6000;h++){const[i,j]=Q[h],x=x0+i*.08,z=z0+j*.08;if(FLD.hit(x,z))return true;for(const[u,v]of[[1,0],[-1,0],[0,1],[0,-1]]){const n=k(i+u,j+v);if(S.has(n)||!OK_(x,z,x+u*.08,z+v*.08))continue;S.add(n);Q.push([i+u,j+v])}}return false}; // στενή γωνία που το πλέγμα δεν πιάνει
+    `;
+  const robot = async (G, name, okS, y, keep, v) => {
+    G.ev(FL + `FLX=PL.x;FLZ=PL.z;OK_=(ax,az,x,z)=>{${okS}};onR=0;jy=0;FLD=FL_(OK_,FLX,FLZ,.25)`); const cells = G.ev("FLD.n"); let badN = 0, w = "", out = 0, top = 0, walls = 0, cam = 0, n = 0, sum = 0;
+    // στρίβοντας γύρω από έπιπλο γλιστρά ως 45 εκ. σε ένα καρέ, όπως όλοι οι ήρωες· στα 20 καρέ δύο φορές
+    for (const ms of [1000 / 60, 50]) for (let r = 0; r < 26; r++) {
+      G.ev(`{const q=FLD.Q[Math.floor(Math.random()*FLD.Q.length)];PL.set(FLX+q[0]*.25,${y},FLZ+q[1]*.25)};${keep};jy=vy=0;onR=0;climb=false;camPos.set(PL.x,PL.y+2,PL.z)`); walk(G, Math.random() * 6.283); G.frame();
+      let p = G.J("[PL.x,PL.z]"), a = 0;
+      for (let t = 0; t < 1500; t += ms) {
+        G.ev(`${keep};POW.cd=0;POW.on=5;POW.fast=true;hurt=0`); G.frame(ms); const q = G.J(`[PL.x,PL.z,FLD.has(PL.x,PL.z)||WAY_(PL.x,PL.z),state,OK_(PL.x,PL.z,PL.x,PL.z),Math.hypot(cam.position.x-PL.x,cam.position.z-PL.z),jy]`), d = Math.hypot(q[0] - p[0], q[1] - p[1]) / (ms / 1000); p = q; n++;
+        top = Math.max(top, d > 14 ? 0 : d); cam = Math.max(cam, t > 700 ? q[5] : 0); if (d < v * 0.5) { walls++; if (++a > 6) { a = 0; G.ev(`camYaw+=${1 + Math.random() * 4}`); } } else sum++;
+        out = q[4] ? 0 : out + ms; if (!q[2] || out > 500 || /* μισό δευτερόλεπτο για να τον βγάλει το δίχτυ από κάτι που κινήθηκε πάνω του */ q[3] !== "play" || q[6] > 0.01 || d * ms > (ms > 40 ? 950 : 600)) { badN++; w = JSON.stringify([ms | 0, q, +d.toFixed(1)]); }
+      }
+    }
+    stand(G); ok(name + ": ποτέ μέσα ή πέρα από τοίχο ή πόρτα", !badN && cells > 40 && walls > 40 && sum > 100, n + " καρέ, " + walls + " πάνω σε τοίχο, ως " + top.toFixed(1) + " μ/δ, κάμερα ως " + cam.toFixed(1) + " μ. πίσω " + (badN ? badN + " λάθη " + w : "")); ok("  η κάμερα τον προλαβαίνει", cam < 5.4, cam.toFixed(2));
+  };
+  const HK = "const X=PL.x,Z=PL.z;PL.x=ax;PL.z=az;const r=homeFree(x,z,0);PL.x=X;PL.z=Z;return r", R = calm + "manualT=1e9;TLK.on=false;SHOCK.on=false";
+  let G = await start("plasma2"); G.ev("SHOCK.go=()=>-1;frontDoorStep=()=>{};WS.open=false;TK.s=0;dif=1;HALL.on=false;lvl='down';PL.set(9,0,-6)"); await robot(G, "αίθουσα, κλειδωμένο εργαστήριο", HK, 0, R, 7.28);
+  G.ev("lvl='up';ROOMS.forEach((r)=>r.open=false);PL.set(4,IY,12.5)"); await robot(G, "εξώστης, κλειδωμένα δωμάτια", HK, "IY", R + ";TK.s=0;ROOMS.forEach((r)=>r.open=false)", 7.28);
+  G.ev("lvl='up';ROOMS.forEach((r)=>r.open=true);PL.set(22,IY,11.5)"); await robot(G, "διάδρομος με ανοιχτά δωμάτια", HK, "IY", R, 7.28);
+  G.ev("lvl='down';TK.s=15;TK.talk=true;WS.open=true;PL.set(9,0,-40)"); await robot(G, "εργαστήριο", HK, 0, R, 7.28); done(G);
+  G = await start("plasma2"); G.ev("startPrison();PRI.free=true;PRI.key=false"); await G.run(1.2); G.ev("PL.set(0,0,-197)");
+  const PK = "return prOK(x,z,.3)&&!prBlk(x,z,.3)", PR = "PRI.gp=99;PRI.vt=1e9;PRI.gt=1e9;PRI.gsI=99;PRI.vph=0;santa.visible=false;PRI.g.forEach((f)=>f.g.visible=false);TLK.on=false;PRI.pr.forEach((p)=>p.g.visible=false);SHOCK.on=false;manualT=1e9";
+  await robot(G, "φυλακή χωρίς κλειδί", PK, 0, PR, 4.85); G.ev("PRI.key=true;PL.set(0,0,-160);enterFactory()"); await robot(G, "εργοστάσιο", PK, 0, PR + ";PRI.lever=true;FAC.w.forEach((w)=>w.f.g.visible=false)", 4.85); done(G);
+  for (const [id, i, x, z] of [["lapland", 0], ["lapland", 9, 0, 3], ["iceland", 0], ["iceland", 8, 6, 3], ["greenland", 0], ["greenland", 11, 46, 13]]) { G = await level(id, "plasma2", i, x, z); G.ev("FEAR.step=()=>{};LVL.save=()=>{};LVL.d.exit={x:999,z:999};LVL.d.links=[];LVL.objs.forEach((q)=>q.pts.forEach((p)=>{p.x=999}));LVL.haz.length=0;LVL.keys.forEach((k)=>LVL.open.add(k))"); await G.run(2); await robot(G, id + ", στόχος " + i, "return LVL.body(x,z-400)", 0, "manualT=1e9;LVL.lock=0;LVL.foes.forEach((f)=>f.g.visible=false)", 7.28); done(G); }
+};
+
+// Ολόκληρες οι πίστες με τον Mythic Creature και τον Mythic Executioner, που χρησιμοποιούν τη δύναμη όποτε γεμίζει: κάθε σκηνή γίνεται, μία φορά.
+T["πίστες2"] = async () => {
+  const { play } = require("./levels-bot.js"), src = require("fs").readFileSync(__dirname + "/levels.test.js", "utf8"), ORDER = eval("(" + src.match(/ORDER = (\{[\s\S]*?\n?\s*\})[;,]/)[1] + ")");
+  for (const form of ["plasma2", "nutcracker2"]) for (const id of ["lapland", "iceland", "greenland"]) {
+    let r, L, uses, i = 0; do { G = J(await open(id)); G.ev(`SG_FORM.set('${form}')`); uses = 0; let still = 0, back = 0, at = [0, 0]; r = await play(G, { quiet: true }, 420, (t, q) => {
+      // το ρομπότ βαδίζει σε πλέγμα μισού μέτρου και μπορεί να σταθεί σε μια γωνία όπου έπεσε· ο παίκτης απλώς κάνει πίσω
+      still = Math.hypot(q.x - at[0], q.z - at[1]) > 0.3 || !G.ev("keys.KeyW") ? ((at = [q.x, q.z]), 0) : still + 1; if (still > 120) (still = 0), (back = 45); if (back-- > 0) G.ev("camYaw+=Math.PI");
+      if (t > 2 && G.ev("MOVE.k>0.5&&!LVL.ride&&POW.can()&&!keys.KeyC") && G.ev("POW.use()")) uses++; }); L = G.J("FEAR.log"); } while (!r.won && ++i < 3);
+    const times = ORDER[id].map((k) => L.filter((e) => e[1] === k).length);
+    ok(id + " με " + form, r.won && uses > 1, r.t.toFixed(0) + "″, " + uses + " φορές, ζωή που χάθηκε " + r.hurt.toFixed(2) + ", προσπάθεια " + (i + 1)); ok("  κάθε σκηνή έγινε, μία φορά", times.every((n) => n === 1), ORDER[id].map((k, j) => k + times[j]).filter((q) => !/1$/.test(q)).join(" ") || times.length); done(G);
+  }
+};
+let G;
+
 // Ο Θάνατος ως φύλακας (js/34b-guard.js): μένει κοντά, δεν περνιέται, δεν εμποδίζει, δεν αφήνει τίποτα πίσω του.
 T["φύλακας"] = async () => {
   if (!require("fs").existsSync(__dirname + "/../../js/02h-death.js")) return console.log("     δεν υπάρχει εδώ");
@@ -345,6 +430,10 @@ T["φύλακας"] = async () => {
   };
   const fine = (r) => r.min >= 0.88 && !r.wall && r.cam > 0.9;
   let G = await start("shade"); await ready(G);
+  // LEGENDARY και MYTHIC: φυλάει όσο λείπουν οι κακοί, ως το τέλος της απουσίας
+  { const T = {}; for (const f of ["shade", "shade2"]) { G.ev(`SG_FORM.set('${f}')`); G.frame(); await ready(G); call(G, 9, -12, Math.PI); let gone = 0, on = 0, seen = 0, last = 0; for (let i = 0; i < 20 * 60 && G.ev("POW.on>0"); i++) { G.ev("hurt=0"); G.frame(); const q = G.J("[POW.gone,GUARD.mode,DEATH.gone,Math.hypot(PL.x-GUARD.x,PL.z-GUARD.z),POW.on]"); if (!q[0]) continue; gone++; if (q[1] === "on") { on++; last = q[4]; } if (!q[2] && q[3] < 2.8) seen++; } T[f] = [gone, on, seen, last * 60].map((v) => +(v / 60).toFixed(2)); }
+    ok("φυλάει ως το τέλος: Legendary 10, Mythic 12,5 δευτερόλεπτα", Math.abs(T.shade[0] - 10) < 0.1 && Math.abs(T.shade2[0] - 12.5) < 0.1 && T.shade2[2] > 12.3 && T.shade[2] > 9.8 && Math.abs(T.shade2[1] - T.shade[1] - 2.5) < 0.2, T);
+    G.ev("SG_FORM.set('shade')"); G.frame(); }
   // ανοιχτός χώρος
   let u = call(G, 9, -12, Math.PI); let r = watch(G, 3.2); ok("όσο διατάζει είναι στέρεος και δεν τον αγγίζει", u && r.min >= 0.88 && !r.gone, r);
   r = watch(G, 9); ok("στέκεται δίπλα του συνέχεια ώσπου να ξανάρθουν", fine(r) && r.near > 0.93 && !r.gone && r.far < 2.8, r);
