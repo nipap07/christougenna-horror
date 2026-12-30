@@ -31,6 +31,7 @@ const write = async (k, v) => (await caches.open(META)).put(BASE + "__" + k, new
 
 let cur = null, // η έκδοση που ανοίγει: { v, files }
   pins = null; // σελίδα ➜ έκδοση
+const young = {}; // σελίδα που μόλις ζητήθηκε ➜ πότε. Για λίγο δεν φαίνεται ακόμη στις ανοιχτές, και το tidy θα της έσβηνε την έκδοση
 const load = async () => {
   if (pins) return;
   const [c, p] = [await note("cur"), await note("pins")];
@@ -115,7 +116,7 @@ async function tidy(full) {
   await load();
   const open = new Set((await self.clients.matchAll({ includeUncontrolled: true, type: "all" })).map((c) => c.id)),
     keepV = new Set(cur ? [cur.v] : []);
-  for (const id in pins) open.has(id) ? keepV.add(pins[id]) : delete pins[id];
+  for (const id in pins) open.has(id) || Date.now() - young[id] < 60000 ? keepV.add(pins[id]) : delete pins[id];
   await write("pins", pins);
   const meta = await caches.open(META),
     use = new Set();
@@ -149,6 +150,7 @@ async function opening(e, f) {
   if (r === "slow" && found) r = await Promise.race([ask, nap(WAIT)]).catch(() => "none");
   const m = cur,
     id = e.resultingClientId;
+  if (id) young[id] = Date.now();
   if (r === "broken") {
     if (id) (pins[id] = "net"), e.waitUntil(write("pins", pins));
     return fetch(e.request, { cache: "no-cache" }).catch(() => serve(m, f));
