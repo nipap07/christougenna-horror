@@ -3,7 +3,7 @@
 //   FIRST.esc()      στο πρώτο του κυνηγητό: { x, z, ic } η κοντινότερη διαφυγή με τα πόδια, σκάλα ή σωλήνας. Αλλιώς null (js/13b-guide.js)
 //   FIRST.near(x, z) η ίδια απάντηση για ένα σημείο του χολ: { d: μέτρα δρόμου, k: ποια }
 //   FIRST.mercy()    δικαιούται ακόμη τη χάρη του Θανάτου;    FIRST.spend()  δόθηκε, γράφεται αμέσως στον παίκτη
-//   FIRST.speak()    η φωνή του και το σημάδι χωρίς λόγια     FIRST.quiet(on)  σιωπή γύρω από τη στιγμή
+//   FIRST.speak()    η φωνή του· true αν ακούγεται                FIRST.quiet(on)  σιωπή γύρω από τη στιγμή
 // Η σκηνή της χάρης: POW.mercy (js/34-powers.js). Τα 20 δευτερόλεπτα του Στρατηγού: js/22b-pole.js.
 // Αποθηκεύονται στον παίκτη: mercy, way (1: δόθηκε). Μεταφέρονται με τον κωδικό (js/14c-move.js). Δοκιμή: tools/sim/first.test.js
 const FIRST = (() => {
@@ -127,8 +127,8 @@ const FIRST = (() => {
     return spot;
   };
 
-  // ---- Η φωνή του Θανάτου, και το σημάδι για όποιον παίζει χωρίς ήχο ----
-  const VOICE_FILE = "assets/sounds/death-voice.mp3";
+  // ---- Η φωνή του Θανάτου ----
+  const VOICE_FILE = "assets/sounds/death-voice-2.mp3";
   let raw = null;
   const load = () => {
     F.asked = true;
@@ -147,8 +147,7 @@ const FIRST = (() => {
     } catch (e) {}
   };
   F.speak = () => {
-    GUIDE.sign("🪦", 3200);
-    if (!F.voice || !AC || AC.state !== "running" || mMute) return;
+    if (!F.voice || !AC || AC.state !== "running" || mMute) return false; // τότε μένουν η ανάσα και η καμπάνα του (js/02h-death.js)
     const s = AC.createBufferSource(),
       g = AC.createGain();
     s.buffer = F.voice;
@@ -156,6 +155,7 @@ const FIRST = (() => {
     s.connect(g);
     g.connect(AC.destination);
     s.start();
+    return true;
   };
   F.quiet = (on) => {
     F.hush = on;

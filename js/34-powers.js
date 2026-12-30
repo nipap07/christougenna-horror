@@ -639,11 +639,13 @@ const POW = (() => {
   // κρατά την ανάσα του, εκείνος κοιτά τον παίκτη, του μιλά, γυρίζει και απλώνει το χέρι· οι κακοί φεύγουν και χάνονται. Ο παίκτης
   // μένει ακριβώς εκεί που ήταν. Μετά ισχύουν οι κανόνες της δύναμης του Deathbringer, με δικό τους χρόνο (S.mer): η αναμονή της
   // δικής του δύναμης δεν ξοδεύεται. Το αν τη δικαιούται, η φωνή και το σημάδι: js/34c-first.js.
-  //   0,3 καπνός · 1,15 φωνή · 2 γυρίζει στους κακούς · 2,9 το χέρι του · 3,2 ο παίκτης ξανά ελεύθερος · 4,2 χάθηκαν
-  const MT = (S.MT = { rise: 0.3, lead: 1.2, voice: 1.15, turn: 2, sign: 2.05, free: 3.2 }),
+  // Οι χρόνοι ακολουθούν τη φωνή (5,9 δευτ.: μουγκρητό, 1,28 «This time...», 2,8 ως 4,8 «I will protect you»), που αρχίζει μαζί με τον καπνό:
+  //   0,3 καπνός και μουγκρητό · 1,6 του μιλά · 2,5 γυρίζει στους κακούς · 3,3 το χέρι του, και φεύγουν · 3,7 ο παίκτης ξανά ελεύθερος
+  //   (η φωνή συνεχίζει) · 4,6 χάθηκαν
+  const MT = (S.MT = { rise: 0.3, lead: 1.6, words: 1.55, turn: 2.45, sign: 2.45, free: 3.7, loud: 6 }),
     MC = { a: 0, x: 0, y: 0, z: 0, y0: 0, y1: 0, p0: 0, said: false, cam: false }; // a: προς τα πού είναι οι κακοί· y0 ➜ y1 η κάμερα
   const sm = (a, b, x) => ((x = clamp((x - a) / (b - a), 0, 1)), x * x * (3 - 2 * x)),
-    pace = (t) => 1 - 0.9 * sm(0, 0.18, t) * (1 - sm(1.1, 1.9, t)); // πόσο γρήγορα κυλά ο κόσμος
+    pace = (t) => 1 - 0.9 * sm(0, 0.18, t) * (1 - sm(1.4, 2.3, t)); // πόσο γρήγορα κυλά ο κόσμος
   S.left = () => (S.mer > 0 ? S.mer : S.on);
   // Πού βγαίνει: ανάμεσα στους δύο. Σε στενά, όσο πιο κοντά γίνεται· στη χειρότερη στο σημείο που πατούσε το τέρας, άρα πάντα υπάρχει χώρος
   const between = (a) => {
@@ -707,7 +709,7 @@ const POW = (() => {
   function mercyRise() {
     const D = body(),
       f = Math.atan2(PL.x - MC.x, PL.z - MC.z), // πρώτα κοιτά τον παίκτη
-      real = !!D && D.spawn(MC.x, MC.z, f, { y: MC.y, t: 0, auto: false, list: CAMW.list }) === true;
+      real = !!D && D.spawn(MC.x, MC.z, f, { y: MC.y, t: 0, auto: false, mute: FIRST.speak(), list: CAMW.list }) === true;
     Object.assign(DH, { t: 0, on: true, left: false, real, x: MC.x, y: MC.y, z: MC.z });
     GUARD.start(MC.x, MC.y, MC.z, real, MT.lead - MT.rise);
     GUARD.yaw = f;
@@ -725,7 +727,7 @@ const POW = (() => {
     const t0 = S.mt,
       t = (S.mt += dt);
     if (t0 < MT.rise && t >= MT.rise) mercyRise();
-    if (!MC.said && t >= MT.voice) (MC.said = true), FIRST.speak();
+    if (!MC.said && t >= MT.words) (MC.said = true), GUIDE.sign("🪦", 3400); // το σημάδι, για όποιον παίζει χωρίς ήχο
     if (S.hold) {
       jh = false;
       seen = 0;
@@ -738,13 +740,13 @@ const POW = (() => {
       if (DH.real && t0 < MT.sign && t >= MT.sign) DEATH.gesture();
       if (t >= MT.free) S.hold = false;
     }
-    if (t0 < 5.2 && t >= 5.2) FIRST.quiet(false);
+    if (t0 < MT.loud && t >= MT.loud) FIRST.quiet(false);
     if ((S.mer -= dt) <= 0) mercyEnd(false);
   }
   function mercyEnd(now) {
     S.mer = 0;
     S.hold = false;
-    if (S.mt < 5.2) FIRST.quiet(false);
+    if (S.mt < MT.loud) FIRST.quiet(false);
     if (now) return dropDeath();
     if (GUARD.on) GUARD.stop();
     if (S.scared) comeBack();

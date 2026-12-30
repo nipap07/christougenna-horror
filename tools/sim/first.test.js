@@ -204,7 +204,7 @@ async function mercy() {
   for (let i = 0; i < 40 && G.ev("DEATH.state") !== "ready"; i++) await G.run(0.25, () => G.ev(none));
   ok("  Death and his voice are asked for in the house, long before 20 s", G.ev("DEATH.state") === "ready" && G.stats.fetches.some((u) => /death-voice/.test(u)), G.ev("DEATH.state"));
   // k: τέρας 0 ως 5 του Στρατηγού · "awake" άγαλμα που ξύπνησε · "watch" η Σκιά, με τελευταία ζωή
-  const base = (o) => `POW.clear();POW.cd=0;${none}state='play';lvl='down';climb=cPipe=cWall=false;onR=0;jy=vy=0;crouchAmt=0;AMB.on=false;TK.s=${o.s || 1};TK.seen=TK.ext=false;KEYS.has.fill(0);PLAYERS.cur().mercy=${o.used ? 1 : 0};hurt=${o.hurt || 0};PL.set(${o.x},0,${o.z});player.rotation.y=${o.yaw || 0};camYaw=${o.yaw || 0};${o.pre || ""}`,
+  const base = (o) => `POW.clear();POW.cd=0;${none}state='play';lvl='down';climb=cPipe=cWall=false;onR=0;jy=vy=0;crouchAmt=0;AMB.on=false;TK.s=${o.s === undefined ? 1 : o.s};TK.seen=TK.ext=false;KEYS.has.fill(0);PLAYERS.cur().mercy=${o.used ? 1 : 0};hurt=${o.hurt || 0};PL.set(${o.x},0,${o.z});player.rotation.y=${o.yaw || 0};camYaw=${o.yaw || 0};${o.pre || ""}`,
     foe = (o) => (o.k === "watch"
       ? `WATCH.on=true;WATCH.t=9;WATCH.g.visible=true;WATCH.g.position.set(PL.x+${o.dx || 0.9},0,PL.z+${o.dz || 0.5});hurt=.9;`
       : `{const f=HALL.mk(${o.k === "awake" ? 1 : o.k},PL.x+${o.dx || 0.9},PL.z+${o.dz || 0.5});f.gd=${o.k !== "awake"};f.vt=.1;AW.push(f);awT=30}` + (o.k === "awake" ? "" : "st='chase';santa.visible=true;santa.position.set(PL.x>0?-8:8,0,PL.z>-14?PL.z-9:PL.z+9);GN.lost=0;GN.target=[PL.x,PL.z];")),
@@ -228,14 +228,14 @@ async function mercy() {
       if (q.d) R.real = 1;
       R.hit = Math.max(R.hit, q.hit);
       if (q.h) { R.free = q.t; if (q.p !== R.at) R.moved++; }
-      if (q.t > 4.4 && q.m > 0 && !q.n) R.hidden++;
+      if (q.t > 4.8 && q.m > 0 && !q.n) R.hidden++;
       if (q.t > 1 && q.t < 3) R.near = Math.min(R.near, q.dd);
       if (q.m <= 0) { R.end = 1; break; }
     }
     R.saved = started;
     return R;
   };
-  const good = (r, o = {}) => r.saved && !r.dead && r.end && r.hp <= 0.5001 && !r.moved && r.free > 3 && r.free < 3.5 && r.hidden > 60 * (o.gone || 9) && r.real && r.hit === 1 && r.near < 1.6;
+  const good = (r, o = {}) => r.saved && !r.dead && r.end && r.hp <= 0.5001 && !r.moved && r.free > 3 && r.free < 4 && r.hidden > 60 * (o.gone || 9) && r.real && r.hit === 1 && r.near < 1.6;
   const brief = (r) => JSON.stringify(r).slice(0, 230);
   // κάθε ήρωας, κάθε σκοτεινή μορφή
   const forms = ["survivor", "elf", "reindeer"].concat(JSON.parse(G.ev("JSON.stringify(Object.keys(POWERS))")));

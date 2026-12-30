@@ -818,7 +818,7 @@ html.lvOut #lvIce {
 /* η κουκούλα του Θανάτου με την ασπίδα: ψηλά, για να μην κρύβει τον ίδιο */
 #gToast.sign {
   top: 25%;
-  animation-duration: 3.2s;
+  animation-duration: 3.4s;
 }
 @keyframes toast {
   0% {
