@@ -31,6 +31,7 @@ const write = async (k, v) => (await caches.open(META)).put(BASE + "__" + k, new
 
 let cur = null, // η έκδοση που ανοίγει: { v, files }
   pins = null; // σελίδα ➜ έκδοση
+const young = {}; // σελίδα που μόλις ζητήθηκε ➜ πότε. Για λίγο δεν φαίνεται ακόμη στις ανοιχτές, και το tidy θα της έσβηνε την έκδοση
 const load = async () => {
   if (pins) return;
   const [c, p] = [await note("cur"), await note("pins")];
@@ -110,11 +111,12 @@ const update = () =>
   })().finally(() => ((look = null), (found = false))));
 
 // Σβήνει ό,τι δεν χρειάζεται ούτε η τρέχουσα έκδοση ούτε κάποια ανοιχτή σελίδα.
-async function tidy() {
+// full: η εγκατεστημένη εφαρμογή κρατά και τις υφές 2K. Στο τέλος κάθε ανοιχτή σελίδα μαθαίνει αν υπάρχουν όλα (have).
+async function tidy(full) {
   await load();
   const open = new Set((await self.clients.matchAll({ includeUncontrolled: true, type: "all" })).map((c) => c.id)),
     keepV = new Set(cur ? [cur.v] : []);
-  for (const id in pins) open.has(id) ? keepV.add(pins[id]) : delete pins[id];
+  for (const id in pins) open.has(id) || Date.now() - young[id] < 60000 ? keepV.add(pins[id]) : delete pins[id];
   await write("pins", pins);
   const meta = await caches.open(META),
     use = new Set();
@@ -129,7 +131,10 @@ async function tidy() {
   // η παλιά αποθήκη φεύγει μόλις μεταφερθούν όλα όσα είχε
   // (οι υφές 2K, 5 MB, κρατιούνται μόνο αφού τις ζητήσει μια πίστα)
   const had = new Set((await caches.has(OLD)) ? (await (await caches.open(OLD)).keys()).map((r) => r.url) : []);
-  if (cur && (await bringAll(cur, (f) => !/_2k_/.test(f) || had.has(BASE + f)))) await caches.delete(OLD);
+  if (!cur) return;
+  const ok = await bringAll(cur, (f) => full || !/_2k_/.test(f) || had.has(BASE + f));
+  if (ok) await caches.delete(OLD);
+  if (full) (await self.clients.matchAll({ includeUncontrolled: true, type: "window" })).forEach((c) => c.postMessage({ have: ok }));
 }
 
 self.addEventListener("install", () => self.skipWaiting());
@@ -145,6 +150,7 @@ async function opening(e, f) {
   if (r === "slow" && found) r = await Promise.race([ask, nap(WAIT)]).catch(() => "none");
   const m = cur,
     id = e.resultingClientId;
+  if (id) young[id] = Date.now();
   if (r === "broken") {
     if (id) (pins[id] = "net"), e.waitUntil(write("pins", pins));
     return fetch(e.request, { cache: "no-cache" }).catch(() => serve(m, f));
@@ -183,5 +189,5 @@ const kind = async (id) => ((await self.clients.get(id)) || {}).type;
 // Η σελίδα το στέλνει όταν ηρεμήσουν όλα: κατεβαίνουν όσα λείπουν και καθαρίζει ο χώρος.
 self.addEventListener("message", (e) => {
   if (!e.data || !e.data.all) return;
-  e.waitUntil(load().then(async () => ((cur ? null : await update()), tidy())));
+  e.waitUntil(load().then(async () => ((cur ? null : await update()), tidy(!!e.data.full))));
 });

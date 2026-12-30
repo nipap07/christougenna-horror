@@ -1841,9 +1841,126 @@ html:not(.ready) #dCard .dBtns {
   padding: 0 14px;
   font-size: 0.82rem;
   background: rgba(10, 6, 8, 0.5);
-  border-color: var(--line-soft);
+  border-color: var(--gold);
+  color: var(--gold-hi);
+  letter-spacing: 0.12em;
   box-shadow: none;
 }
+#bFull .ic {
+  width: 22px;
+  height: 22px;
+}
+/* επικόλληση προόδου, μέσα στην εφαρμογή (js/14c-move.js) */
+#bMove {
+  display: none;
+  position: absolute;
+  z-index: 3;
+  left: calc(92px + var(--sal));
+  top: calc(12px + var(--sat));
+  align-items: center;
+  justify-content: center;
+  width: 52px;
+  min-height: 48px;
+  padding: 0;
+  border-color: var(--gold);
+  color: var(--gold-hi);
+}
+#bMove .ic {
+  width: 28px;
+  height: 28px;
+  margin: 0;
+}
+/* όλα είναι στο κινητό: παίζεται χωρίς δίκτυο */
+#hOff {
+  display: none;
+  position: absolute;
+  z-index: 3;
+  left: calc(30px + var(--sal));
+  top: calc(56px + var(--sat));
+  color: var(--gold);
+  opacity: 0.8;
+  pointer-events: none;
+}
+#hOff .ic {
+  width: 20px;
+  height: 20px;
+}
+#fsCopy,
+#mvCard .mb {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 74px;
+  height: 74px;
+  padding: 0;
+  border: 2px solid var(--gold);
+  border-radius: 14px;
+  color: var(--gold-hi);
+  background: rgba(60, 30, 14, 0.7);
+}
+#fsCopy .ic,
+#mvCard .mb .ic {
+  width: 40px;
+  height: 40px;
+  margin: 0;
+}
+#home button.ok {
+  color: #8fd68a;
+  border-color: #8fd68a;
+}
+#home button.bad {
+  color: #e0584c;
+  border-color: #e0584c;
+}
+#mvCard .plBox {
+  width: auto;
+  padding: 34px 62px 30px 34px;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+}
+#mvCard textarea {
+  width: calc(46 * var(--vw));
+  height: 110px;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  color: var(--ink);
+  background: rgba(10, 6, 8, 0.8);
+  font: 16px monospace; /* κάτω από 16px το Safari μεγεθύνει τη σελίδα */
+  resize: none;
+  user-select: text;
+  -webkit-user-select: text;
+}
+#mvCard .mvP {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  min-width: 168px;
+  padding: 16px 18px;
+  border: 1px solid var(--gold);
+  border-radius: 14px;
+  color: var(--ink);
+  background: rgba(20, 8, 10, 0.7);
+}
+#mvCard .mvP i .ic {
+  width: 38px;
+  height: 38px;
+  margin: 0;
+  color: var(--gold-hi);
+}
+#mvCard .mvP span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+#mvCard .mvP span .ic {
+  width: 18px;
+  height: 18px;
+}
+#mvCard,
 #fsCard,
 #warnCard {
   display: none;
@@ -1920,6 +2037,18 @@ html:not(.ready) #dCard .dBtns {
 #fsCard i .ic {
   width: 40px;
   height: 40px;
+}
+/* με αντιγραφή προόδου τα βήματα γίνονται έξι: μικρότερα, για να χωρούν ανάμεσα στα περιθώρια του iPhone */
+#fsCard .plBox.six {
+  gap: 11px;
+  padding: 28px 54px 28px 26px;
+}
+#fsCard .six i,
+#fsCard .six img,
+#fsCard .six button:not(.cls) {
+  flex: none;
+  width: 62px;
+  height: 62px;
 }
 #fsCard .i-next {
   width: 18px;
@@ -2502,6 +2631,8 @@ button .lkI .ic {
 }
 #home.ap #hT,
 #home.ap #bFull,
+#home.ap #bMove,
+#home.ap #hOff,
 #home.ap #hL,
 #home.ap #hCr,
 #home.ap #bMap,
@@ -2908,15 +3039,6 @@ button .lkI .ic {
   }
   #bPlay {
     min-width: 170px;
-  }
-  #bFull {
-    width: 44px;
-    padding: 0;
-    font-size: 0;
-  }
-  #bFull .ic {
-    width: 20px;
-    height: 20px;
   }
 }
 

@@ -135,6 +135,19 @@ const PLAYERS = (function () {
       save();
       api.use(p.id);
     },
+    // Για τη μεταφορά στην εγκατεστημένη εφαρμογή (js/14c-move.js)
+    pack() {
+      stash();
+      return JSON.parse(JSON.stringify(D));
+    },
+    // Γράφει ολόκληρη την κατάσταση και ξανανοίγει τη σελίδα, ώστε να τη διαβάσουν όλα από την αρχή.
+    unpack(d) {
+      D = d;
+      const p = cur();
+      KEYS.forEach((k) => set(k, p.keys[k] == null ? null : p.keys[k]));
+      save();
+      location.href = location.pathname;
+    },
     remove(id) {
       if (D.list.length < 2 || id === D.active) return;
       D.list = D.list.filter((p) => p.id !== id);
@@ -180,7 +193,8 @@ const PLAYERS = (function () {
       .join("");
     P.innerHTML =
       "<div class=\"plBox\"><h2 aria-label=\"Players\">" + ICONS.html("👥") + "</h2><div class=\"plList\">" + rows + "</div>" +
-      "<div class=\"plNew\"><input id=\"plName\" maxlength=\"14\" aria-label=\"New player name\" autocomplete=\"off\" autocapitalize=\"words\" spellcheck=\"false\"><button id=\"plAdd\">" + ICONS.html("➕") + "Add</button><button id=\"plClose\">Close</button></div></div>";
+      "<div class=\"plNew\"><input id=\"plName\" maxlength=\"14\" aria-label=\"New player name\" autocomplete=\"off\" autocapitalize=\"words\" spellcheck=\"false\"><button id=\"plAdd\">" + ICONS.html("➕") + "Add</button><button id=\"plOut\" aria-label=\"Copy progress\">" + ICONS.svg("copy") + "</button><button id=\"plIn\" aria-label=\"Paste progress\">" + ICONS.svg("paste") + "</button><button id=\"plClose\">Close</button></div></div>";
+    if (typeof PASSCODE !== "undefined") PASSCODE.wire(document.getElementById("plOut"), document.getElementById("plIn"));
     document.getElementById("plName").style.backgroundImage = ICONS.url("✏", "#a99b89");
     P.querySelectorAll("[data-use]").forEach((b) => (b.onclick = () => api.use(b.dataset.use)));
     P.querySelectorAll("[data-del]").forEach(
@@ -346,9 +360,15 @@ const PLAYERS = (function () {
       // αν περίμενε άλλη πίστα, είναι ήδη γραμμένη και συνεχίζει όποτε τη διαλέξει
       if (!was) held = false;
       if (LVL.on) LVL.stop();
-      if (was) {
-        // καινούργιο παιχνίδι πάνω από παγωμένο: καθαρό ξεκίνημα με φρέσκια σελίδα
+      if (was || (!cont && INT.done)) {
+        // καινούργιο παιχνίδι πάνω από παγωμένο, ή αφού παίχτηκε ήδη ο Πόλος σε αυτή τη σελίδα (Πόλος, πίστα, Πόλος:
+        // ο παίκτης έμενε στο κενό πάνω από την αυλή): καθαρό ξεκίνημα με φρέσκια σελίδα
+        // Η καρτέλα του Πόλου ανοίγει μόνη της μετά (js/30-levels.js). Αλλιώς το PLAY θα συνέχιζε την πίστα που έπαιζε τελευταία.
         fresh();
+        ls("sg_at", "pole");
+        try {
+          sessionStorage.setItem("sg_next", "pole");
+        } catch (e) {}
         location.href = location.pathname;
         return;
       }
