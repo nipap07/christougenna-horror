@@ -363,7 +363,12 @@ const PLAYERS = (function () {
       if (was || (!cont && INT.done)) {
         // καινούργιο παιχνίδι πάνω από παγωμένο, ή αφού παίχτηκε ήδη ο Πόλος σε αυτή τη σελίδα (Πόλος, πίστα, Πόλος:
         // ο παίκτης έμενε στο κενό πάνω από την αυλή): καθαρό ξεκίνημα με φρέσκια σελίδα
+        // Η καρτέλα του Πόλου ανοίγει μόνη της μετά (js/30-levels.js). Αλλιώς το PLAY θα συνέχιζε την πίστα που έπαιζε τελευταία.
         fresh();
+        ls("sg_at", "pole");
+        try {
+          sessionStorage.setItem("sg_next", "pole");
+        } catch (e) {}
         location.href = location.pathname;
         return;
       }
