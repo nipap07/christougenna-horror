@@ -24,7 +24,9 @@ const path = require("path"), boot = require("../sim/boot.js"), { tape, render, 
   at("η πόρτα της δυτικής αίθουσας ανοίγει", "snd(110,.9,'sawtooth',.3,-60)");
   at("η Σκιά εμφανίζεται", "snd(46,1.4,'sine',.22,-6)");
   at("μπλακ άουτ", "snd(80,.7,'sawtooth',.25,-50)");
-  for (const k of [0.15, 0.5, 1]) at("καρδιά, κίνδυνος " + k, `typeof heartSnd==='function'?heartSnd(${k}):(snd(55,.16,'sine',.35+${k}*.5,-15),snd(48,.14,'sine',.3+${k}*.4,-12))`);
+  // η παλιά καρδιά έπαιζε τον δεύτερο χτύπο 170 ms μετά, με setTimeout
+  const beat = (k) => { const N = G.ev("typeof heartSnd==='function'"); G.ev(N ? `heartSnd(${k})` : `snd(55,.16,'sine',.35+${k}*.5,-15)`); G.clock.now += 170; if (!N) G.ev(`snd(48,.14,'sine',.3+${k}*.4,-12)`); };
+  for (const k of [0.15, 0.5, 1]) at("καρδιά, κίνδυνος " + k, "0"), beat(k);
   for (const d of [20, 10, 4]) at("βήμα του Στρατηγού, " + d + " μ.", `typeof stepSnd==='function'?stepSnd(${d}):snd(65,.28,'triangle',(1-${d}/26)*.8,-30)`);
   at("μοχλός του εργοστασίου", "snd(80,.6,'sawtooth',.35,-30);noise(.5,.5)");
   at("μικρή κραυγή", "screamSnd(false)");
@@ -37,7 +39,7 @@ const path = require("path"), boot = require("../sim/boot.js"), { tape, render, 
   at("στο παιχνίδι: ο Στρατηγός ανοίγει την πόρτα", "snd(140,.8,'sawtooth',.18,-70)");
   at("στο παιχνίδι: χτύπος από μακριά", "snd(90,.35,'square',.25,-30);noise(.3,.12)");
   const run = (name, n, f, step) => { at(name, "0"); for (let i = 0; i < n; i++) { G.ev(f(i / (n - 1))); G.clock.now += step(i / (n - 1)) * 1000; } };
-  run("σειρά: καρδιά", 9, (k) => `typeof heartSnd==='function'?heartSnd(${0.1 + 0.9 * k}):(snd(55,.16,'sine',.35+${0.1 + 0.9 * k}*.5,-15),snd(48,.14,'sine',.3+${0.1 + 0.9 * k}*.4,-12))`, (k) => 1.07 - 0.72 * k);
+  at("σειρά: καρδιά", "0"); for (let i = 0; i < 9; i++) beat(0.1 + 0.9 * i / 8), (G.clock.now += 900 - 90 * i);
   run("σειρά: βήματα", 9, (k) => `typeof stepSnd==='function'?stepSnd(${20 - 17 * k}):snd(65,.28,'triangle',(1-${20 - 17 * k}/26)*.8,-30)`, () => 0.63);
   // ο Θάνατος: ολόκληρη η εμφάνιση
   G.clock.now += 12000; const t = G.clock.now / 1000;

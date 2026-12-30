@@ -153,14 +153,14 @@ function knock(at, f, low, mid, d, how) {
 }
 // Η καρδιά όταν σε βλέπουν. k: 0 έως 1. Τα μεσαία μεγαλώνουν μαζί με τον κίνδυνο: στην αρχή μόλις ακούγεται.
 function heartSnd(k) {
-  const m = 0.3 * Math.pow(Math.max(0, Math.min(1, k)), 1.3);
+  const m = 0.3 * Math.pow(Math.max(0, Math.min(1, k)), 0.65);
   knock(0, 55, 0.35 + k * 0.5, m, 0.17, "beat");
   knock(0.17, 48, 0.3 + k * 0.4, m * 0.75, 0.15, "beat");
 }
 // Τα βήματα του Στρατηγού, από απόσταση d. Κοντά δυναμώνουν πολύ, από μακριά μένουν σιγανά.
 function stepSnd(d) {
   const n = Math.max(0, 1 - d / 26);
-  if (n > 0) knock(0, 62, n * 0.7, 0.42 * Math.pow(n, 1.8), 0.24, "step");
+  if (n > 0) knock(0, 62, n * 0.7, 0.42 * Math.pow(n, 1.3), 0.24, "step");
 }
 function screamSnd(big, how) {
   // Βαθύ γρύλισμα που χαμηλώνει, αντί για τις παλιές στριγκές κορυφές στα 900 και 1400 Hz.

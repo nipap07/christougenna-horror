@@ -95,7 +95,7 @@ const DREAD = { LIST: ["breath", "exhale", "sweep", "scythe", "bell", "hit", "th
     s.buffer = q.buf;
     if (s.playbackRate) s.playbackRate.value = r;
     const [w, a] = SOFT.plan(v * U(0.9, 1), 2, o.own ? "keep" : "soft", 0.35);
-    SOFT.rise(g.gain, t, w, q.lead ? 0 : a);
+    SOFT.rise(g.gain, t, w, q.lead ? 0 : k === "exhale" ? Math.min(a, 0.7) : a) /* η ανάσα φουσκώνει και μόνη της */;
     if (o.len < 1) g.gain.setValueAtTime(w, t + d - Math.min(1, d * 0.3)), g.gain.linearRampToValueAtTime(0, t + d);
     s.connect(g);
     g.connect(dk);
