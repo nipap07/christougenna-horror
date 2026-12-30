@@ -1089,6 +1089,7 @@ function loop() {
     cam.lookAt(PL.x + fx * 1.2, PL.y + 1.2 + pitch * 2 - (2.2 - cellD) * 0.2, PL.z + fz * 1.2);
   else cam.lookAt(PL.x + fx * 4 + rx * 0.8, PL.y + 1.6 + pitch * 5, PL.z + fz * 4 + rz * 0.8);
   SHOCK.tick(POW.wd(dt));
+  if (!DEATH.gone) DEATH.step(state === "play" ? dt : 0); // ο Θάνατος (js/02h-death.js), στον χρόνο του παίκτη
   ZONES.tick();
   SPEED.tick();
   QUAL.tick();
