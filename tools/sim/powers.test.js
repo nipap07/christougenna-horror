@@ -348,7 +348,8 @@ T["φύλακας"] = async () => {
   // ανοιχτός χώρος
   let u = call(G, 9, -12, Math.PI); let r = watch(G, 3.2); ok("όσο διατάζει είναι στέρεος και δεν τον αγγίζει", u && r.min >= 0.88 && !r.gone, r);
   r = watch(G, 9); ok("στέκεται δίπλα του συνέχεια ώσπου να ξανάρθουν", fine(r) && r.near > 0.93 && !r.gone && r.far < 2.8, r);
-  call(G, 9, 3, Math.PI); watch(G, 3.2); walk(G, Math.PI); r = watch(G, 5); stand(G); ok("τον ακολουθεί όταν τρέχει", fine(r) && r.near > 0.85 && !r.crowd, r);
+  call(G, 9, 3, Math.PI); watch(G, 3.2); walk(G, Math.PI); r = watch(G, 5); stand(G); for (let i = 0; i < 20; i++) G.frame(); walk(G, 0); const e = watch(G, 1.5); stand(G); ok("στριμωγμένος ανάμεσα στις καρέκλες: δεν μπαίνει σε έπιπλο, και ξαναβγαίνει μόλις φύγει από εκεί", fine(r) && !r.crowd && !G.ev("DEATH.gone") && fine(e), [r, e.gone]);
+  call(G, 9.5, -7, Math.PI); watch(G, 3.2); walk(G, Math.PI); r = watch(G, 5); stand(G); ok("τον ακολουθεί όταν τρέχει, χωρίς να μείνει πίσω", fine(r) && r.near > 0.85 && !r.crowd && r.far < 3 && G.ev("PL.z") < -25, r);
   call(G, 9, -12, Math.PI); watch(G, 3.2); r = watch(G, 9, (t) => G.ev(`camYaw=${Math.PI}+Math.sin(${t}*1.3)*3`)); ok("γυρίζει η κάμερα γύρω γύρω: ποτέ μέσα του, ποτέ πάνω στον παίκτη", fine(r) && r.near > 0.6, r);
   // ρομπότ που πέφτει ίσια πάνω του
   const ram = async (name, o) => {
