@@ -321,7 +321,7 @@ const DEATH = { FORM: "shade", FILE: "assets/models/death.glb", T: { rise: 0.9, 
     DEATH.top = R.top;
     low = ease(3.2, 2.5, R.top);
     tuck = ease(1.5, 0.95, R.side);
-    S = Math.min(1, Math.max(0.6, (R.top - 0.07) / mix(3.10, 2.90, low)));
+    S = Math.min(1, Math.max(0.6, (R.top - 0.07) / mix(3.10, 2.76, low)));
     G.position.set(x, opt.y, z);
     G.rotation.set(0, yaw, 0);
     G.scale.setScalar(S);

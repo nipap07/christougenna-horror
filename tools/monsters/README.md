@@ -44,11 +44,11 @@ python drowned_anim.py                     # τελικό out/drowned.glb, λί�
 Σχέδιο του Πέτρου. Χωρίς Blender: μόνο Python (`numpy scipy opencv-python-headless pillow`) και ένα μικρό αρχείο C. Δικός του σκελετός, στημένος στη στάση της διαταγής.
 
 ```
-export DEATH_WORK=/φάκελος/για/πρόχειρα
+export DEATH_WORK=/φάκελος/για/πρόχειρα DEATH_REF=/φάκελος/με/τα/φύλλα     # thanatos-opseis.jpg, thanatos-drepani.jpg: δεν είναι στο αποθετήριο, τα έχει ο Πέτρος
 gcc -O3 -march=native -ffast-math -fopenmp -shared -fPIC cloth.c -o $DEATH_WORK/cloth.so -lm     # μέσα στο tools/monsters/death
 python3 cloth.py                # το ύφασμα πέφτει πάνω στο σώμα, περίπου 5 λεπτά (ή μόνο ένα: cloth.py hood)
 python3 look.py out.jpg         # γρήγορη εικόνα του υφάσματος
 python3 build.py q              # όλα μαζί χωρίς σκιές, 20 δευτερόλεπτα· χωρίς q το τελικό $DEATH_WORK/death.glb
 ```
 
-`base.py` σκελετός, θόρυβος, σχισίματα · `cloth.py` ρούχα · `parts.py` κρανίο, κόκαλα, κρίκοι, δρεπάνι · `build.py` αλυσίδες, χέρια, υφές, βάρη, αρχείο. Στο παιχνίδι: `js/02h-death.js`. Έλεγχος: `node tools/sim/death.test.js`.
+`sheet.py` τα φύλλα του Πέτρου: καθαρίζει αλυσίδες, κρανία και ζωγραφισμένο φως, δίνει χρώμα ανά όψη · `base.py` σκελετός, θόρυβος, σχισίματα · `cloth.py` ρούχα · `parts.py` κρανίο, κόκαλα, κρίκοι, δρεπάνι · `build.py` αλυσίδες, χέρια, υφές, βάρη, αρχείο. Στο παιχνίδι: `js/02h-death.js`. Έλεγχος: `node tools/sim/death.test.js`.

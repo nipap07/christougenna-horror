@@ -205,7 +205,7 @@ def rag(a, y, Ln, Wd_, out, q, w, tw=0):  # γωνία, ύψος, μήκος, π
     P = np.concatenate([c_ - sd_ * Wd_ / 2, c_ + sd_ * Wd_ / 2]); N_ = np.tile(unit(dr + np.array([0, .15, 0])), (8, 1)); x0, y0 = rx + (q % 4) * 256, ry + (q // 4) * 28; uv = np.concatenate([np.stack([(x0 + 1 + t * 254) / AW, np.full(4, (y0 + 1) / AH)], 1), np.stack([(x0 + 1 + t * 254) / AW, np.full(4, (y0 + 27) / AH)], 1)]); tt = np.r_[t, t]
     F = np.concatenate([[[i, i + 1, i + 5], [i, i + 5, i + 4]] for i in range(3)]); Mesh.add("rags", P, N_, uv, w(P), C4(tt * .75 + .05, np.full(8, rr.uniform()), ss(.8, 0, P[:, 1]) * .9), F)
 body_bvh(); G_ = 2.39996
-for i in range(60): y = 1.52 - 1.12 * ((i * .618) % 1); rag(i * G_, y, rr.uniform(.38, .62) * (1 if y > .7 else .85), rr.uniform(.10, .18), rr.uniform(.04, .17), i % 8, body_w, rr.uniform(-.05, .05))
+for i in range(50): y = 1.52 - 1.12 * ((i * .618) % 1); rag(i * G_, y, rr.uniform(.38, .62) * (1 if y > .7 else .85), rr.uniform(.10, .18), rr.uniform(.04, .17), i % 8, body_w, rr.uniform(-.05, .05))
 bvh(np.concatenate([CV, HV]), np.concatenate([CF, HF + len(CV)]))
 # το κενό μέσα στην κουκούλα: μια μαύρη κοιλότητα
 r = 3; edge = hd.low[r] * [.96, 1, 1]; ctr = edge.mean(0); pts = np.concatenate([[ctr], edge, [[.10, 2.02, .12], [-.10, 2.02, .12]]]); m = len(pts) - 1; Mesh.add("void", pts, np.tile([0, 0, 1.], (len(pts), 1)), np.tile([(1736) / AW, 328 / AH], (len(pts), 1)), [("head", np.ones(len(pts)))], C4(np.zeros(len(pts)), np.zeros(len(pts)), np.zeros(len(pts)), 1), np.array([[0, 1 + i, 1 + (i + 1) % m] for i in range(m)]))
