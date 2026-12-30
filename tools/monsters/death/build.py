@@ -85,7 +85,7 @@ K = 1.02
 for l in ([(103, 134), (138, 128), (165, 148), (200, 146), (235, 130), (264, 118), (302, 130)], [(112, 128), (131, 165), (150, 187), (185, 182), (225, 150), (268, 128), (304, 140)], [(292, 134), (258, 130), (215, 155), (165, 205), (120, 256)]): route(l, K)
 for l in ([(690, 134), (722, 128), (755, 144), (790, 150), (830, 138), (886, 134)], [(698, 132), (735, 182), (770, 225), (866, 262)], [(820, 292), (865, 350), (888, 400)]): route(l, K, None, True, lift=.004)
 route([(247, 335), (262, 385), (290, 402), (303, 378), (292, 325), (270, 285)], K * 1.05, "loop", lift=.03, smooth=8); route([(150, 292), (122, 325), (108, 360)], K)
-def belt(ctrl, n=260): c = np.array([(a, (775 - y) / 295, 0) for a, y in ctrl]); a = np.linspace(0, 1, n) * 6.283; y = np.interp(a, c[:, 0], c[:, 1]); y = nd.gaussian_filter1d(y, 6, mode="wrap"); a = np.r_[a, a[:1] + 6.283]; y = np.r_[y, y[:1]]; chain(*hug(a, y, .022, 4), K * 1.14)
+def belt(ctrl, n=260): c = np.array([(a, (775 - y) / 295, 0) for a, y in ctrl]); a = np.linspace(0, 1, n) * 6.283; y = np.interp(a, c[:, 0], c[:, 1]); y = nd.gaussian_filter1d(y, 6, mode="wrap"); a = np.r_[a, a[:1] + 6.283]; y = np.r_[y, y[:1]]; chain(*hug(a, y, .022, 4), K * 1.22)
 # ζώνες: κλειστές γύρω γύρω (0 μπροστά, προς το αριστερό του χέρι), δεν τελειώνουν στον αέρα
 belt([(0, 251), (.7, 262), (1.4, 282), (2.3, 280), (3.14, 268), (4.0, 262), (4.9, 266), (5.6, 257), (6.283, 251)]); belt([(0, 291), (.6, 287), (1.4, 276), (2.3, 272), (3.14, 288), (4.0, 296), (4.8, 312), (5.6, 292), (6.283, 291)])
 z = np.array([0, 0, 1.])
@@ -95,10 +95,12 @@ SK = []
 for px, py, k, yaw, pit, tw in ((207, 236, .62, -.08, .05, .05), (218, 288, .72, -.25, .05, -.08), (247, 325, .94, .10, .08, .06), (112, 378, .74, -.75, .12, .16)):
     x, y = (px - 200) / 295, (775 - py) / 295; g_ = np.linspace(-.05, .05, 7); gx, gy = (q.ravel() for q in np.meshgrid(x + g_, y + g_)); t, i, _ = trace(np.stack([gx, gy, 0 * gx + 2], 1), np.tile([0, 0, -1.], (49, 1))); zz = np.percentile(2 - t[i >= 0], 75) if (i >= 0).any() else print("κρανίο στον αέρα", x, y) or .1; cy, sy, cp, sp, cr, sr = np.cos(yaw), np.sin(yaw), np.cos(pit), np.sin(pit), np.cos(tw), np.sin(tw)
     Rm = np.array([[cy, 0, sy], [0, 1, 0], [-sy, 0, cy]]) @ np.array([[1, 0, 0], [0, cp, -sp], [0, sp, cp]]) @ np.array([[cr, -sr, 0], [sr, cr, 0], [0, 0, 1]]); SK.append((np.array([x, y, zz + .03]), Rm, k, None))
+for a_, y_ in ((np.pi - .80, 1.585), (np.pi + .80, 1.585)):  # δύο ακόμη πίσω, στους γοφούς, όπως στο φύλλο
+    p_, d_ = hug(np.linspace(a_ - .08, a_ + .08, 9), np.full(9, y_), .035, 1); c_, s_ = np.cos(a_), np.sin(a_); SK.append((p_[4], np.array([[c_, 0, s_], [0, 1, 0], [-s_, 0, c_]]), .86, None))
 # ---- Σκληρά κομμάτια ----
 def solid(name, pt, pose=None, w=None, F=None, c=None):
     L = pt.low if pose is None else pose(pt.low); N_ = pt.normals(L); n = L.reshape(-1, 3); Mesh.add(name, n, N_.reshape(-1, 3), pt.uv.reshape(-1, 2), w(n) if callable(w) else [(w, np.ones(len(n)))], np.tile([0, 0, 255, 0], (len(n), 1)) if c is None else c, pt.faces() if F is None else F)
-skp = skull(200, 200); lon = np.array([0, .13, .23, .31, .37, .415, .455, .5, .545, .585, .63, .69, .77, .87]) * 200; lat = np.array([.004, .12, .27, .40, .465, .50, .54, .585, .625, .665, .715, .79, .996]) * 199
+skp = skull(200, 200); lon = np.array([0, .13, .23, .31, .37, .415, .455, .5, .545, .585, .63, .69, .77, .87]) * 200; lat = np.array([.004, .12, .27, .40, .465, .50, .54, .585, .635, .705, .79, .996]) * 199
 SKP = Patch(skp, lat, lon, (1728, 352, 320, 336), wu=True)
 FNG = Patch(finger_tex(), ring_i(48, 6), np.array([0, .06, .36, .43, .50, .65, .70, .75, .85, 1]) * 511, (1536, 688, 512, 96), wv=True)
 BON = Patch(bone_tex(), ring_i(40, 6), np.array([0, .14, .5, .86, 1]) * 511, (1536, 784, 512, 64), wv=True)
@@ -190,8 +192,8 @@ def hood_w(p, v): h = ss(1.98, 2.16, p[:, 1]) * .92 + .08; return [("head", h), 
 def facing(n): d = CL[n]; P = d["P"].astype(float); N = grid_normals(P, bool(d["wrap"])); c = P.mean(1, keepdims=True) if d["wrap"] else P.mean((0, 1), keepdims=True); return 1 if ((P - c) * N).sum(-1).mean() > 0 else -1
 FL = {n: facing(n) for n in CL}  # ποια όψη είναι η έξω
 T0 = time.time()
-cloth("gown", 27, 53, (0, 0, 1280, 448), 1.15, lambda p, v: body_w(p), lambda p, v, u: C4(ss(1.15, .05, p[:, 1]) * .8, u * 3, ss(.75, .0, p[:, 1])), .55, 2.14, 5.6, 100)
-cloth("under", 7, 20, (832, 560, 448, 128), .70, lambda p, v: body_w(p), lambda p, v, u: C4(ss(1.0, .05, p[:, 1]) * .5, u * 2, ss(.6, 0, p[:, 1])), .2, 1.35, 3.6, 120)
+cloth("gown", 26, 51, (0, 0, 1280, 448), 1.15, lambda p, v: body_w(p), lambda p, v, u: C4(ss(1.15, .05, p[:, 1]) * .8, u * 3, ss(.75, .0, p[:, 1])), .55, 2.14, 5.6, 100)
+cloth("under", 6, 18, (832, 560, 448, 128), .70, lambda p, v: body_w(p), lambda p, v, u: C4(ss(1.0, .05, p[:, 1]) * .5, u * 2, ss(.6, 0, p[:, 1])), .2, 1.35, 3.6, 120)
 cloth("over", 10, 34, (1024, 688, 512, 280), 1.2, lambda p, v: body_w(p), lambda p, v, u: C4(ss(.25, 1, v) * .4, u * 3, ss(.7, 1.1, v) * .35), 0, .98, 4.2, 130)
 cloth("mantle", 11, 48, (0, 448, 832, 240), 1.2, mantle_w, lambda p, v, u: C4(ss(.35, 1, v) * .45, u * 3, ss(.8, 1.1, v) * .3), .35, .74, 4.2, 140)
 cloth("cowl", 6, 34, (832, 448, 448, 112), 1.2, cowl_w, lambda p, v, u: C4(ss(.6, 1, v) * .12, u * 2, 0 * v), .2, .36, 2.9, 160)
@@ -241,7 +243,7 @@ BLD.bake(lambda U, V_, hp, hn, cav, o: forged(X, Y) * .85, np.clip(.5 + e / .005
 P, N_, T, W, Cc, F = (np.concatenate(getattr(Mesh, k)) for k in ("P", "N", "T", "W", "C", "F")); W = W / W.sum(1, keepdims=True); a = np.cross(P[F[:, 1]] - P[F[:, 0]], P[F[:, 2]] - P[F[:, 0]]); F = F[np.linalg.norm(a, axis=1) > 1e-9]
 hv = Mesh.n  # σκιά του συνόλου πάνω στα σκληρά, ανά κορυφή
 solidn = len(HV); vo = np.ones(len(P)) if Q else ao(P[:solidn] + N_[:solidn] * .012, N_[:solidn], 48, .3, .01); Cc = Cc.astype(float); Cc[:solidn, 2] = 255 * np.clip(.25 + .75 * vo[:solidn], .02, 1)
-full = np.concatenate([vo[:solidn], np.ones(len(P) - solidn)]); F = F[full[F].max(1) > .18]  # ό,τι είναι θαμμένο στο ύφασμα δεν χρειάζεται
+full = np.concatenate([vo[:solidn], np.ones(len(P) - solidn)]); F = F[full[F].max(1) > .20]  # ό,τι είναι θαμμένο στο ύφασμα δεν χρειάζεται
 # το πίσω μέρος πρέπει να είναι σωστά γυρισμένο: οι κάθετες του πλέγματος μαζί με τη φορά των τριγώνων
 ge = np.cross(P[F[:, 1]] - P[F[:, 0]], P[F[:, 2]] - P[F[:, 0]]); print("ανάποδα τρίγωνα %.1f%%" % (100 * ((ge * N_[F].sum(1)).sum(1) < 0).mean()))
 o = np.argsort(-W, 1)[:, :4]; w4 = np.take_along_axis(W, o, 1); w4 /= w4.sum(1, keepdims=True); wq = np.round(w4 * 255); wq[:, 0] += 255 - wq.sum(1)
