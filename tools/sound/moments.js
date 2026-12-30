@@ -12,6 +12,11 @@ const path = require("path"), boot = require("../sim/boot.js"), { tape, render, 
   G.ev("state='play';SHOCK.go=()=>0;FEAR.prime&&0"); // το σκοτάδι του χτυπήματος δεν χρειάζεται εδώ
   const L = [], at = (name, code) => { G.clock.now += 11000; G.clock.timers = G.clock.timers.filter((t) => { if (t.at > G.clock.now) return true; try { t.f(); } catch (e) {} return false; }); const t = G.clock.now / 1000; try { G.ev(code); L.push([name, t]); } catch (e) { console.log(name, e.message); } };
   const D = G.ev("typeof DREAD!=='undefined'");
+  // όπως ακούγονται μέσα στο παιχνίδι, ύστερα από έντεκα δευτερόλεπτα σιωπή
+  if (D) {
+    at("στο παιχνίδι: μακρινός γδούπος", `DREAD.reset();DREAD.instead("thud",typeof SOFT==='undefined'?1.25:.9)`);
+    at("στο παιχνίδι: η Σκιά", `DREAD.reset();DREAD.instead("exhale")`);
+  }
   // κομμάτια των ήχων όπως είναι στον κώδικα σήμερα
   at("φιγούρα στο χολ (βήμα πίσω σου)", "snd(45,1.2,'sine',.4,-10);noise(.9,.08)");
   at("μακρινός γδούπος στο σπίτι", "noise(.6,.7);snd(60,.5,'sawtooth',.5,-20)");
@@ -29,6 +34,11 @@ const path = require("path"), boot = require("../sim/boot.js"), { tape, render, 
   for (const k of ["demios", "giatros", "archiereas", "chasapis", "thermastis", "plasma", "drowned"]) at("φωνή στα 5 μ.: " + k, `VOICE.on=0;VOICE.play("${k}",.25,0)`);
   if (G.ev("typeof DREAD!=='undefined'")) for (const [k, v] of Object.entries(JSON.parse(G.ev("JSON.stringify(DREAD.V)")))) at("του Πέτρου: " + k, `DREAD.clear();DREAD.play("${k}",${v},{own:"test"})`);
   if (D) at("μακρινός γδούπος, νέος", `DREAD.clear();DREAD.play("thud",1.25,{own:"test"})`);
+  at("στο παιχνίδι: ο Στρατηγός ανοίγει την πόρτα", "snd(140,.8,'sawtooth',.18,-70)");
+  at("στο παιχνίδι: χτύπος από μακριά", "snd(90,.35,'square',.25,-30);noise(.3,.12)");
+  const run = (name, n, f, step) => { at(name, "0"); for (let i = 0; i < n; i++) { G.ev(f(i / (n - 1))); G.clock.now += step(i / (n - 1)) * 1000; } };
+  run("σειρά: καρδιά", 9, (k) => `typeof heartSnd==='function'?heartSnd(${0.1 + 0.9 * k}):(snd(55,.16,'sine',.35+${0.1 + 0.9 * k}*.5,-15),snd(48,.14,'sine',.3+${0.1 + 0.9 * k}*.4,-12))`, (k) => 1.07 - 0.72 * k);
+  run("σειρά: βήματα", 9, (k) => `typeof stepSnd==='function'?stepSnd(${20 - 17 * k}):snd(65,.28,'triangle',(1-${20 - 17 * k}/26)*.8,-30)`, () => 0.63);
   // ο Θάνατος: ολόκληρη η εμφάνιση
   G.clock.now += 12000; const t = G.clock.now / 1000;
   L.push(["Θάνατος: ανάσα", t], ["Θάνατος: διαταγή", t + 1.75], ["Θάνατος: φεύγει", t + 3.4]);

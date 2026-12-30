@@ -8,12 +8,12 @@
 //   Τελικό κυνηγητό  scythe + hit, αφού τελειώσουν οι κραυγές που προειδοποιούν
 // ΚΑΝΟΝΕΣ. Ποτέ δύο μαζί. Ποτέ ο ίδιος δύο φορές μέσα σε GAP δευτερόλεπτα. Μετά από κάθε ήχο, σιωπή. Κάθε φορά λίγο άλλο
 // ύψος και μήκος. Αν ένα τέρας βγάλει τη φωνή του, αυτοί χαμηλώνουν. Στο μεγάλο χτύπημα κόβονται.
-// Μετά από σιωπή φουσκώνουν (SOFT, js/08-audio.js), και το μακρινό χτύπημα έχει μπροστά του μια αναρρόφηση ενός δευτερολέπτου.
+// Μετά από σιωπή φουσκώνουν (SOFT, js/08-audio.js), και το μακρινό χτύπημα έχει μπροστά του μια αναρρόφηση 1,3 δευτερολέπτων.
 // Κοφτοί μένουν μόνο όσοι έχουν own: η διαταγή του Θανάτου και η αρχή του κυνηγητού.
 // Κατεβαίνουν μετά το PLAY. Όσο λείπουν, παίζει το συνθεσάιζερ όπως πριν: κάθε κλήση γυρίζει 0 και ο καλών το ξέρει.
 const DREAD = { LIST: ["breath", "exhale", "sweep", "scythe", "bell", "hit", "thud", "wind", "wind2"], raw: {}, B: {}, log: null };
 (function () {
-  const LEAD = 1,
+  const LEAD = 1.3, // η αναρρόφηση μπροστά από το μακρινό χτύπημα
     GAP = 60, // ο ίδιος ήχος
     REST = 25, // δύο οποιοιδήποτε, εκτός από τον Θάνατο και το κυνηγητό
     // ένταση στο μίγμα· το μεγάλο χτύπημα (SCORE.bang) μένει πάντα το πιο δυνατό
@@ -43,7 +43,7 @@ const DREAD = { LIST: ["breath", "exhale", "sweep", "scythe", "bell", "hit", "th
       n = x.length - i0,
       b = AC.createBuffer(1, m + n, sr),
       y = b.getChannelData(0);
-    for (let i = 0; i < m; i++) y[i] = (x[i0 + m - i] || 0) * 0.8 * Math.pow(10, -1.1 * (1 - i / m)) * Math.min(1, i / (sr * 0.2));
+    for (let i = 0; i < m; i++) y[i] = (x[i0 + m - i] || 0) * 0.8 * Math.pow(10, -1.5 * (1 - i / m)) * Math.min(1, i / (sr * 0.1));
     // και η αρχή του στρογγυλεμένη: από το 55% στο 100% μέσα σε 60 ms
     for (let i = 0; i < n; i++) y[m + i] = x[i0 + i] * Math.min(1, 0.55 + (0.45 * i) / (sr * 0.06));
     if (buf.name) b.name = buf.name;
@@ -94,8 +94,8 @@ const DREAD = { LIST: ["breath", "exhale", "sweep", "scythe", "bell", "hit", "th
     if (![t, r, d, v].every(Number.isFinite)) return 0;
     s.buffer = q.buf;
     if (s.playbackRate) s.playbackRate.value = r;
-    const [w, a] = SOFT.plan(v * U(0.9, 1), 2, o.own ? "keep" : "soft");
-    SOFT.rise(g.gain, t, w, q.lead ? 0.5 : a);
+    const [w, a] = SOFT.plan(v * U(0.9, 1), 2, o.own ? "keep" : "soft", 0.35);
+    SOFT.rise(g.gain, t, w, q.lead ? 0 : a);
     if (o.len < 1) g.gain.setValueAtTime(w, t + d - Math.min(1, d * 0.3)), g.gain.linearRampToValueAtTime(0, t + d);
     s.connect(g);
     g.connect(dk);

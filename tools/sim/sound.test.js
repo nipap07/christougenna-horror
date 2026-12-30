@@ -12,12 +12,12 @@ const jumps = (x, sr, from) => {
   for (const q of [0.518, 0.707, 1.932]) { const k = 1 / (1 + w / q + w * w), b1 = 2 * (w * w - 1) * k, b2 = (1 - w / q + w * w) * k; let x1 = 0, x2 = 0, y1 = 0, y2 = 0; y = y.map((v) => { const o = k * (v - 2 * x1 + x2) - b1 * y1 - b2 * y2; x2 = x1; x1 = v; y2 = y1; return (y1 = o); }); }
   for (let i = 0; i <= n; i++) for (let j = i * H; j < (i + 1) * H; j++) e[i] += y[j] * y[j];
   const L = Array.from({ length: n }, (_, i) => Math.max(-55, 10 * Math.log10((e[i] + e[i + 1]) / 2 / H + 1e-12))), out = [], mx = (a, b) => Math.max(...L.slice(Math.max(0, a), b));
-  for (let i = Math.round(from * 40); i < n - 10; i++) { const p = mx(i + 1, i + 11); if (p - L[i] <= 15 || p <= -38) continue; let j = i; while (L[j + 1] <= L[i] + 6) j++; if (p - mx(j - 40, j + 1) > 15) out.push([j / 40 + 0.05, p - L[i], p]); i = i + 1 + L.slice(i + 1, i + 11).indexOf(p) + 7; }
+  for (let i = Math.round(from * 40); i < n - 10; i++) { const p = mx(i + 1, i + 11); if (p - L[i] <= 15 || p <= -38) continue; let j = i; while (L[j + 1] <= L[i] + 6) j++; if (p - mx(j - 40, j + 1) > 15) out.push([(j * H) / sr + 0.05, p - L[i], p]); i = i + 1 + L.slice(i + 1, i + 11).indexOf(p) + 7; }
   return out;
 };
 const give = async (G) => { G.ctx.__R = Object.fromEntries(G.ev("DREAD.LIST").map((k) => [k, { file: DIR + k + ".mp3" }])); G.ev("DREAD.raw=__R;DREAD.log=[]"); };
 const seed = (G, s) => G.ev(`(()=>{let s=${s};Math.random=()=>((s=(s*16807)%2147483647),(s-1)/2147483646)})()`);
-const house = async (o) => { const T = tape(), G = boot(Object.assign({ AC: T.AC, patch: [] }, o)); await G.run(0.5); G.click("#bMap"); G.click("#pole"); G.click("#dNew"); await G.run(0.3); G.ev("if(INT.on)endIntro()"); await G.run(0.2); G.T = T; return G; };
+const house = async (o) => { const T = tape({ who: true }), G = boot(Object.assign({ AC: T.AC, patch: [] }, o)); await G.run(0.5); G.click("#bMap"); G.click("#pole"); G.click("#dNew"); await G.run(0.3); G.ev("if(INT.on)endIntro()"); await G.run(0.2); G.T = T; return G; };
 const HOLD = "hurt=0;bat=1;finish=()=>{};st='out';tm=1e9;santa.visible=false;WATCH.next=1e9;";
 const judge = (L) => {
   const S = L.slice().sort((a, b) => a[0] - b[0]);
@@ -73,9 +73,9 @@ const hush = (T, t0, t1, mine) => {
       ok("κορυφή στο μίγμα κάτω από −1 dBFS", top > 0.1 && top < 0.892, (20 * Math.log10(top)).toFixed(2) + " dBFS");
       // κανένα απότομο πέρασμα από ησυχία, εκτός από όσα σημαίνουν κάτι
       for (const [name, q, N, t0, len] of [["σπίτι", f2, HT.T.N, HT.t0, 480], ["Λαπωνία", f, T.N, s0, g.clock.now / 1000 - s0]]) {
-        const b = fs.readFileSync(q + ".f32"), J = jumps(new Float32Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)), 22050, t0), near = (t) => N.filter((n) => n.t0 >= t - 0.12 && n.t0 <= t + 0.25).map((n) => n.cls || "?");
-        const bad = J.filter((j) => { const c = near(j[0]); return !c.some((k) => /keep|big|beat|step|own|death|run/.test(k)); });
-        ok(name + ": απότομο χωρίς νόημα το πολύ ένα στα 4,5 λεπτά", bad.length <= Math.ceil(len / 270) - 1, bad.length + " από " + J.length + " απότομα σε " + len.toFixed(0) + " δευτ. " + bad.map((j) => (j[0] - t0).toFixed(0) + "s +" + j[1].toFixed(0)).join(" "));
+        const b = fs.readFileSync(q + ".f32"), J = jumps(new Float32Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)), 22050, t0), near = (t) => N.filter((n) => n.t0 >= t - 0.12 && n.t0 <= t + 0.25); 
+        const bad = J.filter((j) => { const c = near(j[0]).map((n) => n.cls || "?"); return !c.some((k) => /keep|big|beat|step|own|death|run/.test(k)); });
+        ok(name + ": απότομο χωρίς νόημα το πολύ ένα στα 4,5 λεπτά", bad.length <= Math.ceil(len / 270) - 1, bad.length + " από " + J.length + " απότομα σε " + len.toFixed(0) + " δευτ. " + bad.map((j) => (j[0] - t0).toFixed(0) + "s +" + j[1].toFixed(0) + " ως " + j[2].toFixed(0) + " " + [...new Set(near(j[0]).map((n) => (n.who || "?") + ":" + (n.cls || "?")))].join("+")).join(" · "));
       }
       { const x = new Float32Array(22050 * 10); for (let i = 22050 * 3; i < x.length / 2; i++) x[2 * i] = x[2 * i + 1] = Math.sin(i * 0.2) * 0.2; ok("ο ίδιος ο έλεγχος πιάνει έναν απότομο ήχο", jumps(x, 22050, 0).length === 1); }
       ok("ο Chromium ανοίγει τα .mp3, η καμπάνα αρχίζει αμέσως", Object.values(R.page).every((q) => q[0] > 1 && q[2] < 0.95) && R.page.bell[1] < 0.2, "καμπάνα στα " + (R.page.bell[1] * 1000).toFixed(1) + " ms, το παιχνίδι τα πηδά");

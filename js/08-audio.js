@@ -40,7 +40,7 @@ function initAudio() {
   }
 }
 // ---- Κανένα απότομο πέρασμα από ησυχία σε ήχο (απόφαση του Πέτρου, 30/12) ----
-// Κάθε ήχος ρωτά το SOFT πόσο δυνατά και πόσο αργά θα ανέβει. Η άνοδος είναι ίση σε dB: 30 dB σε 0,6 έως 1,3 δευτερόλεπτα.
+// Κάθε ήχος ρωτά το SOFT πόσο δυνατά και πόσο αργά θα ανέβει. Η άνοδος είναι ίση σε dB: 34 dB σε 0,75 έως 1,4 δευτερόλεπτα.
 //   "keep"  σημαίνει κάτι και μένει κοφτός: μεγάλο χτύπημα, αρχή κυνηγητού, προειδοποίηση τέρατος, χτύπημα πάνω στον παίκτη
 //   "own"   απάντηση σε κάτι που μόλις έκανε ο παίκτης: ακούγεται αμέσως, αλλά πιο σιγανά μετά από σιωπή
 //   "soft"  όλα τα άλλα: φουσκώνουν
@@ -53,20 +53,21 @@ SOFT.quiet = () => {
   return SOFT.q;
 };
 SOFT.how = (chime) => (st === "chase" || hurt > SOFT.hurt + 0.005 ? "keep" : chime || AC.currentTime - SOFT.tap < 0.35 ? "own" : "soft");
-// [ένταση, άνοδος σε δευτερόλεπτα] για έναν ήχο με ένταση v και διάρκεια d
-SOFT.plan = (v, d, how) => {
+// [ένταση, άνοδος σε δευτερόλεπτα] για έναν ήχο με ένταση v και διάρκεια d. deep: πόσο χαμηλώνει το πολύ μετά από σιωπή
+SOFT.plan = (v, d, how, deep = 0.6) => {
   const q = SOFT.quiet(),
     k = Math.max(0, Math.min(1, (q - 1) / 7)); // όσο πιο μεγάλη η σιωπή, τόσο πιο σιγανά
   if (how === "keep") return [v, 0];
   if (how === "own") return [v * (1 - 0.6 * k), q > 0.5 ? 0.05 : 0.01];
   // σύντομοι ήχοι που έρχονται στη σειρά (βήματα φρουρού, τρίξιμο πόρτας): ο πρώτος στο ένα τέταρτο, γεμίζουν σε δυόμισι δευτερόλεπτα
   if (d < 0.28) return [v * Math.min(1, 0.25 + (0.3 * Math.max(0, SOFT.at - SOFT.woke))), Math.min(0.06, d * 0.3)];
-  return [v * (1 - 0.45 * k), q > 0.5 ? Math.max(0.75, Math.min(1.3, 0.6 + 0.4 * d)) : 0.6];
+  return [v * (1 - deep * k), q > 0.5 ? Math.max(0.95, Math.min(1.4, 0.8 + 0.4 * d)) : 0.75];
 };
 // Ανεβάζει το κουμπί της έντασης p από τη στιγμή t
 SOFT.rise = (p, t, v, a) => {
   if (!(a > 0)) return void p.setValueAtTime(v, t);
-  p.setValueAtTime(v * 0.03, t);
+  p.setValueAtTime(0, t);
+  p.linearRampToValueAtTime(v * 0.02, t + Math.min(0.08, a * 0.3)); // χωρίς κλικ στην αρχή
   p.exponentialRampToValueAtTime(v, t + a);
 };
 SOFT.heard = (t) => (SOFT.end = Math.max(SOFT.end, t));
@@ -94,8 +95,9 @@ function snd(f, d, type, v, sl, how) {
 function noise(d, v, how) {
   if (!AC || AC.state !== "running" || mMute || state === "paused" || !(v > 0.01)) return;
   how = how || SOFT.how();
-  const [w, up] = SOFT.plan(v, d, how),
-    t = AC.currentTime,
+  let [w, up] = SOFT.plan(v, d, how);
+  if (how === "soft") w = Math.min(w, 0.22); // τώρα που κρατά περισσότερο, ο θόρυβος δεν χρειάζεται να είναι δυνατός
+  const t = AC.currentTime,
     m = (AC.sampleRate * up) | 0, // όσο ανεβαίνει, ο θόρυβος δεν σβήνει
     n = m + ((AC.sampleRate * d) | 0),
     b = AC.createBuffer(1, n, AC.sampleRate),
@@ -164,12 +166,13 @@ function screamSnd(big, how) {
   // Βαθύ γρύλισμα που χαμηλώνει, αντί για τις παλιές στριγκές κορυφές στα 900 και 1400 Hz.
   // Το μικρό (το μάτι που ορμά) φουσκώνει σαν γρύλισμα που πλησιάζει· κοφτό μένει μόνο στην ήττα και στην αρχή του κυνηγητού.
   const d = big ? 1.3 : 0.55,
-    h = how || (big ? "keep" : SOFT.how());
-  noise(big ? 0.65 : 0.3, big ? 0.32 : 0.2, h);
-  snd(120, d, "sawtooth", big ? 0.5 : 0.36, -70, h);
-  snd(84, d * 1.1, "sawtooth", 0.42, -38, h);
-  snd(46, d * 1.2, "sine", 0.6, -14, h);
-  snd(240, d * 0.5, "triangle", 0.18, -150, h);
+    h = how || (big ? "keep" : SOFT.how()),
+    m = h === "keep" ? 1 : 0.6;
+  noise(big ? 0.65 : 0.3, big ? 0.32 : 0.2 * m, h);
+  snd(120, d, "sawtooth", big ? 0.5 : 0.36 * m, -70, h);
+  snd(84, d * 1.1, "sawtooth", 0.42 * m, -38, h);
+  snd(46, d * 1.2, "sine", 0.6 * m, -14, h);
+  snd(240, d * 0.5, "triangle", 0.18 * m, -150, h);
 }
 // Η εικόνα του τρομάγματος: το κόκκινο μάτι (assets/ui/eye.jpg) ορμάει προς την οθόνη μέσα από το
 // σκοτάδι. Αντικατέστησε το παλιό ζωγραφιστό πρόσωπο, που έμοιαζε με καρτούν.
