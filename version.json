@@ -1,5 +1,5 @@
 {
- "v": "c97cb28d4664",
+ "v": "5b4d20150937",
  "files": {
   "assets/fonts/barlow-condensed-600.woff2": "215a93c696f44203",
   "assets/fonts/fell-sc.woff2": "f0f85c4edd2c3dc6",
@@ -147,7 +147,7 @@
   "js/31f-rarity.js": "a63c96c4d7b5ad6b",
   "js/32-rewards.js": "141e8b03f7f67547",
   "js/33-road.js": "7a032f01234d9865",
-  "js/33a-gifts.js": "5040ea6673687b37",
+  "js/33a-gifts.js": "48039bbade74af8b",
   "js/33a1-weapons.js": "14db30ff7184cfed",
   "js/33b-road-view.js": "9e134f339a64114d",
   "js/33c-heroes.js": "3c6bb0b25b6c26bf",

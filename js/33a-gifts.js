@@ -793,6 +793,8 @@ const GIFTS = (() => {
     p.y += (vA.y - p.y) * Math.min(1, dt * 14);
     vA.y += (p.y - vA.y) * Math.max(p.id === "raven" ? air : 1, 0);
     p.root.position.copy(vA.add(vB));
+    // το σώμα γέρνει όταν ξεκινά, φρενάρει και στρίβει (js/02b-human.js)· το κατοικίδιο μένει όρθιο
+    if (I.root.parent === HUMAN.dbg.wrap) p.root.quaternion.copy(I.root.parent.quaternion).invert();
     p.air = air;
   }
   const clock = () => (performance.now() / 1000) % 3600;
