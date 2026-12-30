@@ -351,7 +351,7 @@ FEAR.add(
         }
         // ακινησία: σε βρίσκει
         if (!G.st) {
-          if (sp < I.slow && !G.safe && !(LVL.lock > 0)) G.s += dt;
+          if (sp < I.slow && !G.safe && !(LVL.lock > 0) && !POW.scared) G.s += dt; // όσο τον έχει διώξει ο Θάνατος, κανείς δεν χτυπά από κάτω
           else G.s = Math.max(0, G.s - dt * (sp < I.slow ? 0 : 3));
           if (G.s >= Q.still - Q.warn) {
             G.st = { x, z, t: Q.warn };

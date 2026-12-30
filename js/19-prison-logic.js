@@ -218,7 +218,7 @@ function gdot(g, d) {
   );
 }
 function bendBar() {
-  if (PRI.g.some((f) => Math.abs(f.g.position.z + 201) < 7)) {
+  if (PRI.g.some((f) => f.g.visible && Math.abs(f.g.position.z + 201) < 7)) {
     say("Too loud! A guard is close. Wait until it walks away.", 3000);
     return;
   }
@@ -237,7 +237,7 @@ function bendBar() {
 }
 function keyNear() {
   const kg = PRI.g[0];
-  if (PRI.key || !kg) return false;
+  if (PRI.key || !kg || !kg.g.visible) return false;
   const d = Math.hypot(PL.x - kg.g.position.x, PL.z - kg.g.position.z);
   return d < 1.9 && gdot(kg.g, d) < -0.4;
 }
@@ -1162,7 +1162,7 @@ function priStep(rdt) {
     prL.intensity = PRI.lever ? 1.1 + 0.5 * Math.sin(performance.now() / 180) : 0.36;
     prL.color.setHex(PRI.lever ? 0xff2010 : 0x8a3020);
   }
-  if (POW.stop) return;
+  if (POW.stop || POW.gone) return; // σταματημένος χρόνος, ή ο Θάνατος τους έδιωξε όλους
   if (PRI.vph === 0) {
     if ((!PRI.free || PL.z < -193) && !PRI.gtk && !TLK.on && !PRI.done && !PRI.fac && !PRI.mbOn) PRI.vt -= dt;
     if (PRI.vt <= 0 && !PRI.fac) {

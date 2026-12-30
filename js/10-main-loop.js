@@ -432,7 +432,8 @@ function loop() {
       } else e.alert = Math.max(0, e.alert - dt * 0.5);
     });
     // Αϊ-Βασίλης
-    if (st === "out") {
+    if (POW.scared) sm = POW.flee > 0 ? 1 : 0; // ο Θάνατος τον έδιωξε: η ώρα του στέκεται ώσπου να ξαναγυρίσει (js/34-powers.js)
+    else if (st === "out") {
       tm -= dt;
       if (Math.random() < dt * 0.03) {
         snd(90, 0.35, "square", 0.25, -30);
