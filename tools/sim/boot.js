@@ -61,7 +61,7 @@ module.exports = function boot(opt) {
       const l = {}, self = this; let url = "";
       this.open = (m, u) => (url = u); this.setRequestHeader = () => {}; this.overrideMimeType = () => {}; this.status = 200;
       this.addEventListener = (t, f) => (l[t] = f);
-      this.send = () => { if (opt.models.test && !opt.models.test(url)) return; clock.timers.push({ id: clock.id++, at: clock.now + 5, f: () => { try { const b = fs.readFileSync(path.join(REPO, url)); self.response = new ctx.Uint8Array(b).buffer; } catch (e) { self.status = 404; } l.load && l.load.call(self, {}); } }); };
+      this.send = () => { clock.timers.push({ id: clock.id++, at: clock.now + 5, f: () => { try { if (opt.models.test && !opt.models.test(url)) throw 0; const b = fs.readFileSync(path.join(REPO, url)); self.response = new ctx.Uint8Array(b).buffer; } catch (e) { self.status = 404; } l.load && l.load.call(self, {}); } }); };
     } : function () { return { open() {}, send() {}, setRequestHeader() {}, addEventListener() {}, overrideMimeType() {} }; },
     fetch: (u) => { stats.fetches.push(u); if (opt.fetchFail) return Promise.reject(new Error("offline")); return Promise.resolve({ json: () => Promise.resolve(JSON.parse(read(path.join(REPO, u)))) }); },
     Path2D: function () {},
@@ -112,6 +112,7 @@ module.exports = function boot(opt) {
     },
     frame(ms) {
       ms = ms || 1000 / 60; clock.now += ms; G.fireTimers();
+      if (opt.models && opt.models.test) ev("JOBS.one()"); // τα στάδια είναι κλειστά, άρα κανείς άλλος δεν στήνει ό,τι κατέβηκε
       const q = clock.raf; clock.raf = [];
       for (const f of q) { try { f(clock.now); } catch (e) { stats.errors.push("raf: " + e.stack); } D.flushMO(); }
     },
