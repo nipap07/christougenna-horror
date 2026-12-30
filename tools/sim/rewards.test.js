@@ -28,7 +28,7 @@ const quiet = "tm=1e9;pwT=musT=scareT=blackT=1e9;WATCH.on=false;WATCH.next=1e9;"
   ok("η απόδραση δεν χαρίζει μορφή ούτε βγάζει μήνυμα", G.ev("REW.MONS.filter(REW.has).length") === 0 && !G.ev("(PLAYERS.cur().won||[]).length") && !G.$("won"), "");
   G.ev("SG_PICK('giatros')"); v = [G.ev("SG_FORM.now()"), G.$("aHow").textContent]; ok("μένει κλειδωμένη, και ο τρόπος φαίνεται μόνο με εικονίδια", v.join() === "survivor,", v); G.click("#aBack");
   G.ev("ROAD.data().gf={got:['form.giatros','look.chasapis2']};PLAYERS.save();SG_PICK('giatros')"); v = [G.ev("SG_FORM.now()")]; G.ev("SG_PICK('chasapis2')"); v.push(G.ev("SG_FORM.now()"), G.ev("REW.has('chasapis')")); ok("βγήκε από κουτί: διαλέγεται· η σκοτεινή και χωρίς την κανονική", v.join() === "giatros,chasapis2,false", v); G.ev("SG_PICK('giatros')");
-  await G.run(0.3); ok("φορώντας τον Doctor κρατά το μαχαίρι του Survivor, όπως όλες οι μορφές", G.ev("knife.geometry.type") === "BoxGeometry" && G.ev("ROAD.on('knife')") === "", "");
+  await G.run(0.3); ok("φορώντας τον Doctor κρατά το μαχαίρι του Survivor, όπως όλες οι μορφές", G.ev("knife.geometry === ARMS.bare()") && G.ev("ROAD.on('knife')") === "", "");
   const R = () => JSON.parse(G.ev("JSON.stringify(PLAYERS.cur().run.pole||{})"));
   ok("ως εδώ ούτε χτύπημα ούτε κυνηγητό του Στρατηγού", !R().h && !R().s, R());
   G.ev("hurt=0"); await G.run(0.3); G.ev("hurt=0.2"); await G.run(0.3); ok("χτύπημα: χάνεται η ❤", R().h === 1 && !R().s, R());
@@ -47,5 +47,33 @@ const quiet = "tm=1e9;pwT=musT=scareT=blackT=1e9;WATCH.on=false;WATCH.next=1e9;"
   // πίστα κρύου: το κρύο δεν είναι χτύπημα
   G.ev("PLAYERS.cur().run.pole={t:0};hurt=0"); for (let i = 0; i < 30; i++) { G.ev("hurt+=0.003"); await G.run(0.1); } ok("αργή απώλεια ζωής (κρύο) δεν μετρά ως χτύπημα", !R().h, R());
   G.ev("finish(false)"); ok("ήττα: χάνεται η ❤", R().h === 1, R());
+
+  // ==== Οθόνη PLAYERS (js/33c-heroes.js) ====
+  { const save = (form, more) => new Map([["sg_app", JSON.stringify({ form, coat: 0x123456, pants: 0x3f4c61, skin: 0xc68d62 })], ["sg_players", JSON.stringify({ active: "a", list: [Object.assign({ id: "a", name: "A", best: 0, last: 0, games: 1, chap: 0, hist: [], keys: {}, lv: {}, road: { v: 1, pts: 9000, first: {}, run: {}, old: {}, on: {}, seen: 9000, gf: { got: ["look.giatros2", "form.plasma"], at: [9250, 13750] } } }, more)] })]]);
+  const tab = (Q) => { Q.click("#bApp"); Q.click("#aTabs [data-t=f]"); }, cards = (Q) => Q.D.document.querySelectorAll("#aForms [data-f]"), order = (Q) => cards(Q).map((b) => b.dataset.f).join(), now = (Q) => Q.ev("SG_FORM.now()"), has = (Q, s) => !!Q.D.document.querySelector("#aForms " + s), app = (Q) => JSON.parse(Q.store.get("sg_app"));
+  let T = save("giatros2"); G = await home(T); tab(G);
+  ok("παλιός παίκτης με σκοτεινή μορφή: την κρατά, και η κάρτα του είναι η διαλεγμένη", now(G) === "giatros2" && cards(G).filter((b) => b.classList.contains("on")).map((b) => b.dataset.f).join() === "giatros", now(G));
+  v = cards(G).filter((b) => !b.classList.contains("lk")).map((b) => b.dataset.f).join(); ok("ανοιχτοί: οι τρεις πρώτοι, ο Doctor μόνο με τη σκοτεινή του, και η Creature", v === "survivor,elf,reindeer,giatros,plasma", v);
+  v = cards(G).map((b) => (b.querySelectorAll(".rs svg").length)).join(""); ok("αστέρια: ένα στους τρεις Common, δύο στους οκτώ Legendary", v === "11122222222", v);
+  // βλέπω κάποιον: δεν διαλέγεται, και τα χρώματά μου μένουν
+  G.click("[data-f=plasma]"); ok("πατώντας μια κάρτα: φαίνεται στο βάθρο, δεν διαλέγεται", G.ev("HUMAN.form") === "plasma" && now(G) === "giatros2" && has(G, ".hGo") && has(G, ".hF") && has(G, ".hS"), G.ev("HUMAN.form"));
+  ok("χωρίς POWERS δεν φαίνεται τίποτα στη θέση της ιδιότητας", !has(G, ".pw"), "");
+  G.click("#aForms .hB"); ok("πίσω: ξαναφαίνεται ο δικός του", G.ev("HUMAN.form") === "giatros2" && cards(G).length === 11, G.ev("HUMAN.form"));
+  G.click("[data-f=plasma]"); G.click("#aForms .hGo"); ok("SELECT: διαλέγεται και γράφεται", now(G) === "plasma" && app(G).form === "plasma", now(G));
+  // κλειδωμένος
+  G.click("[data-f=santa]"); ok("κλειδωμένος: ούτε SELECT ούτε καρδιά, μόνο ο τρόπος, χωρίς λέξεις", !has(G, ".hGo") && !has(G, ".hF") && !has(G, ".hS") && has(G, ".hHow") && !/[A-Za-z]/.test(G.D.document.querySelector("#aForms .hHow").textContent) && now(G) === "plasma", ""); G.click("#aBack"); ok("Done από σελίδα κλειδωμένου: μένει ο διαλεγμένος", G.ev("HUMAN.form") === "plasma", G.ev("HUMAN.form"));
+  // εμφανίσεις
+  tab(G); G.click("[data-f=giatros]"); G.click("#aForms .hS"); G.click("[data-s=giatros]"); ok("κλειδωμένη εμφάνιση: φαίνεται, δεν διαλέγεται", G.ev("HUMAN.form") === "giatros" && has(G, ".hHow") && now(G) === "plasma" && G.ev("HEROES.look('giatros')") === "giatros2", G.ev("HEROES.look('giatros')"));
+  G.ev("ROAD.data().gf.got.push('form.giatros');ROAD.data().gf.at.push(17650);PLAYERS.save();REW.paint()"); G.click("[data-s=giatros]"); G.click("#aForms .hB"); G.click("#aForms .hGo"); ok("διαλέγει εμφάνιση και μετά SELECT: παίζει με αυτήν", now(G) === "giatros", now(G));
+  G.click("[data-f=giatros]"); G.click("#aForms .hS"); G.click("[data-s=giatros2]"); ok("του διαλεγμένου αλλάζει αμέσως", now(G) === "giatros2" && app(G).form === "giatros2", now(G)); G.click("#aForms .hB");
+  // αγαπημένος
+  G.click("#aForms .hF"); G.click("#aForms .hB"); ok("αγαπημένος: πρώτος, με καρδιά", order(G).startsWith("giatros,survivor,elf") && cards(G)[0].classList.contains("fv") && cards(G).filter((b) => b.classList.contains("fv")).length === 1, order(G));
+  G.click("[data-f=elf]"); G.click("#aForms .hF"); G.click("#aForms .hB"); G = await home(T); tab(G); ok("ένας μόνο, και μένει μετά από επανεκκίνηση μαζί με την εμφάνιση", order(G).startsWith("elf,survivor") && G.ev("PLAYERS.cur().fav") === "elf" && now(G) === "giatros2", order(G));
+  G.click("[data-f=elf]"); G.click("#aForms .hF"); ok("ξαναπατώντας την καρδιά φεύγει", G.ev("PLAYERS.cur().fav") === undefined, "");
+  // τα χρώματα του παίκτη
+  T = save("survivor"); G = await home(T); tab(G); G.click("[data-f=reindeer]"); G.click("#aForms .hB"); G.click("[data-f=survivor]"); G.click("#aForms .hB"); G.click("#aBack"); ok("κοιτάζοντας άλλους, τα χρώματα που είχε διαλέξει μένουν", app(G).coat === 0x123456, app(G).coat.toString(16));
+  G.ev("globalThis.POWERS={giatros:{i:'⏱'}}"); tab(G); G.click("[data-f=giatros]"); ok("με POWERS: φαίνεται το εικονίδιό του", has(G, ".pw svg"), "");
+  ok("οθόνη PLAYERS: κανένα σφάλμα", !G.stats.errors.length, G.stats.errors[0] || "0"); }
+
   console.log(bad ? bad + " FAILED" : "ALL PASS"); process.exit(bad ? 1 : 0);
 })();

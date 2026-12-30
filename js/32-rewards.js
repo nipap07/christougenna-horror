@@ -150,12 +150,13 @@ const REW = (() => {
     // μια κλειδωμένη μορφή που είχε διαλεχτεί παλιότερα γυρίζει στον Survivor
     if (!has(window.SG_FORM.now())) window.SG_FORM.set("survivor");
     paint();
-    $("aBack").addEventListener("click", back);
-    document.querySelectorAll("#aTabs [data-t]").forEach((b) => b.addEventListener("click", back));
+    const out = () => (HEROES.shut(), back());
+    $("aBack").addEventListener("click", out);
+    document.querySelectorAll("#aTabs [data-t]").forEach((b) => b.addEventListener("click", out));
   });
 
   // ---- Οθόνη εμφάνισης ----
-  const how = $("aHow"); // πάνω από το βάθρο: πώς κερδίζεται αυτό που πάτησε
+  const how = $("aHow"); // κάτω από τον ήρωα: πώς κερδίζεται το κατοικίδιο ή το όπλο που πάτησε
   let peek = null, // κλειδωμένη μορφή που φαίνεται τώρα στη βιτρίνα
     lockQ = null; // κλειδωμένο κατοικίδιο ή όπλο που μόλις πατήθηκε
   // Δύο ράφια με πλακίδια, κατοικίδια και όπλα. Το πρώτο πλακίδιο είναι το «κανένα»: χωρίς συντροφιά, ή το απλό μαχαίρι. Η επιλογή
@@ -169,10 +170,10 @@ const REW = (() => {
     if (!H.b)
       H.b = [null].concat(H.list()).map((g) => {
         const b = document.createElement("button");
-        b.className = "pt";
+        b.className = "pt r" + RARITY.of(g);
         b.dataset.p = g ? g.id : "";
-        b.setAttribute("aria-label", g ? g.id : H.none);
-        b.innerHTML = g ? ROADV.pic(g) : H.pic();
+        b.setAttribute("aria-label", (g ? g.id : H.none) + ", " + RARITY.NAME[RARITY.of(g)]);
+        b.innerHTML = (g ? ROADV.pic(g) : H.pic()) + (g || H === SHELF.w ? RARITY.stars(RARITY.of(g)) : "");
         b.onclick = () => pickIt(H, g);
         $(H.box).appendChild(b);
         return { b, g };
@@ -208,36 +209,32 @@ const REW = (() => {
   // πώς κερδίζεται: βήμα του δρόμου με τους πόντους του, ή κουτί
   const where = (g) => ICONS.svg("footsteps") + ICONS.html("➜") + (g && !g.gift ? "<b>" + String(g.at).replace(/\B(?=(\d{3})+$)/g, " ") + "</b>" + ICONS.html("⭐") : GIFTS.box(1)) + ICONS.html("➜🔓");
   function paint() {
-    document.querySelectorAll(".fm").forEach((b) => {
-      const lk = !has(b.dataset.f);
-      b.classList.toggle("lk", lk);
-      b.classList.toggle("pk", peek === b.dataset.f);
-      const q = b.querySelector(".lkI");
-      if (lk && !q) b.insertAdjacentHTML("beforeend", "<i class=\"lkI\">" + ICONS.html("🔒") + "</i>");
-      else if (!lk && q) q.remove();
-    });
+    if (typeof HEROES !== "undefined") HEROES.paint(); // φορτώνει μετά
     paintShelf(SHELF.p);
     paintShelf(SHELF.w);
-    how.style.display = peek || lockQ ? "flex" : "none";
-    if (peek || lockQ) how.innerHTML = BY[peek] ? ICONS.html("🗺" + LV.get(BY[peek]).goal[0] + "➜🔓") : where(lockQ);
+    how.style.display = lockQ ? "flex" : "none";
+    if (lockQ) how.innerHTML = where(lockQ);
   }
   function back() {
     lockQ = null;
     turn();
     if (!peek) return paint();
     peek = null;
-    window.SG_FORM.set(window.SG_FORM.now());
+    window.SG_FORM.show(window.SG_FORM.now()); // με τα χρώματά του: το set θα τα γύριζε στα αρχικά
     paint();
   }
+  // μόνο στη βιτρίνα, κερδισμένη ή όχι
+  const show = (k) => {
+    peek = k;
+    window.SG_FORM.show(k);
+    paint();
+  };
   window.SG_PICK = (k) => {
     if (has(k)) {
       peek = null;
       window.SG_FORM.set(k);
-    } else {
-      peek = k;
-      window.SG_FORM.show(k);
-    }
-    paint();
+      paint();
+    } else show(k);
   };
-  return { has, give, fresh, row, paint, tick, back, mask, run, PAR, MONS, get peek() { return peek; } };
+  return { has, show, how: (k) => (BY[k] ? ICONS.html("🗺" + LV.get(BY[k]).goal[0] + "➜🔓") : where()), give, fresh, row, paint, tick, back, mask, run, PAR, MONS, get peek() { return peek; } };
 })();

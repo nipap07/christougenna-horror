@@ -33,7 +33,7 @@ const ROAD = (() => {
       // Ισλανδία
       [14000, "torch", "moon"], [14500, "trail", "ember"], [15050, "podium", "lava"], [15600, "cloth", "scale"], [16150, "knife", "lava"], [16700, "frame", "lava"],
       [17300, "mood", "volcano", 1], [18000, "cloth", "magma", 1],
-    ].map((a, i) => ({ i, at: a[0], slot: a[1], id: a[2], big: !!a[3], key: a[1] + "." + a[2] })),
+    ].map((a, i) => ({ i, at: a[0], slot: a[1], id: a[2], big: !!a[3], key: a[1] + "." + a[2] })).map((s) => ((s.r = RARITY.of(s)), s)),
     // ποια πίστα δείχνει το κάθε κομμάτι του δρόμου· η επόμενη που δεν έχει χτιστεί φαίνεται στην ομίχλη
     LAND = [["pole", 0], ["lapland", 9000], ["iceland", 13500]],
     AGAIN = 0.2, // ξανά, αμέσως
@@ -355,7 +355,7 @@ const ROAD = (() => {
               .replace("#include <color_fragment>", "#include <color_fragment>\nvec3 rdE=vec3(0.);{vec3 p=vRd,c=diffuseColor.rgb,e=vec3(0.);float z=p.z;" + GL[k] + "diffuseColor.rgb=c;rdE=e;}")
               .replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\ntotalEmissiveRadiance+=rdE;");
         };
-    m.customProgramCacheKey = () => "road-" + k;
+    m.customProgramCacheKey = () => "road-" + k + (u.tone || "");
     m.needsUpdate = true;
   };
   const wearCloth = () => {
@@ -419,7 +419,7 @@ const ROAD = (() => {
   const wearKnife = () => {
     if (typeof ARMS === "undefined") return; // το σώμα φόρτωσε πριν από το script των όπλων: θα ξαναέρθει με το dress()
     const q = KNIFE[on("knife")];
-    if (!q) return (knife.geometry = knife0.g), (knife.material = knife0.m), ARMS.put();
+    if (!q) return (knife.geometry = ARMS.bare()), (knife.material = LOOKS.trim(false)), ARMS.put();
     if (q.own && !q.mat) (q.geo = GIFTS.knife(on("knife"))), (q.mat = LOOKS.trim(false));
     if (!q.mat) {
       const col = [],

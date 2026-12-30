@@ -9,11 +9,13 @@
 // Όποιος είχε ανοίξει μια μορφή με τον παλιό κανόνα (p.won) την κρατά, και δεν του ξαναβγαίνει.
 // Η μορφή κρατά το μαχαίρι που έχει διαλέξει ο παίκτης. Το εργαλείο του κακού είναι χωριστό δώρο.
 //
-// ΠΙΘΑΝΟΤΗΤΕΣ. Το chances() δίνει ακέραια ποσοστά ανά είδος, που κάνουν πάντα 100. Τα ΙΔΙΑ νούμερα δείχνει η κάρτα και
-// με τα ΙΔΙΑ κληρώνει το draw(): δεν υπάρχει δεύτερος πίνακας πουθενά. Μέσα σε ένα είδος, όσα μένουν είναι ισόποσα.
-//   μορφή τέρατος 45%: κανονική 30, σκοτεινή 15. Αν τελειώσει το ένα είδος, το άλλο παίρνει και τα 45
-//   το πέμπτο κουτί από την τελευταία μορφή είναι σίγουρα μορφή: 67 και 33
-//   τα μικρά δώρα μοιράζονται ό,τι μένει, ανάλογα με το πόσα έχει ακόμη το κάθε είδος
+// ΠΙΘΑΝΟΤΗΤΕΣ. Το chances() δίνει ακέραια ποσοστά ανά σπανιότητα (js/31f-rarity.js), που κάνουν πάντα 100. Τα ΙΔΙΑ νούμερα
+// δείχνει η κάρτα και με τα ΙΔΙΑ κληρώνει το draw(): δεν υπάρχει δεύτερος πίνακας πουθενά. Μέσα σε μια βαθμίδα, όσα μένουν
+// είναι ισόποσα.
+//   Common 60, Legendary 30, Mythic 10. Όποια βαθμίδα τελειώσει, το μερίδιό της μοιράζεται στις άλλες με την ίδια αναλογία
+//   σε κάθε κλήρωση, ένα πιο σπάνιο δώρο βγαίνει ΠΑΝΤΑ πιο δύσκολα από κάθε λιγότερο σπάνιο που μένει: όταν μια βαθμίδα έχει
+//   πια λίγα μέσα, το ποσοστό της μικραίνει, ώστε το τελευταίο Mythic να μη γίνει πιο εύκολο από ένα Common
+//   το πέμπτο κουτί από την τελευταία μορφή τέρατος είναι σίγουρα μορφή: 75 κανονική (Legendary), 25 σκοτεινή (Mythic)
 // Ό,τι έχει ήδη ο παίκτης δεν ξαναβγαίνει ποτέ.
 //
 // Η κλήρωση γίνεται ΜΙΑ φορά και γράφεται πριν αρχίσει η σκηνή του ανοίγματος. Αν κλείσει η σελίδα στη μέση, το κουτί
@@ -24,8 +26,7 @@
 // tl: [εργαλεία που κράτησε από τον παλιό κανόνα] }. Το κουτί γράφεται με τους πόντους του και όχι με τη σειρά του, ώστε ένα
 // καινούργιο κουτί στη μέση του δρόμου να μη μετακινεί ό,τι έχει ήδη ανοιχτεί.
 const GIFTS = (() => {
-  const SHAPE = 45, // τοις εκατό, μορφή τέρατος
-    SURE = 5, // το πολύ κάθε τόσα κουτιά, μία μορφή
+  const SURE = 5, // το πολύ κάθε τόσα κουτιά, μία μορφή
     MON6 = REW.MONS, // η σειρά τους είναι και η σειρά στα πορτρέτα
     // το εργαλείο κάθε κακού: χωριστό δώρο, η μορφή του έρχεται με το μαχαίρι του Survivor (js/33a1-weapons.js)
     TOOL = { nutcracker: "cleaver", giatros: "syringe", archiereas: "sceptre", chasapis: "hook", thermastis: "tongs", plasma: "claw" },
@@ -40,7 +41,7 @@ const GIFTS = (() => {
       ...MON6.map((k) => ["knife", TOOL[k]]),
       ["knife", "shard"], ["knife", "clapper"], ["knife", "sickle"], ["knife", "lantern"],
       ["trail", "eye"],
-    ].map((a) => ({ slot: a[0], id: a[1], key: a[0] + "." + a[1], big: a[0] === "form" || a[0] === "look", gift: true })),
+    ].map((a) => ({ slot: a[0], id: a[1], key: a[0] + "." + a[1], big: a[0] === "form" || a[0] === "look", gift: true })).map((g) => ((g.r = RARITY.of(g)), g)),
     KINDS = [...new Set(POOL.map((g) => g.slot))],
     // Σε πόσους πόντους κρέμεται κάθε κουτί: ο ΜΟΝΟΣ πίνακας. Πρώτα ένα στο τέλος κάθε τόπου, ανάμεσα στα γνωστά δώρα, και
     // μετά ένα κάθε 1.500. Η σειρά πρέπει να ανεβαίνει, και να είναι τόσα όσα και τα δώρα του POOL.
@@ -100,25 +101,19 @@ const GIFTS = (() => {
     for (let i = G.length - 1; i >= 0 && !of(G[i]).big; i--) n++;
     return Math.max(1, SURE - n);
   };
-  // [{ slot, items: όσα μένουν, pc: ακέραιο ποσοστό του είδους }]· G: όσα έχει ήδη
+  // [{ r: βαθμίδα, items: όσα μπορούν να βγουν τώρα, pc: ακέραιο ποσοστό της βαθμίδας }]· G: όσα έχει ήδη
   const table = (G) => {
     const L = left(G),
-      T = KINDS.map((slot) => ({ slot, items: L.filter((g) => g.slot === slot), pc: 0 })),
-      form = T[0],
-      look = T[1],
-      rest = T.slice(2).filter((t) => t.items.length);
-    if (!L.length) return T;
-    const all = !form.items.length && !look.items.length ? 0 : !rest.length || sure(G) === 1 ? 100 : SHAPE;
-    // η σκοτεινή βγαίνει τις μισές φορές από την κανονική, όσο υπάρχουν και οι δύο
-    form.pc = !form.items.length ? 0 : !look.items.length ? all : Math.round((all * 2) / 3);
-    look.pc = all - form.pc;
-    const of_ = 100 - all,
-      n = rest.reduce((k, t) => k + t.items.length, 0);
-    if (!of_) return T;
-    // ακέραια μέρη, και ό,τι περισσεύει σε όσα έχασαν τα περισσότερα στη στρογγυλοποίηση
-    rest.forEach((t) => ((t.x = (of_ * t.items.length) / n), (t.pc = Math.floor(t.x))));
-    let more = of_ - rest.reduce((k, t) => k + t.pc, 0);
-    rest.slice().sort((a, b) => b.x - b.pc - (a.x - a.pc) || rest.indexOf(a) - rest.indexOf(b)).forEach((t) => more-- > 0 && t.pc++);
+      only = sure(G) === 1, // το σίγουρο κουτί: μόνο μορφές τεράτων
+      T = [1, 2, 3].map((r) => ({ r, items: L.filter((g) => g.r === r && (!only || g.big)), pc: 0 })),
+      on = T.filter((t) => t.items.length),
+      sum = on.reduce((k, t) => k + RARITY.ODDS[t.r], 0);
+    if (!on.length) return T;
+    on.forEach((t) => (t.pc = Math.round((100 * RARITY.ODDS[t.r]) / sum)));
+    on[0].pc += 100 - on.reduce((k, t) => k + t.pc, 0);
+    // και κάθε δώρο και κάθε βαθμίδα αυστηρά πιο σπάνια από την προηγούμενη· ό,τι κόβεται πάει στην πιο συνηθισμένη
+    const each = (t) => t.pc / t.items.length;
+    for (let i = 1; i < on.length; i++) while (on[i].pc > 1 && (each(on[i]) >= each(on[i - 1]) || on[i].pc >= on[i - 1].pc)) on[i].pc--, on[0].pc++;
     return T;
   };
   const dice = () => {
@@ -174,6 +169,7 @@ const GIFTS = (() => {
       A = { position: new Float32Array(n * 3), normal: new Float32Array(n * 3), color: new Float32Array(n * 3), aGlow: new Float32Array(n * 3) },
       out = new THREE.BufferGeometry();
     let o = 0;
+    out.userData.cut = P.map((q) => q.g.attributes.position.count); // πόσες κορυφές έχει κάθε κομμάτι, με τη σειρά
     P.forEach(({ g, c, e }) => {
       A.position.set(g.attributes.position.array, o);
       A.normal.set(g.attributes.normal.array, o);
@@ -185,7 +181,7 @@ const GIFTS = (() => {
   };
   const geo = {}, // ένα από το καθένα, για αρχική και παιχνίδι μαζί
     piece = (k, make) => {
-      const m = new THREE.Mesh((geo[k] = geo[k] || melt(make())), LOOKS.trim(false));
+      const m = new THREE.Mesh((geo[k] = geo[k] || TONES.pet(k, melt(make()))), LOOKS.trim(false));
       m.castShadow = true;
       m.frustumCulled = false;
       m.userData.dyn = true;
@@ -947,7 +943,7 @@ const GIFTS = (() => {
     "knife.bone": "<g transform='rotate(45 32 32)'><path d='M27 36Q24 12 36-8 40 14 37 36z' fill='#dccfae' stroke='#4a3a28'/><path d='M27 31l-6-3 6-3M27 23l-5-4 6-2M29 14l-4-4 6-1' fill='#dccfae' stroke='#4a3a28'/><rect x='21' y='36' width='22' height='5' rx='2.4' fill='#b7a57f' stroke='#2a1c12'/><rect x='28' y='41' width='8' height='14' rx='2' fill='#3a1914'/><path d='M28 45h8M28 50h8' stroke='#b01c18' stroke-width='1.6'/>" + SK(32, 61, 0.55, "#ff4a2a") + "</g>",
     "knife.key": "<g transform='rotate(45 32 32)' stroke='#1a1210' stroke-width='1'><path d='M29.5 42V4L32-9 34.5 4V42z' fill='#8c7c6c'/><path d='M34 2h12v5h-6v4h4v4h-4v4h6v5H34z' fill='#776757'/><rect x='27' y='38' width='10' height='4' rx='1.5' fill='#a5652f'/><path fill-rule='evenodd' d='M32 41q12 0 12 12T32 66 20 53t12-12zm0 6q-6 0-6 6.5t6 6.5 6-6.5-6-6.5z' fill='#8c7c6c'/></g>",
   };
-  // Πορτρέτο μορφής (assets/ui/looks.webp: πάνω οι έξι κανονικές, κάτω οι σκοτεινές, φωτογραφίες των ίδιων των σχημάτων)
+  // Πορτρέτο μορφής (assets/ui/looks_c.webp: πάνω οι έξι κανονικές, κάτω οι σκοτεινές, φωτογραφίες των ίδιων των σχημάτων)
   const face = (id) => "--i:" + MON6.indexOf(id.replace("2", "")) + ";--r:" + (/2$/.test(id) ? 1 : 0),
     art = (g) =>
       g.big ? "<picture class=\"rdP lkP\" style=\"" + face(g.id) + "\"></picture>"
