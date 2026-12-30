@@ -685,7 +685,8 @@ function loop() {
         }
       }
       if (lvl === "up" && !climb && PL.z < 9.2 && PL.x > -12 && PL.x < 14.4 && msgT <= 0)
-        say(LAD.can() ? "The ladder. Press E to go down." : "Space: jump onto the railing.", 2200);
+        if (LAD.can()) say("The ladder. Press E to go down.", 2200);
+        else if (!GUIDE.dn) say("Space: jump onto the railing.", 2200); // όσο ο δείκτης στέλνει στη σκάλα, δεν του λέμε να πηδήξει
       KEYS.ms.forEach((g, i) => {
         const q = KEYS.pos[i];
         const act = (i === 0 && TK.s === 0) || (i === 1 && TK.s === 4) || (i === 2 && TK.s === 7) || (i === 3 && TK.s >= 3 && TK.s < 21);
@@ -967,6 +968,7 @@ function loop() {
     pitch += (0.1 - pitch) * Math.min(1, dt * 2.5);
   }
   if (state === "play" && typeof BODY !== "undefined") BODY.people(dt);
+  if (GUARD.on && state === "play") GUARD.step(dt); // ο Θάνατος δίπλα στον παίκτη (js/34b-guard.js)
   POW.after(dt);
   POW.still(dt);
   const Y = camYaw,

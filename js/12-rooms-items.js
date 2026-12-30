@@ -457,7 +457,7 @@ function tickX(dt) {
     amb.color.setHex(PRI.on ? 0x6a7c98 : AMB_IN);
   }
   if (tOn) {
-    bat = Math.max(0, bat - dt * 0.012);
+    if (!INT.on || LVL.on) bat = Math.max(0, bat - dt * 0.012); // στην αυλή ο φακός δεν φωτίζει, άρα ούτε ξοδεύει
     if (bat <= 0) {
       tOn = false;
       say("The flashlight died. It recharges while it is off.", 2500);

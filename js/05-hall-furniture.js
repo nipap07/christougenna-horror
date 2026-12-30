@@ -199,14 +199,14 @@ const frame = (x, y, z, ry, c, dark) => {
   });
   return g;
 };
-// Ξεραμένο αίμα: μια ακανόνιστη κηλίδα με πιτσιλιές και συρσίματα, τρία διαφορετικά σχέδια.
-const BLOODM = [0, 1, 2].map((k) => {
+// Παλιά υγρασία και λάδι στο πάτωμα: ακανόνιστη σκούρα κηλίδα, τρία σχέδια. Όχι κόκκινο: το παιχνίδι δεν έχει αίμα.
+const STAINM = [0, 1, 2].map((k) => {
   const c = document.createElement("canvas");
   c.width = c.height = 256;
   const x = c.getContext("2d"),
     R = Math.random,
     dot = (px, py, r, a) => {
-      x.fillStyle = "rgba(" + ((26 + R() * 40) | 0) + ",3,4," + a + ")";
+      x.fillStyle = "rgba(" + [14, 12, 10].map((v) => (v + R() * 12) | 0) + "," + a + ")";
       x.beginPath();
       x.ellipse(px, py, r, r * (0.7 + R() * 0.3), R() * 3, 0, 6.3);
       x.fill();
@@ -224,8 +224,8 @@ const BLOODM = [0, 1, 2].map((k) => {
   if (k) {
     // κάτι σύρθηκε από εδώ
     const g = x.createLinearGradient(128, 0, 256, 0);
-    g.addColorStop(0, "rgba(46,4,5,.8)");
-    g.addColorStop(1, "rgba(30,2,3,0)");
+    g.addColorStop(0, "rgba(20,17,14,.8)");
+    g.addColorStop(1, "rgba(14,12,10,0)");
     x.strokeStyle = g;
     for (let i = 0; i < 9; i++) {
       x.lineWidth = 1.5 + R() * 6;
@@ -249,9 +249,9 @@ const BLOODM = [0, 1, 2].map((k) => {
     polygonOffsetUnits: -3,
   });
 });
-let bloodN = 0;
-const blood = (x, z, r, y) => {
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(r * 3.2, r * 3.2), BLOODM[bloodN++ % 3]);
+let stainN = 0;
+const stain = (x, z, r, y) => {
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(r * 3.2, r * 3.2), STAINM[stainN++ % 3]);
   m.rotation.set(-Math.PI / 2, 0, x * 1.7 + z);
   m.position.set(x, (y || 0) + 0.024, z);
   scene.add(m);
@@ -548,7 +548,7 @@ SH.push(["N", -2.8, 2.8, 0, 3.3]);
   [12, -9, 0.5],
   [13.4, -10, 0.4],
   [-1, 2, 0.6],
-].forEach((a) => blood(a[0], a[1], a[2]));
+].forEach((a) => stain(a[0], a[1], a[2]));
 // κουπαστή με παλιά φωτάκια (τα μισά καμένα), δοκάρια, πολυέλαιος
 railRun((x, l) => box(l, 0.1, 0.2, 0x2b190f, x, IY + 0.97, 8.03));
 {

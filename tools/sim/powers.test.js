@@ -1,5 +1,5 @@
 // Ιδιότητες των ηρώων (js/34-powers.js), με εικονικό ρολόι 60 βημάτων το δευτερόλεπτο.
-// node tools/sim/powers.test.js [κουμπί|creature|τέσσερα|priest|butcher|doctor|leap|leap2|fire|general|θάνατος|mythic|τοίχοι|πίστες2|ρεκόρ]   (THREE_DIR=φάκελος του three r128)
+// node tools/sim/powers.test.js [κουμπί|creature|τέσσερα|priest|butcher|doctor|leap|leap2|fire|general|θάνατος|φύλακας|mythic|τοίχοι|πίστες2|ρεκόρ]   (THREE_DIR=φάκελος του three r128)
 const boot = require("./boot.js"), { open } = require("./levels-bot.js");
 const only = process.argv[2];
 let bad = 0;
@@ -317,10 +317,10 @@ T["αληθινός"] = async () => {
     }
     r.left = G.ev(count) - n0; for (const k in r) if (typeof r[k] === "number") r[k] = +r[k].toFixed(2); return r;
   };
-  const good = (r) => r.used && r.real && r.on && r.hit > 1.5 && r.hit < 2 && r.hid > r.hit && r.hid < 3.2 && r.gone > r.hid && r.gone < 4.5 && r.back >= 13 && !r.sil && r.left <= 0;
+  const good = (r) => r.used && r.real && r.on && r.hit > 1.5 && r.hit < 2 && r.hid > r.hit && r.hid < 3.2 && r.gone > 12.2 && r.back - r.gone < 1.2 && r.back >= r.gone && r.back >= 13 && !r.sil && r.left <= 0;
   let G = await start("shade"); ok("φορτώνει μόλις φορεθεί η μορφή", (await ready(G)) === "ready", G.ev("DEATH.state"));
   const hunt = quiet + "TK.s=14;SUM.q=[];AW.forEach(HALL.free);AW.length=0;lvl='down';jy=vy=0;PL.set(9,0,-14);camYaw=Math.PI;santa.visible=true;santa.position.set(4,0,-24);st='chase';tm=9;AL=null;GN.lost=0;GN.target=[9,-14];awT=60;for(let k=0;k<3;k++){const f=HALL.mk(k,9+Math.cos(k*1.5)*2.4,-14+Math.sin(k*1.5)*2.4);f.gd=true;AW.push(f)}";
-  for (const k of ["πρώτη", "δεύτερη"]) { G.ev(hunt); G.frame(); const r = await call(G, "[santa,...AW.map((f)=>f.g)]", "scareT=blackT=1e9"); ok("Πόλος, " + k + " κλήση: βγαίνει, απλώνει το χέρι, χάνονται, φεύγει, ξανάρχονται, τίποτα δεν μένει", good(r), r); }
+  for (const k of ["πρώτη", "δεύτερη"]) { G.ev(hunt); G.frame(); const r = await call(G, "[santa,...AW.map((f)=>f.g)]", "scareT=blackT=1e9"); ok("Πόλος, " + k + " κλήση: βγαίνει, απλώνει το χέρι, χάνονται, φυλάει, φεύγει λίγο πριν ξανάρθουν, τίποτα δεν μένει", good(r), r); }
   G.ev(hunt); G.frame(); G.ev("POW.cd=0;POW.use()"); await G.run(1); G.ev("finish(false)"); await G.run(0.2); ok("αν χάσει στη μέση, φεύγει στη στιγμή", G.ev("DEATH.gone&&!scene.children.includes(DEATH.g)"), ""); done(G);
   G = await level("lapland", "shade", 6, 0, 3); await ready(G); await G.run(1); G.ev("{const f=LVL.foes[1];f.cool=0;f.wait=0;f.un=9;f.gaze=0;f.g.visible=true;f.g.position.set(PL.x+3,0,PL.z)}camYaw=-Math.PI/2;manualT=1e9"); G.frame(); G.ev("LVL.foes[1].g.visible=true");
   const r = await call(G, "LVL.foes.map((f)=>f.g)"); ok("Λαπωνία: το ίδιο", good(r), r); G.ev("LVL.stop()"); await G.run(0.2); ok("  και στο τέλος της πίστας δεν μένει", G.ev("DEATH.gone"), ""); done(G);
@@ -409,6 +409,89 @@ T["πίστες2"] = async () => {
   }
 };
 let G;
+
+// Ο Θάνατος ως φύλακας (js/34b-guard.js): μένει κοντά, δεν περνιέται, δεν εμποδίζει, δεν αφήνει τίποτα πίσω του.
+T["φύλακας"] = async () => {
+  if (!require("fs").existsSync(__dirname + "/../../js/02h-death.js")) return console.log("     δεν υπάρχει εδώ");
+  const was = process.env.SIM_MODELS; process.env.SIM_MODELS = "models/death";
+  const ready = async (G) => { for (let i = 0; i < 150 && G.ev("DEATH.state") !== "ready"; i++) await G.run(0.1); };
+  const none = quiet + "st='out';tm=1e9;santa.visible=false;AW.forEach(HALL.free);AW.length=0;SUM.q=[];hurt=0;";
+  const M = "[GUARD.mode,GUARD.solid,DEATH.gone,Math.hypot(PL.x-GUARD.x,PL.z-GUARD.z),GUARD.mode==='on'&&!GUARD.free(GUARD.x,GUARD.z,.3),Math.hypot(cam.position.x-GUARD.x,cam.position.z-GUARD.z),PL.x,PL.z,Math.abs(PL.y-jy-GUARD.y),GUARD.mode==='on'&&GUARD.crowd(GUARD.x,GUARD.z,.4)]";
+  // κλήση: ένας κακός κοντά, και αμέσως μετά ο χώρος αδειάζει. sec: πόσο κοιτάμε μετά τη διαταγή
+  const call = (G, x, z, yaw, up) => { G.ev("POW.clear();" + none + `lvl='${up ? "up" : "down"}';climb=cPipe=false;onR=0;jy=vy=0;PL.set(${x},${up ? "IY" : 0},${z});camYaw=${yaw};manualT=1e9`); stand(G); for (let i = 0; i < 40; i++) G.frame(); G.ev("santa.visible=true;st='in';tm=99;santa.position.set(PL.x+Math.sin(camYaw)*5,0,PL.z+Math.cos(camYaw)*5);POW.cd=0"); return G.ev("POW.use()"); };
+  const watch = (G, sec, each) => {
+    const r = { n: 0, near: 0, gone: 0, long: 0, far: 0, min: 9, wall: 0, cam: 9, crowd: 0, rises: 0 }; let run = 0, vis = !G.ev("DEATH.gone");
+    for (let i = 0; i < sec * 60; i++) {
+      if (each && each(i / 60) === false) break; G.ev("hurt=0"); G.frame(); const q = G.J(M); if (q[0] === "end" || !q[0]) break;
+      r.n++; if (q[2]) (r.gone++, (r.long = Math.max(r.long, ++run))); else { run = 0; if (!vis) r.rises++; if (q[0] === "on" && q[3] < 2.8) r.near++; if (q[0] === "on") (r.far = Math.max(r.far, q[3])), (r.cam = Math.min(r.cam, q[5])); if (q[4]) r.wall++, (r.wallAt = G.J("[GUARD.x,GUARD.z,GUARD.slot,PL.x,PL.z].map((v)=>+v.toFixed(2))")); if (q[9]) r.crowd++; } vis = !q[2];
+      if (q[1] && q[8] < 0.6) r.min = Math.min(r.min, q[3]);
+    }
+    r.near = +(r.near / r.n).toFixed(3); r.long = +(r.long / 60).toFixed(2); ["min", "far", "cam"].forEach((k) => (r[k] = +r[k].toFixed(2))); return r;
+  };
+  const fine = (r) => r.min >= 0.88 && !r.wall && r.cam > 0.9;
+  let G = await start("shade"); await ready(G);
+  // LEGENDARY και MYTHIC: φυλάει όσο λείπουν οι κακοί, ως το τέλος της απουσίας
+  { const T = {}; for (const f of ["shade", "shade2"]) { G.ev(`SG_FORM.set('${f}')`); G.frame(); await ready(G); call(G, 9, -12, Math.PI); let gone = 0, on = 0, seen = 0, last = 0; for (let i = 0; i < 20 * 60 && G.ev("POW.on>0"); i++) { G.ev("hurt=0"); G.frame(); const q = G.J("[POW.gone,GUARD.mode,DEATH.gone,Math.hypot(PL.x-GUARD.x,PL.z-GUARD.z),POW.on]"); if (!q[0]) continue; gone++; if (q[1] === "on") { on++; last = q[4]; } if (!q[2] && q[3] < 2.8) seen++; } T[f] = [gone, on, seen, last * 60].map((v) => +(v / 60).toFixed(2)); }
+    ok("φυλάει ως το τέλος: Legendary 10, Mythic 12,5 δευτερόλεπτα", Math.abs(T.shade[0] - 10) < 0.1 && Math.abs(T.shade2[0] - 12.5) < 0.1 && T.shade2[2] > 12.3 && T.shade[2] > 9.8 && Math.abs(T.shade2[1] - T.shade[1] - 2.5) < 0.2, T);
+    G.ev("SG_FORM.set('shade')"); G.frame(); }
+  // ανοιχτός χώρος
+  let u = call(G, 9, -12, Math.PI); let r = watch(G, 3.2); ok("όσο διατάζει είναι στέρεος και δεν τον αγγίζει", u && r.min >= 0.88 && !r.gone, r);
+  r = watch(G, 9); ok("στέκεται δίπλα του συνέχεια ώσπου να ξανάρθουν", fine(r) && r.near > 0.93 && !r.gone && r.far < 2.8, r);
+  call(G, 9, 3, Math.PI); watch(G, 3.2); walk(G, Math.PI); r = watch(G, 5); stand(G); for (let i = 0; i < 20; i++) G.frame(); walk(G, 0); const e = watch(G, 1.5); stand(G); ok("στριμωγμένος ανάμεσα στις καρέκλες: δεν μπαίνει σε έπιπλο, και ξαναβγαίνει μόλις φύγει από εκεί", fine(r) && !r.crowd && !G.ev("DEATH.gone") && fine(e), [r, e.gone]);
+  call(G, 9.5, -7, Math.PI); watch(G, 3.2); walk(G, Math.PI); r = watch(G, 5); stand(G); ok("τον ακολουθεί όταν τρέχει, χωρίς να μείνει πίσω", fine(r) && r.near > 0.85 && !r.crowd && r.far < 3 && G.ev("PL.z") < -25, r);
+  call(G, 9, -12, Math.PI); watch(G, 3.2); r = watch(G, 9, (t) => G.ev(`camYaw=${Math.PI}+Math.sin(${t}*1.3)*3`)); ok("γυρίζει η κάμερα γύρω γύρω: ποτέ μέσα του, ποτέ πάνω στον παίκτη", fine(r) && r.near > 0.6, r);
+  // ρομπότ που πέφτει ίσια πάνω του
+  const ram = async (name, o) => {
+    let worst = 0, hit = 0, w = null, all = [];
+    for (let k = 0; k < (o.n || 4); k++) {
+      call(G, o.x, o.z, o.yaw + (o.turn || 0) * k, o.up); watch(G, 3.3 + k * 0.37);
+      if (o.at) G.ev(`PL.x=${o.x};PL.z=${o.z};GUARD.hide();DEATH.spawn(${o.at[0]},${o.at[1]},0,{y:GUARD.y,t:0,auto:false,mute:true,rise:.1});GUARD.mode='on';GUARD.solid=true;GUARD.x=${o.at[0]};GUARD.z=${o.at[1]};GUARD.slot=-1`);
+      const [x, z, gx, gz] = G.J("[PL.x,PL.z,GUARD.x,GUARD.z]"), d = Math.hypot(gx - x, gz - z), a = Math.atan2(gx - x, gz - z), far = o.far || d + 1.2, c0 = G.ev("GUARD.log.push"); let t = 0;
+      G.ev(`camYaw=${o.keep ? "camYaw" : a};manualT=1e9;STICK.on=true;STICK.x=Math.sin(camYaw-(${a}));STICK.y=Math.cos(camYaw-(${a}))`);
+      const until = (s) => { t = s; const p = G.J("[PL.x,PL.z]"); return (p[0] - x) * Math.sin(a) + (p[1] - z) * Math.cos(a) < far; }, q = watch(G, 5, until), mine = t; stand(G);
+      // ο ίδιος δρόμος χωρίς κανέναν: πόσο θα έκανε έτσι κι αλλιώς
+      G.ev(`POW.clear();PL.x=${x};PL.z=${z}`); G.frame(); G.ev(`camYaw=${o.keep ? "camYaw" : a};STICK.on=true;STICK.x=Math.sin(camYaw-(${a}));STICK.y=Math.cos(camYaw-(${a}))`); watch(G, 0.01); for (let i = 0; i < 300 && until(i / 60); i++) G.frame(); stand(G);
+      const late = mine - t; all.push(+late.toFixed(2)); if (t > 4.9) worst = 98; if (late > worst) (worst = late), (w = q); if (q.min < 0.88 || q.wall) (worst = 99), (w = q); if (G.ev("GUARD.log.push") > c0) hit++;
+    }
+    ok(name + ": περνά με το πολύ 0,7 δευτ. καθυστέρηση", worst < 0.7, [all, "επαφές " + hit, w]);
+  };
+  await ram("ίσια πάνω του, ανοιχτή αίθουσα", { x: 9, z: -12, yaw: Math.PI, turn: 1.57 });
+  await ram("  με την κάμερα ακίνητη", { x: 9, z: -12, yaw: Math.PI, turn: 1.57, keep: 1 });
+  G.ev("WS.open=true;TK.s=16");
+  await ram("πόρτα του εργαστηρίου, στέκεται στο άνοιγμα", { x: 9, z: -31.5, yaw: Math.PI, at: [9, -33.6], far: 3 });
+  await ram("διάδρομος του ορόφου", { x: 22, z: 11.5, yaw: Math.PI / 2, at: [24, 11.5], up: 1 });
+  await ram("γωνία: ο παίκτης μέσα, εκείνος μπροστά του", { x: 13.8, z: -30.5, yaw: -Math.PI / 4, at: [12.9, -29.4], far: 2.6 });
+  // περιπλάνηση: δύο λεπτά με τυχαία στροφή κάθε τόσο, ο φύλακας πάντα εδώ. Πόσο τον κράτησε το πολύ μία επαφή;
+  for (const [name, x, z, up] of [["αίθουσα", 9, -12, 0], ["εργαστήριο", 9, -45, 0], ["όροφος: διάδρομος", 24, 11.5, 1], ["μπαλκόνι", -5, 11, 1], ["αίθουσα των τεράτων", -20, -8, 0]]) {
+    let seed = 7, a = 0, next = 0, push = 0; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647; const from = G.ev(up ? "'up'" : "'down'");
+    call(G, 9, -12, Math.PI); watch(G, 3.2); G.ev(`lvl='${from}';PL.set(${x},${up ? "IY" : 0},${z});TK.s=16;HALL.on=true`);
+    const q = watch(G, 60, (t) => { if (t > next) (a += (rnd() - 0.5) * 4), (next = t + 0.6 + rnd() * 1.6); push = Math.max(push, G.ev(`POW.on=9;HALL.figs.forEach((f)=>f.g.visible=false);camYaw=${a};STICK.on=true;STICK.x=0;STICK.y=1;GUARD.push`)); }); stand(G);
+    ok("περιπλάνηση, " + name, fine({ ...q, cam: 9, wall: q.wall > 4 }) && push < 0.45 && q.near > 0.3, { ...q, push: +push.toFixed(2), at: G.J("[PL.x,PL.z].map((v)=>+v.toFixed(1))"), out: G.ev("GUARD.log.out"), st: G.J("[state,TLK.on,POW.on,TK.s,GUARD.mode]") });
+  }
+  // σωλήνας / σκάλα: λείπει, και ξαναβγαίνει
+  call(G, 9, 3, Math.PI); watch(G, 4); G.ev("climb=true;PL.y=3;cy=3"); r = 0; for (let i = 0; i < 90; i++) { G.ev("climb=true;cWall=false;cy=3;STICK.on=false"); G.frame(); if (i > 30 && !G.ev("DEATH.gone")) r++; } G.ev("climb=false;lvl='down';jy=vy=0;PL.set(9,0,3)"); let b = 0; for (; b < 240 && G.ev("DEATH.gone"); b++) G.frame(); ok("στη σκάλα λείπει, και όταν πατήσει κάτω ξαναβγαίνει", !r && b < 90, [r, (b / 60).toFixed(2)]);
+  call(G, 9, -12, Math.PI); watch(G, 4); G.ev("lvl='up';PL.set(-6,IY,11)"); G.frame(); r = watch(G, 5); ok("μπαλκόνι: ξαναβγαίνει δίπλα του, πάνω", G.ev("Math.abs(GUARD.y-IY)<.01") && r.near > 0.6 && fine(r), r);
+  G.ev(none + "climb=false;lvl='down';jy=vy=0;PL.set(9,0,-12)"); await G.run(0.5);
+  // χάνεται στη στιγμή
+  const n0 = G.ev("scene.children.length"); call(G, 9, -12, Math.PI); watch(G, 5); G.click("#exBtn"); await G.run(0.1); ok("παύση: χάνεται", G.ev("state") === "paused" && G.ev("DEATH.gone&&!DEATH.g.visible"), ""); G.ev("document.getElementById('pause').lastChild.onclick()"); b = 0; for (; b < 200 && G.ev("DEATH.gone"); b++) G.frame(); ok("  και μετά ξαναβγαίνει", b < 60, b);
+  G.ev("TLK.on=true"); await G.run(0.15); ok("διάλογος: χάνεται", G.ev("DEATH.gone&&!GUARD.solid"), ""); G.ev("TLK.on=false");
+  G.ev("startPrison()"); await G.run(1.2); ok("αλλαγή τόπου: δεν τον ακολουθεί", G.ev("DEATH.gone&&!GUARD.on"), G.ev("GUARD.mode"));
+  // φυλακή
+  G.ev(none + "PRI.free=true;PRI.gp=0;PRI.gsI=99;PRI.vt=99;PL.set(0,0,-192);camYaw=0;jy=0;POW.cd=0;PRI.g[0].g.position.set(0,0,-188)"); await G.run(0.6); u = G.ev("POW.use()"); watch(G, 3.2); r = watch(G, 9); ok("φυλακή: φυλάει και εδώ", u && fine(r) && r.near > 0.6, r);
+  await G.run(2); ok("δεν μένει τίποτα", G.ev("!GUARD.on&&DEATH.gone&&!DEATH.keep&&!scene.children.includes(DEATH.g)"), ""); void n0; done(G);
+  // χωρίς μοντέλο: η σιλουέτα είναι κι αυτή στέρεη, κάνει στην άκρη, και φεύγει μόνη της
+  G = await start("shade"); G.ev("DEATH.state='bad';DEATH.load=()=>Promise.resolve(false)"); u = call(G, 9, -12, Math.PI); for (let i = 0; i < 70; i++) G.frame(); { let min = 9, t = 0; const p = G.J("[GUARD.x,GUARD.z,PL.x,PL.z]"), a = Math.atan2(p[0] - p[2], p[1] - p[3]), sil = G.ev("POW.sil()"); walk(G, a); for (; t < 180; t++) { G.ev(`camYaw=${a}`); G.frame(); const m = G.J(M); if (m[1]) min = Math.min(min, m[3]); if ((m[6] - p[2]) * Math.sin(a) + (m[7] - p[3]) * Math.cos(a) > 3) break; } stand(G); await G.run(4); ok("σιλουέτα (το μοντέλο δεν κατέβηκε): στέρεη, δεν κλείνει τον δρόμο, φεύγει", u && sil && min >= 0.88 && t < 90 && !G.ev("POW.sil()") && G.ev("POW.gone"), [+min.toFixed(2), (t / 60).toFixed(2)]); } done(G);
+  // πίστες: ρομπότ που παίζει ολόκληρη την πίστα με τον φύλακα δίπλα του όσο γίνεται
+  const { play } = require("./levels-bot.js");
+  if (!process.env.FAST) for (const id of ["lapland", "iceland", "greenland"]) for (const form of id === "lapland" ? ["shade", "shade2"] : ["shade"]) {
+    let rr, q, i = 0; do { G = J(await open(id)); G.ev(`SG_FORM.set('${form}')`); await ready(G); q = { n: 0, vis: 0, near: 0, min: 9, wall: 0, cam: 9, uses: 0, out: 0, wallAt: 0 };
+      rr = await play(G, { quiet: true }, 420, () => { if (G.ev("POW.can()") && G.ev("POW.use()")) q.uses++; if (!G.ev("GUARD.on")) return; const m = G.J(M); if (m[0] === "end") return; q.n++; if (!m[2]) { q.vis++; if (m[3] < 2.8) q.near++; if (m[0] === "on") q.cam = Math.min(q.cam, m[5]); if (m[4]) (q.wall++, (q.wallAt = [m[6], m[7] - 400].map((v) => +v.toFixed(1)))); } if (m[1]) q.min = Math.min(q.min, m[3]); });
+      q.out = G.ev("GUARD.log.out"); } while (!rr.won && ++i < 3);
+    ["min", "cam"].forEach((k) => (q[k] = +q[k].toFixed(2))); q.vis = +(q.vis / q.n).toFixed(2); q.near = +(q.near / q.n).toFixed(2);
+    ok(id + " (" + form + "): ολόκληρη η πίστα με φύλακα, ποτέ μέσα στον παίκτη ή σε τοίχο", rr.won && q.uses > 0 && q.min >= 0.88 && !q.wall && q.near > 0.35, [rr.t.toFixed(0) + "″", "προσπάθεια " + (i + 1), q]); await G.run(0.3); ok("  στο τέλος δεν μένει", G.ev("DEATH.gone&&!GUARD.on"), ""); done(G);
+  }
+  if (was === undefined) delete process.env.SIM_MODELS; else process.env.SIM_MODELS = was;
+};
 
 T["ρεκόρ"] = async () => {
   const S = new Map([["nk_best", "900"], ["sg_players", JSON.stringify({ active: "a", list: [{ id: "a", name: "A", best: 900, last: 100, games: 3, chap: 0, hist: [], keys: {}, lv: { pole: { best: 900, last: 100, games: 3, done: true, md: 2, tm: 1500, stars: 1 }, lapland: { best: 400, last: 1, games: 1, done: true, stars: 2, md: 1, tm: 300 } } }] })]]);

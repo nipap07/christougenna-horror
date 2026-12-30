@@ -75,9 +75,7 @@ const POW = (() => {
   const hero = () => (window.SG_FORM ? (N[base(SG_FORM.now())] ? base(SG_FORM.now()) : "") : "");
   // Σκηνές της ιστορίας: διάλογοι, αυλή, η αρπαγή από τον Στρατηγό, επιθεώρηση, σκάλες ανάμεσα σε χώρους, το τέλος.
   const busy = () =>
-    state !== "play" || TLK.on || AMB.on || yard() || INT.enter || hurt >= 0.999 || P8.end || SHOCK.on || +$("fade").style.opacity > 0.02 ||
-    (PRI.on && (PRI.vph === 1 || PRI.vph === 2 || PRI.done || PRI.kp)) ||
-    (LVL.on && (!!LVL.ride || LVL.outro || LVL.won || LVL.lock > 0));
+    state !== "play" || hurt >= 0.999 || S.scene();
   const floorOK = () => !climb && !cPipe && !onR && vy === 0 && jy < 0.05 && !(PRI.on && !PRI.free);
   // ο «Στρατηγός» κάθε τόπου: ο ίδιος, το ρομπότ του στη φυλακή, το τέρας της πίστας
   const boss = () => {
@@ -151,6 +149,7 @@ const POW = (() => {
   };
   const end = () => {
     if (S.key === "archiereas") halt(false);
+    if (GUARD.on) GUARD.stop();
     if (S.scared) comeBack();
     if (S.key === "santa" && house() && st === "chase") GN.lost = Math.max(GN.lost, 4.5); // ο αληθινός σε έχει σχεδόν χάσει: χρειάζονται άλλα 2,5 δευτερόλεπτα κρυμμένος
     S.on = S.order = 0;
@@ -519,7 +518,7 @@ const POW = (() => {
 
   // ==== THE DEATHBRINGER: ο Θάνατος ====
   // Βγαίνει από καπνό δίπλα στον παίκτη. Όσοι κακοί είναι εκεί οπισθοχωρούν κοιτώντας τον, γυρίζουν την πλάτη, φεύγουν και χάνονται
-  // στο σκοτάδι. Μετά από λίγο ξανάρχονται από μακριά. Η ιστορία και οι σκηνοθέτες των πιστών δεν το ξέρουν: κάθε καρέ, αφού
+  // στο σκοτάδι. Ως τότε ο Θάνατος φυλάει δίπλα του (js/34b-guard.js). Μετά από λίγο ξανάρχονται από μακριά. Η ιστορία και οι σκηνοθέτες των πιστών δεν το ξέρουν: κάθε καρέ, αφού
   // κουνήσουν τους εχθρούς τους, εδώ κρύβονται και κρατιούνται εκεί που χάθηκαν (banish). Οι σκηνές που παίζονται μία φορά
   // (act) δεν πειράζονται ποτέ: ό,τι πρέπει να φανεί, φαίνεται.
   const isRun = () => (LVL.on ? !!(FEAR.on && FEAR.info().run) : !PRI.on && TK.s === 22);
@@ -599,13 +598,14 @@ const POW = (() => {
         z = PL.z + Math.cos(a0 + a) * r;
       if ([0.5, 1].every((k) => BODY.free(PL.x + (x - PL.x) * k, PL.z + (z - PL.z) * k))) return [x, z];
     }
-    return [PL.x + Math.sin(a0) * 0.9, PL.z + Math.cos(a0) * 0.9];
+    return null; // σωλήνας, σκάλα, στενό πέρασμα: δεν έχει χώρο. Οι κακοί φεύγουν, και εκείνος βγαίνει μόλις βρεθεί (js/34b-guard.js)
   };
   function summonDeath() {
     const L = prey().sort((a, b) => hyp(a.g.position.x - PL.x, a.g.position.z - PL.z) - hyp(b.g.position.x - PL.x, b.g.position.z - PL.z)),
       n = E,
       to = L[0].g.position,
-      [x, z] = where_(to),
+      at = GUARD.spot(Math.atan2(to.x - PL.x, to.z - PL.z)) || (climb || cPipe ? null : where_(to)),
+      [x, z] = at || [PL.x, PL.z],
       D = body();
     S.scared = true;
     S.gone = false;
@@ -615,10 +615,12 @@ const POW = (() => {
     S.on = n.flee + (S.last ? n.last : n.t);
     n.now = S.on; // για το δαχτυλίδι
     const ry = Math.atan2(to.x - x, to.z - z),
-      real = !!D && D.spawn(x, z, ry, { y: PL.y - jy }) === true;
-    Object.assign(DH, { t: 0, on: true, left: false, real, x, y: PL.y - jy, z });
-    if (!real) DH.g.position.set(x, DH.y - 2.4, z), (DH.g.rotation.y = ry), (DH.g.visible = true);
-    if (!real) for (let i = 0; i < 4; i++) smoke(x + Math.sin(i * 1.7) * 0.4, DH.y + 0.4 + i * 0.5, z + Math.cos(i * 1.7) * 0.4, 1.7, 1.5 + i * 0.15);
+      real = !!at && !!D && D.spawn(x, z, ry, { y: PL.y - jy, t: 0, list: CAMW.list }) === true,
+      sil = !!at && !real;
+    Object.assign(DH, { t: 0, on: true, left: false, real: !sil, x, y: PL.y - jy, z });
+    GUARD.start(x, DH.y, z, at ? real : null);
+    if (sil) DH.g.position.set(x, DH.y - 2.4, z), (DH.g.rotation.y = ry), (DH.g.visible = true);
+    if (sil) for (let i = 0; i < 4; i++) smoke(x + Math.sin(i * 1.7) * 0.4, DH.y + 0.4 + i * 0.5, z + Math.cos(i * 1.7) * 0.4, 1.7, 1.5 + i * 0.15);
     if (!real) snd(44, 2.2, "sine", 0.6, -14), snd(88, 1.6, "triangle", 0.22, -40), noise(0.9, 0.16);
     if (LVL.on && LVL.id === "greenland" && !S.last) {
       const G = GREEN.state(); // κάτω από τον πάγο: βουτά και απομακρύνεται, και το χτύπημα που ετοίμαζε χάνεται
@@ -628,6 +630,11 @@ const POW = (() => {
     }
   }
   S.sil = () => DH.g.visible; // φαίνεται η πρόχειρη σιλουέτα;
+  S.silOut = () => (DH.t = Math.max(DH.t, N.shade.flee + 0.9)); // την έσπρωξε ο παίκτης: βυθίζεται αμέσως
+  // σκηνή της ιστορίας: ο φύλακας χάνεται στη στιγμή (js/34b-guard.js)
+  S.scene = () =>
+    TLK.on || AMB.on || yard() || INT.enter || P8.end || SHOCK.on || +$("fade").style.opacity > 0.02 ||
+    (PRI.on && (PRI.vph === 1 || PRI.vph === 2 || PRI.done || PRI.kp)) || (LVL.on && (!!LVL.ride || LVL.outro || LVL.won || LVL.lock > 0));
   const deathTick = (dt) => {
     if (!DH.on) return;
     DH.t += dt;
@@ -637,7 +644,8 @@ const POW = (() => {
       DH.left = true;
       if (!DH.real) for (let i = 0; i < 3; i++) smoke(DH.x, DH.y + 0.4 + i * 0.6, DH.z, 1.8, 1.4);
     }
-    if (DH.t > stay + 3) (DH.on = false), (DH.g.visible = false);
+    if (DH.t > stay + 1) DH.g.visible = false;
+    if (DH.t > stay + 3) DH.on = false;
   };
   const vanish = (q, quiet) => {
     const p = q.g.position;
@@ -810,7 +818,7 @@ const POW = (() => {
       S.flee = 0;
       S.was = "";
     }
-    if (DH.on && DH.real && DEATH.clear) DEATH.clear();
+    if (GUARD.on) GUARD.stop();
     DH.on = false;
     DH.g.visible = false;
     late.splice(0).forEach((h) => (h.g.visible = true));
@@ -1040,6 +1048,7 @@ const POW = (() => {
     S.n++;
     if (state !== "play") {
       if (state === "over" && (S.on > 0 || S.jump || S.shot || S.oil.length || S.fire)) clear();
+      if (GUARD.on) GUARD.hide(); // παύση: δεν μένει στην εικόνα
       if (bKey) paint();
       return;
     }

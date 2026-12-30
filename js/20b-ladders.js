@@ -117,6 +117,7 @@ const LAD = {
     return l === undefined ? null : l;
   };
   LAD.can = () => {
+    if (INT.on && !LVL.on) return INT.dlgOn || TLK.on || $("note").style.display === "block"; // στην αυλή μόνο προχωρά τα λόγια
     if (climb || INT.on || PRI.on || TLK.on || TK.s >= 22) return true; // εκεί το ίδιο κουμπί κάνει και άλλες δουλειές
     const x = PL.x,
       z = PL.z;
