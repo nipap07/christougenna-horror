@@ -175,6 +175,7 @@ const LOOKS = {};
   };
 
   LOOKS.dark = (on) => (DARK.value = on ? 1 : 0);
+  LOOKS.env = { T, DARK, NOISE }; // τα ίδια ρολόγια για τις δύο εμφανίσεις του js/02h-mythic.js
 
   // ---- Ο παγωμένος Δήμιος ----
   LOOKS.demios = {

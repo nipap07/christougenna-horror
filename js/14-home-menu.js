@@ -51,8 +51,8 @@
     plasma: { n: "Creature", i: "😈", c: { coat: 0x3a4048, pants: 0x1c1c1f } },
     shade: { n: "The Deathbringer", i: "👻", c: { coat: 0x101014, pants: 0x101014 } },
   };
-  // Η σκοτεινή εμφάνιση κάθε τέρατος (js/02f-looks.js): δώρο-έκπληξη του δρόμου, όπως και η κανονική.
-  const DARKS = ["nutcracker", "giatros", "archiereas", "chasapis", "thermastis", "plasma"];
+  // Η σκοτεινή εμφάνιση κάθε τέρατος (js/02f-looks.js), του General και του Deathbringer (js/02h-mythic.js): δώρο-έκπληξη του δρόμου, όπως και η κανονική.
+  const DARKS = ["nutcracker", "giatros", "archiereas", "chasapis", "thermastis", "plasma", "santa", "shade"];
   DARKS.forEach((k) => (FORMS[k + "2"] = Object.assign({ of: k }, FORMS[k])));
   let FORM = "survivor";
   try {
