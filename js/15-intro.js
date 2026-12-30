@@ -812,7 +812,7 @@ function outsideStep(dt) {
       // σε πρόλαβε: τρόμαγμα και πίσω στο χολ
       INT.p = 12;
       INT.fade = true;
-      scare(true, backInside);
+      if (!CAUGHT.show(backInside, santa)) scare(true, backInside); // ο ίδιος ο Στρατηγός (js/21b-caught.js)
     }
   }
 }

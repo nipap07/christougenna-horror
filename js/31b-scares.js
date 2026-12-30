@@ -316,6 +316,7 @@ const FEAR = (() => {
   };
   const hitBy = (f, v) => {
     hurt = Math.min(1, hurt + POW.hp(v));
+    if (hurt >= 0.999) CAUGHT.by(f.g); // αυτός του πήρε την τελευταία ζωή
     F.log.push([+F.t.toFixed(2), "hit"]);
     play("cry", 0.9, X(f), Z(f), true);
     if (typeof snd === "function") snd(210, 0.5, "sawtooth", 0.35, -120);

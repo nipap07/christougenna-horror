@@ -149,6 +149,7 @@ function reset() {
   MK.got = false;
   mkM.visible = true;
   deathBy = "";
+  if (typeof CAUGHT !== "undefined") CAUGHT.stop();
   CARRY = null;
   rend.domElement.style.filter = "";
   $("note").style.display = "none";
@@ -226,15 +227,10 @@ function finish(win) {
   if (win && !all) dif++;
   $("go").innerHTML = ICONS.html(all ? "▶" : win ? "🌙" : "↺") + (all ? "Continue" : win ? "Next night" : "Retry");
   $("hm").style.display = win && !all ? "none" : "";
-  if (win || deathBy === "fall" || deathBy === "bomb") $("ov").style.display = "flex";
-  else
-    scare(
-      true,
-      () => {
-        $("ov").style.display = "flex";
-      },
-      0,
-    );
+  const open = () => ($("ov").style.display = "flex");
+  if (win || deathBy === "fall" || deathBy === "bomb") open();
+  else if (CAUGHT.show(open)) return; // αυτός που τον έπιασε, με τον δικό του ήχο (js/21b-caught.js)
+  else scare(true, open, 0); // δεν τον έπιασε κανείς: το κόκκινο μάτι
   if (!win) snd(90, 0.9, "sawtooth", 0.5, -60);
 }
 $("go").onclick = () => {

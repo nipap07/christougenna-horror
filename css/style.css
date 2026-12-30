@@ -4601,6 +4601,51 @@ html.hold #load {
   }
 }
 
+/* Ποιος σε έπιασε (js/21b-caught.js): το τέρας ζωγραφίζεται στον καμβά, στα αριστερά· τα κουμπιά μένουν δεξιά και δεν το κρύβουν */
+html.caught body > *:not(canvas):not(#ov):not(#fade) {
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+html.caught #ov {
+  gap: 10px;
+  padding: 10px calc(18px + var(--sar)) 10px 71%;
+  background: linear-gradient(90deg, rgba(3, 1, 2, 0) 60%, rgba(3, 1, 2, 0.72) 78%);
+  animation: caughtIn 0.35s ease-out;
+}
+html.caught #ov .btns {
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+}
+html.caught #ov button {
+  min-width: 0;
+  width: 100%;
+}
+html.caught #ov h1 .ic {
+  width: 40px;
+  height: 40px;
+}
+html.caught #ov p {
+  gap: 4px 14px;
+  margin: 0;
+  width: 100%;
+  font-size: 1.05rem;
+}
+html.caught #ov p .rdE {
+  flex-wrap: wrap;
+  width: 100%;
+  gap: 6px 10px;
+}
+html.caught .rdE .t {
+  flex: 1 1 50px;
+  min-width: 50px;
+}
+@keyframes caughtIn {
+  from {
+    opacity: 0;
+  }
+}
+
 /* αναφορά φόρτωσης, μόνο με το κλειδί δοκιμών (js/40b-stages.js) */
 #ldRep {
   position: absolute;
