@@ -1271,20 +1271,24 @@ FEAR.add(
       if (r.in) (r.in = r.own = null), hide(q), dim(warm, 0, 0.1);
       if (r.fl < 0) (r.fl = 0), once("floes"), play("crack", 1, x, z - 4, true); // χωρίς εικονίδιο εδώ: θα έκρυβε το πρώτο του σκαρφάλωμα
       r.fl += dt;
-      G.perch = perch(dt, q, r, x, z); // στέκεται εκεί που δεν πατά κανείς άλλος
-      if (G.perch) return;
-      once("chase");
       // η λεπτή γέφυρα δεν αντέχει το βάρος του
       const b = LVL.here.pads.find((p) => p.thin),
-        fz = Z(q);
+        fz = Z(q),
+        snap = (X0, Z0) => {
+          r.brk = true;
+          LVL.block.push({ x0: b.x0 - 1, x1: b.x1 + 1, z0: b.z0 + 1.6, z1: Math.min(b.z1 - 1.4, z > b.z0 && z < b.z1 + 1 && x < 48.5 ? z - 1.2 : b.z1 - 1.4) });
+          S.bridge.children.forEach((m) => (m.visible = false));
+          openHoleFx(X0, Z0);
+          once("bridge");
+        };
+      G.perch = perch(dt, q, r, x, z); // στέκεται εκεί που δεν πατά κανείς άλλος
+      if (r.seen > 1 && !r.brk && !LVL.inPad(b, x, z)) snap(46, (b.z0 + b.z1) / 2); // είχε μείνει πολύ πίσω (js/34-powers.js): τη σπάει από κάτω, κολυμπώντας
+      if (G.perch) return;
+      once("chase");
       if (LVL.inPad(b, x, z) && (G.cr -= dt) <= 0 && LVL.sp > 1) (G.cr = 0.16), stamp(FX.cr, x + U(-0.5, 0.5), z - 0.6 + U(-0.3, 0.3), 0.9, 4, 8), play("tick", 0.9, x, z), G.bc || ((G.bc = true), play("crack", 0.9, x, z, true));
       if (!r.brk && LVL.inPad(b, X(q), fz) && fz > 47.5 && !(LVL.inPad(b, x, z) && z < fz + 2.2)) {
-        r.brk = true;
-        LVL.block.push({ x0: b.x0 - 1, x1: b.x1 + 1, z0: b.z0 + 1.6, z1: Math.min(b.z1 - 1.4, z > b.z0 && z < b.z1 + 1 && x < 48.5 ? z - 1.2 : b.z1 - 1.4) });
-        S.bridge.children.forEach((m) => (m.visible = false));
-        openHoleFx(X(q), fz);
+        snap(X(q), fz);
         r.sunk = R.under;
-        once("bridge");
       }
       if (r.sunk > 0) {
         r.sunk -= dt;

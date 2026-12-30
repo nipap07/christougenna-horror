@@ -667,6 +667,7 @@ const POW = (() => {
       if (h.k === "foe") {
         const f = h.o;
         if (act(f)) continue;
+        if (LVL.id !== "greenland" || S.last) h.g.visible = false; // όσο μακριά κι αν είναι
         f.st = 0;
         f.chase = 0;
         f.cool = Math.max(f.cool, 0.3);
@@ -695,7 +696,9 @@ const POW = (() => {
     const px = PL.x,
       pz = PL.z - OZ,
       e = LVL.d.exit,
-      F = FEAR.nav.flow({}, px, pz);
+      F = FEAR.nav.flow({}, px, pz),
+      R = S.last && LVL.id === "greenland" && FEAR.info().run, // ξαναβγαίνει πίσω του, και πριν από τη λεπτή γέφυρα αν δεν την έχει σπάσει ακόμη
+      zm = R ? Math.min(pz - 8, R.brk ? 999 : 47) : 999;
     let b = null,
       bs = -1e9;
     for (let i = 0; i < 90; i++) {
@@ -707,13 +710,13 @@ const POW = (() => {
       const w = FEAR.nav.far(F, x, z);
       if (w > 60) continue; // δεν φτάνει ως εδώ
       const front = Math.cos(a - camYaw) > 0.4,
-        // στο τελικό κυνηγητό ποτέ ανάμεσα στον παίκτη και στην έξοδο
-        ahead = S.last && hyp(x - e.x, z - e.z) < hyp(px - e.x, pz - e.z) + 4,
+        // στο τελικό κυνηγητό ποτέ πιο κοντά στην έξοδο απ' όσο ήταν ο ίδιος: ό,τι τον περιμένει στον δρόμο (η γέφυρα που σπάει) θα γίνει
+        ahead = R ? z > zm : S.last && hyp(x - e.x, z - e.z) < Math.max(hyp(px - e.x, pz - e.z) + 4, hyp(h.x - e.x, h.z - OZ - e.z) - 0.5),
         s = -Math.abs(w - 16) - (front ? 12 : 0) - (ahead ? 40 : 0);
       if (s > bs) (bs = s), (b = [x, z]);
     }
     const d0 = hyp(h.x - px, h.z - OZ - pz);
-    return b && (d0 < 9 || !S.last) && !(bs < -40 && d0 > 6) ? [b[0], b[1] + OZ] : [h.x, h.z];
+    return b && (d0 < 9 || (R && bs > -40) || !S.last) && !(bs < -40 && d0 > 6) ? [b[0], b[1] + OZ] : [h.x, h.z];
   };
   function comeBack() {
     const L = S.hid;

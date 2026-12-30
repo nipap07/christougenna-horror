@@ -161,7 +161,7 @@ const QUAD = (() => {
         end = B[ne],
         o = o1 + ((((o2 - o1 + 0.5) % 1) + 1) % 1 - 0.5) * ga, // από τον κοντύτερο δρόμο
         u = (Q.ph + o + 1) % 1,
-        h = (arm ? 0.1 : 0.13) * k, // ύψος του καρπού και του αστραγάλου πάνω από το πάτωμα
+        h = (arm ? 0.115 : 0.13) * k, // ύψος του καρπού και του αστραγάλου πάνω από το πάτωμα
         x = (arm ? 0.21 : 0.17) * k * s,
         reachF = (sp * ST) / f / 2;
       up.getWorldPosition(a0);
@@ -190,7 +190,7 @@ const QUAD = (() => {
       T.copy(L.at);
       T.y += lift;
       const roll = L.down ? ss((u / ST - 0.55) / 0.45) * go : 1 - 0.8 * ss((u - ST) / (1 - ST));
-      if (arm && L.down) T.y += Math.sin(roll * 0.6) * 0.2 * k; // ο καρπός σηκώνεται πάνω από τα δάχτυλα, που μένουν στο πάτωμα
+      if (arm) T.y += Math.sin(roll * 0.6) * 0.22 * k; // ο καρπός σηκώνεται πάνω από τα δάχτυλα, που μένουν στο πάτωμα
       // αγκώνες έξω και πίσω, γόνατα μπροστά και λίγο έξω
       if (arm) bend.copy(R).multiplyScalar(s * 0.75).addScaledVector(F, -0.55).addScaledVector(Y, 0.5);
       else bend.copy(F).addScaledVector(R, s * 0.38).addScaledVector(Y, 0.25);
