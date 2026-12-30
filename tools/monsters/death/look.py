@@ -12,7 +12,7 @@ def shoot(eye, at, fov, w, h, v, f, col, nr):
 VIEW = dict(front=((0, 1.5, 6.2), (0, 1.38, 0), 28), side=((6.2, 1.5, 0), (0, 1.38, 0), 28), back=((0, 1.5, -6.2), (0, 1.38, 0), 28), pic=((.25, .95, 3.3), (.06, 1.78, 0), 44), hood=((.3, 2.3, 1.5), (0, 2.25, 0), 30))
 if __name__ == "__main__":
     V, Fc, Nr, K, n0 = [], [], [], [], 0; COL = dict(under=(.16, .11, .08), hood=(.12, .115, .12), mantle=(.13, .12, .125), cowl=(.13, .12, .125))
-    for q in ["gown", "under", "mantle", "cowl", "sleeveL", "sleeveR", "hood"]:
+    for q in ["gown", "under", "over", "mantle", "cowl", "sleeveL", "sleeveR", "hood"]:
         try: d = np.load(f"{WORK}/{q}.npz")
         except Exception: continue
         P = d["P"].astype(float); f = grid_faces(*P.shape[:2], bool(d["wrap"]), d["f"] > 0); V.append(P.reshape(-1, 3)); Fc.append(f + n0); Nr.append(grid_normals(P, d["wrap"]).reshape(-1, 3)); K.append(np.tile(COL.get(q, (.10, .092, .095)), (P.size // 3, 1))); n0 += P.size // 3

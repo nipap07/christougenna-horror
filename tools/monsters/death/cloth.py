@@ -19,8 +19,8 @@ def simulate(P, pin, rh, rv, f, wrap, caps, belt=None, wind=(0, 0, 0), under=Non
     return p.reshape(P.shape)
 cap = lambda a, b, r, q=None: [*a, *b, r, q or r]
 j = J
-TORSO = [cap((-.10, 1.05, 0), (-.11, 1.80, -.01), .15, .17), cap((.10, 1.05, 0), (.11, 1.80, -.01), .15, .17), cap((-.22, 1.90, -.01), (.22, 1.90, -.01), .10), cap((-.10, 1.98, -.01), (.10, 1.98, -.01), .10), cap((0, 1.95, -.02), (0, 2.2, .0), .12, .10),
-         cap((-.10, 1.55, 0), (-.34, 0, -.03), .15, .30), cap((.10, 1.55, 0), (.34, 0, -.03), .15, .30), cap((0, 1.55, .02), (.03, 0, .20), .15, .24), cap((0, 1.55, -.03), (0, 0, -.28), .14, .36)]
+TORSO = [cap((-.10, 1.05, 0), (-.11, 1.80, -.01), .15, .17), cap((.10, 1.05, 0), (.11, 1.80, -.01), .15, .17), cap((-.21, 1.965, -.01), (.21, 1.965, -.01), .115), cap((-.10, 2.06, -.01), (.10, 2.06, -.01), .10), cap((-.12, 1.75, -.01), (.12, 1.75, -.01), .19), cap((0, 1.95, -.02), (0, 2.25, -.01), .12, .10),
+         cap((-.10, 1.55, 0), (-.22, 0, -.01), .15, .27), cap((.10, 1.55, 0), (.22, 0, -.01), .15, .27), cap((0, 1.55, .02), (.0, 0, .07), .15, .25), cap((0, 1.55, -.03), (0, 0, -.12), .14, .27)]
 ARMS = [cap(j["armR"], j["foreR"], .085, .075), cap(j["foreR"], j["handR"], .07, .058), cap(j["armL"], j["foreL"], .085, .075), cap(j["foreL"], j["handL"], .07, .058)]
 def tube(nv, nu, path, circ, L):  # path: (s, ημιάξονας x, ημιάξονας z, y, κέντρο z)
     s = np.linspace(0, 1, nv); q = np.array(path, float); A = np.stack([np.interp(s, q[:, 0] / L, q[:, k]) for k in (1, 2, 3, 4)], 1)
@@ -28,13 +28,13 @@ def tube(nv, nu, path, circ, L):  # path: (s, ημιάξονας x, ημιάξο
     c = np.interp(s, np.linspace(0, 1, len(circ)), circ); return P, np.repeat((c / nu)[:, None], nu, 1), np.full((nv - 1, nu), L / (nv - 1)), s
 GAPS = {}
 def gown():
-    L = 2.50; nv, nu = 196, 360; circ = [.9, 2.3, 3.3, 4.4, 5.8, 7.4, 9.0]
-    P, rh, rv, s = tube(nv, nu, [(0, .125, .12, 2.10, 0), (.24, .36, .20, 2.03, 0), (.9, .42, .34, 1.45, 0), (1.3, .55, .48, 1.12, 0), (L, 1.15, 1.05, .10, -.06)], circ, L)
+    L = 2.50; nv, nu = 196, 360; circ = [.9, 2.3, 3.0, 3.6, 4.3, 5.0, 5.6]
+    P, rh, rv, s = tube(nv, nu, [(0, .125, .12, 2.17, 0), (.24, .36, .20, 2.10, 0), (.9, .40, .32, 1.47, 0), (1.3, .46, .40, 1.12, 0), (L, .80, .66, .07, -.03)], circ, L)
     P[:30, :, 1] -= (.05 * ss(0, 1, np.cos(np.arange(nu) / nu * 6.2832)))[None] * ss(29, 0, np.arange(30))[:, None]
-    f = tears(nv, nu, circ, L, GAPS["gown"], 11, .24, .34)
-    sm = s * L; k = np.exp(-((sm - .86) / .035) ** 2); belt = np.zeros((nv, nu, 4)); m = k > .3; belt[m] = [0, .30, .25, 0]
+    f = tears(nv, nu, circ, L, GAPS["gown"], 11, .16, .55)
+    sm = s * L; k = np.exp(-((sm - .73) / .035) ** 2); belt = np.zeros((nv, nu, 4)); m = k > .3; belt[m] = [0, .285, .235, 0]
     pin = np.zeros((nv, nu), bool); pin[:2] = True
-    x = P[..., 0]; wind = np.zeros(P.shape); lo = ss(.55, 1, s)[:, None]; wind[..., 0] = lo * (5.0 * np.sign(x) * ss(0, .5, np.abs(x)) + 1.2); wind[..., 2] = -1.0 * lo + 4.4 * lo * np.sign(P[..., 2]) * ss(0, .4, np.abs(P[..., 2])) - 1.2 * lo * (P[..., 2] < 0); wind[..., 1] = lo * 3.0
+    x = P[..., 0]; wind = np.zeros(P.shape); lo = ss(.55, 1, s)[:, None]; wind[..., 0] = lo * (2.2 * np.sign(x) * ss(0, .5, np.abs(x)) + .3); wind[..., 2] = -1.0 * lo + 1.6 * lo * np.sign(P[..., 2]) * ss(0, .4, np.abs(P[..., 2])) - .8 * lo * (P[..., 2] < 0); wind[..., 1] = lo * 3.0
     P = simulate(P, pin, rh, rv, f, True, TORSO, belt, wind, steps=620, iters=26); return P, f
 def under():
     L = 1.35; nv, nu = 90, 200; circ = [1.35, 2.0, 2.9, 3.6]
@@ -46,8 +46,8 @@ def outer(*names):
         d = np.load(f"{WORK}/{n}.npz"); P = d["P"].astype(float); N = grid_normals(P, d["wrap"]); a = d["f"] > 0; o.append(np.concatenate([P[a], N[a]], 1))
     return np.concatenate(o)
 def mantle():
-    L = 1.0; nv, nu = 100, 340; circ = [.92, 2.5, 3.9, 4.7, 5.2]
-    P, rh, rv, s = tube(nv, nu, [(0, .125, .13, 2.15, .005), (.12, .22, .20, 2.11, 0), (.36, .52, .30, 2.10, 0), (L, .72, .52, 1.75, 0)], circ, L)
+    L = .74; nv, nu = 80, 340; circ = [.92, 2.2, 3.2, 3.8, 4.2]
+    P, rh, rv, s = tube(nv, nu, [(0, .125, .13, 2.22, .005), (.12, .22, .20, 2.18, 0), (.36, .50, .30, 2.15, 0), (L, .66, .48, 1.90, 0)], circ, L)
     q = ss(0, 1, np.cos(np.arange(nu) / nu * 6.2832))[None]; P[..., 1] -= .09 * q
     f = tears(nv, nu, circ, L, GAPS["mantle"], 31, .22, .4); pin = np.zeros((nv, nu), bool); pin[:2] = True
     P = simulate(P, pin, rh, rv, f, True, TORSO + [[*q[:6], q[6] + .045, q[7] + .045] for q in ARMS], under=outer("gown"), th=.02, steps=420, iters=22); return P, f
@@ -55,43 +55,47 @@ def sleeve(sd):
     A = [j["arm" + sd], j["fore" + sd], j["hand" + sd]]; x = 1 if sd == "L" else -1; big = sd == "L"; nv, nu = (110, 220) if big else (100, 180)
     s = np.linspace(0, 1, nv); ax = curve([A[0] - .10 * unit(A[1] - A[0]), A[0], mix(A[0], A[1], .5), A[1], mix(A[1], A[2], .5), A[2] + .015 * unit(A[2] - A[1])], s); T = unit(np.gradient(ax, axis=0))
     up = np.array([0, 1., 0]); S = unit(np.cross(T, up)); U = np.cross(S, T); a = np.arange(nu) / nu * 2 * np.pi  # u=0 πάνω, 0.5 κάτω
-    L = .98; circ = [.76, 1.0, 1.6, 2.5, 3.4] if big else [.72, .9, 1.25, 1.8, 2.4]; c = np.interp(s, np.linspace(0, 1, 5), circ); R = c / 6.283
-    dn = (1 - np.cos(a)) / 2; k = (.72 if big else .42) * ss(.35, 1, s)
+    L = .98; circ = [.80, .85, .95, 1.35, 2.0] if big else [.80, .85, .95, 1.35, 2.0]; c = np.interp(s, np.linspace(0, 1, 5), circ); R = c / 6.283
+    dn = (1 - np.cos(a)) / 2; k = 1.05 * ss(.45, 1, s)
     P = ax[:, None] + S[:, None] * (np.sin(a) * R[:, None])[..., None] + U[:, None] * (np.cos(a) * R[:, None] - .75 * (R[:, None] - R[0]))[..., None]
     f = tears(nv, nu, circ, L * 1.3, GAPS["sleeve" + sd], 41 + big, .14, .42); q = np.abs((np.arange(nu) + nu // 2) % nu - nu // 2) / nu; f = np.where((q[None] < .17) & (s[:, None] < .985 - .25 * np.maximum(0, q[None] - .08) / .09), np.maximum(f, .05), f); pin = np.zeros((nv, nu), bool); pin[:2] = True
     pin[-1, np.abs((np.arange(nu) + nu // 2) % nu - nu // 2) < 3] = True; pin[-1] &= f[-1] > -9; P[-1][pin[-1]] = ax[-1] + U[-1] * .055 + S[-1] * (np.sin(a[pin[-1]]) * .06)[:, None]
-    rh = np.repeat((c / nu)[:, None], nu, 1); rv = (L / (nv - 1)) * (1 + 1.0 * dn[None] * (k[1:, None])); wind = np.zeros(P.shape); wind[..., 0] = x * ss(.4, 1, s)[:, None] * (4.2 if big else 1.6); wind[..., 2] = -1.4 * ss(.4, 1, s)[:, None]
+    rh = np.repeat((c / nu)[:, None], nu, 1); rv = (L / (nv - 1)) * (1 + 1.0 * dn[None] * (k[1:, None])); wind = np.zeros(P.shape); wind[..., 0] = x * ss(.4, 1, s)[:, None] * (1.5 if big else 1.0); wind[..., 2] = -1.4 * ss(.4, 1, s)[:, None]
     P = simulate(P, pin, rh, rv, f, True, ARMS + TORSO[:3], wind=wind, under=outer("gown"), th=.016, steps=420, iters=22); return P, f
+def over():  # τα κουρέλια που πέφτουν από τη μέση πάνω από το ράσο
+    L = .98; nv, nu = 84, 280; circ = [2.0, 2.9, 3.6, 4.2]
+    P, rh, rv, s = tube(nv, nu, [(0, .295, .25, 1.62, 0), (L, .56, .48, .68, 0)], circ, L); f = tears(nv, nu, circ, L, GAPS["over"], 71, .45, .5); pin = np.zeros((nv, nu), bool); pin[:2] = True
+    P = simulate(P, pin, rh, rv, f, True, TORSO, under=outer("gown"), th=.022, steps=340, iters=20); return P, f
 def cowl():  # το πανί που τυλίγει τον λαιμό και σκεπάζει το κάτω μέρος της κουκούλας
-    L = .46; nv, nu = 50, 240; circ = [1.15, 2.1, 3.1, 3.7]
-    P, rh, rv, s = tube(nv, nu, [(0, .165, .175, 2.13, .03), (.09, .25, .25, 2.17, .03), (L, .42, .38, 2.04, .02)], circ, L); a = np.arange(nu) / nu * 2 * np.pi
+    L = .36; nv, nu = 44, 240; circ = [1.05, 1.8, 2.5, 2.9]
+    P, rh, rv, s = tube(nv, nu, [(0, .150, .155, 2.21, .02), (.08, .22, .21, 2.24, .02), (L, .38, .33, 2.12, .01)], circ, L); a = np.arange(nu) / nu * 2 * np.pi
     P[..., 1] -= .13 * ss(0, 1, np.cos(a))[None]; P[..., 2] += .03 * ss(0, 1, np.cos(a))[None]; f = tears(nv, nu, circ, L, GAPS["cowl"], 61, .25, .3); pin = np.zeros((nv, nu), bool); pin[:2] = True
     P = simulate(P, pin, rh, rv, f, True, TORSO, under=outer("mantle"), th=.018, steps=300, iters=18); return P, f
 def hood():
     nv, nu = 100, 150; v = np.linspace(0, 1, nv); th = np.linspace(-1, 1, nu); t = np.abs(th); K = lambda q: curve(q, v)
-    top = K([(0, 2.50, .265), (0, 2.615, .175), (0, 2.675, .04), (0, 2.56, -.12), (0, 2.36, -.215), (0, 2.25, -.235), (0, 1.97, -.265)]); bot = K([(.115, 2.00, .20), (.18, 2.05, .11), (.215, 2.06, .0), (.20, 2.03, -.12), (.17, 1.98, -.21), (.11, 1.90, -.255)])
-    W = np.interp(v, [0, .2, .5, .8, 1], [.225, .245, .235, .20, .13])
-    x = np.sign(th) * (W[:, None] * (1 - (1 - t) ** 1.55) * (1 - ss(.55, 1, t)) + ss(.55, 1, t) * (mix(W, bot[:, 0], 1)[:, None]) ); h = 1 - t ** mix(1.28, 1.9, ss(.1, .7, v))[:, None]
+    top = K([(0, 2.49, .185), (0, 2.565, .13), (0, 2.605, .035), (0, 2.575, -.055), (0, 2.455, -.135), (0, 2.32, -.175), (0, 2.12, -.225)]); bot = K([(.085, 2.145, .185), (.15, 2.16, .11), (.185, 2.15, .0), (.18, 2.13, -.09), (.15, 2.11, -.16), (.10, 2.08, -.215)])
+    W = np.interp(v, [0, .15, .5, .8, 1], [.150, .172, .182, .165, .12])
+    x = np.sign(th) * (W[:, None] * (1 - (1 - t) ** 1.6) * (1 - ss(.55, 1, t)) + ss(.55, 1, t) * bot[:, :1]); h = 1 - t ** mix(1.45, 2.0, ss(.1, .6, v))[:, None]
     P = np.stack([x, bot[:, 1:2] + (top[:, 1:2] - bot[:, 1:2]) * h, bot[:, 2:3] + (top[:, 2:3] - bot[:, 2:3]) * h ** .8], -1)
-    P[..., 2] -= .05 * (ss(0, .5, t) * ss(1, .5, t))[None] * ss(.4, 0, v)[:, None]  # το χείλος κάνει καμπύλη
-    P = (P - [0, 2.05, 0]) * [1.12, 1.12, 1.08] + [0, 2.05, 0]; f = np.full((nv, nu), .1); D = lambda a, b: np.linalg.norm(a - b, axis=-1)
-    rh = np.zeros((nv, nu)); rh[:, :-1] = D(P[:, 1:], P[:, :-1]) * 1.09; rv = D(P[1:], P[:-1]) * (1.03 + .15 * ss(.1, .5, v))[1:, None]
-    n = noise(nv, nu, 5, 7, 5, False, 2); N = grid_normals(P, False); P = P + N * (n * .022 * ss(0, .2, v)[:, None])[..., None]
+    P[..., 2] += (.035 * np.sin(np.clip(t, 0, 1) * np.pi))[None] * ss(.3, 0, v)[:, None]  # το χείλος φουσκώνει μπροστά στη μέση, όπως στο φύλλο
+    D = lambda a, b: np.linalg.norm(a - b, axis=-1); rh = np.zeros((nv, nu)); rh[:, :-1] = D(P[:, 1:], P[:, :-1]) * 1.05; rv = D(P[1:], P[:-1]) * (1.02 + .07 * ss(.1, .5, v))[1:, None]
+    N = grid_normals(P, False); n = noise(nv, nu, 6, 7, 5, False, 2); fold = np.sin(v[:, None] * 26 + 3 * t[None] ** 1.5 * 3 + n * 2.2) * ss(.25, .8, t)[None]; P = P - N * ((n * .012 + fold * .007) * ss(0, .12, v)[:, None])[..., None]
     pin = np.zeros((nv, nu), bool); pin[:3] = True; pin[:, :2] = pin[:, -2:] = True; pin[-2:] = True
-    H = [cap((0, 2.37, .06), (0, 2.42, -.03), .165, .168), cap((0, 2.52, .16), (0, 2.65, .04), .06, .05), cap((0, 2.65, .04), (0, 2.46, -.11), .05, .10), cap((0, 2.1, 0), (0, 2.3, -.03), .13, .14)]
-    P = simulate(P, pin, rh, rv, f, False, H, steps=200, iters=20, bend=.3); return P, f
+    H = [cap((0, 2.32, .04), (0, 2.40, -.01), .135, .14), cap((0, 2.40, .0), (0, 2.51, .03), .12, .065)]
+    P = simulate(P, pin, rh, rv, np.full((nv, nu), .1), False, H, steps=26, iters=20, bend=.3); return P, np.full((nv, nu), .1)
 # (θέση γύρω 0–1, από ποιο ύψος, μισό άνοιγμα κάτω σε μέτρα, καμπυλότητα)
 r = np.random.default_rng(3)
 def spread(n, lo, hi, w0, w1, p0=.7, p1=1.3, seed=0):
     r = np.random.default_rng(seed); c = (np.arange(n) + r.uniform(-.32, .32, n)) / n; return [(c[i], r.uniform(lo, hi), r.uniform(w0, w1), r.uniform(p0, p1)) for i in range(n)]
-GAPS["gown"] = spread(24, .66, .9, .12, .24, .8, 1.3, seed=1) + [(.025, .50, .52, .8), (.925, .55, .36, .9), (.10, .63, .24, .9), (.86, .57, .2, 1.0), (.22, .6, .25, .9), (.78, .62, .24, .9), (.5, .68, .3, .8), (.38, .66, .25, .9), (.62, .7, .25, .9)]
-GAPS["under"] = spread(16, .55, .85, .10, .2, seed=2)
-GAPS["mantle"] = spread(17, .36, .72, .10, .19, .8, 1.3, seed=4) + [(.93, .40, .15, .9), (.12, .36, .18, .8)]
-GAPS["cowl"] = spread(9, .5, .85, .05, .12, seed=8)
-GAPS["sleeveL"] = spread(13, .5, .8, .10, .2, .8, 1.3, seed=6) + [(.45, .45, .2, .8), (.6, .5, .2, .9)]
-GAPS["sleeveR"] = spread(10, .55, .85, .08, .16, seed=7)
+GAPS["gown"] = spread(30, .58, .88, .07, .15, .8, 1.3, seed=1) + [(.02, .55, .16, .8), (.93, .60, .13, 1.0), (.10, .63, .13, .9), (.86, .57, .12, 1.0), (.5, .68, .16, .8)]
+GAPS["over"] = spread(19, .12, .55, .09, .17, .8, 1.3, seed=5) + [(.03, .06, .22, .8)]
+GAPS["under"] = spread(16, .6, .88, .08, .15, seed=2)
+GAPS["mantle"] = spread(17, .22, .62, .09, .17, .8, 1.4, seed=4)
+GAPS["cowl"] = spread(14, .5, .85, .05, .10, seed=8)
+GAPS["sleeveL"] = spread(13, .5, .8, .05, .10, .8, 1.3, seed=6)
+GAPS["sleeveR"] = spread(13, .5, .8, .05, .10, .8, 1.3, seed=7)
 WRAP = dict(hood=False)
-MAKE = dict(gown=gown, under=under, mantle=mantle, cowl=cowl, sleeveL=lambda: sleeve("L"), sleeveR=lambda: sleeve("R"), hood=hood)
+MAKE = dict(gown=gown, under=under, mantle=mantle, over=over, cowl=cowl, sleeveL=lambda: sleeve("L"), sleeveR=lambda: sleeve("R"), hood=hood)
 if __name__ == "__main__":
     import time
     for n in sys.argv[1:] or list(MAKE):

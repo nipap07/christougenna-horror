@@ -85,9 +85,9 @@ const DEATH = { FORM: "shade", FILE: "assets/models/death.glb", T: { rise: 0.9, 
             vec3 vN = normalize( vViewPosition );
             float rimF = pow( 1. - clamp( dot( normal, vN ), 0., 1. ), 2.6 ), sR = dot( normal, uRight ), sU = dot( normal, uUp );
             vec3 key = vec3( .60, .72, .92 ) * pow( clamp( dot( normal, normalize( uUp * .75 - uRight * .55 + uFront * .55 ) ) * .62 + .30, 0., 1. ), 1.8 ) * 1.15;
-            key += vec3( 1., .20, .12 ) * pow( clamp( sR * .85 + sU * .1, 0., 1. ), 2. ) * .28;
+            key += vec3( 1., .20, .12 ) * pow( clamp( sR * .85 + sU * .1, 0., 1. ), 2. ) * .14;
             totalEmissiveRadiance += uLift * diffuseColor.rgb * key;
-            totalEmissiveRadiance += uLift * rimF * ( vec3( .075, .105, .16 ) * smoothstep( -.15, .8, sU * .7 - sR * .6 ) + vec3( .13, .014, .009 ) * smoothstep( .15, .9, sR ) );
+            totalEmissiveRadiance += uLift * rimF * ( vec3( .045, .063, .098 ) * smoothstep( -.15, .8, sU * .7 - sR * .6 ) + vec3( .055, .006, .004 ) * smoothstep( .15, .9, sR ) );
           }`)
         .replace("#include <tonemapping_fragment>", "gl_FragColor.rgb *= uDim * vFx.z * mix( .12, 1., texelRoughness.r ) * ( gl_FrontFacing ? 1. : .22 );\n#include <tonemapping_fragment>");
     };
@@ -301,6 +301,10 @@ const DEATH = { FORM: "shade", FILE: "assets/models/death.glb", T: { rise: 0.9, 
     B.drapeR.quaternion.multiply(Qb.setFromEuler(E.set(0.04 * w, 0, 0.04 * w2 - 0.08 * up * (1 - up) * 4)));
     level("loop", 0.8);
     B.loop.quaternion.multiply(Qb.setFromEuler(E.set(0.03 * w2, 0, 0.055 * w)));
+    if (opt && opt.sheet) { // η στάση του φύλλου του Πέτρου, μόνο για σύγκριση: χέρια κάτω, χωρίς δρεπάνι
+      rot("waist", 0, 0, 0), rot("chest", 0, 0, 0), rot("head", 0, 0, 0), rot("armL", 0.1, 0, -0.62), rot("foreL", 0.05, -0.25, -0.55), rot("handL", 0, -1.2, 0), rot("armR", 0.1, 0, 0.45), rot("foreR", 0.05, 0.15, 0.6);
+      level("drapeL", 0.92), level("drapeR", 0.92), B.scythe.scale.setScalar(0.001);
+    } else B.scythe.scale.setScalar(1);
     ["rag", "rag2"].forEach((n, i) => (level(n, 0.95), B[n].quaternion.multiply(Qb.setFromEuler(E.set(0.07 * w2, 0, (i ? 0.05 : 0.1) * Math.sin(t * 1.9 + i) - 0.25 * up * (1 - up) * 2)))));
   }
 

@@ -45,26 +45,25 @@ def ring(n, m, g=0, L=.0275, W=.0200, r=.0120):  # κρίκος στο επίπ�
     a = np.arange(n) / n * 2 * np.pi; c = np.stack([np.cos(a) * W + np.sign(np.cos(a)) * np.minimum(1, np.abs(np.cos(a)) * 3) * L, np.sin(a) * W, 0 * a], 1); o = np.stack([np.cos(a), np.sin(a), 0 * a], 1); b = np.arange(m) / m * 2 * np.pi
     return c[None] + o[None] * ((r + g) * np.cos(b)[:, None])[..., None] + np.array([0, 0, 1.]) * ((r + g) * np.sin(b)[:, None])[..., None]
 # ---- Δρεπάνι ----
-SH = np.array([(-.775, -.18, .19), (-.875, .55, .235), (-.95, 1.05, .25), (-1.03, 1.585, .285), (-1.085, 2.02, .285), (-1.15, 2.42, .29), (-1.175, 2.72, .285)])
-HOLD = SH[3]; SAX = unit(SH[4] - SH[2])
-COLLAR = [.13, .40, .635, .70, .735, .80, .84, .875, .93]
+HOLD = np.array([-1.01, 1.585, .285]); LEAN = .12; SQ = .62  # το φύλλο του δρεπανιού ➜ κόσμος: 290 εικονοστοιχεία το μέτρο, η παλάμη στο (327, 341)· η λεπίδα λίγο πιο κοντή, για να περνά δίπλα από την κουκούλα
+def SW(px, py, z=0):
+    px, py = np.asarray(px, float), np.asarray(py, float); dx = (np.minimum(px, 320) - 327 + np.maximum(px - 320, 0) * SQ) / 290; dy = (341 - py) / 290; c, s = np.cos(LEAN), np.sin(LEAN); return HOLD + np.stack([dx * c - dy * s, dx * s + dy * c, np.broadcast_to(z, px.shape)], -1)
+def SI(p): d = p - HOLD; c, s = np.cos(LEAN), np.sin(LEAN); x = (d[..., 0] * c + d[..., 1] * s) * 290; return np.where(x > -7, 320 + (x + 7) / SQ, 327 + x), 341 - (-d[..., 0] * s + d[..., 1] * c) * 290
+SH = SW([343, 344, 349, 347, 341, 332, 325, 311, 293, 284, 272], [797, 760, 700, 600, 500, 400, 341, 220, 110, 60, 14]); SAX = unit(SH[7] - SH[5])
+COLLAR = [.055, .115, .49, .515, .77, .81, .85, .89]
 def shaft(h=96, w=1536):
-    t = np.linspace(0, 1, w); p = curve(SH, t); p[:, 0] += .012 * np.sin(t * 17) * ss(0, .1, t); p[:, 2] += .010 * np.sin(t * 13 + 1); a = np.arange(h) / h
-    r = np.interp(t, [0, .03, .5, .8, .92, .97, 1], [.012, .026, .029, .035, .046, .050, .030])[None] + 0 * a[:, None]
+    t = np.linspace(0, 1, w); p = curve(SH, t); p[:, 2] += .006 * np.sin(t * 13 + 1); a = np.arange(h) / h
+    r = np.interp(t, [0, .045, .06, .10, .13, .16, .5, .8, .9, .97, 1], [.004, .034, .020, .052, .050, .036, .036, .040, .050, .045, .008])[None] + 0 * a[:, None]
     fib = np.abs(noise(w, h, 9, 10, 31, True, 2).T); r = r + .016 * (fib - .5) + noise(w, h, 60, 14, 33, True, 2).T * .0016 + .016 * np.maximum(0, noise(w, h, 17, 2, 35, True).T - .1)
     m = np.zeros(w)
     for i, c in enumerate(COLLAR):
         wd = .010 + .006 * (i % 3); q = np.clip(1 - np.abs(t - c) / wd, 0, 1); coil = np.sqrt(np.abs(np.sin((t - c + a[:, None] * .0045) / .0045 * np.pi))); r = np.where(q > 0, .038 + (r.mean() - .03) * 0 + .010 * np.minimum(1, q * 5) * coil + np.interp(t, [0, .8, .92], [-.004, .002, .012]), r); m = np.maximum(m, np.minimum(1, q * 9))
+    r = r * (.05 + .95 * ss(0, .05, t))[None]  # μύτη κάτω
     return pipe(p, r, h), np.broadcast_to(m, (h, w))
 def spur(h=64, w=512):
     t = np.linspace(0, 1, w); p = curve([(-1.13, 2.60, .285), (-1.25, 2.57, .29), (-1.345, 2.47, .285), (-1.385, 2.34, .28), (-1.41, 2.20, .285)], t); r = np.interp(t, [0, .3, .45, .7, 1], [.055, .040, .046, .026, .003])[None] + np.abs(noise(w, h, 9, 8, 41, True, 2).T) * .016 * np.interp(t, [0, .8, 1], [1, .7, .1]) - .006
     return pipe(p, np.maximum(r, .002), h)
-def blade(h=160, w=1024):  # σειρές: ράχη ➜ μπροστινή όψη ➜ κόψη (μέση) ➜ πίσω όψη ➜ ράχη
-    t = np.linspace(0, 1, w); sp = curve([(-1.17, 2.655, .30), (-.98, 2.715, .305), (-.76, 2.715, .305), (-.55, 2.635, .30), (-.40, 2.495, .295), (-.315, 2.30, .29)], t); T = unit(np.gradient(sp, axis=0)); Z = np.array([0, 0, 1.]); D = unit(np.cross(T, Z)); D *= -np.sign(D[:, 1:2] * 1 + 1e-9) * 1.0
-    D = np.where((D @ np.array([-.3, -1, 0]))[:, None] < 0, -D, D); r = np.random.default_rng(5)
-    W = np.interp(t, [0, .06, .10, .35, .7, .9, 1], [.10, .13, .155, .150, .118, .060, .0]); step = np.interp(t, [0, .27, .275, .55, .555, .74, .745, 1], [.012, .012, .004, .010, .002, .008, .0, 0]) + noise(1, w, 1, 60, 51, False, 2)[0] * .003 * (t < .95)
-    k = np.arange(h) / h; q = 1 - np.abs(k * 2 - 1); sd = np.where(k < .5, 1, -1); th = np.interp(q, [0, .06, .55, .62, 1], [.0075, .0105, .0085, .0060, .0004])[:, None] * np.interp(t, [0, .8, 1], [1.25, .9, .3])
-    pit = noise(h, w, 12, 60, 53, True, 3) * .0016 * (q < .93)[:, None]; bite = np.zeros(w)
-    for c in np.r_[r.uniform(.12, .95, 15), .33, .61]: bite = np.maximum(bite, r.uniform(.006, .026) * np.clip(1 - np.abs(t - c) / r.uniform(.006, .016), 0, 1))
-    P = sp[None] + D[None] * (q[:, None] * W - step * (1 - q[:, None]))[..., None] + Z * (sd[:, None] * (th + pit * (q > .03)[:, None]))[..., None]
-    f = (1 - q[:, None]) * W - bite - .001; return P, np.maximum(f, -.05) + (q[:, None] < .5) * .1, q
+def blade(h=160, w=1024):  # σειρές: ράχη ➜ μπροστινή όψη ➜ κόψη (μέση) ➜ πίσω όψη ➜ ράχη. Το περίγραμμα είναι του φύλλου.
+    t = np.linspace(0, 1, w); a = curve([(300, 22, 0), (330, 14, 0), (400, 6, 0), (480, 13, 0), (560, 34, 0), (628, 75, 0), (674, 125, 0), (690, 170, 0)], t); b = curve([(318, 118, 0), (338, 118, 0), (372, 98, 0), (430, 82, 0), (500, 80, 0), (560, 85, 0), (612, 103, 0), (656, 134, 0), (686, 172, 0)], t)
+    k = np.arange(h) / h; q = 1 - np.abs(k * 2 - 1); sd = np.where(k < .5, 1, -1); th = np.interp(q, [0, .06, .50, .60, 1], [.009, .016, .013, .009, .0006])[:, None] * np.interp(t, [0, .7, 1], [1.5, 1, .35]); X = a[None] + (b - a)[None] * q[:, None, None]
+    return SW(X[..., 0], X[..., 1], sd[:, None] * th), X[..., :2]
