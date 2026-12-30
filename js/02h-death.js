@@ -11,7 +11,7 @@
 //   DEATH.gone                   true: δεν υπάρχει στη σκηνή     DEATH.phase   "rise" | "stand" | "sink" | ""
 //   DEATH.hit                    0 ως 1: πόσο έχει απλωθεί το χέρι· το 1 είναι η στιγμή της διαταγής (στα 1,75 δευτ.)
 //   DEATH.T                      διάρκειες
-// Φωτογραφίες: DEATH.debug(μέτρα μπροστά, δευτερόλεπτο, opt) τον παγώνει· DEATH.debug() τον διώχνει. Ή η διεύθυνση με ?death.
+// Φωτογραφίες: DEATH.debug(μέτρα μπροστά, δευτερόλεπτο, { side: μέτρα δεξιά, turn, … }) τον παγώνει· DEATH.debug() τον διώχνει. Ή η διεύθυνση με ?death.
 //
 // Κόστος: δύο εντολές σχεδίασης (σώμα, καπνός μαζί με τα μάτια). Όσο λείπει, καμία και κανένας υπολογισμός.
 const DEATH = { FORM: "shade", FILE: "assets/models/death.glb", T: { rise: 0.9, sink: 0.8, reach: 0.85, all: 4.2 }, state: "no", gone: true, phase: "", hit: 0, t: 0, g: null };
@@ -25,7 +25,7 @@ const DEATH = { FORM: "shade", FILE: "assets/models/death.glb", T: { rise: 0.9, 
     U = {
       uT: { value: 0 }, uFloor: { value: 0 }, uShow: { value: 0 }, uGust: { value: 1 }, uH: { value: 1 }, uN: { value: null },
       uRight: { value: new THREE.Vector3() }, uUp: { value: new THREE.Vector3() }, uFront: { value: new THREE.Vector3() }, uLift: { value: 1 },
-      uCol: { value: 0 }, uMist: { value: 0 }, uFade: { value: 1 }, uEyes: { value: 0 }, uE1: { value: new THREE.Vector3() }, uE2: { value: new THREE.Vector3() }, uK: { value: 1 },
+      uCol: { value: 0 }, uMist: { value: 0 }, uFade: { value: 1 }, uEyes: { value: 0 }, uE1: { value: new THREE.Vector3() }, uE2: { value: new THREE.Vector3() }, uK: { value: 1 }, uAir: { value: 1 }, uDim: { value: 1 },
     };
   let body = null, smoke = null, B = {}, X = null, asked = null, opt = null, tG = -1, tL = -1, froze = false, tuck = 0, low = 0, S = 1;
 
@@ -68,7 +68,7 @@ const DEATH = { FORM: "shade", FILE: "assets/models/death.glb", T: { rise: 0.9, 
           { float a = fx.x * uGust, p = fx.y * 6.283;
             transformed += a * vec3( sin( uT * 1.7 + p + position.y * 3.1 ) * .075 + sin( uT * 3.1 + p * 2. ) * .02, sin( uT * 2.2 + p ) * .02, cos( uT * 1.35 + p * 1.7 + position.y * 2.4 ) * .07 ); }`)
         .replace("#include <project_vertex>", "#include <project_vertex>\nvWp = ( modelMatrix * vec4( transformed, 1. ) ).xyz;");
-      s.fragmentShader = "uniform float uT,uFloor,uShow,uH,uLift;uniform sampler2D uN;uniform vec3 uRight,uUp,uFront;varying vec4 vFx;varying vec3 vWp;\n" + s.fragmentShader
+      s.fragmentShader = "uniform float uT,uFloor,uShow,uH,uLift,uDim;uniform sampler2D uN;uniform vec3 uRight,uUp,uFront;varying vec4 vFx;varying vec3 vWp;\n" + s.fragmentShader
         .replace("#include <map_fragment>", `#include <map_fragment>
           float hF = vWp.y - uFloor;
           if ( hF < 0. ) discard;
@@ -88,7 +88,7 @@ const DEATH = { FORM: "shade", FILE: "assets/models/death.glb", T: { rise: 0.9, 
             totalEmissiveRadiance += uLift * diffuseColor.rgb * key;
             totalEmissiveRadiance += uLift * rimF * ( vec3( .075, .105, .16 ) * smoothstep( -.15, .8, sU * .7 - sR * .6 ) + vec3( .13, .014, .009 ) * smoothstep( .15, .9, sR ) );
           }`)
-        .replace("#include <tonemapping_fragment>", "gl_FragColor.rgb *= vFx.z * mix( .12, 1., texelRoughness.r ) * ( gl_FrontFacing ? 1. : .22 );\n#include <tonemapping_fragment>");
+        .replace("#include <tonemapping_fragment>", "gl_FragColor.rgb *= uDim * vFx.z * mix( .12, 1., texelRoughness.r ) * ( gl_FrontFacing ? 1. : .22 );\n#include <tonemapping_fragment>");
     };
     q.customProgramCacheKey = () => "death";
     return q;
@@ -113,13 +113,13 @@ const DEATH = { FORM: "shade", FILE: "assets/models/death.glb", T: { rise: 0.9, 
     const m = new THREE.ShaderMaterial({
       uniforms: U, transparent: true, depthWrite: false, side: THREE.DoubleSide,
       blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendEquation: THREE.AddEquation,
-      vertexShader: `attribute vec4 a;uniform float uT,uCol,uMist,uFade,uEyes,uK;uniform vec3 uE1,uE2;varying vec2 q;varying vec4 c;varying vec3 s;varying float hW;
+      vertexShader: `attribute vec4 a;uniform float uT,uCol,uMist,uFade,uEyes,uK,uAir;uniform vec3 uE1,uE2;varying vec2 q;varying vec4 c;varying vec3 s;varying float hW;
         void main(){ q=position.xy; vec3 P; float R; float an=a.y*6.283; vec4 v; s=vec3(a.z*7.,a.w*5.,0.);
           if(a.x<.5){ // σκοτάδι γύρω του, απλωμένο στο πάτωμα
             v=modelViewMatrix*vec4(q.x*1.75,.03,q.y*1.75,1.); c=vec4(0.,0.,0.,.80*max(uCol,uMist)); s.z=1.; hW=9.;
           } else if(a.x>2.5){ v=viewMatrix*vec4(a.y<.5?uE1:uE2,1.); v.xy+=q*.062*uK; v.xyz*=1.-.05/max(.2,-v.z); c=vec4(uEyes); s.z=2.; hW=9.; }
           else { float life,al; vec3 col;
-            if(a.x<1.5){ life=fract(a.z+uT*.055); an=3.1416+(a.y-.5)*3.6; R=.75+.5*a.w; P=vec3(sin(an)*(.75+.5*a.w),.25+life*2.3,cos(an)*(.55+.3*a.w)); al=sin(life*3.1416)*.34*uMist; col=vec3(.030,.040,.058); }
+            if(a.x<1.5){ life=fract(a.z+uT*.055); an=3.1416+(a.y-.5)*3.6; R=.75+.5*a.w; P=vec3(sin(an)*(.75+.5*a.w),.25+life*2.3,cos(an)*(.55+.3*a.w)); al=sin(life*3.1416)*.34*uMist; col=vec3(.060,.080,.118)*uAir; }
             else { float w=step(.5,a.w); life=fract(a.z+uT*mix(.30,.62,uCol)*(.7+.6*a.w)); float r0=mix(.62,.40,uCol)+.35*a.w; R=mix(.26,.62,life)*(1.+.35*uCol); an+=uT*.35+life*1.6;
               P=vec3(sin(an)*r0*(1.-.35*life*uCol),mix(.62,2.75,uCol)*life*(.55+.6*a.w)+.05,cos(an)*r0*(1.-.35*life*uCol)); al=smoothstep(0.,.18,life)*smoothstep(1.,.45,life)*mix(.42*uMist,.86,uCol); col=mix(vec3(.0035,.004,.0055),vec3(.012,.015,.021),a.y); }
             v=modelViewMatrix*vec4(P,1.); hW=(P.y+q.y*R)*uK; v.xy+=q*R*uK; c=vec4(col*al,al); }
@@ -352,6 +352,11 @@ const DEATH = { FORM: "shade", FILE: "assets/models/death.glb", T: { rise: 0.9, 
     U.uMist.value = ease(0.2, 1, rk) * (1 - sk);
     U.uFade.value = ease(0, 0.13, rk) * (1 - ease(0.62, 1, sk));
     U.uEyes.value = ease(0.62, 0.95, rk) * (1 - ease(0, 0.45, sk)) * (0.8 + 0.35 * hit);
+    // Στο χιόνι έχει ήδη φως: εκεί μένει μαύρος, χωρίς το δικό του
+    const out = typeof moon !== "undefined" && moon.intensity > 0.02;
+    U.uLift.value = out ? 0.3 : 1;
+    U.uDim.value = out ? 0.5 : 1;
+    U.uAir.value = out ? 1.6 : 1;
     // μακριά τον σκεπάζει η ομίχλη του χώρου, όπως όλα
     const F = scene.fog, d = cam.position.distanceTo(G.position), q = F ? (F.isFogExp2 ? Math.exp(-F.density * F.density * d * d) : 1 - clamp1((d - F.near) / (F.far - F.near))) : 1;
     U.uFade.value *= mix(0.15, 1, q);
@@ -388,8 +393,8 @@ const DEATH = { FORM: "shade", FILE: "assets/models/death.glb", T: { rise: 0.9, 
   DEATH.debug = async (far, at = 2.3, o = {}) => {
     if (far === undefined) return DEATH.clear();
     if (!(await DEATH.load())) return false;
-    const d = cam.getWorldDirection(new THREE.Vector3()), l = Math.hypot(d.x, d.z) || 1, x = PL.x + (d.x / l) * far, z = PL.z + (d.z / l) * far;
-    DEATH.spawn(x, z, Math.atan2(-d.x, -d.z) + (o.turn || 0), Object.assign({ t: 0, mute: true }, o));
+    const d = cam.getWorldDirection(new THREE.Vector3()), l = Math.hypot(d.x, d.z) || 1, s = o.side || 0, x = PL.x + (d.x * far - d.z * s) / l, z = PL.z + (d.z * far + d.x * s) / l;
+    DEATH.spawn(x, z, Math.atan2(cam.position.x - x, cam.position.z - z) + (o.turn || 0), Object.assign({ t: 0, mute: true }, o));
     DEATH.t = at;
     froze = at !== null && !o.live;
     frame();

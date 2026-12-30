@@ -162,14 +162,16 @@ def mantle_w(p, v):
     k = ss(.22, .52, np.abs(p[:, 0])) * ss(1.45, 1.8, p[:, 1]) * .8; L = p[:, 0] > 0; b = body_w(p); return [(n, q * (1 - k)) for n, q in b] + [("armL", k * L), ("armR", k * ~L)]
 def cowl_w(p, v): h = ss(.55, 0, v) * .45; return [("head", h), ("chest", 1 - h)]
 def hood_w(p, v): h = ss(1.98, 2.16, p[:, 1]) * .92 + .08; return [("head", h), ("chest", 1 - h)]
+def facing(n): d = CL[n]; P = d["P"].astype(float); N = grid_normals(P, bool(d["wrap"])); c = P.mean(1, keepdims=True) if d["wrap"] else P.mean((0, 1), keepdims=True); return 1 if ((P - c) * N).sum(-1).mean() > 0 else -1
+FL = {n: facing(n) for n in CL}  # ποια όψη είναι η έξω
 T0 = time.time()
 cloth("gown", 27, 56, (0, 0, 1280, 448), (43, 38, 40), lambda p, v: body_w(p), lambda p, v, u: C4(ss(1.15, .05, p[:, 1]) * .8, u * 3, ss(.75, .0, p[:, 1])), .55, 2.34, 7.2, 100)
 cloth("under", 8, 24, (832, 560, 448, 128), (46, 34, 29), lambda p, v: body_w(p), lambda p, v, u: C4(ss(1.0, .05, p[:, 1]) * .5, u * 2, ss(.6, 0, p[:, 1])), .2, 1.35, 3.6, 120)
 cloth("mantle", 13, 54, (0, 448, 832, 240), (50, 46, 49), mantle_w, lambda p, v, u: C4(ss(.35, 1, v) * .45, u * 3, ss(.8, 1.1, v) * .3), .35, .92, 3.9, 140)
 cloth("cowl", 6, 34, (832, 448, 448, 112), (50, 46, 48), cowl_w, lambda p, v, u: C4(ss(.6, 1, v) * .12, u * 2, 0 * v), .2, .40, 2.7, 160)
-cloth("sleeveL", 17, 30, (1280, 0, 448, 384), (43, 37, 39), arm_w("L"), lambda p, v, u: C4(ss(.45, 1, v) * ss(1.75, 1.2, p[:, 1]) * .9, u * 2, ss(1.3, .8, p[:, 1]) * .45), .5, 1.6, 2.9, 180)
-cloth("sleeveR", 15, 24, (1728, 0, 320, 320), (43, 37, 39), arm_w("R"), lambda p, v, u: C4(ss(.45, 1, v) * ss(1.6, 1.0, p[:, 1]) * .7, u * 2, ss(1.3, .8, p[:, 1]) * .45), .5, 1.4, 1.9, 200)
-hd = cloth("hood", 15, 26, (1280, 384, 448, 304), (48, 45, 48), hood_w, lambda p, v, u: C4(0 * v, u, 0 * v), .12, .75, 1.3, 220)
+cloth("sleeveL", 17, 30, (1280, 0, 448, 384), (43, 37, 39), arm_w("L"), lambda p, v, u: C4(ss(.45, 1, v) * ss(1.75, 1.2, p[:, 1]) * .9, u * 2, ss(1.3, .8, p[:, 1]) * .45), .5, 1.6, 2.9, 180, flip=FL["sleeveL"])
+cloth("sleeveR", 15, 24, (1728, 0, 320, 320), (43, 37, 39), arm_w("R"), lambda p, v, u: C4(ss(.45, 1, v) * ss(1.6, 1.0, p[:, 1]) * .7, u * 2, ss(1.3, .8, p[:, 1]) * .45), .5, 1.4, 1.9, 200, flip=FL["sleeveR"])
+hd = cloth("hood", 15, 26, (1280, 384, 448, 304), (48, 45, 48), hood_w, lambda p, v, u: C4(0 * v, u, 0 * v), .12, .75, 1.3, 220, flip=FL["hood"])
 print("tri χωρίς κενό", Mesh.tri, sum(Mesh.tri.values()), "%.0fs" % (time.time() - T0), flush=True)
 # το κενό μέσα στην κουκούλα: μια μαύρη κοιλότητα
 r = 3; edge = hd.low[r] * [.96, 1, 1]; ctr = edge.mean(0); pts = np.concatenate([[ctr], edge, [[.13, 1.88, .13], [-.13, 1.88, .13]]]); m = len(pts) - 1; Mesh.add("void", pts, np.tile([0, 0, 1.], (len(pts), 1)), np.tile([(1736) / AW, 328 / AH], (len(pts), 1)), [("head", np.ones(len(pts)))], C4(np.zeros(len(pts)), np.zeros(len(pts)), np.zeros(len(pts)), 1), np.array([[0, 1 + i, 1 + (i + 1) % m] for i in range(m)]))
