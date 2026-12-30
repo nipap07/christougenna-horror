@@ -40,18 +40,18 @@ def finger_tex(h=48, w=512):
 def bone_tex(h=40, w=512):
     t = np.linspace(0, 1, w); return pipe(np.stack([t, 0 * t, 0 * t], 1), .07 + .045 * np.exp(-(t / .1) ** 2) + .045 * np.exp(-((1 - t) / .1) ** 2) + noise(w, h, 26, 5, 14, True, 3).T * .012, h)
 def link_tex(h=32, w=128):  # ο κρίκος ανοιγμένος: στήλες γύρω από τον κρίκο, σειρές γύρω από το σύρμα
-    return ring(w, h, noise(w, h, 9, 4, 24, True, 3).T * .0011)
-def ring(n, m, g=0, L=.0270, W=.0170, r=.0092):  # κρίκος στο επίπεδο xy, μακρύς στο x
+    return ring(w, h, noise(w, h, 9, 4, 24, True, 3).T * .0016)
+def ring(n, m, g=0, L=.0275, W=.0200, r=.0120):  # κρίκος στο επίπεδο xy, μακρύς στο x
     a = np.arange(n) / n * 2 * np.pi; c = np.stack([np.cos(a) * W + np.sign(np.cos(a)) * np.minimum(1, np.abs(np.cos(a)) * 3) * L, np.sin(a) * W, 0 * a], 1); o = np.stack([np.cos(a), np.sin(a), 0 * a], 1); b = np.arange(m) / m * 2 * np.pi
     return c[None] + o[None] * ((r + g) * np.cos(b)[:, None])[..., None] + np.array([0, 0, 1.]) * ((r + g) * np.sin(b)[:, None])[..., None]
 # ---- Δρεπάνι ----
-SH = np.array([(-.80, .05, .20), (-.875, .55, .235), (-.95, 1.05, .25), (-1.03, 1.585, .285), (-1.085, 2.02, .285), (-1.15, 2.42, .29), (-1.175, 2.72, .285)])
+SH = np.array([(-.775, -.18, .19), (-.875, .55, .235), (-.95, 1.05, .25), (-1.03, 1.585, .285), (-1.085, 2.02, .285), (-1.15, 2.42, .29), (-1.175, 2.72, .285)])
 HOLD = SH[3]; SAX = unit(SH[4] - SH[2])
 COLLAR = [.13, .40, .635, .70, .735, .80, .84, .875, .93]
 def shaft(h=96, w=1536):
     t = np.linspace(0, 1, w); p = curve(SH, t); p[:, 0] += .012 * np.sin(t * 17) * ss(0, .1, t); p[:, 2] += .010 * np.sin(t * 13 + 1); a = np.arange(h) / h
     r = np.interp(t, [0, .03, .5, .8, .92, .97, 1], [.012, .026, .029, .035, .046, .050, .030])[None] + 0 * a[:, None]
-    fib = np.abs(noise(w, h, 9, 10, 31, True, 2).T); r = r + .010 * (fib - .5) * 1.0 + noise(w, h, 60, 14, 33, True, 2).T * .0016 + .007 * np.maximum(0, noise(w, h, 14, 2, 35, True).T)
+    fib = np.abs(noise(w, h, 9, 10, 31, True, 2).T); r = r + .016 * (fib - .5) + noise(w, h, 60, 14, 33, True, 2).T * .0016 + .016 * np.maximum(0, noise(w, h, 17, 2, 35, True).T - .1)
     m = np.zeros(w)
     for i, c in enumerate(COLLAR):
         wd = .010 + .006 * (i % 3); q = np.clip(1 - np.abs(t - c) / wd, 0, 1); coil = np.sqrt(np.abs(np.sin((t - c + a[:, None] * .0045) / .0045 * np.pi))); r = np.where(q > 0, .038 + (r.mean() - .03) * 0 + .010 * np.minimum(1, q * 5) * coil + np.interp(t, [0, .8, .92], [-.004, .002, .012]), r); m = np.maximum(m, np.minimum(1, q * 9))

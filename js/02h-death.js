@@ -84,11 +84,11 @@ const DEATH = { FORM: "shade", FILE: "assets/models/death.glb", T: { rise: 0.9, 
             vec3 vN = normalize( vViewPosition );
             float rimF = pow( 1. - clamp( dot( normal, vN ), 0., 1. ), 2.6 ), sR = dot( normal, uRight ), sU = dot( normal, uUp );
             vec3 key = vec3( .60, .72, .92 ) * pow( clamp( dot( normal, normalize( uUp * .75 - uRight * .55 + uFront * .55 ) ) * .62 + .30, 0., 1. ), 1.8 ) * 1.15;
-            key += vec3( 1., .22, .13 ) * pow( clamp( sR * .85 + sU * .1, 0., 1. ), 2. ) * 1.0;
+            key += vec3( 1., .20, .12 ) * pow( clamp( sR * .85 + sU * .1, 0., 1. ), 2. ) * .28;
             totalEmissiveRadiance += uLift * diffuseColor.rgb * key;
-            totalEmissiveRadiance += uLift * rimF * ( vec3( .075, .105, .16 ) * smoothstep( -.15, .8, sU * .7 - sR * .6 ) + vec3( .20, .022, .014 ) * smoothstep( .15, .9, sR ) );
+            totalEmissiveRadiance += uLift * rimF * ( vec3( .075, .105, .16 ) * smoothstep( -.15, .8, sU * .7 - sR * .6 ) + vec3( .13, .014, .009 ) * smoothstep( .15, .9, sR ) );
           }`)
-        .replace("#include <tonemapping_fragment>", "gl_FragColor.rgb *= vFx.z * mix( .12, 1., texelRoughness.r );\n#include <tonemapping_fragment>");
+        .replace("#include <tonemapping_fragment>", "gl_FragColor.rgb *= vFx.z * mix( .12, 1., texelRoughness.r ) * ( gl_FrontFacing ? 1. : .22 );\n#include <tonemapping_fragment>");
     };
     q.customProgramCacheKey = () => "death";
     return q;
@@ -117,7 +117,7 @@ const DEATH = { FORM: "shade", FILE: "assets/models/death.glb", T: { rise: 0.9, 
         void main(){ q=position.xy; vec3 P; float R; float an=a.y*6.283; vec4 v; s=vec3(a.z*7.,a.w*5.,0.);
           if(a.x<.5){ // σκοτάδι γύρω του, απλωμένο στο πάτωμα
             v=modelViewMatrix*vec4(q.x*1.75,.03,q.y*1.75,1.); c=vec4(0.,0.,0.,.80*max(uCol,uMist)); s.z=1.; hW=9.;
-          } else if(a.x>2.5){ v=viewMatrix*vec4(a.y<.5?uE1:uE2,1.); v.xy+=q*.105*uK; v.xyz*=1.-.05/max(.2,-v.z); c=vec4(uEyes); s.z=2.; hW=9.; }
+          } else if(a.x>2.5){ v=viewMatrix*vec4(a.y<.5?uE1:uE2,1.); v.xy+=q*.062*uK; v.xyz*=1.-.05/max(.2,-v.z); c=vec4(uEyes); s.z=2.; hW=9.; }
           else { float life,al; vec3 col;
             if(a.x<1.5){ life=fract(a.z+uT*.055); an=3.1416+(a.y-.5)*3.6; R=.75+.5*a.w; P=vec3(sin(an)*(.75+.5*a.w),.25+life*2.3,cos(an)*(.55+.3*a.w)); al=sin(life*3.1416)*.34*uMist; col=vec3(.030,.040,.058); }
             else { float w=step(.5,a.w); life=fract(a.z+uT*mix(.30,.62,uCol)*(.7+.6*a.w)); float r0=mix(.62,.40,uCol)+.35*a.w; R=mix(.26,.62,life)*(1.+.35*uCol); an+=uT*.35+life*1.6;

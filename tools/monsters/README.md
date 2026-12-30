@@ -38,3 +38,17 @@ python drowned_anim.py                     # τελικό out/drowned.glb, λί�
 | `crawl` κύκλος | 0,63 δ. | 3,02 μ/δ | πάτωμα· τα πόδια σέρνονται επίτηδες |
 
 Στο παιχνίδι: `js/02g-drowned.js`.
+
+## Ο Θάνατος (`assets/models/death.glb`, μορφή Deathbringer)
+
+Σχέδιο του Πέτρου. Χωρίς Blender: μόνο Python (`numpy scipy opencv-python-headless pillow`) και ένα μικρό αρχείο C. Δικός του σκελετός, στημένος στη στάση της διαταγής.
+
+```
+export DEATH_WORK=/φάκελος/για/πρόχειρα
+gcc -O3 -march=native -ffast-math -fopenmp -shared -fPIC cloth.c -o $DEATH_WORK/cloth.so -lm     # μέσα στο tools/monsters/death
+python3 cloth.py                # το ύφασμα πέφτει πάνω στο σώμα, περίπου 5 λεπτά (ή μόνο ένα: cloth.py hood)
+python3 look.py out.jpg         # γρήγορη εικόνα του υφάσματος
+python3 build.py q              # όλα μαζί χωρίς σκιές, 20 δευτερόλεπτα· χωρίς q το τελικό $DEATH_WORK/death.glb
+```
+
+`base.py` σκελετός, θόρυβος, σχισίματα · `cloth.py` ρούχα · `parts.py` κρανίο, κόκαλα, κρίκοι, δρεπάνι · `build.py` αλυσίδες, χέρια, υφές, βάρη, αρχείο. Στο παιχνίδι: `js/02h-death.js`. Έλεγχος: `node tools/sim/death.test.js`.

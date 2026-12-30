@@ -5,8 +5,8 @@ from scipy import ndimage as nd
 WORK = os.environ.get("DEATH_WORK", "/home/claude/death-work")
 C = ctypes.CDLL(WORK + "/cloth.so")
 J = dict(root=(0, 0, 0), waist=(0, 1.12, 0), chest=(0, 1.55, 0), head=(0, 2.13, .02),
-         armR=(-.30, 1.97, 0), foreR=(-.64, 1.70, .05), handR=(-.97, 1.60, .25),
-         armL=(.30, 1.97, 0), foreL=(.65, 1.76, .17), handL=(.93, 1.83, .50))
+         armR=(-.29, 1.915, 0), foreR=(-.64, 1.70, .05), handR=(-.97, 1.60, .25),
+         armL=(.29, 1.915, 0), foreL=(.65, 1.76, .17), handL=(.93, 1.83, .50))
 J = {k: np.array(v, float) for k, v in J.items()}
 fp = lambda a: a.ctypes.data_as(ctypes.c_void_p)
 f32 = lambda a: np.ascontiguousarray(a, np.float32)

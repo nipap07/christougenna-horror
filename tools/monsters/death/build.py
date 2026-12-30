@@ -67,20 +67,20 @@ def hug(a, y, lift=.017, smooth=5):  # γωνία και ύψος ➜ σημεί
     d = np.stack([np.sin(a), 0 * a, np.cos(a)], 1); t, i, _ = trace(np.stack([d[:, 0] * 2, y, d[:, 2] * 2], 1), -d); r = np.where(i >= 0, 2 - t, .2); r = np.where(r > 1.2, .3, r); r = np.maximum(nd.maximum_filter1d(r, 5, mode="nearest") * .5 + r * .5, 0); r = nd.gaussian_filter1d(r, smooth, mode="nearest"); return np.stack([d[:, 0] * (r + lift), y, d[:, 2] * (r + lift)], 1), d
 LINKS = []  # (θέση, άξονες, κλίμακα, κόκαλο ή None)
 def chain(p, nrm, k, bone=None, roll=.7):
-    s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(p, axis=0), axis=1))]; pitch = .0700 * k; n = int(s[-1] / pitch); q = np.linspace(0, s[-1], n + 1); q = (q[1:] + q[:-1]) / 2; X = np.stack([np.interp(q, s, p[:, i]) for i in range(3)], 1); T = unit(np.stack([np.interp(q + .01, s, p[:, i]) - np.interp(q - .01, s, p[:, i]) for i in range(3)], 1)); Nn = np.stack([np.interp(q, s, nrm[:, i]) for i in range(3)], 1); r = np.random.default_rng(int(s[-1] * 1e4))
+    s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(p, axis=0), axis=1))]; pitch = .0715 * k; n = int(s[-1] / pitch); q = np.linspace(0, s[-1], n + 1); q = (q[1:] + q[:-1]) / 2; X = np.stack([np.interp(q, s, p[:, i]) for i in range(3)], 1); T = unit(np.stack([np.interp(q + .01, s, p[:, i]) - np.interp(q - .01, s, p[:, i]) for i in range(3)], 1)); Nn = np.stack([np.interp(q, s, nrm[:, i]) for i in range(3)], 1); r = np.random.default_rng(int(s[-1] * 1e4))
     for i in range(n):
         N_ = unit(Nn[i] - T[i] * (Nn[i] @ T[i])); S = np.cross(N_, T[i]); a = (roll if i % 2 else roll - np.pi / 2) + r.uniform(-.2, .2); LINKS.append((X[i], np.stack([T[i], S * np.cos(a) + N_ * np.sin(a), N_ * np.cos(a) - S * np.sin(a)]), k * r.uniform(.96, 1.04), bone))
 def path(ctrl, n=160): c = curve(np.array([(a, y, 0) for a, y in ctrl]), np.linspace(0, 1, n)); return c[:, 0], c[:, 1]
 a = np.linspace(-np.pi, np.pi, 260)
-for y in (2.015 - .115 * np.cos(a - .1), 1.955 - .20 * np.cos(a + .28)): p, d = hug(a, y); chain(p, d, 1.0)
-p, d = hug(*path([(1.25, 2.12), (.75, 2.0), (.25, 1.80), (-.35, 1.60), (-1.1, 1.42)])); chain(p, d, 1.0)
-for y in (1.415 + .035 * np.cos(a - 1) + .012 * np.sin(5 * a), 1.315 - .05 * np.sin(a + .3) - .02 * np.cos(2 * a)): p, d = hug(a, y, .021); chain(p, d, 1.12)
-p, d = hug(*path([(.20, 1.27), (.38, 1.08), (.62, .97), (.90, 1.02), (1.10, 1.36)]), .035, 9); chain(p, d, 1.15, "loop")
-p, d = hug(*path([(-.55, 1.40), (-.90, 1.20), (-1.15, 1.08), (-1.6, 1.16), (-2.2, 1.36)]), .03, 9); chain(p, d, 1.0)
+for y in (1.985 - .15 * np.cos(a - .1), 1.90 - .25 * np.cos(a + .28)): p, d = hug(a, y); chain(p, d, 1.12)
+p, d = hug(*path([(1.25, 2.06), (.75, 1.96), (.25, 1.80), (-.35, 1.60), (-1.1, 1.42)])); chain(p, d, 1.12)
+for y in (1.415 + .035 * np.cos(a - 1) + .012 * np.sin(5 * a), 1.315 - .05 * np.sin(a + .3) - .02 * np.cos(2 * a)): p, d = hug(a, y, .021); chain(p, d, 1.22)
+p, d = hug(*path([(.20, 1.27), (.38, 1.08), (.62, .97), (.90, 1.02), (1.10, 1.36)]), .035, 9); chain(p, d, 1.25, "loop")
+p, d = hug(*path([(-.55, 1.40), (-.90, 1.20), (-1.15, 1.08), (-1.6, 1.16), (-2.2, 1.36)]), .03, 9); chain(p, d, 1.12)
 z = np.array([0, 0, 1.])
 def free(c, k, bone, n=60): p = curve(np.array(c), np.linspace(0, 1, n)); chain(p, np.tile(z, (n, 1)), k, bone)
-free([(-1.41, 2.24, .285), (-1.425, 2.10, .29), (-1.42, 1.90, .29)], .72, "rag"); free([(-1.33, 2.44, .29), (-1.345, 2.30, .30), (-1.335, 2.12, .30)], .66, "rag")
-free([(-1.085, 2.36, .325), (-1.02, 2.16, .345), (-.985, 1.95, .34), (-1.0, 1.78, .33)], .72, "rag2"); free([(-1.12, 2.30, .33), (-1.12, 2.0, .335), (-1.09, 1.84, .33)], .66, "rag2")
+free([(-1.41, 2.24, .285), (-1.425, 2.10, .29), (-1.42, 1.90, .29)], .72, "rag")
+free([(-1.085, 2.36, .325), (-1.02, 2.16, .345), (-.985, 1.95, .34), (-1.0, 1.78, .33)], .72, "rag2")
 t = np.linspace(0, 1, 200)
 for lo, hi, turns in ((.33, .50, 1.75),):  # τυλιγμένη στο ξύλο
     c = curve(SH, mix(lo, hi, t)); T = unit(np.gradient(c, axis=0)); S = unit(np.cross(T, z)); U = np.cross(S, T); g = t * turns * 6.283; d = S * np.cos(g)[:, None] + U * np.sin(g)[:, None]; chain(c + d * .044, d, .72, "scythe")
@@ -93,40 +93,40 @@ def solid(name, pt, pose=None, w=None, F=None, c=None):
     L = pt.low if pose is None else pose(pt.low); N_ = pt.normals(L); n = L.reshape(-1, 3); Mesh.add(name, n, N_.reshape(-1, 3), pt.uv.reshape(-1, 2), w(n) if callable(w) else [(w, np.ones(len(n)))], np.tile([0, 0, 255, 0], (len(n), 1)) if c is None else c, pt.faces() if F is None else F)
 skp = skull(200, 200); lon = np.array([0, .13, .23, .31, .37, .415, .455, .5, .545, .585, .63, .69, .77, .87]) * 200; lat = np.array([.004, .12, .27, .40, .465, .50, .54, .585, .625, .665, .715, .79, .996]) * 199
 SKP = Patch(skp, lat, lon, (1728, 352, 320, 336), wu=True)
-FNG = Patch(finger_tex(), ring_i(48, 6), np.array([0, .06, .36, .43, .50, .65, .70, .75, .82, .92, 1]) * 511, (1536, 688, 512, 96), wv=True, flip=-1)
-BON = Patch(bone_tex(), ring_i(40, 6), np.array([0, .14, .5, .86, 1]) * 511, (1536, 784, 512, 64), wv=True, flip=-1)
+FNG = Patch(finger_tex(), ring_i(48, 6), np.array([0, .06, .36, .43, .50, .65, .70, .75, .82, .92, 1]) * 511, (1536, 688, 512, 96), wv=True)
+BON = Patch(bone_tex(), ring_i(40, 6), np.array([0, .14, .5, .86, 1]) * 511, (1536, 784, 512, 64), wv=True)
 LNK = Patch(link_tex(), ring_i(32, 3) + 5, ring_i(128, 6), (1280, 848, 256, 64), wu=True, wv=True, flip=-1)
 shP, shM = shaft(); BLP, BLF, BLQ = blade()
-SHF = Patch(shP, ring_i(96, 8), np.r_[0, .02, .10, .13, .16, .25, .33, .40, .43, .52, .60, .635, .665, .70, .735, .765, .80, .84, .875, .91, .93, .955, 1] * 1535, (0, 688, 1536, 120), wv=True, flip=-1)
-SPR = Patch(spur(), ring_i(64, 6), np.linspace(0, 1, 11) * 511, (1536, 848, 512, 96), wv=True, flip=-1)
-BLD = Patch(BLP, np.r_[0, .06, .30, .44, .56, .70, .94] * 160, np.r_[0, .05, .10, .17, .25, .33, .41, .49, .57, .64, .71, .78, .84, .90, .95, 1] * 1023, (0, 808, 1024, 160), wv=True, flip=-1)
+SHF = Patch(shP, ring_i(96, 8), np.r_[0, .02, .10, .13, .16, .25, .33, .40, .43, .52, .60, .635, .665, .70, .735, .765, .80, .84, .875, .91, .93, .955, 1] * 1535, (0, 688, 1536, 120), wv=True)
+SPR = Patch(spur(), ring_i(64, 6), np.linspace(0, 1, 11) * 511, (1536, 848, 512, 96), wv=True)
+BLD = Patch(BLP, np.r_[0, .06, .30, .44, .56, .70, .94] * 160, np.r_[0, .05, .10, .17, .25, .33, .41, .49, .57, .64, .71, .78, .84, .90, .95, 1] * 1023, (0, 808, 1024, 160), wv=True)
 for p, R, k, b in SK: solid("skull", SKP, lambda L: (L * k) @ R.T + p, "loop" if False else body_w)
 Lk = LNK.low
 for p, R, k, b in LINKS: solid("chain", LNK, lambda L: (L * k) @ R + p, b or body_w, c=np.tile([0, 0, 255, 0], (Lk.size // 3, 1)))
 for n, q in (("shaft", SHF), ("shaft", SPR)): solid(n, q, None, "scythe")
 solid("blade", BLD, None, "scythe", BLD.faces(BLF))
-def along(pt, path, L):  # λυγίζει ένα ίσιο κομμάτι (μήκος 1 στον x) πάνω σε καμπύλη
-    x = pt.low[..., 0]; t = np.linspace(0, 1, 200); P = path(t); T, S, U = frame(P); i = np.clip(x, 0, 1) * 199; g = lambda A: samp(A[None], 0 * i, i, 0); return g(P) + g(S) * (pt.low[..., 1:2] * L) + g(U) * (pt.low[..., 2:3] * L)
-F_ = unit(np.array([.60, .16, .74])); Np = np.array([-.42, .40, .80]); Np = unit(Np - F_ * (Np @ F_)); Sd = np.cross(Np, F_); Sd *= np.sign(Sd[1]); H0_ = J["handL"]
+def along(pt, path, L, fat=1.32):  # λυγίζει ένα ίσιο κομμάτι (μήκος 1 στον x) πάνω σε καμπύλη
+    x = pt.low[..., 0]; t = np.linspace(0, 1, 200); P = path(t); T, S, U = frame(P); i = np.clip(x, 0, 1) * 199; g = lambda A: samp(A[None], 0 * i, i, 0); return g(P) + g(S) * (pt.low[..., 1:2] * L * fat) + g(U) * (pt.low[..., 2:3] * L * fat)
+F_ = unit(np.array([.78, .20, .52])); Np = np.array([-.36, .34, .87]); Np = unit(Np - F_ * (Np @ F_)); Sd = np.cross(Np, F_); Sd *= np.sign(Sd[1]); H0_ = J["handL"]
 def arc(o, d, n, L, bend):  # δάχτυλο: αρχή, κατεύθυνση, προς τα πού κλείνει, μήκος, γωνίες στις τρεις αρθρώσεις
     def f(t):
         g = bend[0] * ss(-.05, .05, t) + bend[1] * ss(.36, .50, t) + bend[2] * ss(.63, .77, t) + bend[3] * ss(.8, 1, t); s = d[None] * np.cos(g)[:, None] + n[None] * np.sin(g)[:, None]; return o + np.r_[np.zeros((1, 3)), np.cumsum((s[1:] + s[:-1]) / 2, 0)] * L / (len(t) - 1)
     return f
 fw = lambda s, f, n=0: H0_ + F_ * f + Sd * s + Np * n
-SPEC = [("thumb", fw(.045, .045), unit(F_ * .35 + Sd * 1.0 + Np * .10), .205, (0, .10, .22, .35)), ("index", fw(.045, .135), unit(F_ + Sd * .42 - Np * .10), .235, (0, .22, .30, .45)), ("middle", fw(.014, .148), unit(F_ + Sd * .08 - Np * .16), .25, (0, .28, .34, .45)), ("ring", fw(-.017, .140), unit(F_ - Sd * .26 - Np * .10), .235, (.05, .36, .42, .5)), ("pinky", fw(-.045, .120), unit(F_ - Sd * .62 + Np * .02), .20, (.1, .42, .45, .5))]
+SPEC = [("thumb", fw(.052, .05), unit(F_ * .35 + Sd * 1.0 + Np * .10), .27, (0, .10, .22, .35)), ("index", fw(.052, .155), unit(F_ + Sd * .62 - Np * .12), .305, (0, .22, .30, .45)), ("middle", fw(.017, .168), unit(F_ + Sd * .14 - Np * .20), .33, (0, .28, .34, .45)), ("ring", fw(-.019, .16), unit(F_ - Sd * .36 - Np * .12), .305, (.05, .36, .42, .5)), ("pinky", fw(-.050, .138), unit(F_ - Sd * .85 + Np * .02), .265, (.1, .42, .45, .5))]
 for n, o, d, L, b in SPEC:
     f = arc(o, d, Np, L, b); m = f(np.linspace(0, 1, 200))[86]
     for q, up, at in ((n + "0", "handL", o), (n + "1", n + "0", m)): BI[q] = len(BONES); BONES.append((q, up, at))
     t = FNG.low[..., 0].reshape(-1); k = ss(.38, .48, t); solid("hand", FNG, lambda P: along(FNG, f, L), lambda p: [(n + "0", 1 - k), (n + "1", k)])
     e = o + d * .012; st = H0_ + (o - H0_ - F_ * ((o - H0_) @ F_)) * .45 + F_ * .012; solid("hand", BON, lambda P: along(BON, lambda t: st + (e - st) * t[:, None] - Np * (.012 * np.sin(t * 3.14))[:, None], np.linalg.norm(e - st) * (1.35 if n != "thumb" else 2.2)), "handL")
-def slab(o, F, S, N_, bone, L=.13, W=.052, T=.016):  # σκούρο δέρμα ανάμεσα στα κόκαλα της παλάμης
+def slab(o, F, S, N_, bone, L=.165, W=.066, T=.024):  # σκούρο δέρμα ανάμεσα στα κόκαλα της παλάμης
     pt = PLM; solid("hand", pt, lambda P: o + F * (P[..., :1] * L) + S * (P[..., 1:2] * (W * (.62 + .38 * ss(0, .8, P[..., :1])))) + N_ * (P[..., 2:3] * T), bone)
 x = np.linspace(0, 1, 64); g = np.arange(48) / 48 * 6.283; ten = np.abs(np.sin(g[:, None] * 5)) * .16
-PLM = Patch(np.stack([np.broadcast_to(x, (48, 64)), np.cos(g)[:, None] * np.sin(np.clip(x * 1.1 + .1, 0, 1) * 3.0) ** .5, np.sin(g)[:, None] * np.sin(np.clip(x * 1.1 + .1, 0, 1) * 3.0) ** .5 * (1 + ten)], -1), ring_i(48, 6), np.array([0, .3, .7, 1]) * 63, (1024, 808, 256, 160), wv=True, flip=-1)
+PLM = Patch(np.stack([np.broadcast_to(x, (48, 64)), np.cos(g)[:, None] * np.sin(np.clip(x * 1.1 + .1, 0, 1) * 3.0) ** .5, np.sin(g)[:, None] * np.sin(np.clip(x * 1.1 + .1, 0, 1) * 3.0) ** .5 * (1 + ten)], -1), ring_i(48, 6), np.array([0, .3, .7, 1]) * 63, (1024, 808, 256, 160), wv=True)
 slab(H0_ + F_ * .005, F_, Sd, Np, "handL")
 def arm(h, el, S, N_, bone):
     d = unit(el - h)
-    for s in (-1, 1): p0, p1 = h + S * .017 * s - d * .01, h + S * .024 * s + d * .27; solid("hand", BON, lambda P: along(BON, lambda t: p0 + (p1 - p0) * t[:, None], .24), bone)
+    for s in (-1, 1): p0, p1 = h + S * .010 * s - d * .01, h + S * .012 * s + d * .27; solid("hand", BON, lambda P: along(BON, lambda t: p0 + (p1 - p0) * t[:, None], .24), bone)
 arm(H0_, J["foreL"], Sd, Np, "foreL")
 wr = J["handR"]; E1 = wr - HOLD; E1 = unit(E1 - SAX * (E1 @ SAX)); E2 = np.cross(SAX, E1); E2 *= np.sign(E2[2]); W0 = HOLD + E1 * .125 + E2 * .035
 for i, (off, L) in enumerate(((.050, .205), (.017, .215), (-.017, .205), (-.050, .18))):
@@ -139,8 +139,8 @@ bvh(np.concatenate([CV, HV]), np.concatenate([CF, HF + len(CV)]))
 # ---- Ύφασμα ----
 def cloth_col(base, red=.0, edge=None, seed=0, wear=1.0, tip=(96, 86, 82)):
     def f(U, V_, hp, hn, cav, o):
-        h, w = U.shape; n1 = noise(h, w, h / 40, w / 40, seed, False, 3); n2 = noise(h, w, h / 7, w / 5, seed + 1, False, 2); c = srgb(base)[None, None] * (1 + .30 * n1 + .20 * n2)[..., None]
-        k = np.clip(noise(h, w, h / 90, w / 60, seed + 2, False, 2) * 2.2 - .55, 0, 1)[..., None] * red; c = mix(c, srgb((86, 34, 28)) * (1 + .3 * n2)[..., None], k); g = np.clip(noise(h, w, h / 60, w / 80, seed + 3, False, 3) * 1.8 - .3, 0, 1)[..., None] * .35; c = mix(c, srgb((78, 74, 76)), g)
+        h, w = U.shape; n1 = noise(h, w, h / 130, w / 26, seed, False, 3); n2 = noise(h, w, h / 9, w / 2.4, seed + 1, False, 1); c = srgb(base)[None, None] * (1 + .24 * n1 + .08 * n2)[..., None]
+        k = np.clip(noise(h, w, h / 90, w / 60, seed + 2, False, 2) * 2.2 - .55, 0, 1)[..., None] * red; c = mix(c, srgb((70, 30, 26)) * (1 + .3 * n2)[..., None], k); g = np.clip(noise(h, w, h / 60, w / 80, seed + 3, False, 3) * 1.8 - .3, 0, 1)[..., None] * .35; c = mix(c, srgb((78, 74, 76)), g)
         c = c * (1 + np.clip(cav / .0035, -.55, .9) * wear)[..., None]
         if edge is not None: c = mix(c, srgb(tip) * (1 + .3 * n2)[..., None], (np.exp(-np.abs(edge) / .010) * .55)[..., None])
         return c
@@ -149,9 +149,9 @@ def cloth(name, nr, nc, rect, base, w, col, red, length, circ, seed, edge_tip=(9
     d = CL[name]; P, f = d["P"].astype(float), d["f"].astype(float); wu = bool(d["wrap"]); H, W = f.shape; pt = Patch(P, even(H, nr), ring_i(W, nc) if wu else even(W, nc), rect, wu=wu, smooth=1.2, flip=flip)
     f2 = np.concatenate([f, f[:, :1]], 1) if wu else f; V_, U = pt.texels(); e = nd.map_coordinates(f2, [V_ * (H - 1), U * (f2.shape[1] - 1)], order=1); h, wd = e.shape
     th = noise(h, wd, h / 26, wd / 2.6, seed + 9, False, 1); e2 = e + np.clip(th - .25, 0, 1) * .040 * (e < .015); px = length / h; al = np.clip(.5 + e2 / (2.2 * px), 0, 1)
-    if name == "hood": al[:] = 1
-    bump = noise(h, wd, h / 3, wd / 2.5, seed + 5, False, 1) * .0009 + noise(h, wd, h / 22, wd / 14, seed + 6, False, 2) * .0022; pt.bake(cloth_col(base, red, None if name == "hood" else e, seed), al, .93, 0, bump)
-    n = pt.low.reshape(-1, 3); fr_ = np.clip(pt.v.reshape(-1), 0, 1); Mesh.add(name, n, pt.lown.reshape(-1, 3), pt.uv.reshape(-1, 2), w(n, fr_), col(n, fr_, pt.u.reshape(-1)), pt.faces(f2 if name != "hood" else None)); return pt
+    if name == "hood": e = V_ * .8 - .004 - .016 * np.clip(noise(h, wd, 3, wd / 9, 77, False, 3), 0, 1); al = np.clip(.5 + e / .005, 0, 1)
+    bump = noise(h, wd, h / 3.2, wd / 2.4, seed + 5, False, 1) * .00035 + noise(h, wd, h / 70, wd / 9, seed + 6, False, 2) * .0030; pt.bake(cloth_col(base, red, e, seed), al, .93, 0, bump)
+    n = pt.low.reshape(-1, 3); fr_ = np.clip(pt.v.reshape(-1), 0, 1); Mesh.add(name, n, pt.lown.reshape(-1, 3), pt.uv.reshape(-1, 2), w(n, fr_), col(n, fr_, pt.u.reshape(-1)), pt.faces(np.where(np.linspace(0, 1, H)[:, None] < dict(gown=.05, mantle=.07).get(name, -1), -1, f2) if name != "hood" else None)); return pt
 def C4(sw, ph, fr_, void=0): n = len(sw); return np.stack([np.clip(sw, 0, 1) * 255, (np.asarray(ph) % 1) * 255, np.full(n, 255. - 255 * void), np.clip(fr_, 0, 1) * 255], 1)
 def arm_w(sd):
     A, B_, H = J["arm" + sd], J["fore" + sd], J["hand" + sd]
@@ -163,37 +163,38 @@ def mantle_w(p, v):
 def cowl_w(p, v): h = ss(.55, 0, v) * .45; return [("head", h), ("chest", 1 - h)]
 def hood_w(p, v): h = ss(1.98, 2.16, p[:, 1]) * .92 + .08; return [("head", h), ("chest", 1 - h)]
 T0 = time.time()
-cloth("gown", 28, 64, (0, 0, 1280, 448), (56, 48, 50), lambda p, v: body_w(p), lambda p, v, u: C4(ss(1.15, .05, p[:, 1]) * .8, u * 3, ss(.75, .0, p[:, 1])), .55, 2.34, 7.2, 100)
-cloth("under", 9, 30, (832, 560, 448, 128), (66, 48, 38), lambda p, v: body_w(p), lambda p, v, u: C4(ss(1.0, .05, p[:, 1]) * .5, u * 2, ss(.6, 0, p[:, 1])), .2, 1.35, 3.6, 120)
-cloth("mantle", 13, 54, (0, 448, 832, 240), (64, 59, 62), mantle_w, lambda p, v, u: C4(ss(.35, 1, v) * .45, u * 3, ss(.8, 1.1, v) * .3), .35, .92, 3.9, 140)
-cloth("cowl", 6, 34, (832, 448, 448, 112), (62, 57, 60), cowl_w, lambda p, v, u: C4(ss(.6, 1, v) * .12, u * 2, 0 * v), .2, .40, 2.7, 160)
-cloth("sleeveL", 17, 30, (1280, 0, 448, 384), (55, 47, 49), arm_w("L"), lambda p, v, u: C4(ss(.45, 1, v) * ss(1.75, 1.2, p[:, 1]) * .9, u * 2, ss(1.3, .8, p[:, 1]) * .45), .5, 1.6, 2.9, 180)
-cloth("sleeveR", 15, 24, (1728, 0, 320, 320), (55, 47, 49), arm_w("R"), lambda p, v, u: C4(ss(.45, 1, v) * ss(1.6, 1.0, p[:, 1]) * .7, u * 2, ss(1.3, .8, p[:, 1]) * .45), .5, 1.4, 1.9, 200)
-hd = cloth("hood", 15, 26, (1280, 384, 448, 304), (60, 56, 60), hood_w, lambda p, v, u: C4(0 * v, u, 0 * v), .12, .75, 1.3, 220)
+cloth("gown", 27, 56, (0, 0, 1280, 448), (43, 38, 40), lambda p, v: body_w(p), lambda p, v, u: C4(ss(1.15, .05, p[:, 1]) * .8, u * 3, ss(.75, .0, p[:, 1])), .55, 2.34, 7.2, 100)
+cloth("under", 8, 24, (832, 560, 448, 128), (46, 34, 29), lambda p, v: body_w(p), lambda p, v, u: C4(ss(1.0, .05, p[:, 1]) * .5, u * 2, ss(.6, 0, p[:, 1])), .2, 1.35, 3.6, 120)
+cloth("mantle", 13, 54, (0, 448, 832, 240), (50, 46, 49), mantle_w, lambda p, v, u: C4(ss(.35, 1, v) * .45, u * 3, ss(.8, 1.1, v) * .3), .35, .92, 3.9, 140)
+cloth("cowl", 6, 34, (832, 448, 448, 112), (50, 46, 48), cowl_w, lambda p, v, u: C4(ss(.6, 1, v) * .12, u * 2, 0 * v), .2, .40, 2.7, 160)
+cloth("sleeveL", 17, 30, (1280, 0, 448, 384), (43, 37, 39), arm_w("L"), lambda p, v, u: C4(ss(.45, 1, v) * ss(1.75, 1.2, p[:, 1]) * .9, u * 2, ss(1.3, .8, p[:, 1]) * .45), .5, 1.6, 2.9, 180)
+cloth("sleeveR", 15, 24, (1728, 0, 320, 320), (43, 37, 39), arm_w("R"), lambda p, v, u: C4(ss(.45, 1, v) * ss(1.6, 1.0, p[:, 1]) * .7, u * 2, ss(1.3, .8, p[:, 1]) * .45), .5, 1.4, 1.9, 200)
+hd = cloth("hood", 15, 26, (1280, 384, 448, 304), (48, 45, 48), hood_w, lambda p, v, u: C4(0 * v, u, 0 * v), .12, .75, 1.3, 220)
 print("tri χωρίς κενό", Mesh.tri, sum(Mesh.tri.values()), "%.0fs" % (time.time() - T0), flush=True)
 # το κενό μέσα στην κουκούλα: μια μαύρη κοιλότητα
-r = 3; edge = hd.low[r] * [.96, 1, 1]; ctr = np.array([0, 2.36, -.06]); pts = np.concatenate([[ctr], edge, [[.10, 1.93, .10], [-.10, 1.93, .10]]]); m = len(pts) - 1; Mesh.add("void", pts, np.tile([0, 0, 1.], (len(pts), 1)), np.tile([(1736) / AW, 328 / AH], (len(pts), 1)), [("head", np.ones(len(pts)))], C4(np.zeros(len(pts)), np.zeros(len(pts)), np.zeros(len(pts)), 1), np.array([[0, 1 + i, 1 + (i + 1) % m] for i in range(m)]))
+r = 3; edge = hd.low[r] * [.96, 1, 1]; ctr = edge.mean(0); pts = np.concatenate([[ctr], edge, [[.13, 1.88, .13], [-.13, 1.88, .13]]]); m = len(pts) - 1; Mesh.add("void", pts, np.tile([0, 0, 1.], (len(pts), 1)), np.tile([(1736) / AW, 328 / AH], (len(pts), 1)), [("head", np.ones(len(pts)))], C4(np.zeros(len(pts)), np.zeros(len(pts)), np.zeros(len(pts)), 1), np.array([[0, 1 + i, 1 + (i + 1) % m] for i in range(m)]))
 IMG[320:336, 1728:1744] = [0, 0, 0, 1]
 # ---- Υφές των σκληρών ----
-def bone_c(U, V_, hp, hn, cav, o): h, w = U.shape; n = noise(h, w, h / 30, w / 30, 300, False, 3); c = mix(srgb((168, 142, 108)), srgb((98, 72, 50)), np.clip(.45 + n * .8, 0, 1)[..., None]); return c * np.clip(1 + cav / .0011, .30, 1.35)[..., None] * (.35 + .65 * o ** .8)[..., None]
+def bone_c(U, V_, hp, hn, cav, o): h, w = U.shape; n = noise(h, w, h / 30, w / 30, 300, False, 3); c = mix(srgb((134, 114, 90)), srgb((74, 57, 43)), np.clip(.45 + n * .8, 0, 1)[..., None]); return c * np.clip(1 + cav / .0011, .30, 1.35)[..., None] * (.35 + .65 * o ** .8)[..., None]
 SKP.bake(bone_c, 1, .72, 0, None, maxd=.05, aomin=.35)
 finc = lambda U, V_, hp, hn, cav, o: bone_c(U, V_, hp, hn, cav, np.ones_like(o)) * (1 - .55 * sum(np.exp(-((U - c) / .02) ** 2) for c in (.40, .46, .675, .725, .815)))[..., None] * mix(np.ones(3), np.array([.50, .44, .40]), ss(.82, 1, U)[..., None]) * (.75 + .25 * ss(0, .3, U))[..., None]
 FNG.bake(finc, 1, .7, 0, aop=None, maxd=.01, aomin=1); BON.bake(bone_c, 1, .75, 0, maxd=.01, aomin=1)
 PLM.bake(lambda U, V_, hp, hn, cav, o: srgb((62, 48, 38)) * (1 + .5 * noise(*U.shape, 20, 12, 5, False, 3))[..., None], 1, .85, 0, maxd=.01, aomin=.9)
-def iron(U, V_, hp, hn, cav, o): h, w = U.shape; n = noise(h, w, h / 16, w / 18, 400, False, 3); c = mix(srgb((92, 86, 84)), srgb((112, 62, 38)), np.clip(n * 1.6 + .15, 0, 1)[..., None]); return c * np.clip(1 + cav / .0009, .5, 1.6)[..., None]
+def iron(U, V_, hp, hn, cav, o): h, w = U.shape; n = noise(h, w, h / 16, w / 18, 400, False, 3); c = mix(srgb((66, 60, 60)), srgb((84, 50, 36)), np.clip(n * 1.6 + .15, 0, 1)[..., None]); return c * np.clip(1 + cav / .0009, .45, 1.15)[..., None]
 LNK.bake(iron, 1, .55, .35, maxd=.004, aomin=1)
 def wood(U, V_, hp, hn, cav, o):
-    h, w = U.shape; n = noise(h, w, h / 10, w / 90, 410, False, 3); c = mix(srgb((76, 58, 45)), srgb((44, 35, 31)), np.clip(.5 + n, 0, 1)[..., None]); m = nd.map_coordinates(shM * 1., [V_ * 95, U * 1535], order=1); r = noise(h, w, 8, 200, 411, False, 2); c = mix(c, mix(srgb((104, 84, 64)), srgb((84, 50, 36)), np.clip(.5 + r, 0, 1)[..., None]), m[..., None]); return c * np.clip(1 + cav / .0016, .35, 1.8)[..., None]
+    h, w = U.shape; n = noise(h, w, h / 10, w / 90, 410, False, 3); c = mix(srgb((50, 40, 34)), srgb((27, 23, 22)), np.clip(.5 + n, 0, 1)[..., None]); m = nd.map_coordinates(shM * 1., [V_ * 95, U * 1535], order=1); r = noise(h, w, 8, 200, 411, False, 2); c = mix(c, mix(srgb((62, 51, 42)), srgb((48, 34, 29)), np.clip(.5 + r, 0, 1)[..., None]), m[..., None]); return c * np.clip(1 + cav / .0016, .35, 1.8)[..., None]
 SHF.bake(wood, 1, .84, 0, maxd=.03, aomin=.45)
 SPR.bake(lambda U, V_, hp, hn, cav, o: mix(srgb((62, 50, 44)), srgb((86, 52, 38)), np.clip(noise(*U.shape, 5, 14, 5, False, 3) + .3, 0, 1)[..., None]) * np.clip(1 + cav / .002, .4, 1.8)[..., None], 1, .7, .2, maxd=.03, aomin=.45)
 def steel(U, V_, hp, hn, cav, o):
-    h, w = U.shape; q = 1 - np.abs(V_ * 2 - 1); n = noise(h, w, 6, 46, 420, False, 3); s = noise(h, w, 40, 14, 421, False, 2); c = mix(srgb((74, 68, 66)), srgb((108, 58, 36)), np.clip(n * 1.5 + .10, 0, 1)[..., None]); e = ss(.56, .66, q + n * .06); c = mix(c, srgb((196, 184, 172)) * (1 + .25 * s)[..., None], (e * np.clip(.80 - n * 1.1, .10, 1))[..., None]); c = c * (1 - .6 * np.exp(-((q - .56) / .02) ** 2))[..., None]; return c * np.clip(1 + cav / .0012, .45, 1.6)[..., None]
+    h, w = U.shape; q = 1 - np.abs(V_ * 2 - 1); n = noise(h, w, 6, 46, 420, False, 3); s = noise(h, w, 40, 14, 421, False, 2); c = mix(srgb((62, 57, 56)), srgb((88, 52, 38)), np.clip(n * 1.5 + .10, 0, 1)[..., None]); e = ss(.56, .66, q + n * .06); c = mix(c, srgb((150, 138, 128)) * (1 + .25 * s)[..., None], (e * np.clip(.80 - n * 1.1, .10, 1))[..., None]); c = c * (1 - .6 * np.exp(-((q - .56) / .02) ** 2))[..., None]; return c * np.clip(1 + cav / .0012, .45, 1.6)[..., None]
 V_, U = BLD.texels(); e = nd.map_coordinates(np.concatenate([BLF, BLF[:1]]), [V_ * 160, U * 1023], order=1)
 BLD.bake(steel, np.clip(.5 + e / .003, 0, 1), .46, .30, noise(160, 1024, 40, 300, 77, False, 2) * .0005, maxd=.05, aomin=.6)
 # ---- Αρχείο ----
 P, N_, T, W, Cc, F = (np.concatenate(getattr(Mesh, k)) for k in ("P", "N", "T", "W", "C", "F")); W = W / W.sum(1, keepdims=True); a = np.cross(P[F[:, 1]] - P[F[:, 0]], P[F[:, 2]] - P[F[:, 0]]); F = F[np.linalg.norm(a, axis=1) > 1e-9]
 hv = Mesh.n  # σκιά του συνόλου πάνω στα σκληρά, ανά κορυφή
 solidn = len(HV); vo = np.ones(len(P)) if Q else ao(P[:solidn] + N_[:solidn] * .012, N_[:solidn], 48, .3, .01); Cc = Cc.astype(float); Cc[:solidn, 2] = 255 * np.clip(.25 + .75 * vo[:solidn], .02, 1)
+full = np.concatenate([vo[:solidn], np.ones(len(P) - solidn)]); F = F[full[F].max(1) > .07]  # ό,τι είναι θαμμένο στο ύφασμα δεν χρειάζεται
 # το πίσω μέρος πρέπει να είναι σωστά γυρισμένο: οι κάθετες του πλέγματος μαζί με τη φορά των τριγώνων
 ge = np.cross(P[F[:, 1]] - P[F[:, 0]], P[F[:, 2]] - P[F[:, 0]]); print("ανάποδα τρίγωνα %.1f%%" % (100 * ((ge * N_[F].sum(1)).sum(1) < 0).mean()))
 o = np.argsort(-W, 1)[:, :4]; w4 = np.take_along_axis(W, o, 1); w4 /= w4.sum(1, keepdims=True); wq = np.round(w4 * 255); wq[:, 0] += 255 - wq.sum(1)
@@ -203,7 +204,8 @@ def bleed(I, mask, n=6):  # το χρώμα απλώνεται έξω από τ�
     return I
 m = IMG[..., 3] > .02; col = bleed(IMG[..., :3].copy(), m, 10); col[~cv2.dilate(m.astype(np.uint8), np.ones((21, 21))).astype(bool)] = .16
 def webp(a, q, **k): b = io.BytesIO(); Image.fromarray((np.clip(a, 0, 1) * 255 + .5).astype(np.uint8)).save(b, "WEBP", quality=q, method=6, **k); return b.getvalue()
-im = [webp(np.concatenate([np.clip(col, 0, 1), IMG[..., 3:]], -1), 74, alpha_quality=70), webp(NOR, 72), webp(cv2.resize(ORM, (AW // 2, AH // 2), interpolation=cv2.INTER_AREA), 70)]
+rs = lambda I, k: cv2.resize(I, (int(AW * k), int(AH * k)), interpolation=cv2.INTER_AREA)
+im = [webp(np.concatenate([np.clip(col, 0, 1), IMG[..., 3:]], -1), 58, alpha_quality=50), webp(rs(NOR, .75), 58), webp(rs(ORM, .5), 60)]
 Image.fromarray((np.clip(col, 0, 1) * 255).astype(np.uint8)).save(WORK + "/atlas.png"); Image.fromarray((NOR * 255).astype(np.uint8)).save(WORK + "/nor.png"); Image.fromarray((np.clip(ORM, 0, 1) * 255).astype(np.uint8)).save(WORK + "/orm.png")
 bufs, views, acc = b"", [], []
 def view(b, **k):
@@ -212,7 +214,7 @@ def attr(a, ct, ty, norm=False, tgt=34962, pad=0, **k):
     a = np.concatenate([a, np.zeros((len(a), pad), a.dtype)], 1) if pad else a; v = view(a.tobytes(), target=tgt, **({"byteStride": a.shape[1] * a.itemsize} if pad else {})); acc.append(dict(bufferView=v, componentType=ct, count=len(a) if a.ndim > 1 else a.size, type=ty, **({"normalized": True} if norm else {}), **k)); return len(acc) - 1
 at = dict(POSITION=attr(np.round(P / s * 32767).astype(np.int16), 5122, "VEC3", True, pad=1, min=[-1, -1, -1], max=[1, 1, 1]), NORMAL=attr(np.round(unit(N_) * 127).astype(np.int8), 5120, "VEC3", True, pad=1), TEXCOORD_0=attr(np.round(T * 65535).astype(np.uint16), 5123, "VEC2", True), JOINTS_0=attr(o.astype(np.uint8), 5121, "VEC4"), WEIGHTS_0=attr(wq.astype(np.uint8), 5121, "VEC4", True), COLOR_0=attr(np.clip(np.round(Cc), 0, 255).astype(np.uint8), 5121, "VEC4", True))
 ix = attr(F.astype(np.uint16).reshape(-1), 5123, "SCALAR", tgt=34963); iv = [view(b) for b in im]
-ex = dict(scale=float(s), bones=[[b, u, [round(float(q), 4) for q in p]] for b, u, p in BONES], eyes=[.052, 2.405, .125], hold=[round(float(q), 4) for q in HOLD], axis=[round(float(q), 4) for q in SAX], palm=[round(float(q), 4) for q in Np], fwd=[round(float(q), 4) for q in F_], tri=len(F))
+ex = dict(scale=float(s), bones=[[b, u, [round(float(q), 4) for q in p]] for b, u, p in BONES], eyes=[.058, 2.43, .155], hold=[round(float(q), 4) for q in HOLD], axis=[round(float(q), 4) for q in SAX], palm=[round(float(q), 4) for q in Np], fwd=[round(float(q), 4) for q in F_], tri=len(F))
 g = dict(asset=dict(version="2.0", generator="Afterlight tools/monsters/death"), extensionsUsed=["KHR_mesh_quantization", "EXT_texture_webp"], extensionsRequired=["KHR_mesh_quantization", "EXT_texture_webp"], scene=0, scenes=[dict(nodes=[0])], nodes=[dict(mesh=0, name="death", extras=ex)], meshes=[dict(primitives=[dict(attributes=at, indices=ix, material=0)])],
          materials=[dict(name="death", doubleSided=True, alphaMode="MASK", alphaCutoff=.5, pbrMetallicRoughness=dict(baseColorTexture=dict(index=0), metallicRoughnessTexture=dict(index=2)), normalTexture=dict(index=1))], textures=[dict(sampler=0, extensions=dict(EXT_texture_webp=dict(source=i))) for i in range(3)], samplers=[dict(magFilter=9729, minFilter=9987, wrapS=33071, wrapT=33071)], images=[dict(bufferView=v, mimeType="image/webp") for v in iv], accessors=acc, bufferViews=views)
 bufs += b"\0" * (-len(bufs) % 4); g["buffers"] = [dict(byteLength=len(bufs))]; js = json.dumps(g, separators=(",", ":")).encode(); js += b" " * (-len(js) % 4); b = struct.pack("<4sIIII", b"glTF", 2, 28 + len(js) + len(bufs), len(js), 0x4E4F534A) + js + struct.pack("<II", len(bufs), 0x004E4942) + bufs; open(WORK + "/death.glb", "wb").write(b)
