@@ -69,6 +69,18 @@ const MON = {
         f.scene.traverse((o) => {
           if (o.isMesh) MON.G[k] = { geo: metres(o), mat: finish(o.material, o.userData.rim), x: o.userData };
         });
+        // δοκιμή ASTC (js/01d-gputex.js)
+        const M = MON.G[k] && MON.G[k].mat;
+        ["map", "normalMap", "roughnessMap"].forEach((q, i) => {
+          const n = "mon_" + k + "_" + i;
+          if (!M || !GPUTEX.has(n)) return;
+          GPUTEX.load(n, (t) => {
+            t.anisotropy = 4;
+            t.encoding = M[q].encoding;
+            if (i === 2) M.metalnessMap = t;
+            M[q] = t;
+          }, () => {});
+        });
         if (MON.G[k] && f.animations.length) {
           // δικές του κινήσεις, μέσα στο ίδιο αρχείο
           MON.G[k].clips = {};

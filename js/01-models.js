@@ -96,9 +96,8 @@ function texSet(name, kinds, ready) {
     const L = new THREE.TextureLoader();
     q = TEXS[name] = { t: {}, left: kinds.length, ok: false, bad: false, wait: [] };
     kinds.forEach((k) => {
-      q.t[k] = L.load(
-        "assets/textures/" + name + "_" + k + ".jpg",
-        (t) => {
+      const got = (t) => {
+          q.t[k] = t;
           t.wrapS = t.wrapT = THREE.RepeatWrapping;
           t.anisotropy = Math.min(8, rend.capabilities.getMaxAnisotropy());
           if (k === "diff") t.encoding = THREE.sRGBEncoding;
@@ -109,12 +108,12 @@ function texSet(name, kinds, ready) {
           q.ok = true;
           q.wait.splice(0).forEach((f) => JOBS.push("assets/textures/" + name + "_diff.jpg", () => f(q.t)));
         },
-        undefined,
-        () => {
+        lost = () => {
           q.bad = true;
           console.warn("Η υφή " + name + "_" + k + " δεν φόρτωσε. Μένει η παλιά.");
         },
-      );
+        plain = () => (q.t[k] = L.load("assets/textures/" + name + "_" + k + ".jpg", got, undefined, lost));
+      GPUTEX.has(name + "_" + k) ? GPUTEX.load(name + "_" + k, got, plain) : plain();
     });
   }
   if (q.ok) ready(q.t);

@@ -577,6 +577,7 @@ const STAGE = (() => {
       "\nmerge " + rep.merge + " ms  shaders " + rep.prog + " / " + rep.link + " ms" +
       "\nstages " + done + "/" + LOAD.order.length + (S.all() ? "  " + (Math.max(...LOAD.order.map((k) => S.t[k] || 0)) / 1000).toFixed(1) + " s" : "") +
       "\nwaits " + (S.holds.map((h) => h[0] + " " + (h[1] / 1000).toFixed(1)).join(", ") || "0") + "  max " + S.worst.toFixed(0) + " ms" +
+      "\nastc " + (GPUTEX.can ? "yes" : GPUTEX.why) + (GPUTEX.on ? "  on " + GPUTEX.used + (GPUTEX.bad ? "  bad " + GPUTEX.bad : "") : "") +
       "\nlast " + old.join(" ");
   };
   return S;

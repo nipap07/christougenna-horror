@@ -10,7 +10,7 @@ const list = (d) => fs.readdirSync(path.join(ROOT, d), { withFileTypes: true }).
 const make = () => {
   const all = ["css", "js", "levels", "vendor", "assets"].flatMap(list),
     // το σκέτο .glb το χρειάζονται μόνο φυλλομετρητές που δεν ξεδιπλώνουν gzip: κατεβαίνει από το δίκτυο όταν ζητηθεί
-    use = all.filter((f) => !/\.(md|txt)$|LICENSE/i.test(f) && !(/\.glb$/.test(f) && all.includes(f + ".gz")) && !/logo-wide/.test(f)),
+    use = all.filter((f) => !/\.(md|txt)$|LICENSE/i.test(f) && !(/\.glb$/.test(f) && all.includes(f + ".gz")) && !/logo-wide|^assets\/gpu\//.test(f)),
     files = {};
   for (const f of ["index.html", "credits.html", "manifest.webmanifest", ...use].sort()) files[f] = crypto.createHash("sha256").update(fs.readFileSync(path.join(ROOT, f))).digest("hex").slice(0, 16);
   const v = crypto.createHash("sha256").update(JSON.stringify(files)).digest("hex").slice(0, 12);
