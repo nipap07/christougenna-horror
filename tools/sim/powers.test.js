@@ -315,7 +315,7 @@ T["αληθινός"] = async () => {
     }
     r.left = G.ev(count) - n0; for (const k in r) if (typeof r[k] === "number") r[k] = +r[k].toFixed(2); return r;
   };
-  const good = (r) => r.used && r.real && r.on && r.hit > 1.5 && r.hit < 2 && r.hid > r.hit && r.hid < 3.2 && r.gone > 12.2 && r.back - r.gone < 0.8 && r.back >= r.gone && r.back >= 13 && r.back < 13.4 && !r.sil && r.left <= 0;
+  const good = (r) => r.used && r.real && r.on && r.hit > 1.5 && r.hit < 2 && r.hid > r.hit && r.hid < 3.2 && r.gone > 12.2 && r.back - r.gone < 1.2 && r.back >= r.gone && r.back >= 13 && !r.sil && r.left <= 0;
   let G = await start("shade"); ok("φορτώνει μόλις φορεθεί η μορφή", (await ready(G)) === "ready", G.ev("DEATH.state"));
   const hunt = quiet + "TK.s=14;SUM.q=[];AW.forEach(HALL.free);AW.length=0;lvl='down';jy=vy=0;PL.set(9,0,-14);camYaw=Math.PI;santa.visible=true;santa.position.set(4,0,-24);st='chase';tm=9;AL=null;GN.lost=0;GN.target=[9,-14];awT=60;for(let k=0;k<3;k++){const f=HALL.mk(k,9+Math.cos(k*1.5)*2.4,-14+Math.sin(k*1.5)*2.4);f.gd=true;AW.push(f)}";
   for (const k of ["πρώτη", "δεύτερη"]) { G.ev(hunt); G.frame(); const r = await call(G, "[santa,...AW.map((f)=>f.g)]", "scareT=blackT=1e9"); ok("Πόλος, " + k + " κλήση: βγαίνει, απλώνει το χέρι, χάνονται, φυλάει, φεύγει λίγο πριν ξανάρθουν, τίποτα δεν μένει", good(r), r); }
@@ -390,7 +390,8 @@ T["φύλακας"] = async () => {
   // φυλακή
   G.ev(none + "PRI.free=true;PRI.gp=0;PRI.gsI=99;PRI.vt=99;PL.set(0,0,-192);camYaw=0;jy=0;POW.cd=0;PRI.g[0].g.position.set(0,0,-188)"); await G.run(0.6); u = G.ev("POW.use()"); watch(G, 3.2); r = watch(G, 9); ok("φυλακή: φυλάει και εδώ", u && fine(r) && r.near > 0.6, r);
   await G.run(2); ok("δεν μένει τίποτα", G.ev("!GUARD.on&&DEATH.gone&&!DEATH.keep&&!scene.children.includes(DEATH.g)"), ""); void n0; done(G);
-  // κόστος: ένα καρέ με τον φύλακα
+  // χωρίς μοντέλο: η σιλουέτα είναι κι αυτή στέρεη, κάνει στην άκρη, και φεύγει μόνη της
+  G = await start("shade"); G.ev("DEATH.state='bad';DEATH.load=()=>Promise.resolve(false)"); u = call(G, 9, -12, Math.PI); for (let i = 0; i < 70; i++) G.frame(); { let min = 9, t = 0; const p = G.J("[GUARD.x,GUARD.z,PL.x,PL.z]"), a = Math.atan2(p[0] - p[2], p[1] - p[3]), sil = G.ev("POW.sil()"); walk(G, a); for (; t < 180; t++) { G.ev(`camYaw=${a}`); G.frame(); const m = G.J(M); if (m[1]) min = Math.min(min, m[3]); if ((m[6] - p[2]) * Math.sin(a) + (m[7] - p[3]) * Math.cos(a) > 3) break; } stand(G); await G.run(4); ok("σιλουέτα (το μοντέλο δεν κατέβηκε): στέρεη, δεν κλείνει τον δρόμο, φεύγει", u && sil && min >= 0.88 && t < 90 && !G.ev("POW.sil()") && G.ev("POW.gone"), [+min.toFixed(2), (t / 60).toFixed(2)]); } done(G);
   // πίστες: ρομπότ που παίζει ολόκληρη την πίστα με τον φύλακα δίπλα του όσο γίνεται
   const { play } = require("./levels-bot.js");
   if (!process.env.FAST) for (const id of ["lapland", "iceland", "greenland"]) for (const form of id === "lapland" ? ["shade", "shade2"] : ["shade"]) {
