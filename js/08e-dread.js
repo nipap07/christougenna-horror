@@ -90,7 +90,7 @@ const DREAD = { LIST: ["breath", "exhale", "sweep", "scythe", "bell", "hit", "th
     until = Math.max(until, t + d);
     free = Math.max(free, t + d + REST);
     if (DREAD.log) DREAD.log.push([+t.toFixed(3), k, +(t + d).toFixed(3), o.own || ""]);
-    if (!o.own && /calm|near/.test(SCORE.mode)) SCORE.rest(until - now() + U(6, 11)); // μετά, σιωπή
+    if (!o.own && /calm|near/.test(SCORE.mode)) SCORE.rest(until - now() + U(16, 28)); // μετά, σιωπή: όση πήρε ο ήχος, και παραπάνω
     return d;
   };
   // Κόβονται όλα, σβήνοντας σε d δευτερόλεπτα.
