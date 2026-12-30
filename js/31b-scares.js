@@ -315,7 +315,7 @@ const FEAR = (() => {
     return L.length ? of(L) : null;
   };
   const hitBy = (f, v) => {
-    hurt = Math.min(1, hurt + v);
+    hurt = Math.min(1, hurt + POW.hp(v));
     F.log.push([+F.t.toFixed(2), "hit"]);
     play("cry", 0.9, X(f), Z(f), true);
     if (typeof snd === "function") snd(210, 0.5, "sawtooth", 0.35, -120);
@@ -465,7 +465,7 @@ const FEAR = (() => {
     dustAt(q.x, q.z);
     // όποιος βρέθηκε από κάτω βγαίνει στην πιο κοντινή άκρη: ποτέ δεν μένει μέσα
     if (px > R.x0 - m && px < R.x1 + m && pz > R.z0 - m && pz < R.z1 + m) {
-      hurt = Math.min(1, hurt + 0.12);
+      hurt = Math.min(1, hurt + POW.hp(0.12));
       const C = [[R.x0 - m - 0.02, pz], [R.x1 + m + 0.02, pz], [px, R.z0 - m - 0.02], [px, R.z1 + m + 0.02]].filter((c) => LVL.body(c[0], c[1])).sort((a, b) => hyp(a[0] - px, a[1] - pz) - hyp(b[0] - px, b[1] - pz));
       if (C.length) PL.set(C[0][0], PL.y, C[0][1] + OZ);
     }
@@ -568,7 +568,7 @@ const FEAR = (() => {
     if (stop) return void face(f, dt);
     if (r > 0.95) go(f, px, pz, sp, dt, PF);
     walkFx(f, x, z, "crunch", 0.55);
-    if (r < 1.05 && jy < 1 && f.un > H.unseen) {
+    if (r < 1.05 && jy < 1 && f.un > H.unseen && !POW.safe(f.g)) {
       hitBy(f, H.hit);
       f.wait = U(H.back[0], H.back[1]) + 2;
       hide(f);
@@ -620,7 +620,7 @@ const FEAR = (() => {
     const sp = (way > R.far ? R.fast : way < R.close ? R.slow : R.speed) * ease;
     if (r > 0.9) go(f, px, pz, sp, dt, PF);
     walkFx(f, x, z, voice, 0.8);
-    if (r < 1.02 && jy < 1 && !f.cool) {
+    if (r < 1.02 && jy < 1 && !f.cool && !POW.safe(f.g)) {
       hitBy(f, R.hit);
       f.rest = R.rest;
       f.cool = R.rest + 0.5;
@@ -965,7 +965,7 @@ const FEAR = (() => {
       const nx = X(f) + ((x - px) / r) * dt * 2.2,
         nz = Z(f) + ((z - pz) / r) * dt * 2.2;
       if (LVL.walk(nx, nz, 0.3)) put(f, nx, nz);
-    } else if (r < 1.05 && jy < 1 && !f.cool && !still && !F.deaf(px, pz)) {
+    } else if (r < 1.05 && jy < 1 && !f.cool && !still && !F.deaf(px, pz) && !POW.safe(f.g)) {
       hitBy(f, E.hit);
       f.cool = E.cool;
       const q = spot(L, 5);
@@ -1037,7 +1037,7 @@ const FEAR = (() => {
           if (!s.hit && s.m.position.y < 1.6) {
             s.hit = true;
             play("ring", 0.7, s.x, s.z);
-            if (hyp(px - s.x, pz - s.z) < q.r) hurt = Math.min(1, hurt + q.hit);
+            if (hyp(px - s.x, pz - s.z) < q.r) hurt = Math.min(1, hurt + POW.hp(q.hit));
           }
           if (s.t > q.warn + 3) (s.m.visible = false), (ICE.sp = null);
         }
@@ -1426,6 +1426,7 @@ const FEAR = (() => {
     if (LVL.late) LVL.late.visible = !LVL.objs[LVL.i];
     px = x;
     pz = z;
+    if (POW.stop) return; // ο Priest σταμάτησε τον χρόνο: ούτε εχθροί, ούτε πάγος, ούτε σκηνές
     F.t += dt;
     if (LVL.i !== wasI) (wasI = LVL.i), (tI = 0), F.log.push([+F.t.toFixed(2), "obj" + wasI]);
     tI += dt;

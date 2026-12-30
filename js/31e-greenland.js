@@ -432,7 +432,7 @@ FEAR.add(
         PL.set(R.x + dx * k * (R.r - 0.28), -2.0 + 0.55 * k, R.z + dz * k * (R.r - 0.28) + OZ);
         if (!R.hit) {
           R.hit = true;
-          hurt = Math.min(1, hurt + A.S.ice.hit);
+          hurt = Math.min(1, hurt + POW.hp(A.S.ice.hit));
           play("bubbles", 1, R.x, R.z);
           play("cry", 0.7, R.x, R.z, true);
         }
