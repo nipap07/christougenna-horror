@@ -7,6 +7,8 @@ const src = {};
 const read = (f) => src[f] || (src[f] = fs.readFileSync(f, "utf8"));
 module.exports = function boot(opt) {
   opt = opt || {};
+  // SIM_MODELS=death: κάθε παιχνίδι της δοκιμής φορτώνει τα αληθινά αρχεία που ταιριάζουν, και μόνο αυτά
+  if (!opt.models && process.env.SIM_MODELS) opt.models = new RegExp(process.env.SIM_MODELS);
   const clock = { now: 1000, timers: [], id: 1, raf: [] };
   const stats = { moCalls: 0, moRecords: 0, textSets: 0, styleSets: 0, classSets: 0, forcedLayout: 0, toast: [], osc: [], reloads: 0, errors: [], lsWrites: [], fetches: [], renders: 0 };
   const D = makeDom(clock, stats);
@@ -59,7 +61,7 @@ module.exports = function boot(opt) {
       const l = {}, self = this; let url = "";
       this.open = (m, u) => (url = u); this.setRequestHeader = () => {}; this.overrideMimeType = () => {}; this.status = 200;
       this.addEventListener = (t, f) => (l[t] = f);
-      this.send = () => { clock.timers.push({ id: clock.id++, at: clock.now + 5, f: () => { try { const b = fs.readFileSync(path.join(REPO, url)); self.response = new ctx.Uint8Array(b).buffer; } catch (e) { self.status = 404; } l.load && l.load.call(self, {}); } }); };
+      this.send = () => { if (opt.models.test && !opt.models.test(url)) return; clock.timers.push({ id: clock.id++, at: clock.now + 5, f: () => { try { const b = fs.readFileSync(path.join(REPO, url)); self.response = new ctx.Uint8Array(b).buffer; } catch (e) { self.status = 404; } l.load && l.load.call(self, {}); } }); };
     } : function () { return { open() {}, send() {}, setRequestHeader() {}, addEventListener() {}, overrideMimeType() {} }; },
     fetch: (u) => { stats.fetches.push(u); if (opt.fetchFail) return Promise.reject(new Error("offline")); return Promise.resolve({ json: () => Promise.resolve(JSON.parse(read(path.join(REPO, u)))) }); },
     Path2D: function () {},

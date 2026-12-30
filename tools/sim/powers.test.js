@@ -298,6 +298,33 @@ T["θάνατος"] = async () => {
   G = await start("shade"); G.ev("if(typeof DEATH==='undefined')globalThis.DEATH={load(){}};DEATH.spawn=()=>false;" + hunt("chase")); G.frame(); ok("αν το μοντέλο δεν έχει κατέβει, η δύναμη δουλεύει με τη σιλουέτα", G.ev("POW.use()&&POW.scared"), ""); done(G);
 };
 
+// Ο Θάνατος με το αληθινό του αρχείο. Χωρίς το js/02h-death.js δεν έχει τι να ελέγξει.
+// Ολόκληρο το «θάνατος» με αυτόν: SIM_MODELS=models/death node tools/sim/powers.test.js θάνατος
+T["αληθινός"] = async () => {
+  if (!require("fs").existsSync(__dirname + "/../../js/02h-death.js")) return console.log("     δεν υπάρχει εδώ");
+  const was = process.env.SIM_MODELS; process.env.SIM_MODELS = "models/death";
+  const ready = async (G) => { for (let i = 0; i < 100 && G.ev("DEATH.state") !== "ready"; i++) await G.run(0.1); return G.ev("DEATH.state"); };
+  const count = "(()=>{let n=0;scene.traverse(()=>n++);return n})()";
+  // μία κλήση από την αρχή ως το τέλος: πότε βγαίνει, πότε απλώνει το χέρι, πότε φεύγει, πότε ξανάρχονται
+  const call = async (G, foes, keep) => {
+    const n0 = G.ev(count), used = G.ev("POW.cd=0;POW.use()"), r = { used, real: G.ev("!DEATH.gone&&DEATH.phase==='rise'"), hit: 0, flee: 0, hid: 0, gone: 0, back: 0, sil: 0, d0: G.ev(`Math.min(...${foes}.filter((g)=>g.visible).map((g)=>Math.hypot(g.position.x-DEATH.g.position.x,g.position.z-DEATH.g.position.z)))`), on: G.ev("scene.children.includes(DEATH.g)") };
+    for (let t = 1 / 60; t < 40 && !(r.gone && r.back); t += 1 / 60) {
+      if (keep) G.ev(keep); G.ev("hurt=0"); G.frame();
+      const [h, gone, sc, g, v] = G.J(`[DEATH.hit,DEATH.gone,POW.scared,POW.gone,${foes}.some((g)=>g.visible)]`);
+      if (h >= 1 && !r.hit) r.hit = t; if (gone && !r.gone) r.gone = t; if (g && !v && !r.hid) r.hid = t; if (!sc && v && !r.back) r.back = t; if (!gone && G.ev("POW.sil()")) r.sil++;
+    }
+    r.left = G.ev(count) - n0; for (const k in r) if (typeof r[k] === "number") r[k] = +r[k].toFixed(2); return r;
+  };
+  const good = (r) => r.used && r.real && r.on && r.hit > 1.5 && r.hit < 2 && r.hid > r.hit && r.hid < 3.2 && r.gone > r.hid && r.gone < 4.5 && r.back >= 13 && !r.sil && r.left <= 0;
+  let G = await start("shade"); ok("φορτώνει μόλις φορεθεί η μορφή", (await ready(G)) === "ready", G.ev("DEATH.state"));
+  const hunt = quiet + "TK.s=14;SUM.q=[];AW.forEach(HALL.free);AW.length=0;lvl='down';jy=vy=0;PL.set(9,0,-14);camYaw=Math.PI;santa.visible=true;santa.position.set(4,0,-24);st='chase';tm=9;AL=null;GN.lost=0;GN.target=[9,-14];awT=60;for(let k=0;k<3;k++){const f=HALL.mk(k,9+Math.cos(k*1.5)*2.4,-14+Math.sin(k*1.5)*2.4);f.gd=true;AW.push(f)}";
+  for (const k of ["πρώτη", "δεύτερη"]) { G.ev(hunt); G.frame(); const r = await call(G, "[santa,...AW.map((f)=>f.g)]", "scareT=blackT=1e9"); ok("Πόλος, " + k + " κλήση: βγαίνει, απλώνει το χέρι, χάνονται, φεύγει, ξανάρχονται, τίποτα δεν μένει", good(r), r); }
+  G.ev(hunt); G.frame(); G.ev("POW.cd=0;POW.use()"); await G.run(1); G.ev("finish(false)"); await G.run(0.2); ok("αν χάσει στη μέση, φεύγει στη στιγμή", G.ev("DEATH.gone&&!scene.children.includes(DEATH.g)"), ""); done(G);
+  G = await level("lapland", "shade", 6, 0, 3); await ready(G); await G.run(1); G.ev("{const f=LVL.foes[1];f.cool=0;f.wait=0;f.un=9;f.gaze=0;f.g.visible=true;f.g.position.set(PL.x+3,0,PL.z)}camYaw=-Math.PI/2;manualT=1e9"); G.frame(); G.ev("LVL.foes[1].g.visible=true");
+  const r = await call(G, "LVL.foes.map((f)=>f.g)"); ok("Λαπωνία: το ίδιο", good(r), r); G.ev("LVL.stop()"); await G.run(0.2); ok("  και στο τέλος της πίστας δεν μένει", G.ev("DEATH.gone"), ""); done(G);
+  if (was === undefined) delete process.env.SIM_MODELS; else process.env.SIM_MODELS = was;
+};
+
 T["ρεκόρ"] = async () => {
   const S = new Map([["nk_best", "900"], ["sg_players", JSON.stringify({ active: "a", list: [{ id: "a", name: "A", best: 900, last: 100, games: 3, chap: 0, hist: [], keys: {}, lv: { pole: { best: 900, last: 100, games: 3, done: true, md: 2, tm: 1500, stars: 1 }, lapland: { best: 400, last: 1, games: 1, done: true, stars: 2, md: 1, tm: 300 } } }] })]]);
   let G = await start("plasma", S); await G.run(0.3); G.ev("score=5000;P8.end=true;finish(true)"); let r = G.J("[PLAYERS.cur().best,PLAYERS.cur().lv.pole]");

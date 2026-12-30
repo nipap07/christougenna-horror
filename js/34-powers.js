@@ -605,6 +605,7 @@ const POW = (() => {
       G.cool = Math.max(G.cool || 0, S.on + 1);
     }
   }
+  S.sil = () => DH.g.visible; // φαίνεται η πρόχειρη σιλουέτα;
   const deathTick = (dt) => {
     if (!DH.on) return;
     DH.t += dt;
