@@ -16,11 +16,11 @@
 // Δοκιμή: tools/sim/powers.test.js
 const POW = (() => {
   const N = {
-    plasma: { t: 5, cd: 35, k: 1.5 }, // k: φορές πιο γρήγορα (6,3 μ/δ· ο πιο γρήγορος διώκτης έχει 5,3)
+    plasma: { t: 6, cd: 35, k: 1.65 }, // στα τέσσερα (js/34a-quad.js)· k: φορές πιο γρήγορα (6,9 μ/δ· ο πιο γρήγορος διώκτης έχει 5,3)
     archiereas: { t: 4, cd: 60 }, // η πιο δυνατή, άρα και η πιο σπάνια
     chasapis: { slow: 0.9, grace: 3 }, // 3,8 μ/δ αντί για 4,2· grace: τόσο μένουν σαστισμένοι οι κακοί αφού τον πιάσουν
     giatros: { t: 0, cd: 45, miss: 15, away: 70, far: 18, v: 17, stag: 1.6 }, // away: τόσα δευτερόλεπτα παραπάνω λείπει ο Στρατηγός (κανονικά 8 έως 13)
-    nutcracker: { t: 0, cd: 30, far: 6.5, up: 3 }, // το απλό άλμα έχει ύψος 1,2
+    nutcracker: { t: 0, cd: 20, far: 8.5, up: 3.8, v: 7.3 }, // v: μέτρα το δευτερόλεπτο στον αέρα· // το απλό άλμα έχει ύψος 1,2
     thermastis: { t: 8, cd: 40, n: 24, step: 0.5, r: 0.62 }, // λάδι ως 12 μέτρα· r: τόσο κοντά στη φωτιά φτάνει ο εχθρός
     santa: { t: 7, cd: 45 },
   };
@@ -505,7 +505,7 @@ const POW = (() => {
   const RULE = {
     house: {
       zone: (x, z) => (lvl === "up" ? (x > 14.4 ? (Math.abs(z - DZ) < CW / 2 ? "c" : "r" + ROOMS.findIndex((r) => Math.abs(x - r.x) < 3 && r.s < 0 === z < DZ)) : "b") : z < ZN + 0.4 ? "w" : x < -14.3 ? "h" : "d"),
-      top: (q) => ({ b: 3, d: 3, h: 3, w: 2.6 })[q] || 1.05,
+      top: (q) => ({ b: 3.8, d: 3.8, h: 3.7, w: 2.6 })[q] || 1.05,
       // το homeBound κρίνει από εκεί που στέκεται ο παίκτης: τον βάζουμε για μια στιγμή στο προηγούμενο βήμα
       ok(ax, az, x, z, h) {
         const px = PL.x,
@@ -524,14 +524,14 @@ const POW = (() => {
         // στο πέρασμα προς το εργοστάσιο το σκοτεινό άνοιγμα (z = -170,2) είναι πόρτα: ποτέ από πάνω της
         return i >= 0 ? i : z < -170.2 ? 60 : 50 + PRF.findIndex((r) => x >= r[0] && x <= r[1] && z >= r[2] && z <= r[3]);
       },
-      top: () => 2.9,
+      top: (q) => (q === 51 ? 3.8 : 2.9), // 51: η μεγάλη αίθουσα του εργοστασίου
       ok: (ax, az, x, z, h) => prOK(x, z, 0.34) && !PRI.cells.hit(x, z, 0.32) && !PRI.ob.some((o) => h < o[4] - 0.05 && Math.abs(x - o[0]) < o[2] + 0.34 && Math.abs(z - o[1]) < o[3] + 0.34),
     },
     level: {
       zone: (x, z) => (LVL.d.rooms.find((r) => x > r.x0 && x < r.x1 && z - OZ > r.z0 && z - OZ < r.z1) || {}).id,
       top: (id) => {
         const r = LVL.d.rooms.find((q) => q.id === id) || {};
-        return r.outside ? 3 : clamp((r.h || 3.6) - 2.05, 1.05, 3);
+        return r.outside ? 3.8 : clamp((r.h || 3.6) - 2.05, 1.05, 3.8);
       },
       ok(ax, az, x, z, h) {
         z -= OZ;
@@ -550,7 +550,7 @@ const POW = (() => {
       z0 = PL.z,
       zone = q.zone(x0, z0),
       up = Math.min(N.nutcracker.up, q.top(zone)),
-      far = Math.min(N.nutcracker.far, 6.2 * 2 * Math.sqrt((2 * up) / 22)),
+      far = Math.min(N.nutcracker.far, N.nutcracker.v * 2 * Math.sqrt((2 * up) / 22)),
       sx = Math.sin(a),
       sz = Math.cos(a),
       C = [];

@@ -830,11 +830,13 @@ const HUMAN = {
       else H.play("Walk_Loop", 0.18, false, clamp(speed / 1.4, 0.7, 1.6));
     }
     else H.play("Idle_Loop", real ? 0.4 : 0.25);
+    QUAD.pre(H); // στα τέσσερα, ο Creature με την ιδιότητά του (js/34a-quad.js)
     H.mixer.update(dt);
     if (dt > 0) {
-      const free = !!real && !crawl && !climb && !air && !atkOn;
+      const free = QUAD.w < 0.4 && !!real && !crawl && !climb && !air && !atkOn;
       body(dt, free);
       settle(dt, free && crouchAmt < 0.1, moving);
+      QUAD.post(H, dt, speed, !crawl && !climb && !air && !atkOn);
     }
     if (crawl) {
       const sw = Math.sin(ph) * (moving ? 1 : 0.15);
@@ -853,7 +855,7 @@ const HUMAN = {
     // είναι άδεια, γιατί πιάνουν τα σκαλιά.
     const busy = (climb && !LADon()) || cPipe;
     U.blob.visible = !busy; // πάνω στη σκάλα δεν πέφτει σκιά στον αέρα
-    knife.visible = !busy && !PRH.visible;
+    knife.visible = !busy && !PRH.visible && QUAD.w < 0.35; // στα τέσσερα τα χέρια πατούν: το όπλο μπαίνει στη ζώνη
     knife.rotation.y = 0.65 * crouchAmt; // σκυφτός: η μύτη γυρίζει έξω, αλλιώς τα μακριά όπλα περνούν μέσα από τον μηρό που ανεβαίνει
     if (climb && !cPipe && !atkOn && !LADon()) ladderPose(dt);
     else grip = null;

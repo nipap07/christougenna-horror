@@ -963,7 +963,7 @@ function loop() {
     fz = Math.cos(Y),
     rx = -Math.cos(Y),
     rz = Math.sin(Y);
-  const wy = Math.max(PL.y + 0.6, PL.y + 2.8 - crouchAmt * 0.5),
+  const wy = Math.max(PL.y + 0.6, PL.y + 2.8 - crouchAmt * 0.5 - QUAD.low * 0.95), // στα τέσσερα η κάμερα κατεβαίνει μαζί του (js/34a-quad.js)
     zm = wy < IY + 0.4 ? 7.6 : 14.6;
   const inC = lvl === "up" && PL.x > 14.6;
   const want = cPipe
@@ -1087,7 +1087,7 @@ function loop() {
     );
   else if (PRI.on && !PRI.free)
     cam.lookAt(PL.x + fx * 1.2, PL.y + 1.2 + pitch * 2 - (2.2 - cellD) * 0.2, PL.z + fz * 1.2);
-  else cam.lookAt(PL.x + fx * 4 + rx * 0.8, PL.y + 1.6 + pitch * 5, PL.z + fz * 4 + rz * 0.8);
+  else cam.lookAt(PL.x + fx * 4 + rx * 0.8, PL.y + 1.6 - QUAD.low * 0.75 + pitch * 5, PL.z + fz * 4 + rz * 0.8);
   SHOCK.tick(POW.wd(dt));
   ZONES.tick();
   SPEED.tick();

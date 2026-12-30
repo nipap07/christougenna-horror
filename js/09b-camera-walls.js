@@ -64,7 +64,7 @@ function camDoor(want, fx, fz, rx, rz) {
 // Σε στενό χώρο η κάμερα κολλά πίσω από το κεφάλι του ήρωα και εκείνο σκέπαζε τη μισή οθόνη. Κάτω από 75
 // εκατοστά ο ήρωας κρύβεται και βλέπουμε με τα μάτια του.
 function camNear() {
-  const d = Math.hypot(cam.position.x - PL.x, cam.position.y - PL.y - 1.55 + crouchAmt * 0.6, cam.position.z - PL.z);
+  const d = Math.hypot(cam.position.x - PL.x, cam.position.y - PL.y - 1.55 + crouchAmt * 0.6 + QUAD.low * 0.6, cam.position.z - PL.z);
   player.visible = d > (player.visible ? 0.75 : 0.9);
 }
 // Η κάμερα δεν περνά μέσα από τοίχους, πατώματα και ταβάνια. Ρίχνουμε μια νοητή ακτίνα από το κεφάλι
@@ -108,7 +108,7 @@ function camClear(want, dt) {
     CAMW.n = scene.children.length;
     CAMW.t = 2;
   }
-  const h = CAMW.head.set(PL.x, PL.y + 1.5 - crouchAmt * 0.6, PL.z),
+  const h = CAMW.head.set(PL.x, PL.y + 1.5 - crouchAmt * 0.6 - QUAD.low * 0.6, PL.z),
     dir = want.clone().sub(h),
     len = dir.length();
   if (len < 0.3) return;
