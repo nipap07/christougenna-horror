@@ -312,8 +312,12 @@ const STAGE = (() => {
   // ---- Ο εκτελεστής ----
   // Προχωρά τον πρώτο τόπο της σειράς που δεν περιμένει κάτι. Πριν από κάθε βήμα ξανακοιτά τη σειρά, ώστε ο επείγων να περνά.
   const live = {};
+  // Μια πίστα δεν χρειάζεται τους τόπους του Πόλου: όσο ανοίγει ή παίζεται, δεν κατεβαίνουν και δεν ανεβαίνουν στην κάρτα.
+  const inLvl = () => SPEED.ready && typeof LVL !== "undefined" && (LVL.wait || (LVL.on && state === "play"));
+  LOAD.cap = () => (inLvl() ? Math.max(...["lvl", "people", "mon", "core"].map((k) => LOAD.order.indexOf(k))) : 1e9);
   S.step = () => {
-    const top = SPEED.ready ? 1e9 : S.first.length;
+    const top = SPEED.ready ? LOAD.cap() : S.first.length;
+    if (!inLvl() && TEXMEM.missing()) return false; // γυρίζουμε από πίστα: πρώτα ξυπνούν οι υφές του Πόλου
     if (JOBS.one(top)) return true;
     for (let i = 0; i < LOAD.order.length && i <= top; i++) {
       const k = LOAD.order[i];
@@ -345,6 +349,12 @@ const STAGE = (() => {
     }
     return n;
   };
+  // Αυτή η πίστα έφυγε από την κάρτα γραφικών: την επόμενη φορά ζεσταίνεται πάλι πίσω από την οθόνη της.
+  S.forget = (id, geo) => {
+    S.built.delete(id);
+    geo.forEach((g) => seen.delete(g));
+  };
+  S.built = new Set();
   S.want = (k) => {
     LOAD.order = [k].concat(LOAD.order.filter((q) => q !== k));
     if (!S.ok.core) LOAD.order = ["core"].concat(LOAD.order.filter((q) => q !== "core"));
@@ -421,6 +431,7 @@ const STAGE = (() => {
   S.slice = 3; // χιλιοστά ανά καρέ την ώρα του παιχνιδιού
   S.tick = () => {
     if (S.off || !SPEED.ready || S.held) return;
+    if (LOAD.capped && !inLvl()) (LOAD.capped = false), LOAD.pump();
     album();
     if (LVL.on && state === "play") return; // μέσα σε άλλη πίστα ο Πόλος περιμένει
     // Ο Στρατηγός δεν βγαίνει για κυνήγι πριν ετοιμαστούν τα τέρατα που φωνάζει.
@@ -437,7 +448,8 @@ const STAGE = (() => {
   // true: το παιχνίδι στέκεται. Το ρωτά ο βρόχος πριν από κάθε καρέ.
   S.wait = () => {
     if (S.off || !SPEED.ready) return false;
-    const k = ZONES.need().find((q) => !S.ok[q]);
+    const need = ZONES.need(),
+      k = need.find((q) => !S.ok[q]) || (!LVL.on && need.length && TEXMEM.missing() ? need[0] : null);
     if (!k) {
       if (S.held) {
         const d = now() - from;
@@ -462,7 +474,8 @@ const STAGE = (() => {
   // Πίστες: πρώτα ό,τι χρειάζονται, μετά χτίζονται, και φαίνονται αφού ζεσταθούν.
   if (typeof LVL !== "undefined" && LVL.start) {
     const s0 = LVL.start,
-      built = new Set();
+      built = S.built,
+      base = LOAD.NEED.lvl;
     LVL.start = async function (id, s) {
       if (S.off) return s0.call(this, id, s);
       LVL.wait = true;
@@ -470,6 +483,8 @@ const STAGE = (() => {
         S.want("mon");
         S.want("people");
         S.want("lvl");
+        // ποιες υφές έχει η καθεμία (js/31-level-run.js, js/31c-greenland-look.js)
+        LOAD.NEED.lvl = id === "iceland" ? /textures\/(snow|pipe|factory_floor|factory_wall|prison_wall|prison_floor)_[a-z]+\.|fir_|folk|mon_|drowned/ : base;
         if (MON.ask) MON.ask(id); // πλάσματα που υπάρχουν μόνο σε αυτή την πίστα
         const t0 = now();
         while (!(LOAD.done("lvl") && NPC.ready && MON.done) && now() - t0 < 30000 && (NPC.on || !LOAD.done("lvl"))) {

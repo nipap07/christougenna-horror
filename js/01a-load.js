@@ -74,6 +74,7 @@ LOAD.ask = (url, go, got, lost) => {
   return F;
 };
 // Όσο λείπει έστω ένα αρχείο του πρώτου τόπου, κανένα άλλο δεν ξεκινά: σε αργή σύνδεση όλη η γραμμή είναι δική του.
+LOAD.cap = () => 1e9;
 LOAD.pump = () => {
   for (;;) {
     let best = null,
@@ -86,6 +87,8 @@ LOAD.pump = () => {
       if (k <= LOAD.first) need = true;
       if (F.st === "wait" && k < r) (r = k), (best = F);
     }
+    // Όσο παίζεται πίστα, ό,τι δεν χρειάζεται εκείνη περιμένει (js/40b-stages.js)
+    if (best && r > LOAD.cap()) return void (LOAD.capped = true);
     if (!best || LOAD.on >= LOAD.MAX + (r <= LOAD.first ? 6 : 0) || (need && r > LOAD.first)) return;
     LOAD.start(best);
   }
@@ -217,7 +220,7 @@ LOAD.bitmaps = (async () => {
       }, fail);
       return t;
     }
-    F = LOAD.ask(url, LOAD.fetch(url, "blob"), async (b) => {
+    const open = async (b) => {
       let im = null;
       if (await LOAD.bitmaps) im = await createImageBitmap(b, { imageOrientation: "flipY", premultiplyAlpha: "none", colorSpaceConversion: "none" }).catch(() => null);
       if (im) t.flipY = false;
@@ -231,11 +234,14 @@ LOAD.bitmaps = (async () => {
         if (im.width) {
           t.image = im;
           t.needsUpdate = true;
+          t.src = b; // το συμπιεσμένο αρχείο, για το TEXMEM.keep
           done && done(t);
         } else fail && fail(new Error(url));
         LOAD.end(F);
       });
-    }, fail);
+    };
+    // Ό,τι δεν είναι για τον πρώτο τόπο μένει συμπιεσμένο ώσπου να έρθει η σειρά του: ανοιχτή, μια εικόνα πιάνει 4 έως 17 MB
+    F = LOAD.ask(url, LOAD.fetch(url, "blob"), (b) => (LOAD.rank(url) > LOAD.first ? JOBS.push(url, () => open(b)) : open(b)), fail);
     return t;
   };
 }
