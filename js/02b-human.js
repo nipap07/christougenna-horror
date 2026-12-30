@@ -836,8 +836,8 @@ const HUMAN = {
       const free = QUAD.w < 0.4 && !!real && !crawl && !climb && !air && !atkOn;
       body(dt, free);
       settle(dt, free && crouchAmt < 0.1, moving);
-      QUAD.post(H, dt, speed, !crawl && !climb && !air && !atkOn);
     }
+    QUAD.post(H, dt, speed, !crawl && !climb && !air && !atkOn); // και όταν ο χρόνος στέκεται, αλλιώς θα σηκωνόταν για ένα καρέ
     if (crawl) {
       const sw = Math.sin(ph) * (moving ? 1 : 0.15);
       rebase(BASE.crawl);

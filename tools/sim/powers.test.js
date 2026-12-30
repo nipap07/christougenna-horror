@@ -78,6 +78,7 @@ T["τέσσερα"] = async () => {
       G.ev("player.position.set(-6,0,2);player.rotation.set(0,0,0);POW.fast=false"); G.ev("QT(4.2,60,0)");
       G.ev("POW.fast=true"); const T0 = G.J("QT(6.9,30,29)"), R = G.J("QT(6.9,240,30)"), W = G.J("QT(2,240,60)"), S = G.J("QT(0,120,60)");
       const n = who + ", " + form + ": ";
+      const y4 = G.ev("PETM.I.bones.Head.getWorldPosition(new THREE.Vector3()).y"); G.ev("HUMAN.tick(0,false);player.updateMatrixWorld(true)"); ok(n + "όταν ο χρόνος στέκεται (δτ = 0) μένει στη στάση του", Math.abs(G.ev("PETM.I.bones.Head.getWorldPosition(new THREE.Vector3()).y") - y4) < 0.02, y4);
       ok(n + "κατεβαίνει ομαλά στα τέσσερα", G.ev("QUAD.w") === 1 && T0.jump < 0.13, "μεγαλύτερο βήμα κεφαλιού " + T0.jump.toFixed(3) + " μ. ανά καρέ");
       ok(n + "χαμηλά, με το κεφάλι μέσα στο σώμα που σταματά στους τοίχους", R.head < 1.15 && R.fwd < 0.5, [R.head, R.fwd].map((v) => +v.toFixed(2)));
       ok(n + "ό,τι πατά μένει στη θέση του", R.slip < 0.055 && W.slip < 0.02 && S.slip < 0.01, "ανά καρέ: τρέξιμο " + (R.slip * 100).toFixed(1) + ", αργά " + (W.slip * 100).toFixed(1) + ", ακίνητος " + (S.slip * 100).toFixed(1) + " εκ.");
