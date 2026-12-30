@@ -314,7 +314,7 @@ const STAGE = (() => {
   const live = {};
   // Μια πίστα δεν χρειάζεται τους τόπους του Πόλου: όσο ανοίγει ή παίζεται, δεν κατεβαίνουν και δεν ανεβαίνουν στην κάρτα.
   const inLvl = () => SPEED.ready && typeof LVL !== "undefined" && (LVL.wait || (LVL.on && state === "play"));
-  LOAD.cap = () => (inLvl() ? Math.max(...["lvl", "people", "mon", "core"].map((k) => LOAD.order.indexOf(k))) : 1e9);
+  LOAD.cap = () => (inLvl() ? Math.max(...["lvl", "people", "mon"].map((k) => LOAD.order.indexOf(k))) : 1e9);
   S.step = () => {
     const top = SPEED.ready ? LOAD.cap() : S.first.length;
     if (!inLvl() && TEXMEM.missing()) return false; // γυρίζουμε από πίστα: πρώτα ξυπνούν οι υφές του Πόλου
