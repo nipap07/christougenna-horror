@@ -957,6 +957,7 @@ function loop() {
     pitch += (0.1 - pitch) * Math.min(1, dt * 2.5);
   }
   if (state === "play" && typeof BODY !== "undefined") BODY.people(dt);
+  if (GUARD.on && state === "play") GUARD.step(dt); // ο Θάνατος δίπλα στον παίκτη (js/34b-guard.js)
   POW.after(dt);
   POW.still(dt);
   const Y = camYaw,
