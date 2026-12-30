@@ -6,7 +6,7 @@ let bad = 0;
 const ok = (n, v, x) => { if (!v) bad++; console.log((v ? "PASS " : "FAIL ") + n + "  [" + x + "]"); };
 const pc = (v) => (v * 100).toFixed(1) + "%", cm = (v) => (v * 100).toFixed(1) + " εκ.";
 (async () => {
-  for (const [girl, L] of [[0, [["survivor", ""], ["santa", "crown"], ["chasapis2", ""], ["archiereas2", "eye"]]], [1, [["survivor", "candles"], ["nutcracker2", ""], ["giatros2", ""], ["plasma", ""]]]]) {
+  for (const [girl, L] of [[0, [["survivor", ""], ["santa", "crown"], ["chasapis2", ""], ["archiereas2", "eye"], ["santa2", ""], ["shade2", ""]]], [1, [["survivor", "candles"], ["nutcracker2", ""], ["giatros2", ""], ["plasma", ""], ["santa2", ""], ["shade2", ""]]]]) {
     const G = await M.load(girl); G.ctx.PETMclock = () => { G.clock.now += 1000 / 60; };
     G.ctx.PETMnow = () => performance.now();
     const T = JSON.parse(G.ev("JSON.stringify(GIFTS.SEAT)"));

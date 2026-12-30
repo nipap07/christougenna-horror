@@ -89,7 +89,7 @@ const run = (G, form, o) => JSON.parse(G.ev(`(()=>{const o=${JSON.stringify(Obje
   }}
   keep.forEach(([,n])=>n.parent&&n.parent.remove(n));
   return JSON.stringify(P.map((p)=>[p.id,p.r]))})()`));
-const FORMS = ["survivor", "elf", "santa", "reindeer", "shade", ...["nutcracker", "giatros", "archiereas", "chasapis", "thermastis", "plasma"].flatMap((k) => [k, k + "2"])];
+const FORMS = ["survivor", "elf", "santa", "reindeer", "shade", "santa2", "shade2", ...["nutcracker", "giatros", "archiereas", "chasapis", "thermastis", "plasma"].flatMap((k) => [k, k + "2"])];
 // σύνοψη ενός κατοικιδίου σε μια μορφή
 const sum = (r, not) => { const K = Object.keys(r).filter((k) => !(not || []).includes(k)), s = (f) => K.reduce((a, k) => a + r[k][f], 0), w = K.reduce((a, k) => (r[k].d < r[a].d ? k : a), K[0]); return { min: r[w].d, at: w, hit: s("hit") / Math.max(1, s("n")), hid: s("hid") / Math.max(1, s("m")), vis: s("vis") / Math.max(1, s("m")), ins: Math.max(...K.map((k) => r[k].ins)), up: Math.max(...K.map((k) => r[k].up)), ft: s("ft") / Math.max(1, s("fn")), yaw: Math.max(...K.map((k) => r[k].yaw)) }; };
 module.exports = { load, run, sum, FORMS, ACT };

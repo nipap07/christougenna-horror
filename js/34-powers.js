@@ -47,7 +47,7 @@ const POW = (() => {
   };
   const POWERS = {};
   Object.keys(N).forEach((k) => (POWERS[k] = { i: ICON[k], active: k !== "chasapis", t: N[k].t || 0, cd: N[k].cd || 0 }));
-  ["nutcracker", "giatros", "archiereas", "chasapis", "thermastis", "plasma"].forEach((k) => (POWERS[k + "2"] = POWERS[k]));
+  ["nutcracker", "giatros", "archiereas", "chasapis", "thermastis", "plasma", "santa", "shade"].forEach((k) => (POWERS[k + "2"] = POWERS[k]));
   window.POWERS = POWERS;
 
   // ---- Ποιος ήρωας παίζει, και πότε επιτρέπεται η δύναμη ----
