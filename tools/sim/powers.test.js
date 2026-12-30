@@ -34,6 +34,8 @@ T["κουμπί"] = async () => {
   const yes = Object.keys(shown).filter((k) => shown[k]).sort().join();
   ok("κουμπί μόνο όπου υπάρχει ενεργή ιδιότητα", yes === "archiereas,archiereas2,giatros,giatros2,nutcracker,nutcracker2,plasma,plasma2,santa,thermastis,thermastis2", yes);
   ok("POWERS: εικόνα για κάθε ήρωα με ιδιότητα, και για τον Butcher", G.ev("Object.keys(POWERS).length===13&&Object.values(POWERS).every((p)=>/^<svg/.test(p.i))&&!POWERS.survivor&&!POWERS.shade&&!POWERS.elf&&!POWERS.reindeer"), G.J("Object.keys(POWERS)"));
+  // σελίδα του παίκτη (js/33c-heroes.js)
+  { const Q = J(boot({ patch: [] })); await Q.run(0.5); Q.click("#bApp"); Q.click("#aTabs [data-t=f]"); const got = []; for (const k of ["survivor", "shade", "santa", "nutcracker", "giatros", "archiereas", "chasapis", "thermastis", "plasma"]) { Q.click(`[data-f=${k}]`); if (Q.D.document.querySelector("#aForms .pw svg")) got.push(k); Q.click("#aForms .hB"); } ok("η εικόνα της ιδιότητας φαίνεται στη σελίδα του παίκτη", got.join() === "santa,nutcracker,giatros,archiereas,chasapis,thermastis,plasma", got); done(Q); }
   G.ev("SG_FORM.set('survivor')"); await G.run(0.1); tap(G); await G.run(0.2); ok("χωρίς ιδιότητα δεν γίνεται τίποτα", G.ev("POW.log.length===0&&POW.pace()===1&&POW.wd(1)===1"), "");
   G.ev("SG_FORM.set('plasma');startPrison()"); await G.run(1.2); ok("στο κελί φαίνεται", G.ev("$('bPw').style.display") === "flex", "");
   done(G);
