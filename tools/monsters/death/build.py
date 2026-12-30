@@ -148,7 +148,7 @@ def cloth_col(name, img, edge=None, seed=0, gain=1.0, tip=(84, 74, 72)):
 def extents(name):  # πόσο φτάνει κάθε ρούχο ανά ύψος, για να ταιριάξει με το περίγραμμα του φύλλου
     P = CL[name]["P"].reshape(-1, 3)[CL[name]["f"].reshape(-1) > 0].astype(float); ys = np.linspace(0, 2.7, 55); E = np.array([[np.max((P[np.abs(P[:, 1] - y) < .06][:, k] * s_), initial=.05) for k, s_ in ((0, 1), (0, -1), (2, 1), (2, -1))] for y in ys]); return ys, nd.gaussian_filter1d(E, 1.2, axis=0)
 def paint(name, hp):  # κάθε σημείο του ρούχου παίρνει χρώμα και ανάγλυφο από την όψη που το βλέπει
-    ys, E = extents(name); y = hp[..., 1]; e = [np.interp(y, ys, E[:, k]) for k in range(4)]; x, z_ = hp[..., 0], hp[..., 2]; tx = np.clip(np.where(x > 0, x / e[0], x / e[1]), -1, 1); tz = np.clip(np.where(z_ > 0, z_ / e[2], z_ / e[3]), -1, 1); py = np.clip(775 - y * 295, 8, 748); C, T_, S_ = 0, 0, 0
+    ys, E = extents(name); y = hp[..., 1]; e = [np.interp(y, ys, E[:, k]) for k in range(4)]; x, z_ = hp[..., 0], hp[..., 2]; tx = np.clip(np.where(x > 0, x / e[0], x / e[1]), -1, 1); tz = np.clip(np.where(z_ > 0, z_ / e[2], z_ / e[3]), -1, 1); py = np.clip(775 - np.where(y < .1, .2 - y, y) * 295, 8, 748); C, T_, S_ = 0, 0, 0
     n = np.stack([tx, tz], -1); n = n / (np.linalg.norm(n, axis=-1, keepdims=True) + 1e-6)
     for v, w_, t in (("front", n[..., 1], tx), ("back", -n[..., 1], -tx), ("left", n[..., 0], -tz), ("right", -n[..., 0], tz)):
         a, b = SHT.span(v, py); px = (a + b) / 2 + t * (b - a) / 2 * .97; w_ = np.clip(w_ * (.92 if v in ("left", "right") else 1), 0, 1) ** 7; C = C + SHT.look(px, py) * w_[..., None]; T_ = T_ + SHT.look(px, py, SHT.HT) * w_; S_ = S_ + w_
@@ -182,8 +182,8 @@ def hood_w(p, v): h = ss(1.98, 2.16, p[:, 1]) * .92 + .08; return [("head", h), 
 def facing(n): d = CL[n]; P = d["P"].astype(float); N = grid_normals(P, bool(d["wrap"])); c = P.mean(1, keepdims=True) if d["wrap"] else P.mean((0, 1), keepdims=True); return 1 if ((P - c) * N).sum(-1).mean() > 0 else -1
 FL = {n: facing(n) for n in CL}  # ποια όψη είναι η έξω
 T0 = time.time()
-cloth("gown", 27, 56, (0, 0, 1280, 448), 1.15, lambda p, v: body_w(p), lambda p, v, u: C4(ss(1.15, .05, p[:, 1]) * .8, u * 3, ss(.75, .0, p[:, 1])), .55, 2.34, 7.2, 100)
-cloth("under", 8, 24, (832, 560, 448, 128), .70, lambda p, v: body_w(p), lambda p, v, u: C4(ss(1.0, .05, p[:, 1]) * .5, u * 2, ss(.6, 0, p[:, 1])), .2, 1.35, 3.6, 120)
+cloth("gown", 27, 53, (0, 0, 1280, 448), 1.15, lambda p, v: body_w(p), lambda p, v, u: C4(ss(1.15, .05, p[:, 1]) * .8, u * 3, ss(.75, .0, p[:, 1])), .55, 2.14, 5.6, 100)
+cloth("under", 7, 20, (832, 560, 448, 128), .70, lambda p, v: body_w(p), lambda p, v, u: C4(ss(1.0, .05, p[:, 1]) * .5, u * 2, ss(.6, 0, p[:, 1])), .2, 1.35, 3.6, 120)
 cloth("over", 10, 34, (1024, 688, 512, 280), 1.2, lambda p, v: body_w(p), lambda p, v, u: C4(ss(.25, 1, v) * .4, u * 3, ss(.7, 1.1, v) * .35), 0, .98, 4.2, 130)
 cloth("mantle", 11, 48, (0, 448, 832, 240), 1.2, mantle_w, lambda p, v, u: C4(ss(.35, 1, v) * .45, u * 3, ss(.8, 1.1, v) * .3), .35, .74, 4.2, 140)
 cloth("cowl", 6, 34, (832, 448, 448, 112), 1.2, cowl_w, lambda p, v, u: C4(ss(.6, 1, v) * .12, u * 2, 0 * v), .2, .36, 2.9, 160)
@@ -205,7 +205,7 @@ def rag(a, y, Ln, Wd_, out, q, w, tw=0):  # γωνία, ύψος, μήκος, π
     P = np.concatenate([c_ - sd_ * Wd_ / 2, c_ + sd_ * Wd_ / 2]); N_ = np.tile(unit(dr + np.array([0, .15, 0])), (8, 1)); x0, y0 = rx + (q % 4) * 256, ry + (q // 4) * 28; uv = np.concatenate([np.stack([(x0 + 1 + t * 254) / AW, np.full(4, (y0 + 1) / AH)], 1), np.stack([(x0 + 1 + t * 254) / AW, np.full(4, (y0 + 27) / AH)], 1)]); tt = np.r_[t, t]
     F = np.concatenate([[[i, i + 1, i + 5], [i, i + 5, i + 4]] for i in range(3)]); Mesh.add("rags", P, N_, uv, w(P), C4(tt * .75 + .05, np.full(8, rr.uniform()), ss(.8, 0, P[:, 1]) * .9), F)
 body_bvh(); G_ = 2.39996
-for i in range(78): y = 1.52 - 1.12 * ((i * .618) % 1); rag(i * G_, y, rr.uniform(.38, .62) * (1 if y > .7 else .85), rr.uniform(.10, .18), rr.uniform(.04, .17), i % 8, body_w, rr.uniform(-.05, .05))
+for i in range(60): y = 1.52 - 1.12 * ((i * .618) % 1); rag(i * G_, y, rr.uniform(.38, .62) * (1 if y > .7 else .85), rr.uniform(.10, .18), rr.uniform(.04, .17), i % 8, body_w, rr.uniform(-.05, .05))
 bvh(np.concatenate([CV, HV]), np.concatenate([CF, HF + len(CV)]))
 # το κενό μέσα στην κουκούλα: μια μαύρη κοιλότητα
 r = 3; edge = hd.low[r] * [.96, 1, 1]; ctr = edge.mean(0); pts = np.concatenate([[ctr], edge, [[.10, 2.02, .12], [-.10, 2.02, .12]]]); m = len(pts) - 1; Mesh.add("void", pts, np.tile([0, 0, 1.], (len(pts), 1)), np.tile([(1736) / AW, 328 / AH], (len(pts), 1)), [("head", np.ones(len(pts)))], C4(np.zeros(len(pts)), np.zeros(len(pts)), np.zeros(len(pts)), 1), np.array([[0, 1 + i, 1 + (i + 1) % m] for i in range(m)]))
@@ -222,7 +222,7 @@ def forged(X, Y, soft=0):  # το χρώμα του φύλλου: το κόκκ�
     c = np.clip(SHT.look(X, Y, SHT.SC), 0, 1); g = c.mean(-1, keepdims=True); r = np.clip((c[..., :1] - c[..., 1:].max(-1, keepdims=True)) * 2.6, 0, 1); return mix(g * [1, .97, .95], (g * .75 + .05) * [1.38, .90, .66], r)
 SF = cv2.GaussianBlur(SHT.SC.mean(-1), (0, 0), .8) - cv2.GaussianBlur(SHT.SC.mean(-1), (0, 0), 7)
 def wrap_xy(hp):
-    X, Y = SI(hp); ax = np.interp(Y, [14, 60, 110, 220, 341, 400, 500, 600, 700, 760, 797], [272, 284, 293, 311, 325, 332, 341, 347, 349, 344, 343]); hw = np.interp(Y, [14, 60, 200, 380, 400, 420, 690, 715, 740, 780, 797], [6, 14, 13, 13, 20, 13, 12, 18, 8, 6, 1]); return ax + np.clip((X - ax) / 12, -1, 1) * hw * .88, Y
+    X, Y = SI(hp); ax = np.interp(Y, [14, 60, 110, 220, 341, 400, 500, 550, 600, 650, 700, 760, 797], [272, 284, 293, 311, 326, 332, 343, 346, 349, 351, 349, 346, 343]); hw = np.interp(Y, [14, 60, 200, 380, 400, 420, 690, 715, 740, 780, 797], [6, 14, 13, 13, 20, 13, 12, 18, 8, 6, 1]); return ax + np.clip((X - ax) / 12, -1, 1) * hw * .75, Y
 V_, U = SHF.texels(); hp = samp(SHF.hi, V_ * (SHF.H - 1), U * (SHF.Wd - 1), 0); X, Y = wrap_xy(hp)
 SHF.bake(lambda U, V_, hp, hn, cav, o: forged(X, Y) * .62, 1, .85, .05, SHT.look(X, Y, SF) * .007, maxd=.03, aomin=.5)
 V_, U = HDF.texels(); HX2, HY2 = samp(np.stack([HX, HY], -1), V_ * 159, U * 199, 0).transpose(2, 0, 1); e = nd.map_coordinates(HF_, [V_ * 159, U * 199], order=1)
@@ -233,7 +233,7 @@ BLD.bake(lambda U, V_, hp, hn, cav, o: forged(X, Y) * .85, np.clip(.5 + e / .005
 P, N_, T, W, Cc, F = (np.concatenate(getattr(Mesh, k)) for k in ("P", "N", "T", "W", "C", "F")); W = W / W.sum(1, keepdims=True); a = np.cross(P[F[:, 1]] - P[F[:, 0]], P[F[:, 2]] - P[F[:, 0]]); F = F[np.linalg.norm(a, axis=1) > 1e-9]
 hv = Mesh.n  # σκιά του συνόλου πάνω στα σκληρά, ανά κορυφή
 solidn = len(HV); vo = np.ones(len(P)) if Q else ao(P[:solidn] + N_[:solidn] * .012, N_[:solidn], 48, .3, .01); Cc = Cc.astype(float); Cc[:solidn, 2] = 255 * np.clip(.25 + .75 * vo[:solidn], .02, 1)
-full = np.concatenate([vo[:solidn], np.ones(len(P) - solidn)]); F = F[full[F].max(1) > .07]  # ό,τι είναι θαμμένο στο ύφασμα δεν χρειάζεται
+full = np.concatenate([vo[:solidn], np.ones(len(P) - solidn)]); F = F[full[F].max(1) > .12]  # ό,τι είναι θαμμένο στο ύφασμα δεν χρειάζεται
 # το πίσω μέρος πρέπει να είναι σωστά γυρισμένο: οι κάθετες του πλέγματος μαζί με τη φορά των τριγώνων
 ge = np.cross(P[F[:, 1]] - P[F[:, 0]], P[F[:, 2]] - P[F[:, 0]]); print("ανάποδα τρίγωνα %.1f%%" % (100 * ((ge * N_[F].sum(1)).sum(1) < 0).mean()))
 o = np.argsort(-W, 1)[:, :4]; w4 = np.take_along_axis(W, o, 1); w4 /= w4.sum(1, keepdims=True); wq = np.round(w4 * 255); wq[:, 0] += 255 - wq.sum(1)

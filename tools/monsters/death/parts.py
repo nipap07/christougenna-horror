@@ -27,7 +27,7 @@ def skull(h=256, w=256):
         d = cut(d, ell(q, (.050, -.062, .040), (.016, .015, .03)), .010)
         te = np.exp(-((y + .080) / .012) ** 2) * (z > .04) * ss(.034, .026, x); d = d + te * (.0016 * np.abs(np.sin(x * 420)) ** .5 * -1 + .0016) + .004 * np.exp(-((y + .0815) / .0016) ** 2) * (z > .035) * ss(.036, .03, x)
         hit = (d < 0) & ~done; alive[hit] = r; done |= hit
-    alive = nd.gaussian_filter(alive, .8, mode=("nearest", "wrap")); n = noise(h, w, 14, 14, 3, True, 3) * .0012; crack = -.0018 * np.exp(-(noise(h, w, 5, 5, 9, True, 2) / .035) ** 2)
+    alive = nd.gaussian_filter(alive, .8, mode=("nearest", "wrap")); n = noise(h, w, 14, 14, 3, True, 3) * .0012; crack = -.0007 * np.exp(-(noise(h, w, 5, 5, 9, True, 2) / .035) ** 2)
     return O + D * (alive + n + crack * (lat[:, None] > .1))[..., None]
 # ---- Δάχτυλο: ίσιο, μήκος 1 στον άξονα x, για την υφή. Οι αρθρώσεις στα JT, το νύχι στο τέλος. ----
 JT = (.0, .43, .70, .86)

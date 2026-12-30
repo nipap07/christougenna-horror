@@ -303,8 +303,10 @@ const DEATH = { FORM: "shade", FILE: "assets/models/death.glb", T: { rise: 0.9, 
     level("loop", 0.8);
     B.loop.quaternion.multiply(Qb.setFromEuler(E.set(0.03 * w2, 0, 0.055 * w)));
     if (opt && opt.sheet) { // η στάση του φύλλου του Πέτρου, μόνο για σύγκριση: χέρια κάτω, χωρίς δρεπάνι
-      rot("waist", 0, 0, 0), rot("chest", 0, 0, 0), rot("head", 0, 0, 0), rot("armL", 0.1, 0, -0.62), rot("foreL", 0.05, -0.25, -0.55), rot("handL", 0, -1.2, 0), rot("armR", 0.1, 0, 0.45), rot("foreR", 0.05, 0.15, 0.6);
+      rot("waist", 0, 0, 0), rot("chest", 0, 0, 0), rot("head", 0, 0, 0), rot("armL", 0.1, 0, -0.62), rot("foreL", 0.05, -0.25, -0.55), rot("armR", 0.1, 0, 0.45), rot("foreR", 0.05, 0.15, 0.6);
       level("drapeL", 0.92), level("drapeR", 0.92), B.scythe.scale.setScalar(0.001);
+      Qa.copy(B.waist.quaternion).multiply(B.chest.quaternion).multiply(B.armL.quaternion).multiply(B.foreL.quaternion).invert();
+      B.handL.quaternion.setFromUnitVectors(V.fromArray(X.fwd).normalize(), W.set(0.12, -1, 0.12).normalize().applyQuaternion(Qa));
     } else B.scythe.scale.setScalar(1);
     ["rag", "rag2"].forEach((n, i) => (level(n, 0.95), B[n].quaternion.multiply(Qb.setFromEuler(E.set(0.07 * w2, 0, (i ? 0.05 : 0.1) * Math.sin(t * 1.9 + i) - 0.25 * up * (1 - up) * 2)))));
   }
@@ -315,11 +317,11 @@ const DEATH = { FORM: "shade", FILE: "assets/models/death.glb", T: { rise: 0.9, 
     if (!DEATH.gone) DEATH.clear();
     opt = Object.assign({ y: typeof PL !== "undefined" ? PL.y : 0, t: T.all, auto: true }, o);
     const G = DEATH.g, R = opt.top ? { top: opt.top, side: opt.side || 9 } : room(x, opt.y, z, yaw);
-    // Με το δρεπάνι σηκωμένο φτάνει τα 2,95 μ. Κάτω από χαμηλό ταβάνι σκύβει, δεν το σηκώνει τόσο, και μικραίνει όσο χρειάζεται.
+    // Με το δρεπάνι σηκωμένο φτάνει τα 3,05 μ. Κάτω από χαμηλό ταβάνι σκύβει, δεν το σηκώνει τόσο, και μικραίνει όσο χρειάζεται.
     DEATH.top = R.top;
-    low = ease(3.1, 2.5, R.top);
+    low = ease(3.2, 2.5, R.top);
     tuck = ease(1.5, 0.95, R.side);
-    S = Math.min(1, Math.max(0.6, (R.top - 0.07) / mix(2.98, 2.80, low)));
+    S = Math.min(1, Math.max(0.6, (R.top - 0.07) / mix(3.10, 2.90, low)));
     G.position.set(x, opt.y, z);
     G.rotation.set(0, yaw, 0);
     G.scale.setScalar(S);

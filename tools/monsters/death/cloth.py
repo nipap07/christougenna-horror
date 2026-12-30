@@ -28,10 +28,10 @@ def tube(nv, nu, path, circ, L):  # path: (s, ημιάξονας x, ημιάξο
     c = np.interp(s, np.linspace(0, 1, len(circ)), circ); return P, np.repeat((c / nu)[:, None], nu, 1), np.full((nv - 1, nu), L / (nv - 1)), s
 GAPS = {}
 def gown():
-    L = 2.50; nv, nu = 196, 360; circ = [.9, 2.3, 3.0, 3.6, 4.3, 5.0, 5.6]
-    P, rh, rv, s = tube(nv, nu, [(0, .125, .12, 2.17, 0), (.24, .36, .20, 2.10, 0), (.9, .40, .32, 1.47, 0), (1.3, .46, .40, 1.12, 0), (L, .80, .66, .07, -.03)], circ, L)
+    L = 2.14; nv, nu = 196, 360; circ = [.9, 2.3, 3.0, 3.6, 4.3, 5.0, 5.6]
+    P, rh, rv, s = tube(nv, nu, [(0, .125, .12, 2.17, 0), (.24, .36, .20, 2.10, 0), (.9, .40, .32, 1.47, 0), (1.3, .46, .40, 1.12, 0), (L, .72, .60, .10, -.03)], circ, L)
     P[:30, :, 1] -= (.05 * ss(0, 1, np.cos(np.arange(nu) / nu * 6.2832)))[None] * ss(29, 0, np.arange(30))[:, None]
-    f = tears(nv, nu, circ, L, GAPS["gown"], 11, .16, .55)
+    f = tears(nv, nu, circ, L, GAPS["gown"], 11, .10, .55)
     sm = s * L; k = np.exp(-((sm - .73) / .035) ** 2); belt = np.zeros((nv, nu, 4)); m = k > .3; belt[m] = [0, .285, .235, 0]
     pin = np.zeros((nv, nu), bool); pin[:2] = True
     x = P[..., 0]; wind = np.zeros(P.shape); lo = ss(.55, 1, s)[:, None]; wind[..., 0] = lo * (2.2 * np.sign(x) * ss(0, .5, np.abs(x)) + .3); wind[..., 2] = -1.0 * lo + 1.6 * lo * np.sign(P[..., 2]) * ss(0, .4, np.abs(P[..., 2])) - .8 * lo * (P[..., 2] < 0); wind[..., 1] = lo * 3.0

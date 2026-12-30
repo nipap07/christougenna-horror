@@ -6,6 +6,7 @@ REF = os.environ.get("DEATH_REF", "/home/claude/ref"); PX = 295.; GY = 775.  # �
 IM = cv2.imread(REF + "/thanatos-opseis.jpg")[..., ::-1].astype(np.float32) / 255; SC = cv2.imread(REF + "/thanatos-drepani.jpg")[..., ::-1].astype(np.float32) / 255
 def mask(I): b = np.median(I[:, :6].reshape(-1, 3), 0); d = np.abs(cv2.GaussianBlur(I, (0, 0), .7) - b).max(-1); return d > .16
 MK = mask(IM); MS = mask(SC); H, W = MK.shape
+ms_ = cv2.erode(nd.binary_fill_holes(MS).astype(np.uint8), np.ones((3, 3))) > 0; ix_ = nd.distance_transform_edt(~ms_, return_distances=False, return_indices=True); SC = SC[ix_[0], ix_[1]]  # έξω από το δρεπάνι συνεχίζει το χρώμα της άκρης του
 CX = dict(front=200., left=508., back=790., right=1084.); CUT = dict(front=(0, 392), left=(392, 612), back=(612, 976), right=(976, 1206))
 # τι σβήνεται: διαδρομές αλυσίδων, κύκλοι κρανίων, χέρια, πόδια
 L = [[(130, 108), (165, 145), (200, 145), (235, 125), (262, 100), (295, 108)], [(133, 125), (131, 165), (150, 187), (185, 182), (225, 147), (265, 105)], [(255, 108), (215, 155), (165, 205), (125, 255)], [(125, 268), (165, 250), (205, 248), (265, 268), (275, 300)], [(105, 330), (150, 288), (200, 290), (270, 285)], [(245, 345), (265, 390), (295, 402), (300, 380), (285, 330), (262, 258)], [(125, 355), (95, 410)], [(150, 262), (200, 262), (262, 262)],

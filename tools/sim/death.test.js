@@ -20,7 +20,7 @@ const ok = (n, c, x) => { if (!c) fail++; console.log((c ? "PASS " : "FAIL ") + 
     const R={runs:[]},H=1/60,V=()=>new THREE.Vector3(),n0=scene.children.length;
     const top=()=>{ // το ψηλότερο σημείο του σχήματος, με τον σκελετό, και αν κάτι έγινε NaN
       const b=DEATH.g.children[0],g=b.geometry,p=V();let hi=-9,bad=0;DEATH.g.updateMatrixWorld(true);b.skeleton.update();
-      for(let i=0;i<g.attributes.position.count;i+=7){p.fromBufferAttribute(g.attributes.position,i);b.boneTransform(i,p);p.divideScalar(255);p.applyMatrix4(b.matrixWorld);if(!(Math.abs(p.x)+Math.abs(p.y)<1e3))bad++;hi=Math.max(hi,p.y)}return [hi,bad]};
+      for(let i=0;i<g.attributes.position.count;i+=7){p.fromBufferAttribute(g.attributes.position,i);b.boneTransform(i,p);p.applyMatrix4(b.matrixWorld).divideScalar(255);if(!(Math.abs(p.x)+Math.abs(p.y)<1e3))bad++;hi=Math.max(hi,p.y)}return [hi,bad]};
     R.top=top;const go=(y,o)=>{const q={ph:[],hi:-9,bad:0,hit:0,ok:DEATH.spawn(3,4,.6,Object.assign({y,mute:true},o))},P=DEATH.g.position;q.size=DEATH.size;q.in=scene.children.length-n0;q.calls=DEATH.g.children.length;
       let t=0;for(;t<9&&!DEATH.gone;t+=H){if(DEATH.phase!==q.ph[q.ph.length-1])q.ph.push(DEATH.phase);q.hit=Math.max(q.hit,DEATH.hit);if(Math.round(t/H)%12===0){const k=top();q.hi=Math.max(q.hi,k[0]-y);q.bad+=k[1]}DEATH.step(H)}
       q.t=t;q.gone=DEATH.gone;q.out=scene.children.length-n0;q.at=[P.x,P.y,P.z].join();return q};
@@ -35,7 +35,7 @@ const ok = (n, c, x) => { if (!c) fail++; console.log((c ? "PASS " : "FAIL ") + 
   ok("δύο φορές στη σειρά το ίδιο", b.ok && b.gone && b.ph.join() === a.ph.join() && Math.abs(a.t - b.t) < 0.02);
   ok("ένα πράγμα στη σκηνή, δύο εντολές, και μετά τίποτα", a.in === 1 && a.calls === 2 && r.runs.every((q) => q.out === 0));
   ok("κανένα σημείο δεν χάνεται", r.runs.every((q) => q.bad === 0));
-  ok("σε ψηλό χώρο ολόκληρος", a.size === 1 && a.hi > 2.6 && a.hi < 3.05, a.hi.toFixed(2));
+  ok("σε ψηλό χώρο ολόκληρος", a.size === 1 && a.hi > 2.6 && a.hi < 3.12, a.hi.toFixed(2));
   ok("διάδρομος 2,60 μ.: χωρά", c.hi < 2.6 && c.hi > 2.2, c.hi.toFixed(2) + " μ., κλίμακα " + c.size.toFixed(2));
   ok("ταβάνι 2,30 μ.: χωρά", d.hi < 2.3, d.hi.toFixed(2));
   ok("μένει όσο θέλει ο κώδικας, και απλώνει το χέρι όταν το ζητήσει", r.stay === "stand0" && r.ges === 1, r.stay + " " + r.ges);
