@@ -287,7 +287,11 @@ SCORE.NAMES = ["hit", "rev", "strings", "bow", "under", "piano", "heart", "pulse
     },
   };
   // Οι ήχοι του Πέτρου (js/08e-dread.js), στη θέση μιας σκηνής: γυρίζουν 0 αν δεν γίνεται τώρα, και τότε παίζει η χαμηλή βάση
-  const dread = (k, len) => (t) => (typeof DREAD !== "undefined" && DREAD.play(k, DREAD.V[k], { len })) || CUE.under(t);
+  // Κρατούν λιγότερο από τις παλιές σκηνές: ο υπόλοιπος χρόνος (ως 14 δευτ.) μένει σιωπή, αλλιώς η επόμενη θα ερχόταν νωρίτερα
+  const dread = (k, len) => (t) => {
+    const d = typeof DREAD !== "undefined" ? DREAD.play(k, DREAD.V[k], { len }) : 0;
+    return d ? Math.max(d, 14) : CUE.under(t);
+  };
   CUE.wind = dread("wind", 0.85);
   CUE.wind2 = dread("wind2", 0.8);
   CUE.exhale = dread("exhale");

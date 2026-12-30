@@ -1,5 +1,5 @@
 {
- "v": "e6159cc9dc01",
+ "v": "bc6dfd18340f",
  "files": {
   "assets/fonts/barlow-condensed-600.woff2": "215a93c696f44203",
   "assets/fonts/fell-sc.woff2": "f0f85c4edd2c3dc6",
@@ -119,7 +119,7 @@
   "js/07-state-input.js": "2ff43ce0041170a5",
   "js/08-audio.js": "edc2d0bd7428008d",
   "js/08b-voices.js": "e9f09f41c3997e9b",
-  "js/08c-music.js": "a7383a2b5f38230a",
+  "js/08c-music.js": "233234a9f2f0814e",
   "js/08d-shock.js": "1eccca78457edfff",
   "js/08e-dread.js": "d1ca4a40af719ae4",
   "js/09-touch-controls.js": "392bb58d13b6203e",
