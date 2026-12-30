@@ -216,7 +216,7 @@ SKP.bake(bone_c, 1, .72, 0, None, maxd=.05, aomin=.35)
 finc = lambda U, V_, hp, hn, cav, o: bone_c(U, V_, hp, hn, cav, np.ones_like(o)) * (1 - .55 * sum(np.exp(-((U - c) / .02) ** 2) for c in (.40, .46, .675, .725, .815)))[..., None] * mix(np.ones(3), np.array([.50, .44, .40]), ss(.82, 1, U)[..., None]) * (.75 + .25 * ss(0, .3, U))[..., None]
 FNG.bake(finc, 1, .7, 0, aop=None, maxd=.01, aomin=1); BON.bake(bone_c, 1, .75, 0, maxd=.01, aomin=1)
 PLM.bake(lambda U, V_, hp, hn, cav, o: srgb((62, 48, 38)) * (1 + .5 * noise(*U.shape, 20, 12, 5, False, 3))[..., None], 1, .85, 0, maxd=.01, aomin=.9)
-def iron(U, V_, hp, hn, cav, o): h, w = U.shape; n = noise(h, w, h / 16, w / 18, 400, False, 3); c = mix(srgb((98, 91, 87)), srgb((80, 56, 43)), np.clip(n * 1.6 + .15, 0, 1)[..., None]); return c * np.clip(1 + cav / .0009, .45, 1.15)[..., None]
+def iron(U, V_, hp, hn, cav, o): h, w = U.shape; n = noise(h, w, h / 16, w / 18, 400, False, 3); c = mix(srgb((86, 84, 85)), srgb((72, 57, 49)), np.clip(n * 1.6 + .15, 0, 1)[..., None]); return c * np.clip(1 + cav / .0009, .45, 1.15)[..., None]
 LNK.bake(iron, 1, .55, .35, maxd=.004, aomin=1)
 def forged(X, Y, soft=0):  # το χρώμα του φύλλου: το κόκκινο γίνεται σκουριά, ποτέ αίμα
     c = np.clip(SHT.look(X, Y, SHT.SC), 0, 1); g = c.mean(-1, keepdims=True); r = np.clip((c[..., :1] - c[..., 1:].max(-1, keepdims=True)) * 2.6, 0, 1); return mix(g * [1, .97, .95], (g * .75 + .05) * [1.38, .90, .66], r)

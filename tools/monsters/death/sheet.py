@@ -31,7 +31,7 @@ def fill(I, bad):  # γεμίζει με κομμάτια του ίδιου υφ
 CL_ = fill(IM, bad); s_ = cv2.GaussianBlur(CL_, (0, 0), 1.6); e_ = cv2.GaussianBlur(bad.astype(np.float32), (0, 0), 1.2)[..., None]; CL_ = CL_ * (1 - .0 * e_) + 0 * s_
 # λιγότερο ζωγραφισμένο φως, κόκκινο μόνο αχνό
 g = CL_.mean(-1); lo = cv2.GaussianBlur(g, (0, 0), 34); CL_ = CL_ * (np.clip(np.median(g) / lo, .5, 2) ** .55)[..., None]; g = CL_.mean(-1, keepdims=True); red = np.clip(CL_[..., :1] - CL_[..., 1:].max(-1, keepdims=True) - .02, 0, 1); CL_ = np.clip(CL_ - red * [.62, .12, .12], 0, 1)
-l_ = CL_.mean(-1, keepdims=True); CL_ = CL_ * np.where(l_ > .16, (.16 + (1 - np.exp(-(l_ - .16) / .11)) * .11) / np.maximum(l_, 1e-3), 1)  # οι ζωγραφισμένες λάμψεις μαζεύονται: το φως το δίνει το παιχνίδι
+l_ = CL_.mean(-1, keepdims=True); CL_ = CL_ * np.where(l_ > .16, (.16 + (1 - np.exp(-(l_ - .16) / .08)) * .08) / np.maximum(l_, 1e-3), 1)  # οι ζωγραφισμένες λάμψεις μαζεύονται: το φως το δίνει το παιχνίδι
 HT = cv2.GaussianBlur(CL_.mean(-1), (0, 0), .8) - cv2.GaussianBlur(CL_.mean(-1), (0, 0), 9)  # ανάγλυφο από τη φωτεινότητα
 def look(px, py, I=CL_): return np.stack([nd.map_coordinates(I[..., k], [py, px], order=1, mode="nearest") for k in range(I.shape[-1])], -1) if I.ndim == 3 else nd.map_coordinates(I, [py, px], order=1, mode="nearest")
 # τα όρια του σώματος (χωρίς χέρια) ανά ύψος: (ύψος εικόνας, αριστερά, δεξιά)

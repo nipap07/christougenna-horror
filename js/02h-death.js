@@ -119,7 +119,7 @@ const DEATH = { FORM: "shade", FILE: "assets/models/death.glb", T: { rise: 0.9, 
         void main(){ q=position.xy; vec3 P; float R; float an=a.y*6.283; vec4 v; s=vec3(a.z*7.,a.w*5.,0.);
           if(a.x<.5){ // σκοτάδι γύρω του, απλωμένο στο πάτωμα
             v=modelViewMatrix*vec4(q.x*1.75,.03,q.y*1.75,1.); c=vec4(0.,0.,0.,.80*max(uCol,uMist)); s.z=1.; hW=9.;
-          } else if(a.x>2.5){ v=viewMatrix*vec4(a.y<.5?uE1:uE2,1.); v.xy+=q*.062*uK*max(1.,-v.z/5.5); v.xyz*=1.-.05/max(.2,-v.z); c=vec4(uEyes); s.z=2.; hW=9.; }
+          } else if(a.x>2.5){ v=viewMatrix*vec4(a.y<.5?uE1:uE2,1.); v.xy+=q*.062*uK*max(1.,-v.z/5.5); v.xyz*=1.-.012/max(.2,-v.z); c=vec4(uEyes); s.z=2.; hW=9.; }
           else { float life,al; vec3 col;
             if(a.x<1.5){ life=fract(a.z+uT*.055); an=3.1416+(a.y-.5)*3.6; R=.75+.5*a.w; P=vec3(sin(an)*(.75+.5*a.w),.25+life*2.3,cos(an)*(.55+.3*a.w)); al=sin(life*3.1416)*.34*uMist; col=vec3(.060,.080,.118)*uAir; }
             else { float w=step(.5,a.w); life=fract(a.z+uT*mix(.30,.62,uCol)*(.7+.6*a.w)); float r0=mix(.66,.62,uCol)+.38*a.w; R=mix(.28,.64,life)*(1.+.55*uCol); an+=uT*.35+life*1.6;
