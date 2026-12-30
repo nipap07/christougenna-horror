@@ -140,6 +140,7 @@ const HUMAN = {
       I.mon = MON.wear(kind, I.bones, I.body, FORM[HUMAN.form].look);
       if (I.mon) for (const k in I.mon.prop) I.bones[k].position.multiplyScalar(I.mon.prop[k]);
     }
+    gaits(I);
     I.body.visible = !I.mon;
     if (I.mon) {
       I.cloth = {};
@@ -324,6 +325,103 @@ const HUMAN = {
     REST = R0;
   };
 
+  // ---- Κινήσεις αληθινών ανθρώπων ----
+  // Καταγραφές από τη βάση του CMU (assets/CREDITS.md), περασμένες στον σκελετό μας (tools/moves/moves.py): ένας κουρασμένος άνθρωπος
+  // που βιάζεται. Κάθε κύκλος είναι οκτώ διαφορετικά βήματα και κάθε πέλμα που πατά μένει στη θέση του. Δύο σειρές: own για τον ήρωα,
+  // heavy για όποιον φορά μορφή κακού. Αν το αρχείο δεν κατέβει, μένουν οι έτοιμες κινήσεις.
+  //   V: η ταχύτητα που ταιριάζει στα πέλματα, cuts: πού αρχίζει κάθε διασκελισμός (0-1), from: από πού ξεκινά όποιος στεκόταν
+  const MOVES = "assets/models/moves_" + (fem ? "woman" : "man") + ".glb";
+  let real = null, // { own, heavy }: όνομα ➜ κίνηση
+    want = null;
+  LOAD.pre(MOVES);
+  const moves = (then) => {
+    if (want) return want.push(then);
+    want = [then];
+    const end = () => {
+      want.forEach((f) => f());
+      want.push = (f) => f();
+    };
+    GL.load(MOVES, (g) => g.parser.getDependency("accessor", 0).then((a) => {
+      const X = g.scene.userData,
+        D = a.array;
+      real = {};
+      for (const st in X.sets) {
+        real[st] = {};
+        for (const n in X.sets[st]) {
+          const c = X.sets[st][n],
+            N = c.n,
+            T = N / X.fps,
+            times = new Float32Array(N + 1).map((_, i) => i / X.fps),
+            col = (k) => {
+              // στήλη k: κάθε τιμή είναι η διαφορά από την προηγούμενη· στο τέλος ξαναμπαίνει η πρώτη, για να κλείνει ο κύκλος
+              const o = new Float32Array(N + 1);
+              for (let i = 0, v = 0, p = c.at + k * N; i < N; i++) o[i] = (v += D[p + i]) / 8191;
+              o[N] = o[0];
+              return o;
+            },
+            rows = (k, d) => {
+              const C = Array.from({ length: d }, (_, j) => col(k + j)),
+                o = new Float32Array((N + 1) * d);
+              for (let i = 0; i <= N; i++) for (let j = 0; j < d; j++) o[i * d + j] = C[j][i];
+              if (d === 4) for (let i = 4; i < o.length; i += 4) if (o[i] * o[i - 4] + o[i + 1] * o[i - 3] + o[i + 2] * o[i - 2] + o[i + 3] * o[i - 1] < 0) for (let j = 0; j < 4; j++) o[i + j] *= -1;
+              return o;
+            },
+            L = X.bones.map((b, k) => new THREE.QuaternionKeyframeTrack(b + ".quaternion", times, rows(k * 4, 4)));
+          L.push(new THREE.VectorKeyframeTrack("pelvis.position", times, rows(X.bones.length * 4, 3)));
+          real[st][n] = Object.assign(new THREE.AnimationClip(n, T, L), { V: c.V, cuts: c.cuts.map((i) => i / N), from: c.from || 0 });
+        }
+      }
+    }).catch((e) => console.warn("Οι κινήσεις δεν διαβάστηκαν.", e)).then(end), undefined, end);
+  };
+  // Τα δάχτυλα μένουν όπως στην έτοιμη όρθια στάση (το δεξί κρατά το όπλο)
+  const grasp = (I) => {
+    for (const st in real) for (const n in real[st]) {
+      const c = real[st][n];
+      if (c.held) return;
+      c.held = true;
+      I.clips.Climb_Loop.getClip().tracks.forEach((t) => /^(index|middle|ring|pinky|thumb)_/.test(t.name) && c.tracks.push(new THREE.QuaternionKeyframeTrack(t.name, [0, c.duration], [...t.values.slice(0, 4), ...t.values.slice(0, 4)])));
+    }
+  };
+  // Οι κινήσεις του ήρωα για αυτό που φορά. Οι μορφές έχουν άλλους γοφούς: η λεκάνη ανεβαίνει όσο κατέβηκαν τα πόδια.
+  const SETS = {};
+  function gaits(I) {
+    if (!real) return;
+    grasp(I);
+    const key = I.mon ? HUMAN.form.replace("2", "") : "own",
+      k = (I.mon && I.mon.prop && I.mon.prop.thigh_l) || 1;
+    if (!SETS[key]) {
+      SETS[key] = Object.assign({}, real[I.mon ? "heavy" : "own"]);
+      if (k !== 1) {
+        const R = I.rest,
+          q = R.pelvis.w.clone().multiply(R.pelvis.q),
+          v = I.bones.thigh_l.position.clone().multiplyScalar(1 - 1 / k).applyQuaternion(q);
+        v.set(0, -v.y, 0).applyQuaternion(R.pelvis.w.clone().invert());
+        for (const n in SETS[key]) {
+          const c = SETS[key][n],
+            d = (SETS[key][n] = Object.assign(new THREE.AnimationClip(n, c.duration, c.tracks.slice()), { V: c.V, cuts: c.cuts, from: c.from })),
+            i = d.tracks.findIndex((t) => t.name === "pelvis.position"),
+            a = d.tracks[i].values.slice();
+          for (let j = 0; j < a.length; j += 3) (a[j] += v.x), (a[j + 1] += v.y), (a[j + 2] += v.z);
+          d.tracks[i] = new THREE.VectorKeyframeTrack("pelvis.position", d.tracks[i].times, a);
+        }
+      }
+    }
+    for (const n in SETS[key]) {
+      const was = I.clips[n],
+        a = (I.clips[n] = I.mixer.clipAction(SETS[key][n]));
+      if (was && was !== a && I.cur === was) I.play(n, 0);
+    }
+  }
+  // ίδιο σημείο του διασκελισμού σε άλλη κίνηση
+  const same = (o, t, n) => {
+    const x = (t / o.duration) % 1;
+    let i = 0;
+    while (i < o.cuts.length - 2 && x >= o.cuts[i + 1]) i++;
+    const f = (x - o.cuts[i]) / (o.cuts[i + 1] - o.cuts[i]),
+      j = i % (n.cuts.length - 1);
+    return (n.cuts[j] + f * (n.cuts[j + 1] - n.cuts[j])) * n.duration;
+  };
+
   // ---- Ο παππούς της ιστορίας ----
   // Ο αληθινός Στρατηγός είναι ο Grandpa του μενού: ίδιο σώμα, πρόσωπο, μαλλιά και γένια. Παίρνει το μοντέλο του άντρα που έχει
   // ήδη κατέβει για τον ήρωα (js/02c-npc.js: BODY.pappous). Μόνο όταν παίζει κορίτσι κατεβαίνει, και τότε λίγο πριν τη φυλακή.
@@ -400,6 +498,10 @@ const HUMAN = {
       a.clampWhenFinished = !!once;
       a.fadeIn(fade == null ? 0.18 : fade).play();
       if (I.cur) I.cur.fadeOut(fade == null ? 0.18 : fade);
+      // από βάδισμα σε βάδισμα συνεχίζει το ίδιο βήμα· από όρθιος ξεκινά με τα πόδια δίπλα δίπλα, όπως στέκεται
+      const n = a.getClip(),
+        o = I.cur && I.cur.getClip();
+      if (n.V) a.time = o && o.V ? same(o, I.cur.time, n) : n.from * n.duration;
       I.cur = a;
       return a;
     };
@@ -491,12 +593,15 @@ const HUMAN = {
               if (pt) for (let i = 0; i < pt.values.length; i++) pt.values[i] *= k;
               carry(c, Object.assign(Object.create(bones), { fist: (I.fist = I.fist || {}) }));
               legs(c, bones, fem ? [0.072, 0.026] : [0.099, 0.026]);
+              if (c.name === "Idle_Loop") I.clips.Climb_Loop = I.mixer.clipAction(c); // η παλιά όρθια στάση, για τη σκάλα (ladderPose)
               I.clips[c.name] = I.mixer.clipAction(c);
             });
-            HUMAN.list.push(I);
-            I.at = at;
-            wear(I);
-            done(I);
+            moves(() => {
+              HUMAN.list.push(I);
+              I.at = at;
+              wear(I);
+              done(I);
+            });
           },
           undefined,
           fail,
@@ -573,10 +678,10 @@ const HUMAN = {
         sw.stop();
         I.mixer.setTime(0);
       }
-      I.clips.Idle_Loop.play();
+      I.clips.Climb_Loop.play();
       I.mixer.setTime(0);
       Object.keys(B).forEach((k) => (BASE.climb[k] = B[k].quaternion.clone()));
-      I.clips.Idle_Loop.stop();
+      I.clips.Climb_Loop.stop();
       I.play("Idle_Loop", 0);
       H = I;
       HUMAN.ready = true;
@@ -613,6 +718,71 @@ const HUMAN = {
     bone.updateMatrixWorld(true);
   }
 
+  const GEARS = ["Walk_Slow", "Walk_Loop", "Run_Loop"],
+    // ως ποια ταχύτητα κρατά το καθένα: στη μέση ανάμεσα στη δική του και του επόμενου
+    shift = (i) => (GEARS[i + 1] ? Math.sqrt(H.clips[GEARS[i]].getClip().V * H.clips[GEARS[i + 1]].getClip().V) : 99);
+  // Το βάρος του σώματος: γέρνει μπροστά όταν ξεκινά, πίσω όταν φρενάρει, και μέσα στη στροφή. Το κεφάλι στρίβει πρώτο.
+  const W8 = { y: null, w: 0, s: 0, p: 0, pv: 0, r: 0, h: 0 };
+  function body(dt, on) {
+    const y = player.rotation.y,
+      dy = W8.y === null ? 0 : Math.atan2(Math.sin(y - W8.y), Math.cos(y - W8.y)),
+      acc = clamp((speed - W8.s) / dt, -14, 14);
+    W8.y = y;
+    W8.s = speed;
+    W8.w += (clamp(dy / dt, -7, 7) - W8.w) * Math.min(1, dt * 9);
+    // ελατήριο με λίγη ταλάντωση: το σώμα ησυχάζει μετά το σταμάτημα, δεν παγώνει
+    W8.pv += ((on ? acc * 0.013 : 0) - W8.p) * 95 * dt - W8.pv * 11 * dt;
+    W8.p = clamp(W8.p + W8.pv * dt, -0.16, 0.18);
+    W8.r += ((on ? clamp(-W8.w * speed * 0.016, -0.2, 0.2) : 0) - W8.r) * Math.min(1, dt * 7);
+    W8.h += ((on ? clamp(W8.w * 0.16, -0.55, 0.55) : 0) - W8.h) * Math.min(1, dt * 12);
+    wrap.rotation.set(W8.p, 0, W8.r);
+    if (Math.abs(W8.h) > 0.004) {
+      const Hd = B.head,
+        Nk = B.neck;
+      q.setFromAxisAngle(YY, W8.h * 0.45);
+      turn(Nk);
+      q.setFromAxisAngle(YY, W8.h * 0.55);
+      turn(Hd);
+    }
+  }
+  const YY = new THREE.Vector3(0, 1, 0);
+  // Σταμάτημα: τα πέλματα δεν γλιστρούν ως την όρθια στάση. Μένουν εκεί που βρέθηκαν στον κόσμο και έρχονται ένα ένα, με ένα μικρό
+  // βήμα: πρώτα όποιο ήταν στον αέρα.
+  const HALT = { t: 9, on: false, f: [["_l", new THREE.Vector3(), 0], ["_r", new THREE.Vector3(), 0]] },
+    STEP = 0.24,
+    qf = new THREE.Quaternion();
+  function settle(dt, on, moving) {
+    const F = HALT.f;
+    if (on && moving) {
+      HALT.on = true;
+      HALT.t = 9;
+      F.forEach((f) => H.bones["foot" + f[0]].getWorldPosition(f[1]));
+      return;
+    }
+    if (!on) return void ((HALT.on = false), (HALT.t = 9));
+    if (HALT.on) {
+      HALT.on = false;
+      HALT.t = 0;
+      const a = F[0][1].y > F[1][1].y ? 0 : 1; // το ψηλότερο φεύγει πρώτο
+      F[a][2] = 0;
+      F[1 - a][2] = STEP * 0.75;
+    }
+    if (HALT.t > STEP * 1.75) return;
+    HALT.t += dt;
+    fwd.set(0, 0, 1).applyQuaternion(player.getWorldQuaternion(q));
+    for (const [s, at, t0] of F) {
+      const k = clamp((HALT.t - t0) / STEP, 0, 1),
+        foot = H.bones["foot" + s];
+      foot.getWorldQuaternion(qf);
+      foot.getWorldPosition(c0);
+      T0.copy(at).lerp(c0, k * k * (3 - 2 * k));
+      T0.y += Math.sin(Math.PI * k) * Math.min(0.07, 0.25 * at.distanceTo(c0));
+      pole.copy(fwd);
+      reach(H.bones["thigh" + s], H.bones["calf" + s], foot);
+      foot.quaternion.copy(foot.parent.getWorldQuaternion(qp).invert().multiply(qf));
+      foot.updateMatrixWorld(true);
+    }
+  }
   // πάνω στην εξέδρα των τοίχων (js/20b-ladders.js) ο ήρωας περπατά κανονικά
   const LADon = () => typeof LAD !== "undefined" && (LAD.on || !!LAD.over); // στην εξέδρα ή στο κεφαλόσκαλο: πατά κανονικά
   HUMAN.tick = function (dt, moving) {
@@ -644,17 +814,28 @@ const HUMAN = {
       wrap.position.set(0, -0.75, 0);
       crawl = true;
     } else if (climb && LADon() && LAD.air) H.play(LAD.air > 0 ? "Jump_Start" : "Jump_Loop", 0.1, LAD.air > 0);
-    else if (climb && !LADon()) H.play("Idle_Loop", 0.15);
+    else if (climb && !LADon()) H.play("Climb_Loop", 0.15);
     else if (climb && LAD.over) H.play("Walk_Loop", 0.12, false, 1.3);
     else if (air) H.play(vy > 0 ? "Jump_Start" : "Jump_Loop", 0.1, vy > 0);
     else if (crouchAmt > 0.5)
-      H.play(moving ? "Crouch_Fwd_Loop" : "Crouch_Idle_Loop", 0.2, false, moving ? 1.2 : 1);
-    else if (moving)
-      speed > 2.6
-        ? H.play("Jog_Fwd_Loop", 0.18, false, clamp(speed / 3.4, 0.8, POW.fast ? 1.9 : 1.5))
-        : H.play("Walk_Loop", 0.18, false, clamp(speed / 1.4, 0.7, 1.6));
-    else H.play("Idle_Loop", 0.25);
+      H.play(moving ? "Crouch_Fwd_Loop" : "Crouch_Idle_Loop", 0.2, false, moving ? clamp(speed / 0.95, 0.8, 1.9) : 1);
+    else if (moving) {
+      if (real) {
+        // κάθε βάδισμα πατά σωστά στη δική του ταχύτητα· όταν αλλάζει, κρατά λίγο το προηγούμενο για να μην παίζει στο όριο
+        const at = GEARS.indexOf(H.cur.getClip().name),
+          g = GEARS.findIndex((n, i) => speed < shift(i) + (at < 0 ? 0 : at <= i ? 0.12 : -0.12)),
+          a = H.play(GEARS[g], 0.28);
+        a.timeScale = clamp(speed / a.getClip().V, 0.45, 2.3); // ως 2,3: μερικοί ήρωες τρέχουν πολύ πιο γρήγορα
+      } else if (speed > 2.6) H.play("Jog_Fwd_Loop", 0.18, false, clamp(speed / 3.4, 0.8, POW.fast ? 1.9 : 1.5));
+      else H.play("Walk_Loop", 0.18, false, clamp(speed / 1.4, 0.7, 1.6));
+    }
+    else H.play("Idle_Loop", real ? 0.4 : 0.25);
     H.mixer.update(dt);
+    if (dt > 0) {
+      const free = !!real && !crawl && !climb && !air && !atkOn;
+      body(dt, free);
+      settle(dt, free && crouchAmt < 0.1, moving);
+    }
     if (crawl) {
       const sw = Math.sin(ph) * (moving ? 1 : 0.15);
       rebase(BASE.crawl);
@@ -673,7 +854,7 @@ const HUMAN = {
     const busy = (climb && !LADon()) || cPipe;
     U.blob.visible = !busy; // πάνω στη σκάλα δεν πέφτει σκιά στον αέρα
     knife.visible = !busy && !PRH.visible;
-    knife.rotation.y = 0.42 * crouchAmt; // σκυφτός: η μύτη γυρίζει έξω, αλλιώς τα μακριά όπλα περνούν μέσα από τον μηρό που ανεβαίνει
+    knife.rotation.y = 0.65 * crouchAmt; // σκυφτός: η μύτη γυρίζει έξω, αλλιώς τα μακριά όπλα περνούν μέσα από τον μηρό που ανεβαίνει
     if (climb && !cPipe && !atkOn && !LADon()) ladderPose(dt);
     else grip = null;
   };

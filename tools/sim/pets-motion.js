@@ -53,10 +53,11 @@ const KIT = `var PETM=(()=>{
   return {foot,I,parts,skin,pet,put,gap,seen,tri,vis};
 })()`;
 
+// Ολόκληροι οι κύκλοι των αληθινών κινήσεων (οκτώ διαφορετικά βήματα).
 // Το σενάριο: [όνομα, δευτερόλεπτα, τι γίνεται σε κάθε βήμα (t: δευτ. μέσα στο κομμάτι, k: 0-1)]. Με αυτή τη σειρά, χωρίς διακοπή.
 const FREE = "climb=cPipe=cWall=false;jy=vy=0;crouchAmt=Math.max(0,crouchAmt-0.06);";
 const ACT = [
-  ["όρθιος", 2.5, FREE + "go(0)"], ["περπατά", 2, FREE + "go(1.5)"], ["τρέχει", 2, FREE + "go(3.6)"], ["στρίβει τρέχοντας", 1.2, FREE + "go(3.6);player.rotation.y+=0.05"],
+  ["όρθιος", 2.5, FREE + "go(0)"], ["περπατά", 4.2, FREE + "go(1.5)"], ["περπατά αργά", 5, FREE + "go(0.8)"], ["τρέχει", 2.9, FREE + "go(3.6)"], ["στρίβει τρέχοντας", 1.2, FREE + "go(3.6);player.rotation.y+=0.05"],
   ["σταματά", 0.8, FREE + "go(0)"], ["σκύβει", 1.2, FREE + "crouchAmt=Math.min(1,crouchAmt+0.12);go(0)"], ["σκυφτός περπατά", 1.8, FREE + "crouchAmt=Math.min(1,crouchAmt+0.12);go(1.2)"], ["σηκώνεται", 0.7, FREE + "go(0)"],
   ["πηδά", 0.8, FREE + "vy=4.4-t*11;jy=Math.max(0.02,4.4*t-5.5*t*t);go(0)"], ["προσγειώνεται", 0.7, FREE + "go(0)"], ["πηδά τρέχοντας", 0.8, FREE + "vy=4.4-t*11;jy=Math.max(0.02,4.4*t-5.5*t*t);go(3.6)"], ["τρέχει ξανά", 0.6, FREE + "go(3.6)"],
   ["χτυπά", 0.7, FREE + "if(!i)atk=0.35;atk-=1/60;go(0)"], ["μετά το χτύπημα", 0.6, FREE + "go(0)"], ["σκάλα πάνω", 2.6, "climb=cWall=true;cPipe=false;cw='S';LAD.on=false;LAD.over=0;jy=0;vy=0;player.position.y=k*3.2;go(0)"], ["σκάλα κάτω", 1.8, "player.position.y=3.2-k*3.2;go(0)"],

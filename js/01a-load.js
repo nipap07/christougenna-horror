@@ -19,7 +19,7 @@ const LOAD = {
   order: ["core", "yard", "people", "house", "mon", "west", "ws", "pr", "fac"],
   // Τι χρειάζεται κάθε τόπος. Ό,τι δεν γράφεται πουθενά κατεβαίνει αμέσως. (Τα 2K τα ζητούν μόνο οι πίστες, όταν ανοίξουν.)
   NEED: {
-    core: /models\/(man|woman|hero_anims)|eye\.jpg/,
+    core: /models\/(man|woman|hero_anims|moves)|eye\.jpg/,
     yard: /textures\/(snow|prison_wall|floor|room_wall)_[a-z]+\.|fir_/,
     people: /folk/,
     house: /textures\/(wall|ceiling|floor|brick|rug|room_wall|pipe)_[a-z]+\.|bookshelf|chandelier|chair|sofa|picture|clock/,
