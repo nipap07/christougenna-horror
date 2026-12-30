@@ -826,7 +826,7 @@ const HUMAN = {
           g = GEARS.findIndex((n, i) => speed < shift(i) + (at < 0 ? 0 : at <= i ? 0.12 : -0.12)),
           a = H.play(GEARS[g], 0.28);
         a.timeScale = clamp(speed / a.getClip().V, 0.45, 2.3); // ως 2,3: μερικοί ήρωες τρέχουν πολύ πιο γρήγορα
-      } else if (speed > 2.6) H.play("Jog_Fwd_Loop", 0.18, false, clamp(speed / 3.4, 0.8, 1.5));
+      } else if (speed > 2.6) H.play("Jog_Fwd_Loop", 0.18, false, clamp(speed / 3.4, 0.8, POW.fast ? 1.9 : 1.5));
       else H.play("Walk_Loop", 0.18, false, clamp(speed / 1.4, 0.7, 1.6));
     }
     else H.play("Idle_Loop", real ? 0.4 : 0.25);

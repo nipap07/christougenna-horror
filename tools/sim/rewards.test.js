@@ -33,7 +33,7 @@ const quiet = "tm=1e9;pwT=musT=scareT=blackT=1e9;WATCH.on=false;WATCH.next=1e9;"
   ok("ως εδώ ούτε χτύπημα ούτε κυνηγητό του Στρατηγού", !R().h && !R().s, R());
   G.ev("hurt=0"); await G.run(0.3); G.ev("hurt=0.2"); await G.run(0.3); ok("χτύπημα: χάνεται η ❤", R().h === 1 && !R().s, R());
   // ο στόχος της πίστας
-  const before = G.ev("score"); G.ev("PLAYERS.cur().run.pole={t:900};P8.end=true;finish(true)");
+  const before = G.ev("score"); G.ev("SG_FORM.set('survivor');PLAYERS.cur().run.pole={t:900};P8.end=true;finish(true)"); // με ήρωα που έχει ιδιότητα θα γραφόταν χωριστά (powers.test.js)
   v = JSON.parse(G.ev("JSON.stringify([PLAYERS.cur().lv.pole.md,PLAYERS.cur().lv.pole.tm,REW.has('santa'),REW.has('shade'),PLAYERS.cur().run.pole||null])"));
   ok("Πόλος χωρίς χτύπημα, στον χρόνο: τρεις προκλήσεις και ο General", v[0] === 7 && v[1] >= 900 && v[2] && !v[3] && !v[4], v);
   ok("πόντοι προκλήσεων στο σκορ", G.ev("score") - before >= 750 + 500, G.ev("score") - before);
@@ -57,7 +57,10 @@ const quiet = "tm=1e9;pwT=musT=scareT=blackT=1e9;WATCH.on=false;WATCH.next=1e9;"
   v = cards(G).map((b) => (b.querySelectorAll(".rs svg").length)).join(""); ok("αστέρια: ένα στους τρεις Common, δύο στους οκτώ Legendary", v === "11122222222", v);
   // βλέπω κάποιον: δεν διαλέγεται, και τα χρώματά μου μένουν
   G.click("[data-f=plasma]"); ok("πατώντας μια κάρτα: φαίνεται στο βάθρο, δεν διαλέγεται", G.ev("HUMAN.form") === "plasma" && now(G) === "giatros2" && has(G, ".hGo") && has(G, ".hF") && has(G, ".hS"), G.ev("HUMAN.form"));
-  ok("χωρίς POWERS δεν φαίνεται τίποτα στη θέση της ιδιότητας", !has(G, ".pw"), "");
+  // js/34-powers.js: το Creature έχει ιδιότητα, και η σελίδα τη δείχνει· αν το αρχείο λείψει, η θέση της μένει άδεια
+  ok("η ιδιότητά του φαίνεται με εικονίδιο", has(G, ".pw svg"), "");
+  G.ev("globalThis.PW0=POWERS;globalThis.POWERS=undefined"); G.click("#aForms .hB"); G.click("[data-f=plasma]"); ok("χωρίς POWERS δεν φαίνεται τίποτα στη θέση της ιδιότητας", !has(G, ".pw"), "");
+  G.ev("globalThis.POWERS=PW0"); G.click("#aForms .hB"); G.click("[data-f=plasma]");
   G.click("#aForms .hB"); ok("πίσω: ξαναφαίνεται ο δικός του", G.ev("HUMAN.form") === "giatros2" && cards(G).length === 11, G.ev("HUMAN.form"));
   G.click("[data-f=plasma]"); G.click("#aForms .hGo"); ok("SELECT: διαλέγεται και γράφεται", now(G) === "plasma" && app(G).form === "plasma", now(G));
   // κλειδωμένος

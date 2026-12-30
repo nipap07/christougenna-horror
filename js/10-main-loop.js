@@ -11,14 +11,14 @@ function hudLive() {
   const so = !INT.on && !PRI.on && TK.s >= 3 && TK.s <= 11 && TK.s !== 12;
   if (so !== slotsOn) $("hb").style.display = (slotsOn = so) ? "" : "none";
   const vg = Math.round(100 * Math.min(0.58, seen * 0.45 + hurt * 0.4 + (st === "chase" ? 0.22 : 0))) / 100,
-    hv = Math.round(100 - Math.min(1, hurt) * 100);
+    hv = Math.round((1 - Math.min(1, hurt)) * (POW.two ? 200 : 100)); // Butcher: ζωή 200
   if (vg !== vgLast) {
     vgLast = POST.danger = vg;
     if (!POST.on) $("vig").style.opacity = vg;
   }
   if (hv === hvLast) return;
   hvLast = hv;
-  $("hp").style.width = hv + "%";
+  $("hp").style.width = hv / (POW.two ? 2 : 1) + "%";
   $("hpw").classList.toggle("low", hv < 40);
   $("hpn").textContent = hv;
 }
@@ -130,8 +130,11 @@ const clock = new THREE.Clock(),
   V3 = new THREE.Vector3();
 function loop() {
   requestAnimationFrame(loop);
-  const dt = Math.min(clock.getDelta(), 0.05),
+  const rdt = Math.min(clock.getDelta(), 0.05), // ο αληθινός χρόνος, του παίκτη
     t = clock.elapsedTime;
+  POW.tick(rdt); // ιδιότητες των ηρώων (js/34-powers.js)
+  POW.before();
+  let dt = POW.wd(rdt); // ο χρόνος του κόσμου: 0 όσο τον κρατά ο Priest
   let moving = false,
     sm = 0;
   if (typeof NPC !== "undefined" && NPC.tick) NPC.tick(dt);
@@ -139,6 +142,7 @@ function loop() {
   WSHOP.tick(dt);
   POLE.tick(dt);
   if (typeof WATCH !== "undefined") WATCH.tick(dt);
+  dt = rdt;
   if (typeof GUIDE !== "undefined" && GUIDE.tick) GUIDE.tick(dt);
   if (state === "play" && !INT.on && !PRI.on && typeof frontDoorStep === "function") frontDoorStep(dt);
   if (state === "play" && INT.on) introStep(dt);
@@ -198,7 +202,8 @@ function loop() {
         }
       }
     } else {
-      if (fw || sd) {
+      if (POW.fly(dt));
+      else if (fw || sd) {
         const Y = camYaw,
           dx0 = Math.sin(Y) * fw - Math.cos(Y) * sd,
           dz0 = Math.cos(Y) * fw + Math.sin(Y) * sd,
@@ -266,10 +271,10 @@ function loop() {
           }
         }
       }
-      if (typeof BODY !== "undefined") BODY.tick(dt);
+      if (typeof BODY !== "undefined" && !POW.air) BODY.tick(dt);
       const base = lvl === "up" ? IY : 0;
       const S = Math.max(supportH(), onR ? 0.9 : 0);
-      if (jy > S + 0.001 || vy > 0) {
+      if (!POW.air && (jy > S + 0.001 || vy > 0)) {
         vy -= 22 * dt;
         jy += vy * dt;
         if (jy <= S && vy <= 0) {
@@ -309,6 +314,7 @@ function loop() {
       else if ((nearBr || nearTree) && msgT <= 0)
         say("Press E to climb the boxes. On it: W goes up, S goes down.", 1500);
     }
+    dt = POW.wd(rdt); // από εδώ και κάτω: ο κόσμος
     gifts.forEach((g, gi) => {
       if (g.visible && Math.hypot(g.position.x - PL.x, g.position.z - PL.z) < 1.4 && PL.y < 1) {
         g.visible = false;
@@ -462,7 +468,7 @@ function loop() {
       if (POLE.stays()); // κάνει πως φεύγει
       else if (stp(door[0] * 1.13, door[1], 2 * DM(), dt)) {
         st = "out";
-        tm = POLE.rest();
+        tm = POLE.rest() + POW.away();
         santa.visible = false;
         say("The General has left. You have a little time.", 3000);
       }
@@ -533,7 +539,7 @@ function loop() {
         snd(65, 0.28, "triangle", Math.max(0, 1 - d / 26) * 0.8, -30);
       }
       // μόνο αφού περάσει την πόρτα: παλιά έβλεπε μέσα από τον τοίχο και έμενε να φωνάζει έξω από την αίθουσα
-      GN.sees = !!(vis && PL.x > -14.5 && PL.z > ZN + 0.3 && Math.abs(santa.position.x) < 14);
+      GN.sees = !!(vis && !(POW.order > 0) && PL.x > -14.5 && PL.z > ZN + 0.3 && Math.abs(santa.position.x) < 14);
       // με ανώτατο όριο: αλλιώς σε μακρύ κυνηγητό οι χτύποι της καρδιάς πολλαπλασιάζονταν και ο φακός έσβηνε
       seen = GN.sees
         ? Math.min(1, seen + dt * (0.7 + (24 - Math.min(d, 24)) / 20))
@@ -545,6 +551,7 @@ function loop() {
       nearD = 99;
     }
   }
+  dt = rdt;
   if (state === "play") hudLive();
   if (INT.on || PRI.on) moving = INT.mv;
   if (moving) ph += dt * 8.5;
@@ -630,6 +637,7 @@ function loop() {
     GN.sees = false;
   }
   if (state === "play") {
+    dt = POW.wd(rdt);
     const stress = Math.max(seen, nearD < 14 ? 1 - nearD / 14 : 0);
     heartT -= dt;
     if (stress > 0.08 && heartT <= 0) {
@@ -646,7 +654,7 @@ function loop() {
       }
       if (onR) rCd = 0.6;
       else rCd -= dt;
-      if (lvl === "up" && !onR && rCd <= 0 && !climb && !cPipe && jy > 0.8 && vy <= 1) {
+      if (lvl === "up" && !onR && !POW.air && rCd <= 0 && !climb && !cPipe && jy > 0.8 && vy <= 1) {
         let t = 0;
         if (PL.z >= 8.2 && PL.z < 8.9 && PL.x > -12.6 && PL.x < 14.3) {
           t = 1;
@@ -687,7 +695,7 @@ function loop() {
         }
       });
       ROOMS.forEach((r) => {
-        r.t += ((r.open ? (r.s < 0 ? 1.6 : -1.6) : 0) - r.t) * Math.min(1, dt * 4);
+        r.t += ((r.open ? (r.s < 0 ? 1.6 : -1.6) : 0) - r.t) * Math.min(1, rdt * 4);
         swing(r.g, r.t);
         if (
           !r.open &&
@@ -763,7 +771,7 @@ function loop() {
           }
         }
       }
-      FL.forEach((f) => f.scale.set(0.2 + Math.random() * 0.05, 0.28 + Math.random() * 0.08, 1));
+      if (!POW.stop) FL.forEach((f) => f.scale.set(0.2 + Math.random() * 0.05, 0.28 + Math.random() * 0.08, 1));
       cone.material.opacity = 0.0175 * torch.intensity;
       HALL.on = dif > 1 || TK.s >= 4;
       {
@@ -775,7 +783,7 @@ function loop() {
       }
       const hn = lvl === "down" && PL.x < -9 && PL.x > -76 && Math.abs(PL.z + 8) < 3.8;
       // οι μεγάλες πόρτες ανοίγουν για τον Στρατηγό· η δυτική και για τον παίκτη, όταν ξυπνήσει η αίθουσα
-      HALL.o += (((HALL.on && hn) || generalAt(D[0]) ? -1.65 : 0) - HALL.o) * Math.min(1, dt * 3);
+      HALL.o += (((HALL.on && hn) || generalAt(D[0]) ? -1.65 : 0) - HALL.o) * Math.min(1, rdt * 3);
       swing(hdoor, HALL.o);
       swing(EDOOR, EDOOR.rotation.y + ((generalAt(D[1]) ? -1.65 : 0) - EDOOR.rotation.y) * Math.min(1, dt * 3));
       if (HALL.on && hn && !HALL.said && PL.x < -10.5) {
@@ -879,7 +887,7 @@ function loop() {
         }
       }
     }
-    if (lvl === "up" && !climb) hurt = Math.max(0, hurt - 0.03 * dt);
+    if (lvl === "up" && !climb) hurt = Math.max(0, hurt - POW.hp(0.03) * dt);
     if (pipeOut > 0) pipeOut -= dt;
     if (scareCd > 0) scareCd -= dt;
     if (!INT.on) scareT -= dt;
@@ -912,9 +920,9 @@ function loop() {
     }
     if (blk > 0) blk -= dt;
   }
-  musicUpdate(dt);
-  VOICE.tick(dt);
-  {
+  if (!POW.stop) musicUpdate(dt), VOICE.tick(dt);
+  if (!POW.stop) {
+    // η σκόνη κρέμεται ακίνητη όταν σταματά ο χρόνος
     for (let i = 0; i < DN; i++) {
       dp[i * 3 + 1] -= dt * 0.15;
       dp[i * 3] += Math.sin(t * 0.3 + i) * 0.002;
@@ -928,11 +936,12 @@ function loop() {
   const dark = !away && ((blk > 0 && Math.random() < 0.85) || PW.off);
   amb.intensity = dark ? 0.05 : 0.14;
   chand.intensity = dark ? 0 : 0.7;
-  fl.intensity = dark ? 0.1 : 1.1 + Math.sin(t * 9) * 0.2 + Math.random() * 0.15;
+  if (!POW.stop) fl.intensity = dark ? 0.1 : 1.1 + Math.sin(t * 9) * 0.2 + Math.random() * 0.15;
   cl.intensity = dark ? 0 : 0.35 + Math.random() * 0.2;
   cr1.intensity = dark ? 0 : 0.25 + Math.random() * 0.3;
   pmk.forEach((m) => (m.visible = Math.sin(t * 3) > -0.3));
   tl.intensity = 0.9 + Math.sin(t * 5) * 0.1 + (Math.random() < 0.02 ? -0.4 : 0);
+  dt = rdt;
   // Η κάμερα γυρίζει μόνη της πίσω από τον ήρωα όσο εκείνος περπατά. Προς τα πίσω όλο και λιγότερο, ως
   // καθόλου, και όταν στέκεται μένει όπου κοιτάζει: αλλιώς γύριζε την πλάτη στον εχθρό τη στιγμή που ο
   // παίκτης οπισθοχωρούσε κοιτάζοντάς τον.
@@ -947,6 +956,8 @@ function loop() {
     pitch += (0.1 - pitch) * Math.min(1, dt * 2.5);
   }
   if (state === "play" && typeof BODY !== "undefined") BODY.people(dt);
+  POW.after(dt);
+  POW.still(dt);
   const Y = camYaw,
     fx = Math.sin(Y),
     fz = Math.cos(Y),
@@ -1077,7 +1088,7 @@ function loop() {
   else if (PRI.on && !PRI.free)
     cam.lookAt(PL.x + fx * 1.2, PL.y + 1.2 + pitch * 2 - (2.2 - cellD) * 0.2, PL.z + fz * 1.2);
   else cam.lookAt(PL.x + fx * 4 + rx * 0.8, PL.y + 1.6 + pitch * 5, PL.z + fz * 4 + rz * 0.8);
-  SHOCK.tick(dt);
+  SHOCK.tick(POW.wd(dt));
   ZONES.tick();
   SPEED.tick();
   QUAL.tick();

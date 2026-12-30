@@ -141,5 +141,5 @@ const BODY = (() => {
     was.copy(PL);
     had = true;
   }
-  return { tick, people, LEAF };
+  return { tick, people, LEAF, free };
 })();

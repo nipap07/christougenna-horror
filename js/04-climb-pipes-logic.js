@@ -326,7 +326,7 @@ function startChase() {
   if (state === "play") scare(false, null, 0);
 }
 function fallHit(d) {
-  const dmg = Math.max(0, Math.min(1 - hurt, (d - 1.2) / 9));
+  const dmg = Math.max(0, Math.min(1 - hurt, POW.hp((d - 1.2) / 9)));
   hurt += dmg;
   if (hurt >= 0.999) {
     hurt = 1;

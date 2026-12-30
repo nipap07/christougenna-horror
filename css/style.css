@@ -1080,6 +1080,85 @@ html.inLevel #bFl {
   bottom: calc(114px + var(--sab));
 }
 
+/* ---- Ιδιότητα του ήρωα (js/34-powers.js) ---- */
+#bPw {
+  right: calc(184px + var(--sar));
+  bottom: calc(88px + var(--sab));
+  width: 60px;
+  height: 60px;
+  color: var(--gold-hi);
+  transition: opacity 0.2s;
+}
+html.inLevel #bPw {
+  right: calc(106px + var(--sar));
+  bottom: calc(100px + var(--sab));
+}
+#bPw i {
+  position: absolute;
+  inset: -4px;
+  border-radius: 50%;
+  background: conic-gradient(var(--gold-hi) var(--k, 360deg), rgba(239, 228, 207, 0.13) 0);
+  -webkit-mask: radial-gradient(closest-side, transparent 87%, #000 90%);
+  mask: radial-gradient(closest-side, transparent 87%, #000 90%);
+}
+#bPw b {
+  display: flex;
+}
+#bPw .pwI {
+  width: 32px;
+  height: 32px;
+}
+#bPw.wait b,
+#bPw.off b {
+  opacity: 0.4;
+}
+#bPw.off,
+#bPw.wait {
+  opacity: 0.8;
+}
+#bPw.wait i {
+  opacity: 0.6;
+}
+#bPw.live {
+  color: #1b0d08;
+  background: radial-gradient(circle at 50% 34%, var(--gold-hi), #b98a35);
+}
+/* Doctor: ο κύκλος της σκόπευσης, στη μέση της οθόνης */
+#pwAim {
+  position: fixed;
+  z-index: 4;
+  left: 50%;
+  top: 50%;
+  width: 46px;
+  height: 46px;
+  margin: -23px 0 0 -23px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(239, 228, 207, 0.4);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s;
+}
+#pwAim.on {
+  opacity: 0.6;
+}
+#pwAim.hit {
+  opacity: 1;
+  border: 2.5px solid #ff5a3c;
+}
+/* Priest, μόνο όταν λείπει το τελικό πέρασμα της εικόνας */
+#pwVeil {
+  position: fixed;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  opacity: 0;
+  background: rgba(96, 118, 136, 0.3);
+  transition: opacity 0.35s;
+}
+.pwR {
+  opacity: 0.85;
+}
+
 /* ---- Διάλογος και σημειώματα ---- */
 #idlg,
 #gdlg {

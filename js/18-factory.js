@@ -245,7 +245,8 @@ function facStep(dt) {
       if (
         PRI.gp <= 0 &&
         jy < 1.2 &&
-        ((d < 1.2 && gdot(f.g, d) > -0.3) || (d < 5 && gdot(f.g, d) > 0.7))
+        ((d < 1.2 && gdot(f.g, d) > -0.3) || (d < 5 && gdot(f.g, d) > 0.7)) &&
+        !POW.safe(f.g)
       ) {
         PL.set(0, 0, -166);
         vy = 0;

@@ -92,6 +92,7 @@ const REW = (() => {
     if (!PAR[id] || (id !== "pole" && !LVL.on)) return;
     const r = run(id);
     r.t += dt;
+    if (!r.pw && POW.hero()) r.pw = 1; // παίζεται με ήρωα που έχει ιδιότητα
     // απότομη απώλεια ζωής = χτύπημα ή πτώση· το κρύο, που τη ρίχνει αργά, δεν μετρά
     if (hurt - h0 > 0.015 && (hurt - h0) / dt > 0.1) r.h = 1;
     h0 = hurt;
@@ -111,7 +112,9 @@ const REW = (() => {
     const r = LV.rec(id),
       u = (P().run || {})[id],
       lost = u ? 7 & ~mask(id, u) : 0;
-    return "<div class=\"dRow mdR\"><span>" + badges(r.md || 0, lost) + "</span><b>" + (r.tm ? mmss(r.tm) + " / " : "") + mmss(PAR[id]) + "</b></div>";
+    return "<div class=\"dRow mdR\"><span>" + badges(r.md || 0, lost) + "</span><b>" + (r.tm ? mmss(r.tm) + " / " : "") + mmss(PAR[id]) + "</b></div>" +
+      // τα ρεκόρ με ιδιότητα, σε δική τους σειρά: ⚡ πόντοι, αστέρια, χρόνος
+      (r.pb || r.pstars || r.ptm ? "<div class=\"dRow pwR\"><span>" + ICONS.html("⚡🏆" + (r.pb || 0) + (r.pstars ? " ⭐" + r.pstars : "")) + "</span><b>" + (r.ptm ? mmss(r.ptm) : "") + "</b></div>" : "");
   };
   addEventListener("DOMContentLoaded", () => {
     const f0 = finish;
@@ -130,8 +133,9 @@ const REW = (() => {
       const out = f0.apply(this, arguments),
         rec = LV.rec(id),
         ow = $("op");
-      rec.md = (rec.md || 0) | m;
-      if (!r.old) rec.tm = Math.min(rec.tm || 1e9, Math.round(t));
+      const pw = r.pw || POW.hero() ? "p" : ""; // με ιδιότητα: pmd, ptm
+      rec[pw + "md"] = (rec[pw + "md"] || 0) | m;
+      if (!r.old) rec[pw + "tm"] = Math.min(rec[pw + "tm"] || 1e9, Math.round(t));
       delete runs()[id];
       put();
       const nw = Object.keys(BY).filter((k) => BY[k] === id && !was.includes(k));
