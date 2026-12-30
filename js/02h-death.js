@@ -80,6 +80,10 @@ const DEATH = { FORM: "shade", FILE: "assets/models/death.glb", T: { rise: 0.9, 
           if ( nF < cutF ) discard;
           float burn = smoothstep( .16 + .5 * ( 1. - uShow ), .0, nF - cutF ) * step( .02, cutF );
           diffuseColor.rgb = min( pow( diffuseColor.rgb, vec3( 1.32 ) ) * 2., vec3( .8 ) ); // το ύφασμα πιο μαύρο, κόκαλο και σίδερο ξεχωρίζουν
+          { // το ύφασμα πιο γκρίζο, με ψιλή ύφανση που φαίνεται μόνο από κοντά
+            float lF = dot( diffuseColor.rgb, vec3( .3, .59, .11 ) );
+            diffuseColor.rgb = mix( vec3( lF ), diffuseColor.rgb, mix( .62, .9, smoothstep( .06, .2, lF ) ) ) * ( .62 + .76 * texture2D( uN, vUv * vec2( 26., 13. ) ).r );
+          }
           diffuseColor.rgb *= 1. - .85 * burn;`)
         .replace("#include <emissivemap_fragment>", `
           { // δικό του λίγο φως, ώστε να διαβάζεται σε κάθε χώρο: ψυχρό από ψηλά, βαθύ κόκκινο στη μία άκρη
@@ -88,7 +92,7 @@ const DEATH = { FORM: "shade", FILE: "assets/models/death.glb", T: { rise: 0.9, 
             vec3 key = vec3( .60, .72, .92 ) * pow( clamp( dot( normal, normalize( uUp * .75 - uRight * .55 + uFront * .55 ) ) * .62 + .30, 0., 1. ), 1.8 ) * 1.15;
             key += vec3( 1., .20, .12 ) * pow( clamp( sR * .85 + sU * .1, 0., 1. ), 2. ) * .14;
             totalEmissiveRadiance += uLift * diffuseColor.rgb * key;
-            totalEmissiveRadiance += uLift * rimF * ( vec3( .060, .084, .130 ) * smoothstep( -.15, .8, sU * .7 - sR * .6 ) + vec3( .055, .006, .004 ) * smoothstep( .15, .9, sR ) );
+            totalEmissiveRadiance += uLift * rimF * ( .22 + min( 1.4, dot( diffuseColor.rgb, vec3( 9. ) ) ) ) * ( vec3( .060, .084, .130 ) * smoothstep( -.15, .8, sU * .7 - sR * .6 ) + vec3( .055, .006, .004 ) * smoothstep( .15, .9, sR ) );
           }`)
         .replace("#include <tonemapping_fragment>", "gl_FragColor.rgb *= uDim * vFx.z * mix( .12, 1., texelRoughness.r ) * ( gl_FrontFacing ? 1. : .22 );\n#include <tonemapping_fragment>");
     };
@@ -303,10 +307,17 @@ const DEATH = { FORM: "shade", FILE: "assets/models/death.glb", T: { rise: 0.9, 
     level("loop", 0.8);
     B.loop.quaternion.multiply(Qb.setFromEuler(E.set(0.03 * w2, 0, 0.055 * w)));
     if (opt && opt.sheet) { // η στάση του φύλλου του Πέτρου, μόνο για σύγκριση: χέρια κάτω, χωρίς δρεπάνι
-      rot("waist", 0, 0, 0), rot("chest", 0, 0, 0), rot("head", 0, 0, 0), rot("armL", 0.1, 0, -0.62), rot("foreL", 0.05, -0.25, -0.55), rot("armR", 0.1, 0, 0.45), rot("foreR", 0.05, 0.15, 0.6);
+      ["waist", "chest", "head", "root"].forEach((n) => rot(n, 0, 0, 0));
+      const aim = (n, to, x, y, z) => { // στρίβει το κόκαλο n ώστε το επόμενο (ή η φορά) να δείχνει στο (x, y, z)
+        Qa.identity();
+        for (let b = B[n].parent; b && b.isBone; b = b.parent) Qa.premultiply(b.quaternion);
+        B[n].quaternion.setFromUnitVectors(V.copy(to).normalize(), W.set(x, y, z).normalize().applyQuaternion(Qa.invert()));
+      };
+      aim("armL", B.foreL.userData.p0, 0.36, -0.92, 0.05), aim("foreL", B.handL.userData.p0, 0.42, -0.9, 0.12), aim("armR", B.foreR.userData.p0, -0.36, -0.92, 0.05), aim("foreR", B.handR.userData.p0, -0.42, -0.9, 0.12);
+      aim("handL", AX.fromArray(X.fwd), 0.2, -1, 0.1);
+      AX.fromArray(X.fwd).cross(V.fromArray(X.palm)).normalize();
+      FING.forEach((n) => (B[n + "0"].quaternion.setFromAxisAngle(AX, 0.22), B[n + "1"].quaternion.setFromAxisAngle(AX, 0.3)));
       level("drapeL", 0.92), level("drapeR", 0.92), B.scythe.scale.setScalar(0.001);
-      Qa.copy(B.waist.quaternion).multiply(B.chest.quaternion).multiply(B.armL.quaternion).multiply(B.foreL.quaternion).invert();
-      B.handL.quaternion.setFromUnitVectors(V.fromArray(X.fwd).normalize(), W.set(0.12, -1, 0.12).normalize().applyQuaternion(Qa));
     } else B.scythe.scale.setScalar(1);
     ["rag", "rag2"].forEach((n, i) => (level(n, 0.95), B[n].quaternion.multiply(Qb.setFromEuler(E.set(0.07 * w2, 0, (i ? 0.05 : 0.1) * Math.sin(t * 1.9 + i) - 0.25 * up * (1 - up) * 2)))));
   }

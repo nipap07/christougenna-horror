@@ -57,12 +57,17 @@ def ring_i(n, k): return np.arange(k) * n / k
 def body_w(p):
     y = p[..., 1]; c = ss(1.18, 1.62, y); r = ss(1.10, .55, y); return [("chest", c), ("root", (1 - c) * r), ("waist", (1 - c) * (1 - r))]
 CL = {k: np.load(f"{WORK}/{k}.npz") for k in ("gown", "under", "over", "mantle", "cowl", "sleeveL", "sleeveR", "hood")}
+CL = {k: {q: d[q] for q in ("P", "f", "wrap")} for k, d in CL.items()}
+# κουκούλα όπως στο φύλλο: μυτερή πάνω, ανοίγει σαν καμπάνα προς τους ώμους
+_p = CL["hood"]["P"].astype(float); _y = _p[..., 1]; _k = np.interp(_y, [2.10, 2.18, 2.30, 2.40, 2.48, 2.54, 2.60], [1.42, 1.40, 1.24, 1.06, .92, .78, .60]); _p[..., 0] = _p[..., 0] * nd.gaussian_filter(_k, 2); _p[..., 1] = _y + .035 * np.exp(-(_p[..., 0] / .05) ** 2) * ss(2.44, 2.56, _y); CL["hood"]["P"] = _p
+# πιο άγριος ποδόγυρος: βαθιά σκισίματα σε άνισα ύψη, από μέσα φαίνεται το μαύρο πανί
+_h, _w = CL["gown"]["f"].shape; _q = np.random.default_rng(41); CL["gown"]["f"] = np.minimum(CL["gown"]["f"], tears(_h, _w, [.9, 2.3, 3.0, 3.6, 4.3, 5.0, 5.6], 2.14, [((i + _q.uniform(-.3, .3)) / 17, _q.uniform(.62, .86), _q.uniform(.025, .06), _q.uniform(.7, 1.1)) for i in range(17)], 43, .13, 0))
 V, Fc, n0 = [], [], 0
 for k, d in CL.items():
     if k == "hood" and False: continue
     f = grid_faces(*d["P"].shape[:2], bool(d["wrap"]), d["f"] > 0); V.append(d["P"].reshape(-1, 3)); Fc.append(f + n0); n0 += d["P"].size // 3
 CV, CF = np.concatenate(V).astype(float), np.concatenate(Fc)
-nb = len(CL["gown"]["P"].reshape(-1, 3)) + len(CL["under"]["P"].reshape(-1, 3)) + len(CL["over"]["P"].reshape(-1, 3)) + len(CL["mantle"]["P"].reshape(-1, 3)) + len(CL["cowl"]["P"].reshape(-1, 3)); bvh(CV, CF[(CF < nb).all(1)])
+nb = len(CL["gown"]["P"].reshape(-1, 3)) + len(CL["under"]["P"].reshape(-1, 3)) + len(CL["over"]["P"].reshape(-1, 3)) + len(CL["mantle"]["P"].reshape(-1, 3)) + len(CL["cowl"]["P"].reshape(-1, 3)); nh = len(CV) - CL["hood"]["P"].size // 3; bvh(CV, CF[(CF < nb).all(1) | (CF >= nh).all(1)])  # οι αλυσίδες πατούν και πάνω στην κουκούλα
 # ---- Αλυσίδες και κρανία πάνω στο ύφασμα ----
 def hug(a, y, lift=.017, smooth=5):  # γωνία και ύψος ➜ σημεία που ακουμπούν στο ρούχο
     d = np.stack([np.sin(a), 0 * a, np.cos(a)], 1); t, i, _ = trace(np.stack([d[:, 0] * 2, y, d[:, 2] * 2], 1), -d); r = np.where(i >= 0, 2 - t, .2); r = np.where(r > 1.2, .3, r); r = np.maximum(nd.maximum_filter1d(r, 5, mode="nearest") * .5 + r * .5, 0); r = nd.gaussian_filter1d(r, smooth, mode="nearest"); return np.stack([d[:, 0] * (r + lift), y, d[:, 2] * (r + lift)], 1), d
@@ -76,10 +81,13 @@ def onto(pts, back=False, n=140, lift=.026, smooth=4):  # διαδρομή σε 
     p = curve(np.array([(x, y, 0) for x, y in pts]), np.linspace(0, 1, n)); sg = -1 if back else 1; x, y = (p[:, 0] - (790 if back else 200)) / 295 * sg, (775 - p[:, 1]) / 295; b = np.linspace(-1.75, 1.75, 90); A = np.repeat(b, n) + (np.pi if back else 0); Y = np.tile(y, 90)
     d = np.stack([np.sin(A), 0 * A, np.cos(A)], 1); t, i, _ = trace(np.stack([d[:, 0] * 2, Y, d[:, 2] * 2], 1), -d); r = np.where((i >= 0) & (t < 1.95), 2 - t, .2).reshape(90, n); a = A.reshape(90, n); e = np.abs(r * np.sin(a) - x); j = e.argmin(0); a = nd.gaussian_filter1d(a[j, np.arange(n)], 3, mode="nearest"); return hug(a, y, lift, smooth)
 def route(pts, k, bone=None, back=False, **q): chain(*onto(pts, back, **q), k, bone)
-K = .96
-for l in ([(103, 134), (138, 128), (165, 148), (200, 146), (235, 130), (264, 118), (302, 130)], [(112, 128), (131, 165), (150, 187), (185, 182), (225, 150), (268, 128), (304, 140)], [(292, 134), (258, 130), (215, 155), (165, 205), (120, 256)], [(118, 268), (150, 258), (205, 250), (262, 262), (288, 285)], [(108, 325), (150, 290), (200, 292), (250, 288), (290, 275)]): route(l, K)
-for l in ([(690, 134), (722, 128), (755, 144), (790, 150), (830, 138), (886, 134)], [(698, 132), (735, 182), (770, 225), (866, 262)], [(706, 272), (790, 270), (872, 268)], [(820, 292), (865, 350), (888, 400)]): route(l, K, None, True)
+K = 1.02
+for l in ([(103, 134), (138, 128), (165, 148), (200, 146), (235, 130), (264, 118), (302, 130)], [(112, 128), (131, 165), (150, 187), (185, 182), (225, 150), (268, 128), (304, 140)], [(292, 134), (258, 130), (215, 155), (165, 205), (120, 256)]): route(l, K)
+for l in ([(690, 134), (722, 128), (755, 144), (790, 150), (830, 138), (886, 134)], [(698, 132), (735, 182), (770, 225), (866, 262)], [(820, 292), (865, 350), (888, 400)]): route(l, K, None, True, lift=.004)
 route([(247, 335), (262, 385), (290, 402), (303, 378), (292, 325), (270, 285)], K * 1.05, "loop", lift=.03, smooth=8); route([(150, 292), (122, 325), (108, 360)], K)
+def belt(ctrl, n=260): c = np.array([(a, (775 - y) / 295, 0) for a, y in ctrl]); a = np.linspace(0, 1, n) * 6.283; y = np.interp(a, c[:, 0], c[:, 1]); y = nd.gaussian_filter1d(y, 6, mode="wrap"); a = np.r_[a, a[:1] + 6.283]; y = np.r_[y, y[:1]]; chain(*hug(a, y, .022, 4), K * 1.14)
+# ζώνες: κλειστές γύρω γύρω (0 μπροστά, προς το αριστερό του χέρι), δεν τελειώνουν στον αέρα
+belt([(0, 251), (.7, 262), (1.4, 282), (2.3, 280), (3.14, 268), (4.0, 262), (4.9, 266), (5.6, 257), (6.283, 251)]); belt([(0, 291), (.6, 287), (1.4, 276), (2.3, 272), (3.14, 288), (4.0, 296), (4.8, 312), (5.6, 292), (6.283, 291)])
 z = np.array([0, 0, 1.])
 def free(c, k, bone, n=60): p = curve(np.array(c), np.linspace(0, 1, n)); chain(p, np.tile(z, (n, 1)), k, bone)
 free([SW(188, 112), SW(183, 220), SW(185, 316)], .78, "rag"); free([SW(277, 122, .045), SW(282, 260, .05), SW(286, 402, .05)], .74, "rag2"); free([SW(330, 462, .045), SW(311, 512, .03), SW(326, 575, .045), SW(362, 592, .045)], .74, "scythe")
@@ -92,16 +100,16 @@ def solid(name, pt, pose=None, w=None, F=None, c=None):
     L = pt.low if pose is None else pose(pt.low); N_ = pt.normals(L); n = L.reshape(-1, 3); Mesh.add(name, n, N_.reshape(-1, 3), pt.uv.reshape(-1, 2), w(n) if callable(w) else [(w, np.ones(len(n)))], np.tile([0, 0, 255, 0], (len(n), 1)) if c is None else c, pt.faces() if F is None else F)
 skp = skull(200, 200); lon = np.array([0, .13, .23, .31, .37, .415, .455, .5, .545, .585, .63, .69, .77, .87]) * 200; lat = np.array([.004, .12, .27, .40, .465, .50, .54, .585, .625, .665, .715, .79, .996]) * 199
 SKP = Patch(skp, lat, lon, (1728, 352, 320, 336), wu=True)
-FNG = Patch(finger_tex(), ring_i(48, 6), np.array([0, .06, .36, .43, .50, .65, .70, .75, .82, .92, 1]) * 511, (1536, 688, 512, 96), wv=True)
+FNG = Patch(finger_tex(), ring_i(48, 6), np.array([0, .06, .36, .43, .50, .65, .70, .75, .85, 1]) * 511, (1536, 688, 512, 96), wv=True)
 BON = Patch(bone_tex(), ring_i(40, 6), np.array([0, .14, .5, .86, 1]) * 511, (1536, 784, 512, 64), wv=True)
 LNK = Patch(link_tex(), ring_i(32, 3) + 5, ring_i(128, 6), (256, 968, 256, 56), wu=True, wv=True, flip=-1)
 shP, shM = shaft(); BLP, BLX = blade()
-SHF = Patch(shP, ring_i(96, 8), np.r_[0, .045, .07, .10, .16, .25, .33, .40, .43, .52, .60, .635, .665, .70, .735, .765, .80, .84, .875, .91, .93, .955, 1] * 1535, (0, 688, 1024, 120), wv=True)
+SHF = Patch(shP, ring_i(96, 7), np.r_[0, .045, .07, .10, .16, .25, .33, .40, .43, .52, .60, .635, .665, .70, .735, .765, .80, .84, .875, .91, .93, .955, 1] * 1535, (0, 688, 1024, 120), wv=True)
 MSK = nd.binary_fill_holes(nd.binary_closing(SHT.MS, iterations=2)); SD = nd.distance_transform_edt(MSK) - nd.distance_transform_edt(~MSK)
 BLF = SHT.look(BLX[..., 0], BLX[..., 1], SD.astype(np.float32)) / 290
 BLD = Patch(BLP, np.r_[0, .06, .28, .44, .56, .72, .94] * 160, np.linspace(0, 1, 15) * 1023, (0, 808, 1024, 160), wv=True)
 hm = MSK.copy(); hm[:, 338:] = False; hm[140:] = False; hm[118:, :178] = False; hm[132:, :250] = False; hd_ = nd.distance_transform_edt(hm) - nd.distance_transform_edt(~hm); HX, HY = np.meshgrid(np.linspace(174, 340, 200), np.linspace(8, 142, 160)); HF_ = SHT.look(HX, HY, hd_.astype(np.float32)); HT_ = .062 * np.sqrt(np.clip(1 - (1 - np.clip(HF_ / 30, 0, 1)) ** 2, 0, 1)) + .002 + .35 * np.clip(SHT.look(HX, HY, cv2.GaussianBlur(SHT.SC.mean(-1), (0, 0), 1.5)), 0, .35) * .06
-HDF = Patch(SW(HX, HY, HT_), even(160, 11), even(200, 13), (1536, 848, 512, 176), flip=1); HDB = Patch(SW(HX, HY, -HT_), even(160, 11), even(200, 13), (1536, 848, 512, 176), flip=-1)
+HDF = Patch(SW(HX, HY, HT_), even(160, 9), even(200, 11), (1536, 848, 512, 176), flip=1); HDB = Patch(SW(HX, HY, -HT_), even(160, 9), even(200, 11), (1536, 848, 512, 176), flip=-1)
 for p, R, k, b in SK: solid("skull", SKP, lambda L: (L * k) @ R.T + p, "loop" if False else body_w)
 Lk = LNK.low
 for p, R, k, b in LINKS: solid("chain", LNK, lambda L: (L * k) @ R + p, b or body_w, c=np.tile([0, 0, 255, 0], (Lk.size // 3, 1)))
@@ -201,17 +209,17 @@ for q in range(8):
 sl = (slice(ry, ry + rh_), slice(rx, rx + rw)); IMG[sl][..., :3] = col_r; IMG[sl][..., 3] = al_r; NOR[sl] = np.stack([.5 - np.gradient(rel_r, axis=1) * 2.2, .5 + np.gradient(rel_r, axis=0) * 2.2, np.full_like(rel_r, .97)], -1); ORM[sl] = [.85, .93, 0]
 body_bvh = lambda: bvh(CV, CF[(CF < nb).all(1)])
 def rag(a, y, Ln, Wd_, out, q, w, tw=0):  # γωνία, ύψος, μήκος, πλάτος, πόσο ανοίγει κάτω
-    t = np.linspace(0, 1, 4); p, d = hug(np.full(8, a), np.linspace(y, max(.03, y - Ln), 8), .012, 1); p = np.stack([np.interp(t * 7, np.arange(8), p[:, k]) for k in range(3)], 1); R0 = np.hypot(p[:, 0], p[:, 2]); R0 = np.maximum.accumulate(R0 * .6 + R0.max() * .4 * t) ; dr = d[0]; sd_ = np.array([dr[2], 0, -dr[0]]); c_ = dr * (R0 + out * t ** 1.5)[:, None] + np.array([0, 1, 0]) * p[:, 1:2] + sd_ * (tw * t ** 1.3)[:, None]
-    P = np.concatenate([c_ - sd_ * Wd_ / 2, c_ + sd_ * Wd_ / 2]); N_ = np.tile(unit(dr + np.array([0, .15, 0])), (8, 1)); x0, y0 = rx + (q % 4) * 256, ry + (q // 4) * 28; uv = np.concatenate([np.stack([(x0 + 1 + t * 254) / AW, np.full(4, (y0 + 1) / AH)], 1), np.stack([(x0 + 1 + t * 254) / AW, np.full(4, (y0 + 27) / AH)], 1)]); tt = np.r_[t, t]
+    t = np.linspace(0, 1, 4); p, d = hug(np.full(8, a), np.linspace(y, max(.03, y - Ln), 8), .012, 1); p = np.stack([np.interp(t * 7, np.arange(8), p[:, k]) for k in range(3)], 1); R0 = np.hypot(p[:, 0], p[:, 2]); R0 = np.maximum.accumulate(R0 * .6 + R0.max() * .4 * t) ; dr = d[0]; sd_ = np.array([dr[2], 0, -dr[0]]); wd_ = unit(sd_ + dr * (.8 if q % 2 else -.8)); c_ = dr * (R0 + out * t ** 1.5)[:, None] + np.array([0, 1, 0]) * p[:, 1:2] + sd_ * (tw * t ** 1.3)[:, None]
+    c_ = c_ + dr * Wd_ * .16 * ss(0, .4, t)[:, None]; P = np.concatenate([c_ - wd_ * Wd_ / 2, c_ + wd_ * Wd_ / 2]); N_ = np.tile(unit(dr + np.array([0, .15, 0])), (8, 1)); x0, y0 = rx + (q % 4) * 256, ry + (q // 4) * 28; uv = np.concatenate([np.stack([(x0 + 1 + t * 254) / AW, np.full(4, (y0 + 1) / AH)], 1), np.stack([(x0 + 1 + t * 254) / AW, np.full(4, (y0 + 27) / AH)], 1)]); tt = np.r_[t, t]
     F = np.concatenate([[[i, i + 1, i + 5], [i, i + 5, i + 4]] for i in range(3)]); Mesh.add("rags", P, N_, uv, w(P), C4(tt * .75 + .05, np.full(8, rr.uniform()), ss(.8, 0, P[:, 1]) * .9), F)
 body_bvh(); G_ = 2.39996
-for i in range(50): y = 1.52 - 1.12 * ((i * .618) % 1); rag(i * G_, y, rr.uniform(.38, .62) * (1 if y > .7 else .85), rr.uniform(.10, .18), rr.uniform(.04, .17), i % 8, body_w, rr.uniform(-.05, .05))
+for i in range(50): y = 1.34 - 1.00 * ((i * .618) % 1); rag(i * G_, y, rr.uniform(.34, .56) * (1 if y > .7 else .85), rr.uniform(.12, .20), rr.uniform(.01, .07), i % 8, body_w, rr.uniform(-.05, .05))
 bvh(np.concatenate([CV, HV]), np.concatenate([CF, HF + len(CV)]))
 # το κενό μέσα στην κουκούλα: μια μαύρη κοιλότητα
-r = 3; edge = hd.low[r] * [.96, 1, 1]; ctr = edge.mean(0); pts = np.concatenate([[ctr], edge, [[.10, 2.02, .12], [-.10, 2.02, .12]]]); m = len(pts) - 1; Mesh.add("void", pts, np.tile([0, 0, 1.], (len(pts), 1)), np.tile([(1736) / AW, 328 / AH], (len(pts), 1)), [("head", np.ones(len(pts)))], C4(np.zeros(len(pts)), np.zeros(len(pts)), np.zeros(len(pts)), 1), np.array([[0, 1 + i, 1 + (i + 1) % m] for i in range(m)]))
+r = 3; edge = hd.low[r] * [.96, 1, 1]; ctr = edge.mean(0); pts = np.concatenate([[ctr], edge, [[.15, 2.02, .12], [-.15, 2.02, .12]]]); m = len(pts) - 1; Mesh.add("void", pts, np.tile([0, 0, 1.], (len(pts), 1)), np.tile([(1736) / AW, 328 / AH], (len(pts), 1)), [("head", np.ones(len(pts)))], C4(np.zeros(len(pts)), np.zeros(len(pts)), np.zeros(len(pts)), 1), np.array([[0, 1 + i, 1 + (i + 1) % m] for i in range(m)]))
 IMG[320:336, 1728:1744] = [0, 0, 0, 1]
 # ---- Υφές των σκληρών ----
-def bone_c(U, V_, hp, hn, cav, o): h, w = U.shape; n = noise(h, w, h / 30, w / 30, 300, False, 3); c = mix(srgb((102, 90, 76)), srgb((52, 42, 36)), np.clip(.45 + n * .8, 0, 1)[..., None]); return c * np.clip(1 + cav / .0011, .30, 1.35)[..., None] * (.35 + .65 * o ** .8)[..., None]
+def bone_c(U, V_, hp, hn, cav, o): h, w = U.shape; n = noise(h, w, h / 30, w / 30, 300, False, 3); c = mix(srgb((88, 78, 66)), srgb((42, 35, 30)), np.clip(.45 + n * .8, 0, 1)[..., None]); return c * np.clip(1 + cav / .0011, .30, 1.35)[..., None] * (.35 + .65 * o ** .8)[..., None]
 SKP.bake(bone_c, 1, .72, 0, None, maxd=.05, aomin=.35)
 finc = lambda U, V_, hp, hn, cav, o: bone_c(U, V_, hp, hn, cav, np.ones_like(o)) * (1 - .55 * sum(np.exp(-((U - c) / .02) ** 2) for c in (.40, .46, .675, .725, .815)))[..., None] * mix(np.ones(3), np.array([.50, .44, .40]), ss(.82, 1, U)[..., None]) * (.75 + .25 * ss(0, .3, U))[..., None]
 FNG.bake(finc, 1, .7, 0, aop=None, maxd=.01, aomin=1); BON.bake(bone_c, 1, .75, 0, maxd=.01, aomin=1)
@@ -233,7 +241,7 @@ BLD.bake(lambda U, V_, hp, hn, cav, o: forged(X, Y) * .85, np.clip(.5 + e / .005
 P, N_, T, W, Cc, F = (np.concatenate(getattr(Mesh, k)) for k in ("P", "N", "T", "W", "C", "F")); W = W / W.sum(1, keepdims=True); a = np.cross(P[F[:, 1]] - P[F[:, 0]], P[F[:, 2]] - P[F[:, 0]]); F = F[np.linalg.norm(a, axis=1) > 1e-9]
 hv = Mesh.n  # σκιά του συνόλου πάνω στα σκληρά, ανά κορυφή
 solidn = len(HV); vo = np.ones(len(P)) if Q else ao(P[:solidn] + N_[:solidn] * .012, N_[:solidn], 48, .3, .01); Cc = Cc.astype(float); Cc[:solidn, 2] = 255 * np.clip(.25 + .75 * vo[:solidn], .02, 1)
-full = np.concatenate([vo[:solidn], np.ones(len(P) - solidn)]); F = F[full[F].max(1) > .12]  # ό,τι είναι θαμμένο στο ύφασμα δεν χρειάζεται
+full = np.concatenate([vo[:solidn], np.ones(len(P) - solidn)]); F = F[full[F].max(1) > .18]  # ό,τι είναι θαμμένο στο ύφασμα δεν χρειάζεται
 # το πίσω μέρος πρέπει να είναι σωστά γυρισμένο: οι κάθετες του πλέγματος μαζί με τη φορά των τριγώνων
 ge = np.cross(P[F[:, 1]] - P[F[:, 0]], P[F[:, 2]] - P[F[:, 0]]); print("ανάποδα τρίγωνα %.1f%%" % (100 * ((ge * N_[F].sum(1)).sum(1) < 0).mean()))
 o = np.argsort(-W, 1)[:, :4]; w4 = np.take_along_axis(W, o, 1); w4 /= w4.sum(1, keepdims=True); wq = np.round(w4 * 255); wq[:, 0] += 255 - wq.sum(1)
