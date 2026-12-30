@@ -107,6 +107,7 @@ function reset() {
   player.rotation.y = Math.PI;
   camYaw = Math.PI;
   pitch = 0.1;
+  camPos.set(0, IY + 2.2, 14.6); // αλλιώς ερχόταν από την αυλή και η πρώτη εικόνα ήταν η πλάτη της πόρτας
   lvl = "up";
   climb = false;
   got = 0;
@@ -256,7 +257,8 @@ $("go").onclick = () => {
   tStart = performance.now();
   state = "play";
   $("ov").style.display = "none";
-  say("There is no staircase. Walk to the stack of boxes and press E to climb.", 6000);
+  // με εικόνες τον δρόμο τον δείχνει ο χρυσός δείκτης· το εικονίδιο του σκαρφαλώματος εδώ έλεγε άλλα
+  if (!GUIDE.on) say("There is no staircase. Walk to the stack of boxes and press E to climb.", 6000);
 };
 const cv = rend.domElement;
 const keys = {};

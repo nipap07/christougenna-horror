@@ -7,14 +7,18 @@
 //        opt.t     πόσα δευτερόλεπτα μένει συνολικά (4,2) · 0: ώσπου να πεις leave()
 //        opt.auto  false: η χειρονομία μόνο με gesture()    opt.mute  χωρίς ήχο
 //   DEATH.step(dt)               ένα καρέ· αν δεν είναι εδώ, γυρίζει αμέσως. Το καλεί ήδη το js/10-main-loop.js
-//   DEATH.gesture()  DEATH.leave()  DEATH.clear() (φεύγει στη στιγμή: τέλος πίστας, αλλαγή χώρου)
+//        opt.rise  πόσο γρήγορα βγαίνει (0,9)          opt.hush  χωρίς την ανάσα της αρχής    opt.list  επιφάνειες για το room, αν υπάρχουν έτοιμες
+//   DEATH.at(x, z, yaw, vx, vz)  τον γλιστρά εκεί· η ταχύτητα (μ/δ) σέρνει πίσω του τον ποδόγυρο και τον καπνό
+//   DEATH.calm = true            φύλακας: κατεβάζει το χέρι, κρατά το δρεπάνι, κοιτά αργά γύρω του
+//   DEATH.fit(room)              πλησίασε χαμηλό ταβάνι ή τοίχο: μαζεύεται σιγά σιγά       DEATH.keep = true  μένει κρυμμένος στη σκηνή αντί να βγει από αυτή
+//   DEATH.gesture()  DEATH.leave(δευτ.)  DEATH.clear() (φεύγει στη στιγμή: τέλος πίστας, αλλαγή χώρου)
 //   DEATH.gone                   true: δεν υπάρχει στη σκηνή     DEATH.phase   "rise" | "stand" | "sink" | ""
 //   DEATH.hit                    0 ως 1: πόσο έχει απλωθεί το χέρι· το 1 είναι η στιγμή της διαταγής (στα 1,75 δευτ.)
 //   DEATH.T                      διάρκειες
 // Φωτογραφίες: DEATH.debug(μέτρα μπροστά, δευτερόλεπτο, { side: μέτρα δεξιά, turn, … }) τον παγώνει· DEATH.debug() τον διώχνει. Ή η διεύθυνση με ?death.
 //
 // Κόστος: δύο εντολές σχεδίασης (σώμα, καπνός μαζί με τα μάτια). Όσο λείπει, καμία και κανένας υπολογισμός.
-const DEATH = { FORM: "shade", FILE: "assets/models/death.glb", T: { rise: 0.9, sink: 0.8, reach: 0.85, all: 4.2 }, state: "no", gone: true, phase: "", hit: 0, t: 0, g: null };
+const DEATH = { FORM: "shade", FILE: "assets/models/death.glb", T: { rise: 0.9, sink: 0.8, reach: 0.85, all: 4.2 }, state: "no", gone: true, phase: "", hit: 0, t: 0, g: null, calm: false, keep: false };
 (function () {
   const T = DEATH.T,
     clamp1 = (v) => Math.min(1, Math.max(0, v)),
@@ -25,9 +29,10 @@ const DEATH = { FORM: "shade", FILE: "assets/models/death.glb", T: { rise: 0.9, 
     U = {
       uT: { value: 0 }, uFloor: { value: 0 }, uShow: { value: 0 }, uGust: { value: 1 }, uH: { value: 1 }, uN: { value: null },
       uRight: { value: new THREE.Vector3() }, uUp: { value: new THREE.Vector3() }, uFront: { value: new THREE.Vector3() }, uLift: { value: 1 },
-      uCol: { value: 0 }, uMist: { value: 0 }, uFade: { value: 1 }, uEyes: { value: 0 }, uE1: { value: new THREE.Vector3() }, uE2: { value: new THREE.Vector3() }, uK: { value: 1 }, uAir: { value: 1 }, uDim: { value: 1 },
+      uCol: { value: 0 }, uMist: { value: 0 }, uFade: { value: 1 }, uEyes: { value: 0 }, uE1: { value: new THREE.Vector3() }, uE2: { value: new THREE.Vector3() }, uK: { value: 1 }, uAir: { value: 1 }, uDim: { value: 1 }, uLag: { value: new THREE.Vector2() },
     };
-  let body = null, smoke = null, B = {}, X = null, asked = null, opt = null, tG = -1, tL = -1, froze = false, tuck = 0, low = 0, S = 1;
+  let body = null, smoke = null, B = {}, X = null, asked = null, opt = null, tG = -1, tL = -1, froze = false, tuck = 0, low = 0, S = 1,
+    TR = T.rise, TS = T.sink, ck = 0, gaze = 0, fT = 9, fS = 9; // TR, TS: πόσο κρατούν αυτή τη φορά· ck: πόσο φύλακας (0 ως 1)· gaze: πού στρέφει το κεφάλι· fT, fS: ταβάνι και τοίχοι
 
   // ---- Θόρυβος: μία μικρή εικόνα χωρίς ραφές, κοινή για τον καπνό και το ξέφτισμα ----
   function noiseTex() {
@@ -62,11 +67,12 @@ const DEATH = { FORM: "shade", FILE: "assets/models/death.glb", T: { rise: 0.9, 
     q.skinning = true;
     q.onBeforeCompile = (s) => {
       for (const k in U) s.uniforms[k] = U[k];
-      s.vertexShader = "attribute vec4 fx;uniform float uT,uGust;varying vec4 vFx;varying vec3 vWp;\n" + s.vertexShader
+      s.vertexShader = "attribute vec4 fx;uniform float uT,uGust;uniform vec2 uLag;varying vec4 vFx;varying vec3 vWp;\n" + s.vertexShader
         .replace("#include <begin_vertex>", `#include <begin_vertex>
           vFx = fx;
           { float a = fx.x * uGust, p = fx.y * 6.283;
-            transformed += a * vec3( sin( uT * 1.7 + p + position.y * 3.1 ) * .075 + sin( uT * 3.1 + p * 2. ) * .02, sin( uT * 2.2 + p ) * .02, cos( uT * 1.35 + p * 1.7 + position.y * 2.4 ) * .07 ); }`)
+            transformed += a * vec3( sin( uT * 1.7 + p + position.y * 3.1 ) * .075 + sin( uT * 3.1 + p * 2. ) * .02, sin( uT * 2.2 + p ) * .02, cos( uT * 1.35 + p * 1.7 + position.y * 2.4 ) * .07 );
+            transformed.xz += uLag * fx.x * 1.3; } // ο ποδόγυρος μένει πίσω`)
         .replace("#include <project_vertex>", "#include <project_vertex>\nvWp = ( modelMatrix * vec4( transformed, 1. ) ).xyz;");
       s.fragmentShader = "uniform float uT,uFloor,uShow,uH,uLift,uDim;uniform sampler2D uN;uniform vec3 uRight,uUp,uFront;varying vec4 vFx;varying vec3 vWp;\n" + s.fragmentShader
         .replace("#include <map_fragment>", `#include <map_fragment>
@@ -76,6 +82,7 @@ const DEATH = { FORM: "shade", FILE: "assets/models/death.glb", T: { rise: 0.9, 
           float nF = texture2D( uN, nq * .55 + vec2( 0., - uT * .16 ) ).r * .6 + texture2D( uN, nq * 1.9 + vec2( .3, - uT * .3 ) ).r * .4;
           // ξεφτίζει σε καπνό χαμηλά, και όλος μαζί όταν έρχεται ή φεύγει
           float cutF = max( vFx.w * vFx.w * .80 * smoothstep( .55, 0., hF / uH ), 1.25 - uShow * 1.6 + hF / uH * .12 );
+          cutF = max( cutF, 1.4 * smoothstep( 1.15, .55, distance( vWp, cameraPosition ) ) ); // η κάμερα δεν μπαίνει ποτέ μέσα του: από πολύ κοντά γίνεται καπνός
           if ( vFx.z < .01 ) nF += .35;
           if ( nF < cutF ) discard;
           float burn = smoothstep( .16 + .5 * ( 1. - uShow ), .0, nF - cutF ) * step( .02, cutF );
@@ -119,16 +126,16 @@ const DEATH = { FORM: "shade", FILE: "assets/models/death.glb", T: { rise: 0.9, 
     const m = new THREE.ShaderMaterial({
       uniforms: U, transparent: true, depthWrite: false, side: THREE.DoubleSide,
       blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendEquation: THREE.AddEquation,
-      vertexShader: `attribute vec4 a;uniform float uT,uCol,uMist,uFade,uEyes,uK,uAir;uniform vec3 uE1,uE2;varying vec2 q;varying vec4 c;varying vec3 s;varying float hW;
+      vertexShader: `attribute vec4 a;uniform float uT,uCol,uMist,uFade,uEyes,uK,uAir;uniform vec2 uLag;uniform vec3 uE1,uE2;varying vec2 q;varying vec4 c;varying vec3 s;varying float hW;
         void main(){ q=position.xy; vec3 P; float R; float an=a.y*6.283; vec4 v; s=vec3(a.z*7.,a.w*5.,0.);
           if(a.x<.5){ // σκοτάδι γύρω του, απλωμένο στο πάτωμα
             v=modelViewMatrix*vec4(q.x*1.75,.03,q.y*1.75,1.); c=vec4(0.,0.,0.,.80*max(uCol,uMist)); s.z=1.; hW=9.;
           } else if(a.x>2.5){ v=viewMatrix*vec4(a.y<.5?uE1:uE2,1.); v.xy+=q*.048*uK*max(1.,-v.z/4.3); v.xyz*=1.-.012/max(.2,-v.z); c=vec4(uEyes); s.z=2.; hW=9.; }
           else { float life,al; vec3 col;
-            if(a.x<1.5){ life=fract(a.z+uT*.055); an=3.1416+(a.y-.5)*3.6; R=.75+.5*a.w; P=vec3(sin(an)*(.75+.5*a.w),.25+life*2.3,cos(an)*(.55+.3*a.w)); al=sin(life*3.1416)*.34*uMist; col=vec3(.060,.080,.118)*uAir; }
+            if(a.x<1.5){ life=fract(a.z+uT*.055); an=3.1416+(a.y-.5)*3.6; R=.75+.5*a.w; P=vec3(sin(an)*(.75+.5*a.w),.25+life*2.3,cos(an)*(.55+.3*a.w)); P.xz+=uLag*(.4+life*1.5); al=sin(life*3.1416)*.34*uMist; col=vec3(.060,.080,.118)*uAir; }
             else { float w=step(.5,a.w); life=fract(a.z+uT*mix(.30,.62,uCol)*(.7+.6*a.w)); float r0=mix(.66,.62,uCol)+.38*a.w; R=mix(.28,.64,life)*(1.+.55*uCol); an+=uT*.35+life*1.6;
               P=vec3(sin(an)*r0*(1.-.35*life*uCol),mix(.62,3.0,uCol)*life*(.60+.55*a.w)+.05,cos(an)*r0*(1.-.35*life*uCol)); al=smoothstep(0.,.18,life)*smoothstep(1.,.45,life)*mix(.44*uMist,.95,uCol); col=mix(vec3(.0035,.004,.0055),vec3(.012,.015,.021),a.y); }
-            v=modelViewMatrix*vec4(P,1.); hW=(P.y+q.y*R)*uK; v.xy+=q*R*uK; c=vec4(col*al,al); }
+            if(a.x>1.5) P.xz+=uLag*(.3+life*2.6); v=modelViewMatrix*vec4(P,1.); hW=(P.y+q.y*R)*uK; v.xy+=q*R*uK; al*=smoothstep(.5,1.7,-v.z); c=vec4(col*al,al); }
           c*=uFade; gl_Position=projectionMatrix*v; }`,
       fragmentShader: `uniform sampler2D uN;uniform float uT;varying vec2 q;varying vec4 c;varying vec3 s;varying float hW;
         void main(){ float d=length(q); if(d>1.||c.a+c.r<.002) discard; vec4 o;
@@ -222,10 +229,10 @@ const DEATH = { FORM: "shade", FILE: "assets/models/death.glb", T: { rise: 0.9, 
   // ---- Πόσος χώρος υπάρχει εδώ; Μία φορά, τη στιγμή που βγαίνει ----
   const ray = new THREE.Raycaster(), V = new THREE.Vector3(), W = new THREE.Vector3(), Qa = new THREE.Quaternion(), Qb = new THREE.Quaternion(), E = new THREE.Euler();
   ray.layers.enable(3);
-  function room(x, y, z, yaw) {
+  function room(x, y, z, yaw, list) {
     const R = { top: 9, side: 9 };
     try {
-      const L = camOccluders(), far = (dx, dy, dz, ox, oy, oz, m) => {
+      const L = list && list.length ? list : camOccluders(), far = (dx, dy, dz, ox, oy, oz, m) => {
         ray.set(V.set(ox, oy, oz), W.set(dx, dy, dz));
         ray.near = 0.01;
         ray.far = m;
@@ -268,7 +275,7 @@ const DEATH = { FORM: "shade", FILE: "assets/models/death.glb", T: { rise: 0.9, 
 
   // ---- Στάση ----
   // Το σχήμα είναι φτιαγμένο στη στάση της διαταγής (γωνίες 0). Όλες οι γωνίες είναι στους άξονες του σώματος.
-  const rot = (n, x, y, z) => B[n].quaternion.setFromEuler(E.set(x, y, z, "YXZ")),
+  const WAG = ["rag", "rag2"], rot = (n, x, y, z) => B[n].quaternion.setFromEuler(E.set(x, y, z, "YXZ")),
     FING = ["thumb", "index", "middle", "ring", "pinky"],
     AX = new THREE.Vector3(),
     level = (n, k) => { // το κρεμαστό μέρος μένει κατακόρυφο όσο κι αν στρίψει το χέρι (k: πόσο)
@@ -281,9 +288,10 @@ const DEATH = { FORM: "shade", FILE: "assets/models/death.glb", T: { rise: 0.9, 
   function pose(up, hit, bow, t) {
     // up: δρεπάνι ψηλά, hit: χέρι απλωμένο, bow: πόσο σκυφτός
     const br = Math.sin(t * 1.25), sl = Math.sin(t * 0.63 + 1), st = low * 0.24;
-    rot("waist", bow * 0.42 + st + br * 0.008 - hit * 0.03, sl * 0.02 + hit * 0.06, sl * 0.008);
-    rot("chest", bow * 0.38 + st * 0.6 + br * 0.014 - up * 0.05, hit * 0.09, sl * 0.012);
-    rot("head", bow * 0.55 - st * 0.9 + 0.05 - hit * 0.07 - br * 0.01, sl * 0.05 - hit * 0.10, 0.03 * sl);
+    const ln = -U.uLag.value.y * 0.16; // γέρνει λίγο προς τα εκεί που πάει
+    rot("waist", ln + bow * 0.42 + st + br * 0.008 - hit * 0.03, sl * 0.02 + hit * 0.06, sl * 0.008);
+    rot("chest", bow * 0.38 + st * 0.6 + br * 0.014 - up * 0.05, hit * 0.09 + gaze * 0.22, sl * 0.012);
+    rot("head", bow * 0.55 - st * 0.9 + 0.05 - hit * 0.07 - br * 0.01, sl * 0.05 - hit * 0.10 + gaze * 0.78, 0.03 * sl);
     B.head.position.copy(B.head.userData.p0);
     // δρεπάνι: το χέρι ανεβαίνει, το ξύλο μένει σχεδόν όρθιο
     const a = -0.34 * up + tuck * 0.35 + bow * 0.12, f = -0.10 * up;
@@ -296,11 +304,11 @@ const DEATH = { FORM: "shade", FILE: "assets/models/death.glb", T: { rise: 0.9, 
     rot("foreL", r * -0.10, r * -0.34, r * -0.14 + sl * 0.01);
     rot("handL", r * 0.22 - hit * 0.05, r * -0.1, r * -0.30 + hit * br * 0.03);
     AX.fromArray(X.fwd).cross(V.fromArray(X.palm)).normalize();
-    FING.forEach((n, i) => {
-      const w = 0.03 * Math.sin(t * 1.9 + i * 0.9), c = r * (i ? 0.34 : 0.2) + w - hit * 0.05;
+    for (let i = 0; i < 5; i++) {
+      const n = FING[i], w = 0.03 * Math.sin(t * 1.9 + i * 0.9), c = r * (i ? 0.34 : 0.2) + w - hit * 0.05;
       B[n + "0"].quaternion.setFromAxisAngle(AX, c);
       B[n + "1"].quaternion.setFromAxisAngle(AX, c * 1.5);
-    });
+    }
     level("drapeL", 0.92);
     level("drapeR", 0.85);
     const w = Math.sin(t * 1.55), w2 = Math.cos(t * 1.2 + 0.6);
@@ -321,57 +329,76 @@ const DEATH = { FORM: "shade", FILE: "assets/models/death.glb", T: { rise: 0.9, 
       FING.forEach((n) => (B[n + "0"].quaternion.setFromAxisAngle(AX, 0.22), B[n + "1"].quaternion.setFromAxisAngle(AX, 0.3)));
       level("drapeL", 0.92), level("drapeR", 0.92), B.scythe.scale.setScalar(0.001);
     } else B.scythe.scale.setScalar(1);
-    ["rag", "rag2"].forEach((n, i) => (level(n, 0.95), B[n].quaternion.multiply(Qb.setFromEuler(E.set(0.07 * w2, 0, (i ? 0.05 : 0.1) * Math.sin(t * 1.9 + i) - 0.25 * up * (1 - up) * 2)))));
+    for (let i = 0; i < 2; i++) level(WAG[i], 0.95), B[WAG[i]].quaternion.multiply(Qb.setFromEuler(E.set(0.07 * w2, 0, (i ? 0.05 : 0.1) * Math.sin(t * 1.9 + i) - 0.25 * up * (1 - up) * 2)));
   }
 
   // ---- Ζωή ----
+  // Πόσο σκύβει, μαζεύεται και μικραίνει για τον χώρο όπου βρίσκεται. k: πόσο πλησιάζει τον στόχο σε αυτό το καρέ
+  DEATH.fit = (R) => ((DEATH.top = fT = R.top), (fS = R.side));
+  const size = (k) => {
+    const l = ease(3.2, 2.5, fT);
+    low += (l - low) * k;
+    tuck += (ease(1.5, 0.95, fS) - tuck) * k;
+    S += (Math.min(1, Math.max(0.6, (fT - 0.07) / mix(3.1, 2.76, l))) - S) * k;
+    U.uK.value = U.uH.value = DEATH.size = S;
+  };
+  DEATH.at = (x, z, yaw, vx, vz) => {
+    const G = DEATH.g, c = Math.cos(yaw), s = Math.sin(yaw);
+    if (!G) return;
+    G.position.x = x;
+    G.position.z = z;
+    G.rotation.y = yaw;
+    U.uLag.value.set(-(vx * c - vz * s) * 0.13 / S, -(vx * s + vz * c) * 0.13 / S);
+  };
   DEATH.spawn = (x, z, yaw = 0, o = {}) => {
     if (DEATH.state !== "ready") return DEATH.load(), false;
     if (!DEATH.gone) DEATH.clear();
     opt = Object.assign({ y: typeof PL !== "undefined" ? PL.y : 0, t: T.all, auto: true }, o);
-    const G = DEATH.g, R = opt.top ? { top: opt.top, side: opt.side || 9 } : room(x, opt.y, z, yaw);
+    const G = DEATH.g, R = opt.top ? { top: opt.top, side: opt.side || 9 } : room(x, opt.y, z, yaw, opt.list);
     // Με το δρεπάνι σηκωμένο φτάνει τα 3,05 μ. Κάτω από χαμηλό ταβάνι σκύβει, δεν το σηκώνει τόσο, και μικραίνει όσο χρειάζεται.
-    DEATH.top = R.top;
-    low = ease(3.2, 2.5, R.top);
-    tuck = ease(1.5, 0.95, R.side);
-    S = Math.min(1, Math.max(0.6, (R.top - 0.07) / mix(3.10, 2.76, low)));
+    DEATH.fit(R);
+    size(1);
+    TR = opt.rise || T.rise;
+    TS = T.sink;
+    ck = DEATH.calm ? 1 : 0;
+    gaze = 0;
+    U.uLag.value.set(0, 0);
     G.position.set(x, opt.y, z);
     G.rotation.set(0, yaw, 0);
     G.scale.setScalar(S);
     U.uFloor.value = opt.y + 0.012;
-    U.uK.value = S;
-    U.uH.value = S;
     Object.assign(DEATH, { t: 0, gone: false, phase: "rise", hit: 0, size: S });
-    tG = opt.auto ? T.rise : -1;
-    tL = opt.t ? Math.max(T.rise + 0.2, opt.t - T.sink) : -1;
+    tG = opt.auto ? TR : -1;
+    tL = opt.t ? Math.max(TR + 0.2, opt.t - T.sink) : -1;
     froze = false;
-    scene.add(G);
+    if (G.parent !== scene) scene.add(G);
     G.visible = true;
-    sound("breath");
+    if (!opt.hush) sound("breath");
     frame();
     return true;
   };
   DEATH.gesture = () => DEATH.phase === "stand" && (tG = DEATH.t);
-  DEATH.leave = () => !DEATH.gone && DEATH.phase !== "sink" && (tL = DEATH.t);
+  DEATH.leave = (s) => !DEATH.gone && DEATH.phase !== "sink" && ((TS = s || T.sink), (tL = DEATH.t));
   DEATH.clear = () => {
+    if (DEATH.g && DEATH.g.parent && !DEATH.keep) scene.remove(DEATH.g);
     if (DEATH.gone) return;
-    scene.remove(DEATH.g);
     DEATH.g.visible = false;
     Object.assign(DEATH, { gone: true, phase: "", hit: 0 });
   };
   function frame() {
-    const t = DEATH.t, G = DEATH.g, sk = tL >= 0 && t >= tL ? clamp1((t - tL) / T.sink) : 0, rk = clamp1(t / T.rise);
+    const t = DEATH.t, G = DEATH.g, sk = tL >= 0 && t >= tL ? clamp1((t - tL) / TS) : 0, rk = clamp1(t / TR), ta = TR === T.rise ? t : (t * T.rise) / TR; // ta: ο χρόνος της αρχής, όταν βγαίνει πιο γρήγορα
     DEATH.phase = sk > 0 ? "sink" : rk < 1 ? "rise" : "stand";
-    const g = tG >= 0 ? t - tG : -1, up = ease(0, 0.6, g) * (1 - 0.55 * ease(1.75, 2.6, g)), hit = out3((g - 0.22) / (T.reach - 0.22)) * (1 - 0.35 * ease(2.0, 3.0, g));
+    const g = tG >= 0 ? t - tG : -1, up = ease(0, 0.6, g) * (1 - 0.55 * ease(1.75, 2.6, g)) * (1 - ck) + 0.45 * ck, hit = out3((g - 0.22) / (T.reach - 0.22)) * (1 - 0.35 * ease(2.0, 3.0, g)) * (1 - ck);
     DEATH.hit = g < 0 ? 0 : clamp1((g - 0.22) / (T.reach - 0.22));
-    const bow = (1 - ease(0.35, 1.25, t)) * 0.9 + sk * 0.7;
+    gaze = ck * (0.62 * Math.sin(t * 0.7 + 0.5) + 0.2 * Math.sin(t * 0.31));
+    const bow = (1 - ease(0.35, 1.25, ta)) * 0.9 + sk * 0.7;
     pose(up * (1 - sk * 0.6) * (1 - low * 0.55), hit * (1 - sk * 0.5), bow, t);
     // βγαίνει από το πάτωμα μέσα στον καπνό, και γλιστρά λίγο πάνω κάτω
     B.root.position.y = -1.75 * Math.pow(1 - ease(0, 1, rk), 1.5) - 1.9 * sk * sk + 0.02 * Math.sin(t * 1.4) * rk;
     U.uT.value = t + 3;
     U.uShow.value = Math.min(ease(0.12, 1, rk), 1 - ease(0.1, 0.95, sk));
-    U.uGust.value = 1 + 1.3 * (1 - ease(0.5, 1.8, t)) + 1.1 * hit * (1 - ease(0.7, 1.9, g)) + 1.2 * sk;
-    U.uCol.value = Math.max(ease(0, 0.16, rk) * (1 - ease(0.85, 2.0, t)), ease(0, 0.25, sk) * (1 - ease(0.7, 1, sk) * 0.25));
+    U.uGust.value = 1 + 1.3 * (1 - ease(0.5, 1.8, ta)) + 1.1 * hit * (1 - ease(0.7, 1.9, g)) + 1.2 * sk;
+    U.uCol.value = Math.max(ease(0, 0.16, rk) * (1 - ease(0.85, 2.0, ta)), ease(0, 0.25, sk) * (1 - ease(0.7, 1, sk) * 0.25));
     U.uMist.value = ease(0.2, 1, rk) * (1 - sk);
     U.uFade.value = ease(0, 0.13, rk) * (1 - ease(0.62, 1, sk));
     U.uEyes.value = ease(0.62, 0.95, rk) * (1 - ease(0, 0.45, sk)) * (0.8 + 0.35 * hit);
@@ -385,11 +412,12 @@ const DEATH = { FORM: "shade", FILE: "assets/models/death.glb", T: { rise: 0.9, 
     U.uFade.value *= mix(0.15, 1, q);
     G.updateMatrixWorld(true);
     B.head.updateWorldMatrix(true, false);
-    [U.uE1, U.uE2].forEach((u, i) => {
-      const h = X.bones[3][2];
+    const h = X.bones[3][2];
+    for (let i = 0; i < 2; i++) {
+      const u = i ? U.uE2 : U.uE1;
       u.value.set((i ? 1 : -1) * X.eyes[0] - h[0], X.eyes[1] - h[1], X.eyes[2] - h[2]);
       B.head.localToWorld(u.value);
-    });
+    }
     cam.updateMatrixWorld();
     const v = cam.matrixWorldInverse.copy(cam.matrixWorld).invert(), m = G.matrixWorld;
     U.uRight.value.setFromMatrixColumn(m, 0).negate().transformDirection(v);
@@ -402,8 +430,10 @@ const DEATH = { FORM: "shade", FILE: "assets/models/death.glb", T: { rise: 0.9, 
     if (froze) return void frame();
     const a = DEATH.t, b = (DEATH.t = a + Math.min(dt, 0.1)), hitAt = tG + T.reach;
     if (tG >= 0 && a < hitAt && b >= hitAt) sound("bell");
-    if (tL >= 0 && a < tL && b >= tL) sound("sink");
-    if (tL >= 0 && b >= tL + T.sink) return DEATH.clear();
+    if (tL >= 0 && a <= tL && b > tL && TS >= 0.5) sound("sink");
+    ck += ((DEATH.calm ? 1 : 0) - ck) * Math.min(1, dt * 2.6);
+    size(Math.min(1, dt * 3));
+    if (tL >= 0 && b >= tL + TS) return DEATH.clear();
     frame();
   };
   // Μόλις παίξει η μορφή, κατεβαίνει. Μία ματιά το δευτερόλεπτο ώσπου να ζητηθεί, μετά τίποτα.

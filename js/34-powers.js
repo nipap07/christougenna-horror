@@ -1,17 +1,20 @@
-// Ιδιότητες των ηρώων (ιδέα του Πέτρου, 29/12). Ο παίκτης φορά μια μορφή και έχει τη δύναμή της· οι σκοτεινές μορφές έχουν
-// την ίδια με τον ήρωά τους. Survivor, Cleaner και Grandpa δεν έχουν καμία.
+// Ιδιότητες των ηρώων (ιδέα του Πέτρου, 29/12). Ο παίκτης φορά μια μορφή και έχει τη δύναμή της· οι σκοτεινές μορφές (Mythic,
+// με «2» στο τέλος του κλειδιού) έχουν την ίδια με τον ήρωά τους, πιο δυνατή (30/12). Survivor, Cleaner και Grandpa δεν έχουν καμία.
 //
 //   Creature τρέχει πιο γρήγορα · Priest σταματά τον χρόνο · Butcher ζωή 200, πιο αργός (χωρίς κουμπί) · Doctor πετά τη βελόνα
 //   στον Στρατηγό · Executioner μεγάλο άλμα · Stoker βάζει φωτιά στο λάδι του · General στρέφει τους κακούς στον αληθινό ·
 //   The Deathbringer (κλειδί shade) καλεί τον Θάνατο και οι κακοί εξαφανίζονται
 //
 // ΚΑΝΟΝΑΣ: η δύναμη είναι μία ανάσα, όχι συνήθεια. Ένα κυνηγητό στο σπίτι κρατά 20 έως 40 δευτερόλεπτα, άρα με αναμονή 30 και πάνω
-// βοηθά μία φορά στο καθένα. Όλοι οι αριθμοί είναι στον πίνακα N. Η αναμονή (cd) αρχίζει όταν τελειώσει η δύναμη.
+// βοηθά μία φορά στο καθένα. Όλοι οι αριθμοί των Legendary είναι στον πίνακα N, και το πόσες φορές αλλάζουν για τις Mythic στον
+// πίνακα M. Όποιος τους χρειάζεται διαβάζει το E: οι τιμές που ισχύουν ΤΩΡΑ για την εμφάνιση που φορά. Η αναμονή (cd) αρχίζει όταν
+// τελειώσει η δύναμη.
 //
 // Ο υπόλοιπος κώδικας ρωτά μόνο:
 //   POW.wd(dt)      ο χρόνος του κόσμου: 0 όσο ο Priest τον έχει σταματήσει
 //   POW.safe(g)     αυτός ο εχθρός δεν μπορεί να αγγίξει τώρα τον παίκτη (χρόνος, φωτιά ανάμεσά τους, διαταγή, άλμα)
 //   POW.caught()    τον έπιασαν: true αν ο Butcher άντεξε      POW.hp(v)  πόση ζωή κόβει ένα χτύπημα v (0-1 των 100)
+//   POW.heal(v)     πόση ζωή δίνει πίσω ένα v                   POW.life   η ζωή του: 100, Butcher 200, Mythic Butcher 250
 //   POW.pace()      πόσο πιο γρήγορα ή αργά κινείται            POW.fly(dt)  true όσο το άλμα κρατά τον έλεγχο του σώματος
 // Τίποτα δεν αποθηκεύεται, εκτός από το σημάδι pw στο πέρασμα που παίζεται (τα ρεκόρ του μένουν χωριστά, js/32-rewards.js).
 // Δοκιμή: tools/sim/powers.test.js
@@ -19,17 +22,36 @@ const POW = (() => {
   const N = {
     plasma: { t: 6, cd: 35, k: 1.65 }, // στα τέσσερα (js/34a-quad.js)· k: φορές πιο γρήγορα (6,9 μ/δ· ο πιο γρήγορος διώκτης έχει 5,3)
     archiereas: { t: 4, cd: 60 }, // η πιο δυνατή, άρα και η πιο σπάνια
-    chasapis: { slow: 0.9, grace: 3 }, // 3,8 μ/δ αντί για 4,2· grace: τόσο μένουν σαστισμένοι οι κακοί αφού τον πιάσουν
-    giatros: { t: 0, cd: 45, miss: 15, away: 70, far: 18, v: 17, stag: 1.6 }, // away: τόσα δευτερόλεπτα παραπάνω λείπει ο Στρατηγός (κανονικά 8 έως 13)
+    chasapis: { life: 200, hurt: 1, slow: 0.9, grace: 3 }, // hurt: πόσο από κάθε χτύπημα παίρνει· 3,8 μ/δ αντί για 4,2· grace: τόσο μένουν σαστισμένοι οι κακοί αφού τον πιάσουν
+    giatros: { t: 0, cd: 45, miss: 15, away: 70, gone: 1, far: 18, v: 17, stag: 1.6 }, // gone: φορές η συνολική απουσία του· away: τόσα δευτερόλεπτα παραπάνω λείπει ο Στρατηγός (κανονικά 8 έως 13)
     nutcracker: { t: 0, cd: 20, far: 8.5, up: 3.8, v: 7.3 }, // v: μέτρα το δευτερόλεπτο στον αέρα· // το απλό άλμα έχει ύψος 1,2
     thermastis: { t: 8, cd: 40, n: 24, step: 0.5, r: 0.62 }, // λάδι ως 12 μέτρα· r: τόσο κοντά στη φωτιά φτάνει ο εχθρός
     santa: { t: 7, cd: 45 },
     shade: { flee: 3, turn: 1.7, t: 10, last: 4, cd: 75, far: 11 }, // flee: τόσο υποχωρούν πριν χαθούν· turn: τότε απλώνει το χέρι του (DEATH.hit) και του γυρίζουν την πλάτη· t: τόσο λείπουν· last: στα τελικά κυνηγητά· far: από τόσο μακριά ξανάρχονται
   };
+  const base = (k) => String(k || "").replace(/2$/, "");
+  // MYTHIC (απόφαση του Πέτρου, 30/12): φορές οι τιμές του N. Ό,τι δεν γράφεται εδώ μένει ίδιο με της Legendary.
+  const M = {
+    plasma: { cd: 0.75, t: 1.2, k: 1.05 }, // 7,3 μ/δ για 7,2 δευτερόλεπτα (δεύτερη απόφαση, ίδια μέρα)
+    archiereas: { cd: 0.75, t: 1.25 },
+    chasapis: { life: 1.25, hurt: 0.9 },
+    giatros: { cd: 0.75, miss: 0.75, gone: 1.25 },
+    nutcracker: { cd: 0.75, up: 1.25, far: 1.25, v: 1.25 }, // v: για να πηγαίνει πιο μακριά και όπου το ταβάνι κόβει το ύψος
+    thermastis: { cd: 0.75, t: 1.25, n: 1.25 },
+    santa: { cd: 0.75, t: 1.25 },
+    shade: { cd: 0.75, t: 1.25, last: 1.25 },
+  };
+  // Οι τιμές μιας εμφάνισης: eff("giatros") της Legendary, eff("giatros2") της Mythic.
+  const eff = (form) => {
+    const k = base(form),
+      o = Object.assign({}, N[k]);
+    if (form !== k) for (const q in M[k]) o[q] *= M[k][q];
+    return o;
+  };
+  let E = {};
   const OZ = 400,
     hyp = Math.hypot,
-    S = { N, key: "", on: 0, cd: 0, cdMax: 1, stop: false, order: 0, grace: 0, wound: 0, stag: 0, fast: false, two: false, air: false, oil: [], burn: 0, flee: 0, gone: false, scared: false, hid: [], log: [] };
-  const base = (k) => String(k || "").replace(/2$/, "");
+    S = { N, M, eff, life: 100, form: "", key: "", on: 0, cd: 0, cdMax: 1, stop: false, order: 0, grace: 0, wound: 0, stag: 0, fast: false, two: false, air: false, oil: [], burn: 0, flee: 0, gone: false, scared: false, hid: [], log: [] };
   const house = () => !INT.on && !PRI.on,
     yard = () => INT.on && !LVL.on;
 
@@ -46,17 +68,14 @@ const POW = (() => {
     santa: I("<path d='M8 26v12h9l19 12V14L17 26zM45 23q6 9 0 18M52 15q11 17 0 34'/>"),
   };
   const POWERS = {};
-  Object.keys(N).forEach((k) => (POWERS[k] = { i: ICON[k], active: k !== "chasapis", t: N[k].t || 0, cd: N[k].cd || 0 }));
-  ["nutcracker", "giatros", "archiereas", "chasapis", "thermastis", "plasma", "santa", "shade"].forEach((k) => (POWERS[k + "2"] = POWERS[k]));
+  Object.keys(N).forEach((k) => [k, k + "2"].forEach((f) => (POWERS[f] = { i: ICON[k], up: f !== k, active: k !== "chasapis", t: eff(f).t || 0, cd: eff(f).cd || 0 }))); // up: πιο δυνατή (js/33c-heroes.js)
   window.POWERS = POWERS;
 
   // ---- Ποιος ήρωας παίζει, και πότε επιτρέπεται η δύναμη ----
   const hero = () => (window.SG_FORM ? (N[base(SG_FORM.now())] ? base(SG_FORM.now()) : "") : "");
   // Σκηνές της ιστορίας: διάλογοι, αυλή, η αρπαγή από τον Στρατηγό, επιθεώρηση, σκάλες ανάμεσα σε χώρους, το τέλος.
   const busy = () =>
-    state !== "play" || TLK.on || AMB.on || yard() || INT.enter || hurt >= 0.999 || P8.end || SHOCK.on || +$("fade").style.opacity > 0.02 ||
-    (PRI.on && (PRI.vph === 1 || PRI.vph === 2 || PRI.done || PRI.kp)) ||
-    (LVL.on && (!!LVL.ride || LVL.outro || LVL.won || LVL.lock > 0));
+    state !== "play" || hurt >= 0.999 || S.scene();
   const floorOK = () => !climb && !cPipe && !onR && vy === 0 && jy < 0.05 && !(PRI.on && !PRI.free);
   // ο «Στρατηγός» κάθε τόπου: ο ίδιος, το ρομπότ του στη φυλακή, το τέρας της πίστας
   const boss = () => {
@@ -102,7 +121,7 @@ const POW = (() => {
     if (S.key === "thermastis") return S.oil.length > 0;
     if (S.key === "santa") return threat();
     if (S.key === "shade") return prey().length > 0;
-    if (S.key === "giatros") return !climb && !cPipe && !!boss() && hyp(boss().position.x - PL.x, boss().position.z - PL.z) < N.giatros.far;
+    if (S.key === "giatros") return !climb && !cPipe && !!boss() && hyp(boss().position.x - PL.x, boss().position.z - PL.z) < E.far;
     return true;
   };
   const rest = (t) => (S.cd = S.cdMax = t);
@@ -111,7 +130,7 @@ const POW = (() => {
       if (state === "play" && S.key) snd(120, 0.08, "sine", 0.12, -20);
       return false;
     }
-    const n = N[S.key];
+    const n = E;
     S.log.push(S.key);
     if (S.key === "plasma") (S.on = n.t), (S.fast = true), noise(0.35, 0.16), snd(90, 0.5, "sawtooth", 0.16, 60);
     else if (S.key === "archiereas") halt(true);
@@ -130,11 +149,12 @@ const POW = (() => {
   };
   const end = () => {
     if (S.key === "archiereas") halt(false);
+    if (GUARD.on) GUARD.stop();
     if (S.scared) comeBack();
     if (S.key === "santa" && house() && st === "chase") GN.lost = Math.max(GN.lost, 4.5); // ο αληθινός σε έχει σχεδόν χάσει: χρειάζονται άλλα 2,5 δευτερόλεπτα κρυμμένος
     S.on = S.order = 0;
     S.fast = false;
-    if (S.key) rest(N[S.key].cd);
+    if (S.key) rest(E.cd);
   };
 
   // ==== PRIEST: ο χρόνος ====
@@ -145,7 +165,7 @@ const POW = (() => {
   document.body.appendChild(veil);
   function halt(on) {
     S.stop = on;
-    if (on) S.on = N.archiereas.t;
+    if (on) S.on = E.t;
     if (!POST.on) veil.style.opacity = on ? 1 : 0;
     snd(on ? 392 : 196, on ? 1.9 : 0.9, "sine", 0.17, on ? -190 : 150);
     if (!AC) return;
@@ -158,19 +178,20 @@ const POW = (() => {
   S.wd = (dt) => (S.stop ? 0 : dt);
 
   // ==== BUTCHER ====
-  S.hp = (v) => (S.two ? v / 2 : v);
-  // Τον έπιασαν. Μένει όρθιος αν του μένει ζωή πάνω από 100· οι κακοί σαστίζουν για λίγο και μπορεί να φύγει.
+  S.hp = (v) => (S.two ? (v * E.hurt * 100) / E.life : v);
+  S.heal = (v) => (v * 100) / S.life;
+  // Τον έπιασαν: είναι χτύπημα 100. Αν του μένει ζωή μένει όρθιος· οι κακοί σαστίζουν για λίγο και μπορεί να φύγει.
   S.caught = () => {
-    if (!S.two || hurt > 0.4999) return false;
-    hurt += 0.5;
-    S.grace = N.chasapis.grace;
+    if (!S.two || hurt + S.hp(1) > 0.9999) return false;
+    hurt += S.hp(1);
+    S.grace = E.grace;
     hud();
     snd(210, 0.5, "sawtooth", 0.4, -130);
     snd(58, 0.7, "triangle", 0.7, -25);
     noise(0.25, 0.3);
     return true;
   };
-  S.pace = () => (S.fast ? N.plasma.k : S.two ? N.chasapis.slow : 1);
+  S.pace = () => (S.fast ? E.k : S.two ? E.slow : 1);
 
   // ==== GENERAL: η διαταγή ====
   // Ποιον κυνηγούν τώρα τα τέρατα του σπιτιού: τον αληθινό, ή την πόρτα απ' όπου έφυγε.
@@ -199,7 +220,7 @@ const POW = (() => {
 
   // ==== STOKER: λάδι και φωτιά ====
   // Μία εντολή σχεδίασης για το λάδι, μία για τις φλόγες, ένα φως. Φτιάχνονται στη φόρτωση για να μην κολλήσει η εικόνα μετά.
-  const MAX = N.thermastis.n,
+  const MAX = eff("thermastis2").n, // οι Mythic αφήνουν το περισσότερο
     // λεκές με ακανόνιστη άκρη· αδιάφανος, για να μη φαίνονται οι κύκλοι εκεί που σκεπάζει ο ένας τον άλλον
     blot = new THREE.CircleGeometry(0.34, 18).rotateX(-Math.PI / 2),
     oilM = new THREE.InstancedMesh(
@@ -263,10 +284,10 @@ const POW = (() => {
   const drip = (force) => {
     if (climb || cPipe || jy > 0.05 || S.air || (LVL.on && (LVL.ride || LVL.thin(PL.x, PL.z - OZ)))) return void (last = null);
     const d = last ? hyp(PL.x - last.x, PL.z - last.z) : 9;
-    if (d < (force ? 0.12 : N.thermastis.step)) return;
+    if (d < (force ? 0.12 : E.step)) return;
     last = { x: PL.x, z: PL.z, y: PL.y - jy, s: 0.85 + Math.random() * 0.35, cut: d > 1.1 };
     S.oil.push(last);
-    if (S.oil.length > MAX) S.oil.shift();
+    if (S.oil.length > E.n) S.oil.shift();
     paintOil();
   };
   function ignite() {
@@ -277,7 +298,7 @@ const POW = (() => {
       for (let j = i + 1; j < O.length; j++)
         if ((j === i + 1 && !O[j].cut) || hyp(O[i].x - O[j].x, O[i].z - O[j].z) < 0.95) SEG.push([O[i].x, O[i].z, O[j].x, O[j].z]);
     S.fy = PL.y - jy;
-    S.on = S.burn = N.thermastis.t;
+    S.on = S.burn = E.t;
     dry();
     O.forEach((q, i) => [0, 1].forEach((k) => fireM.setMatrixAt(i * 2 + k, m4.makeScale(1, 1, 1).setPosition(q.x + Math.sin(i * 7 + k * 3) * 0.2, q.y, q.z + Math.cos(i * 5 + k * 3) * 0.2))));
     fireM.count = O.length * 2;
@@ -458,8 +479,8 @@ const POW = (() => {
     player.rotation.y = hit ? Math.atan2(b.position.x - PL.x, b.position.z - PL.z) : a;
     const to = hit ? V.set(b.position.x, b.position.y + 1.25, b.position.z).clone() : new THREE.Vector3(PL.x + Math.sin(a) * 12, y - 0.6, PL.z + Math.cos(a) * 12);
     S.shot = { b, hit, t: 0, from: new THREE.Vector3(PL.x + Math.sin(a) * 0.4, y, PL.z + Math.cos(a) * 0.4), to };
-    S.shot.T = Math.max(0.08, S.shot.from.distanceTo(to) / N.giatros.v);
-    rest(hit ? N.giatros.cd : N.giatros.miss); // όποιος αστοχεί δοκιμάζει ξανά πιο σύντομα
+    S.shot.T = Math.max(0.08, S.shot.from.distanceTo(to) / E.v);
+    rest(hit ? E.cd : E.miss); // όποιος αστοχεί δοκιμάζει ξανά πιο σύντομα
   }
   const fling = (dt) => {
     const q = S.shot;
@@ -477,27 +498,27 @@ const POW = (() => {
     snd(150, 0.35, "sawtooth", 0.4, -90);
     snd(1400, 0.12, "triangle", 0.2, -700);
     S.hit = b;
-    S.stag = N.giatros.stag;
+    S.stag = E.stag;
     S.log.push("hit");
-    if (!LVL.on) return void (S.wound = 1);
+    if (!LVL.on) return void (S.wound = E.gone);
     const f = LVL.foes.find((q) => q.g === b),
       run = FEAR.on && FEAR.info().run;
     if (!f) return;
-    f.rest = 3; // στο τελικό κυνηγητό μένει πίσω τρία δευτερόλεπτα
+    f.rest = 3 * E.gone; // στο τελικό κυνηγητό μένει πίσω τρία δευτερόλεπτα
     if (run || LVL.id === "greenland") return;
-    if (LVL.id === "iceland") (f.m = f.heard = null), (f.cool = 25); // φεύγει, και για ώρα δεν ακούει
+    if (LVL.id === "iceland") (f.m = f.heard = null), (f.cool = 25); // και στη Mythic το ίδιο: η βελόνα της ξαναγεμίζει σε 34, και το τέρας δεν θα γύριζε ποτέ · φεύγει, και για ώρα δεν ακούει
     else (f.wait = 32), (f.chase = 0), (b.visible = false); // η Σκιά χάνεται (κανονικά ξανάρχεται σε 6 έως 10 δευτερόλεπτα)
   }
-  // πόσα δευτερόλεπτα παραπάνω θα λείψει ο Στρατηγός αυτή τη φορά (js/10-main-loop.js, τη στιγμή που φεύγει)
-  S.away = () => {
-    const v = S.wound && TK.s !== 12 ? N.giatros.away : 0; // στο βήμα 12 η ιστορία τον περιμένει να μπει και να βγει
+  // πόσα δευτερόλεπτα θα λείψει ο Στρατηγός αυτή τη φορά, αν κανονικά έλειπε r (js/10-main-loop.js, τη στιγμή που φεύγει)
+  S.away = (r = 0) => {
+    const v = S.wound && TK.s !== 12 ? (r + N.giatros.away) * S.wound : r; // στο βήμα 12 η ιστορία τον περιμένει να μπει και να βγει
     S.wound = 0;
     return v;
   };
 
   // ==== THE DEATHBRINGER: ο Θάνατος ====
   // Βγαίνει από καπνό δίπλα στον παίκτη. Όσοι κακοί είναι εκεί οπισθοχωρούν κοιτώντας τον, γυρίζουν την πλάτη, φεύγουν και χάνονται
-  // στο σκοτάδι. Μετά από λίγο ξανάρχονται από μακριά. Η ιστορία και οι σκηνοθέτες των πιστών δεν το ξέρουν: κάθε καρέ, αφού
+  // στο σκοτάδι. Ως τότε ο Θάνατος φυλάει δίπλα του (js/34b-guard.js). Μετά από λίγο ξανάρχονται από μακριά. Η ιστορία και οι σκηνοθέτες των πιστών δεν το ξέρουν: κάθε καρέ, αφού
   // κουνήσουν τους εχθρούς τους, εδώ κρύβονται και κρατιούνται εκεί που χάθηκαν (banish). Οι σκηνές που παίζονται μία φορά
   // (act) δεν πειράζονται ποτέ: ό,τι πρέπει να φανεί, φαίνεται.
   const isRun = () => (LVL.on ? !!(FEAR.on && FEAR.info().run) : !PRI.on && TK.s === 22);
@@ -577,13 +598,14 @@ const POW = (() => {
         z = PL.z + Math.cos(a0 + a) * r;
       if ([0.5, 1].every((k) => BODY.free(PL.x + (x - PL.x) * k, PL.z + (z - PL.z) * k))) return [x, z];
     }
-    return [PL.x + Math.sin(a0) * 0.9, PL.z + Math.cos(a0) * 0.9];
+    return null; // σωλήνας, σκάλα, στενό πέρασμα: δεν έχει χώρο. Οι κακοί φεύγουν, και εκείνος βγαίνει μόλις βρεθεί (js/34b-guard.js)
   };
   function summonDeath() {
     const L = prey().sort((a, b) => hyp(a.g.position.x - PL.x, a.g.position.z - PL.z) - hyp(b.g.position.x - PL.x, b.g.position.z - PL.z)),
-      n = N.shade,
+      n = E,
       to = L[0].g.position,
-      [x, z] = where_(to),
+      at = GUARD.spot(Math.atan2(to.x - PL.x, to.z - PL.z)) || (climb || cPipe ? null : where_(to)),
+      [x, z] = at || [PL.x, PL.z],
       D = body();
     S.scared = true;
     S.gone = false;
@@ -593,10 +615,12 @@ const POW = (() => {
     S.on = n.flee + (S.last ? n.last : n.t);
     n.now = S.on; // για το δαχτυλίδι
     const ry = Math.atan2(to.x - x, to.z - z),
-      real = !!D && D.spawn(x, z, ry, { y: PL.y - jy }) === true;
-    Object.assign(DH, { t: 0, on: true, left: false, real, x, y: PL.y - jy, z });
-    if (!real) DH.g.position.set(x, DH.y - 2.4, z), (DH.g.rotation.y = ry), (DH.g.visible = true);
-    if (!real) for (let i = 0; i < 4; i++) smoke(x + Math.sin(i * 1.7) * 0.4, DH.y + 0.4 + i * 0.5, z + Math.cos(i * 1.7) * 0.4, 1.7, 1.5 + i * 0.15);
+      real = !!at && !!D && D.spawn(x, z, ry, { y: PL.y - jy, t: 0, list: CAMW.list }) === true,
+      sil = !!at && !real;
+    Object.assign(DH, { t: 0, on: true, left: false, real: !sil, x, y: PL.y - jy, z });
+    GUARD.start(x, DH.y, z, at ? real : null);
+    if (sil) DH.g.position.set(x, DH.y - 2.4, z), (DH.g.rotation.y = ry), (DH.g.visible = true);
+    if (sil) for (let i = 0; i < 4; i++) smoke(x + Math.sin(i * 1.7) * 0.4, DH.y + 0.4 + i * 0.5, z + Math.cos(i * 1.7) * 0.4, 1.7, 1.5 + i * 0.15);
     if (!real) snd(44, 2.2, "sine", 0.6, -14), snd(88, 1.6, "triangle", 0.22, -40), noise(0.9, 0.16);
     if (LVL.on && LVL.id === "greenland" && !S.last) {
       const G = GREEN.state(); // κάτω από τον πάγο: βουτά και απομακρύνεται, και το χτύπημα που ετοίμαζε χάνεται
@@ -606,6 +630,11 @@ const POW = (() => {
     }
   }
   S.sil = () => DH.g.visible; // φαίνεται η πρόχειρη σιλουέτα;
+  S.silOut = () => (DH.t = Math.max(DH.t, N.shade.flee + 0.9)); // την έσπρωξε ο παίκτης: βυθίζεται αμέσως
+  // σκηνή της ιστορίας: ο φύλακας χάνεται στη στιγμή (js/34b-guard.js)
+  S.scene = () =>
+    TLK.on || AMB.on || yard() || INT.enter || P8.end || SHOCK.on || +$("fade").style.opacity > 0.02 ||
+    (PRI.on && (PRI.vph === 1 || PRI.vph === 2 || PRI.done || PRI.kp)) || (LVL.on && (!!LVL.ride || LVL.outro || LVL.won || LVL.lock > 0));
   const deathTick = (dt) => {
     if (!DH.on) return;
     DH.t += dt;
@@ -615,7 +644,8 @@ const POW = (() => {
       DH.left = true;
       if (!DH.real) for (let i = 0; i < 3; i++) smoke(DH.x, DH.y + 0.4 + i * 0.6, DH.z, 1.8, 1.4);
     }
-    if (DH.t > stay + 3) (DH.on = false), (DH.g.visible = false);
+    if (DH.t > stay + 1) DH.g.visible = false;
+    if (DH.t > stay + 3) DH.on = false;
   };
   const vanish = (q, quiet) => {
     const p = q.g.position;
@@ -788,7 +818,7 @@ const POW = (() => {
       S.flee = 0;
       S.was = "";
     }
-    if (DH.on && DH.real && DEATH.clear) DEATH.clear();
+    if (GUARD.on) GUARD.stop();
     DH.on = false;
     DH.g.visible = false;
     late.splice(0).forEach((h) => (h.g.visible = true));
@@ -813,7 +843,7 @@ const POW = (() => {
   const RULE = {
     house: {
       zone: (x, z) => (lvl === "up" ? (x > 14.4 ? (Math.abs(z - DZ) < CW / 2 ? "c" : "r" + ROOMS.findIndex((r) => Math.abs(x - r.x) < 3 && r.s < 0 === z < DZ)) : "b") : z < ZN + 0.4 ? "w" : x < -14.3 ? "h" : "d"),
-      top: (q) => ({ b: 3.8, d: 3.8, h: 3.7, w: 2.6 })[q] || 1.05,
+      top: (q) => ({ b: 6, d: 9, h: 3.7, w: 2.6 })[q] || 1.05, // όσο χωρά κάτω από το ταβάνι: η αίθουσα έχει 13 μέτρα
       // το homeBound κρίνει από εκεί που στέκεται ο παίκτης: τον βάζουμε για μια στιγμή στο προηγούμενο βήμα
       ok(ax, az, x, z, h) {
         const px = PL.x,
@@ -832,14 +862,14 @@ const POW = (() => {
         // στο πέρασμα προς το εργοστάσιο το σκοτεινό άνοιγμα (z = -170,2) είναι πόρτα: ποτέ από πάνω της
         return i >= 0 ? i : z < -170.2 ? 60 : 50 + PRF.findIndex((r) => x >= r[0] && x <= r[1] && z >= r[2] && z <= r[3]);
       },
-      top: (q) => (q === 51 ? 3.8 : 2.9), // 51: η μεγάλη αίθουσα του εργοστασίου
+      top: (q) => (q === 51 ? 4.4 : 2.9), // 51: η μεγάλη αίθουσα του εργοστασίου, με τα δοκάρια στα 6,5
       ok: (ax, az, x, z, h) => prOK(x, z, 0.34) && !PRI.cells.hit(x, z, 0.32) && !PRI.ob.some((o) => h < o[4] - 0.05 && Math.abs(x - o[0]) < o[2] + 0.34 && Math.abs(z - o[1]) < o[3] + 0.34),
     },
     level: {
       zone: (x, z) => (LVL.d.rooms.find((r) => x > r.x0 && x < r.x1 && z - OZ > r.z0 && z - OZ < r.z1) || {}).id,
       top: (id) => {
         const r = LVL.d.rooms.find((q) => q.id === id) || {};
-        return r.outside ? 3.8 : clamp((r.h || 3.6) - 2.05, 1.05, 3.8);
+        return r.outside ? 9 : clamp((r.h || 3.6) - 2.05, 1.05, 9);
       },
       ok(ax, az, x, z, h) {
         z -= OZ;
@@ -857,8 +887,8 @@ const POW = (() => {
       x0 = PL.x,
       z0 = PL.z,
       zone = q.zone(x0, z0),
-      up = Math.min(N.nutcracker.up, q.top(zone)),
-      far = Math.min(N.nutcracker.far, N.nutcracker.v * 2 * Math.sqrt((2 * up) / 22)),
+      up = Math.min(E.up, q.top(zone)),
+      far = Math.min(E.far, E.v * 2 * Math.sqrt((2 * up) / 22)),
       sx = Math.sin(a),
       sz = Math.cos(a),
       C = [];
@@ -931,7 +961,7 @@ const POW = (() => {
       // βαριά προσγείωση: γόνατα λυγισμένα, ένα τρίτο του δευτερολέπτου χωρίς βήμα
       crouchAmt = Math.max(crouchAmt * (1 - 2.5 * dt), q.land > 0.12 ? 0.9 : 0);
       jy = vy = 0;
-      if ((q.land -= dt) <= 0) drop(), rest(N.nutcracker.cd);
+      if ((q.land -= dt) <= 0) drop(), rest(E.cd);
       return true;
     }
     q.t += dt;
@@ -987,7 +1017,7 @@ const POW = (() => {
     if (k) {
       const c = S.on > 0 || S.jump ? "tb live" : S.cd > 0 ? "tb wait" : S.can() ? "tb" : "tb off",
         // δαχτυλίδι: χρυσό που αδειάζει όσο κρατά η δύναμη, αχνό που γεμίζει όσο ξεκουράζεται
-        v = S.on > 0 ? S.on / (N[k].now || N[k].t) : S.cd > 0 ? 1 - S.cd / S.cdMax : 1,
+        v = S.on > 0 ? S.on / (E.now || E.t) : S.cd > 0 ? 1 - S.cd / S.cdMax : 1,
         q = Math.round(v * 72) / 72;
       if (c !== bCls) btn.className = bCls = c;
       if (q !== bK) (bK = q), btn.children[0].style.setProperty("--k", Math.round(q * 360) + "deg");
@@ -1018,19 +1048,26 @@ const POW = (() => {
     S.n++;
     if (state !== "play") {
       if (state === "over" && (S.on > 0 || S.jump || S.shot || S.oil.length || S.fire)) clear();
+      if (GUARD.on) GUARD.hide(); // παύση: δεν μένει στην εικόνα
       if (bKey) paint();
       return;
     }
-    const k = hero();
-    if (k !== S.key) {
+    const k = hero(),
+      form = window.SG_FORM ? SG_FORM.now() : "";
+    if (form !== S.form) {
+      // άλλαξε εμφάνιση στη μέση: η δύναμη που έτρεχε κόβεται, και η αναμονή της συνεχίζει να μετρά, όποιον κι αν φορέσει
+      const was = S.key && (S.on > 0 || S.jump) ? E.cd : 0;
       clear();
+      if (was) rest(was);
+      S.form = form;
       S.key = k;
-      S.cd = 0;
+      E = eff(form);
       S.two = k === "chasapis";
+      S.life = E.life || 100;
       if (k === "shade" && body() && DEATH.load) DEATH.load(); // το σώμα του κατεβαίνει μόνο για όποιον το χρειάζεται
       hvLast = -1;
     }
-    if (!k) return void (bKey && paint());
+    if (!k) return (S.cd = Math.max(0, S.cd - dt)), void (bKey && paint());
     if (AMB.on || yard()) {
       if (S.on > 0 || S.jump || S.oil.length || S.fire) clear(); // σκηνή της ιστορίας
       return paint();
@@ -1047,21 +1084,21 @@ const POW = (() => {
       smokeTick(dt);
       for (let i = late.length - 1; i >= 0; i--) if (hyp(late[i].g.position.x - PL.x, late[i].g.position.z - PL.z) > 6) late.splice(i, 1)[0].g.visible = true;
     }
-    if (S.wound && PRI.on && (PRI.vph === 0 || PRI.vph === 6)) (PRI.vt += N.giatros.away), (S.wound = 0); // φυλακή: αργεί η επόμενη επιθεώρηση
+    if (S.wound && PRI.on && (PRI.vph === 0 || PRI.vph === 6)) (PRI.vt = (PRI.vt + N.giatros.away) * S.wound), (S.wound = 0); // φυλακή: αργεί η επόμενη επιθεώρηση
     const w = place();
     if (w !== where) {
       // άλλαξε τόπος: η δύναμη σταματά εκεί που ήταν
       const was = S.on > 0;
       where = w;
       clear();
-      if (was) rest(N[k].cd);
+      if (was) rest(E.cd);
     }
     if (k === "thermastis") {
       if (S.burn > 0) {
         if ((S.burn -= dt) <= 0) douse(), S.nb++;
         else {
           fireU.t.value = (fireU.t.value + dt) % 400;
-          glow = Math.min(1, (N.thermastis.t - S.burn) * 3, S.burn / 0.9); // ανάβει γρήγορα, σβήνει μαλακά
+          glow = Math.min(1, (E.t - S.burn) * 3, S.burn / 0.9); // ανάβει γρήγορα, σβήνει μαλακά
           fireU.k.value = glow;
           fireL.intensity = 0.9 * glow; // σταθερό φως, χωρίς τρεμόπαιγμα
         }
@@ -1087,6 +1124,7 @@ const POW = (() => {
   // ==== Ρεκόρ ====
   // Ένα πέρασμα που παίχτηκε, έστω και λίγο, με ήρωα που έχει δύναμη γράφεται σε δικά του ρεκόρ (pb, ptm, pstars, pmd).
   S.hero = hero;
+  S.now = () => E; // οι τιμές που ισχύουν τώρα (για τις δοκιμές)
   S.marked = (id) => {
     const r = (PLAYERS.cur().run || {})[id || (LVL.on ? LVL.id : LV.cur)];
     return !!hero() || !!(r && r.pw);

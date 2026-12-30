@@ -568,7 +568,7 @@ function prNotes() {
       hi: q[2] < -180 ? q[2] + 4.5 : q[2],
     });
   });
-  // αναρρωτήριο: τρία κρεβάτια με ιμάντες, οροί, ντουλάπι φαρμάκων, ξεραμένο αίμα
+  // αναρρωτήριο: τρία κρεβάτια με ιμάντες, οροί, ντουλάπι φαρμάκων, κηλίδες υγρασίας
   [-188.5, -185.5, -182.5].forEach((z, i) => {
     WORKS.ward(scene, -20.98, z, Math.PI / 2 + (i === 1 ? 0.06 : 0), i !== 1);
     ob(-21.0, z, 1.0, 0.48, 0.6);
@@ -583,7 +583,7 @@ function prNotes() {
     [-17, -184, 0.62],
     [-19, -182.5, 0.5],
     [-16, -187, 0.7],
-  ].forEach((q) => blood(q[0], q[1], q[2]));
+  ].forEach((q) => stain(q[0], q[1], q[2]));
   // γραφείο του διευθυντή: γραφείο με λάμπα, καρέκλα, βιβλιοθήκη, χρηματοκιβώτιο, αρχειοθήκη
   table(3.2, 0.9, 1.4, 18, 0, -186);
   ob(18, -186, 1.6, 0.7, 0.9);
@@ -1122,17 +1122,20 @@ function priStep(rdt) {
     player.rotation.y += ad(player.rotation.y, Math.atan2(dx0, dz0)) * Math.min(1, dt * 10);
     {
       const sp = 2.8 * POW.pace() * mvi.k * (1 - crouchAmt * 0.5),
-        nx = PL.x + (dx0 / dd) * sp * dt,
-        nz = PL.z + (dz0 / dd) * sp * dt,
+        n = hops(sp * dt), // js/10-main-loop.js
         free = (x, z, m) => prOK(x, z, m) && !prBlk(x, z, m),
         // 0,34 μ. απόσταση από κάθε επιφάνεια· αν βρεθεί ήδη πιο κοντά (π.χ. μετά από άλμα), βγαίνει χωρίς να κολλήσει
         body = free(PL.x, PL.z, 0.34) ? 0.34 : 0.3,
         okp = (x, z) => free(x, z, body);
-      if (okp(nx, nz)) {
-        PL.x = nx;
-        PL.z = nz;
-      } else if (okp(nx, PL.z)) PL.x = nx;
-      else if (okp(PL.x, nz)) PL.z = nz;
+      for (let i = 0; i < n; i++) {
+        const nx = PL.x + ((dx0 / dd) * sp * dt) / n,
+          nz = PL.z + ((dz0 / dd) * sp * dt) / n;
+        if (okp(nx, nz)) {
+          PL.x = nx;
+          PL.z = nz;
+        } else if (okp(nx, PL.z)) PL.x = nx;
+        else if (okp(PL.x, nz)) PL.z = nz;
+      }
     }
     mv = true;
   }

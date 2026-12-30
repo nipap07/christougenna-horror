@@ -11,14 +11,14 @@ function hudLive() {
   const so = !INT.on && !PRI.on && TK.s >= 3 && TK.s <= 11 && TK.s !== 12;
   if (so !== slotsOn) $("hb").style.display = (slotsOn = so) ? "" : "none";
   const vg = Math.round(100 * Math.min(0.58, seen * 0.45 + hurt * 0.4 + (st === "chase" ? 0.22 : 0))) / 100,
-    hv = Math.round((1 - Math.min(1, hurt)) * (POW.two ? 200 : 100)); // Butcher: ζωή 200
+    hv = Math.round((1 - Math.min(1, hurt)) * POW.life); // Butcher: ζωή 200, Mythic Butcher 250
   if (vg !== vgLast) {
     vgLast = POST.danger = vg;
     if (!POST.on) $("vig").style.opacity = vg;
   }
   if (hv === hvLast) return;
   hvLast = hv;
-  $("hp").style.width = hv / (POW.two ? 2 : 1) + "%";
+  $("hp").style.width = (hv * 100) / POW.life + "%";
   $("hpw").classList.toggle("low", hv < 40);
   $("hpn").textContent = hv;
 }
@@ -72,6 +72,9 @@ function homeBound(px, pz) {
     }
     const zlo = WS.open && (PL.z < ZN + 0.4 || Math.abs(px - 9) < 0.5) ? -69.5 : ZN + 0.7;
     pz = clamp(pz, zlo, Math.max(7.3, PL.z));
+    // εργαστήριο: στον βόρειο τοίχο σταματά, και μόνο μπροστά στην πόρτα γλιστρά προς τη μέση της. Παλιά όποιος ακουμπούσε τον τοίχο, σε
+    // όποιο σημείο του κι αν ήταν, βρισκόταν ξαφνικά στην πόρτα, ως 28 μέτρα πιο πέρα.
+    if (pz >= -35.6 && PL.z < -35.6 && Math.abs(px - 9) > 0.7) pz = -35.601;
     if (pz < ZN + 0.69) px = pz < -35.6 ? clamp(px, -19.3, 19.3) : clamp(px, 8.8, 9.2);
   }
   return [px, pz];
@@ -126,6 +129,8 @@ function homeStep(px, pz) {
   }
   return best || [PL.x, PL.z]; // δεν χωράει πουθενά: μένει εκεί που ήταν (αν ούτε εκεί χωρά, τον βγάζει το js/20c-body.js)
 }
+// σε πόσα κομμάτια σπάει ένα βήμα m μέτρων
+const hops = (m) => Math.max(1, Math.ceil(m / 0.25));
 const clock = new THREE.Clock(),
   V3 = new THREE.Vector3();
 function loop() {
@@ -213,9 +218,14 @@ function loop() {
           sp = runSpeed(mvi) * (1 - crouchAmt * 0.5) * (1 - hurt * 0.3);
         player.rotation.y += ad(player.rotation.y, Math.atan2(dx0, dz0)) * Math.min(1, dt * 10);
         const oz = PL.z;
-        let [px, pz] = homeStep(PL.x + dx * sp * dt, PL.z + dz * sp * dt);
-        PL.x = px;
-        PL.z = pz;
+        let px, pz;
+        // σε ένα αργό καρέ ο Creature κάνει ως μισό μέτρο: μικρότερα βήματα, για να μην περάσει ένα λεπτό φύλλο πόρτας
+        for (let i = 0, n = hops(sp * dt); i < n; i++) {
+          if (i) BODY.leafs(lvl === "up" ? 1 : 0);
+          [px, pz] = homeStep(PL.x + (dx * sp * dt) / n, PL.z + (dz * sp * dt) / n);
+          PL.x = px;
+          PL.z = pz;
+        }
         moving = true;
         if (lvl === "up") {
           if (!onR && pz < 8.2 && pz > 7.4 && px > -12.6 && px < 14.3 && jy > 0.5) {
@@ -469,7 +479,7 @@ function loop() {
       if (POLE.stays()); // κάνει πως φεύγει
       else if (stp(door[0] * 1.13, door[1], 2 * DM(), dt)) {
         st = "out";
-        tm = POLE.rest() + POW.away();
+        tm = POW.away(POLE.rest());
         santa.visible = false;
         say("The General has left. You have a little time.", 3000);
       }
@@ -675,7 +685,8 @@ function loop() {
         }
       }
       if (lvl === "up" && !climb && PL.z < 9.2 && PL.x > -12 && PL.x < 14.4 && msgT <= 0)
-        say(LAD.can() ? "The ladder. Press E to go down." : "Space: jump onto the railing.", 2200);
+        if (LAD.can()) say("The ladder. Press E to go down.", 2200);
+        else if (!GUIDE.dn) say("Space: jump onto the railing.", 2200); // όσο ο δείκτης στέλνει στη σκάλα, δεν του λέμε να πηδήξει
       KEYS.ms.forEach((g, i) => {
         const q = KEYS.pos[i];
         const act = (i === 0 && TK.s === 0) || (i === 1 && TK.s === 4) || (i === 2 && TK.s === 7) || (i === 3 && TK.s >= 3 && TK.s < 21);
@@ -888,7 +899,7 @@ function loop() {
         }
       }
     }
-    if (lvl === "up" && !climb) hurt = Math.max(0, hurt - POW.hp(0.03) * dt);
+    if (lvl === "up" && !climb) hurt = Math.max(0, hurt - POW.heal(0.03) * dt);
     if (pipeOut > 0) pipeOut -= dt;
     if (scareCd > 0) scareCd -= dt;
     if (!INT.on) scareT -= dt;
@@ -956,6 +967,7 @@ function loop() {
     pitch += (0.1 - pitch) * Math.min(1, dt * 2.5);
   }
   if (state === "play" && typeof BODY !== "undefined") BODY.people(dt);
+  if (GUARD.on && state === "play") GUARD.step(dt); // ο Θάνατος δίπλα στον παίκτη (js/34b-guard.js)
   POW.after(dt);
   POW.still(dt);
   const Y = camYaw,

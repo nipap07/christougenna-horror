@@ -613,6 +613,10 @@ function introStep(dt) {
     dze = PL.z - e.position.z,
     de = Math.hypot(dxe, dze) || 1;
   let em = false;
+  // Πρώτη σκέψη πολλών: κατευθείαν στην πόρτα. Τους απαντά μια κλειδαριά και το κλειδί.
+  const atDoor = INT.p === 0 && Math.abs(PL.x) < 1.6 && PL.z > 123.2;
+  if (atDoor && !INT.knock) say("Locked. The key is on the hill.", 2500);
+  INT.knock = atDoor;
   if (INT.p === 0 && Math.hypot(PL.x - KY.position.x, PL.z - KY.position.z) < 2) {
     INT.p = 1;
     INT.t = 0;

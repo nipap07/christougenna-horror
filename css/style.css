@@ -650,6 +650,20 @@ html.lvOut #lvIce {
   position: absolute;
   inset: -17px;
 }
+/* σκούρο περίγραμμα πίσω από τη μύτη: πάνω σε φανάρι ή χιόνι αλλιώς χανόταν */
+#gArrow i::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  left: 50%;
+  top: -5px;
+  width: 32px;
+  height: 21px;
+  margin-left: -16px;
+  background: rgba(8, 4, 6, 0.9);
+  clip-path: polygon(50% 0, 100% 100%, 50% 74%, 0 100%);
+  animation: nudge 1.1s ease-in-out infinite;
+}
 #gArrow i::before {
   content: "";
   position: absolute;
@@ -2477,7 +2491,7 @@ button .lkI .ic {
 }
 .hW .hc {
   width: calc(46 * var(--vh));
-  max-width: calc(25 * var(--vw));
+  max-width: min(25 * var(--vw), (56 * var(--vw) - var(--sal) - 20px) / 2); /* και οι δύο μέσα στην καρτέλα, και με την εγκοπή του iPhone */
   height: calc(50 * var(--vh));
 }
 .hW .rs .ic {
@@ -2494,6 +2508,38 @@ button .lkI .ic {
   height: 22px;
   margin: 0;
   color: #fff4dc;
+}
+/* Mythic: η ιδιότητα πιο δυνατή, με βέλος προς τα πάνω. Κάτω δεξιά, γιατί πάνω είναι τα αστέρια και το λουκέτο ή το ✓ */
+.upP {
+  position: absolute;
+  right: 7px;
+  bottom: 7px;
+  display: grid;
+  place-items: center;
+  width: clamp(34px, calc(11.5 * var(--vh)), 48px);
+  aspect-ratio: 1;
+  color: #fff1ea;
+  background: radial-gradient(circle, #4a1416, #12080a 76%);
+  border: 1px solid var(--rc);
+  border-radius: 50%;
+}
+.upP .ic,
+button .upP .ic {
+  width: 64%;
+  height: 64%;
+  margin: 0;
+}
+.upP .upA,
+button .upP .upA {
+  position: absolute;
+  right: -5px;
+  top: -6px;
+  width: 44%;
+  height: 44%;
+  fill: #ffd46a;
+  stroke: #14080a;
+  stroke-width: 7;
+  paint-order: stroke;
 }
 /* δίπλα στο Back, ώστε οι κάρτες να μη μετακινούνται όταν φαίνεται */
 .hK > .hHow {
@@ -4133,6 +4179,21 @@ html.hold #load {
   }
   .hc > .nm.lg {
     font-size: 0.68rem;
+  }
+  /* στενή οθόνη: το Back μένει βέλος, για να χωρά δίπλα ο τρόπος που κερδίζεται */
+  .hK .hB {
+    min-width: 46px;
+    padding: 0;
+    font-size: 0;
+  }
+  .hK .hB .ic {
+    width: 20px;
+    height: 20px;
+    margin: 0;
+  }
+  .hK > .hHow {
+    gap: 8px;
+    padding: 0 9px;
   }
   #rdOdds .hd {
     width: 96px;
