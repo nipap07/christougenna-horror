@@ -39,6 +39,7 @@ const HEROES = (() => {
     // General και Shadow έχουν σχεδόν την ίδια κουκούλα: στη σιλουέτα τους μένουν τα μάτια, κεχριμπαρένια λοξά και άσπρα στρογγυλά
     eyes = (k) => (k === "santa" || k === "shade" ? "<i class=\"ey_" + (k === "santa" ? " am" : "") + (HUMAN.girl ? " la" : "") + "\"></i>" : ""),
     lock = "<i class=\"lkI\">" + ICONS.html("🔒") + "</i>",
+    long = (k) => (name(k).length > 12 ? " lg" : ""), // μεγάλο όνομα (The Deathbringer): δύο σειρές στην κάρτα, μικρότερα γράμματα στη σελίδα
     power = (k) => {
       const w = typeof POWERS === "undefined" ? null : POWERS,
         i = w && w[k] && w[k].i;
@@ -58,14 +59,14 @@ const HEROES = (() => {
         .map((k) => {
           const r = RARITY.form(k),
             c = (open(k) ? "" : " lk") + (base(now) === k ? " on" : "") + (f === k ? " fv" : "");
-          return "<button class=\"fm hc r" + r + c + "\" data-f=\"" + k + "\" aria-label=\"" + name(k) + ", " + RARITY.NAME[r] + (open(k) ? "" : ", locked") + "\">" + face(look(k)) + (open(k) ? "" : eyes(k)) + RARITY.stars(r) + (open(k) ? "" : lock) + (f === k ? heart() : "") + "<b class=\"nm\">" + name(k) + "</b></button>";
+          return "<button class=\"fm hc r" + r + c + "\" data-f=\"" + k + "\" aria-label=\"" + name(k) + ", " + RARITY.NAME[r] + (open(k) ? "" : ", locked") + "\">" + face(look(k)) + (open(k) ? "" : eyes(k)) + RARITY.stars(r) + (open(k) ? "" : lock) + (f === k ? heart() : "") + "<b class=\"nm" + long(k) + "\">" + name(k) + "</b></button>";
         })
         .join("") +
       "</div>"
     );
   };
   // κεφαλίδα της σελίδας: πίσω, όνομα, αστέρια
-  const head = (r) => "<div class=\"hT\"><button class=\"hB\" aria-label=\"Back\">" + ICONS.svg("left") + "Back</button></div><h3 class=\"hN r" + r + "\">" + name(at) + "</h3>" + RARITY.stars(r);
+  const head = (r) => "<div class=\"hT\"><button class=\"hB\" aria-label=\"Back\">" + ICONS.svg("left") + "Back</button></div><h3 class=\"hN r" + r + long(at) + "\">" + name(at) + "</h3>" + RARITY.stars(r);
   const page = () => {
     const k = look(at),
       own = open(at),

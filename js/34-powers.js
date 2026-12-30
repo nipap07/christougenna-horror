@@ -24,7 +24,7 @@ const POW = (() => {
     nutcracker: { t: 0, cd: 20, far: 8.5, up: 3.8, v: 7.3 }, // v: μέτρα το δευτερόλεπτο στον αέρα· // το απλό άλμα έχει ύψος 1,2
     thermastis: { t: 8, cd: 40, n: 24, step: 0.5, r: 0.62 }, // λάδι ως 12 μέτρα· r: τόσο κοντά στη φωτιά φτάνει ο εχθρός
     santa: { t: 7, cd: 45 },
-    shade: { flee: 2, t: 10, last: 4, cd: 75, far: 11 }, // flee: τόσο υποχωρούν πριν χαθούν· t: τόσο λείπουν· last: στα τελικά κυνηγητά· far: από τόσο μακριά ξανάρχονται
+    shade: { flee: 3, turn: 1.7, t: 10, last: 4, cd: 75, far: 11 }, // flee: τόσο υποχωρούν πριν χαθούν· turn: τότε απλώνει το χέρι του (DEATH.hit) και του γυρίζουν την πλάτη· t: τόσο λείπουν· last: στα τελικά κυνηγητά· far: από τόσο μακριά ξανάρχονται
   };
   const OZ = 400,
     hyp = Math.hypot,
@@ -42,7 +42,7 @@ const POW = (() => {
     giatros: I("<circle cx='32' cy='32' r='17'/><path d='M32 5v14M32 45v14M5 32h14M45 32h14'/><circle cx='32' cy='32' r='2.500' fill='currentColor'/>"),
     nutcracker: I("<path d='M6 52C14 6 44 4 53 40M42 33l11 9 7-13M4 58h14M46 58h14'/>"),
     thermastis: I("<path d='M33 5c3 12 17 16 17 32a18 18 0 0 1-36 0c0-8 5-12 7-18 3 4 5 5 6 9 5-6 7-13 6-23z' fill='currentColor' fill-opacity='.3'/><path d='M6 59h52'/>"),
-    shade: I("<path d='M20 60L40 9M10 13Q30-3 56 20 38 12 17 21z' fill='currentColor' fill-opacity='.35'/><path d='M27 41l12 5'/>"),
+    shade: I("<path d='M14 60L27 6M19 40l9 4'/><path d='M24 10Q50 4 58 34 45 17 24 19z' fill='currentColor' fill-opacity='.85'/>"),
     santa: I("<path d='M8 26v12h9l19 12V14L17 26zM45 23q6 9 0 18M52 15q11 17 0 34'/>"),
   };
   const POWERS = {};
@@ -553,9 +553,9 @@ const POW = (() => {
       if (k >= 1) p.s.visible = false;
     }
   };
-  // Η μορφή του. Το αληθινό σώμα έρχεται από το js/02h-death.js: DEATH.load() όταν φοριέται ο ήρωας, DEATH.spawn(x, y, z, προς τα πού
-  // κοιτά) όταν τον καλεί, DEATH.step(dt) κάθε καρέ, DEATH.gone() για να φύγει. Αν λείπει, μια σκοτεινή σιλουέτα με ράσο.
-  const body = () => (typeof DEATH !== "undefined" && DEATH && typeof DEATH.spawn === "function" ? DEATH : null);
+  // Η μορφή του έρχεται από το js/02h-death.js (DEATH.spawn, το DEATH.step το καλεί ο κύριος βρόχος). Αν λείπει ή δεν έχει κατέβει
+  // ακόμη, βγαίνει μια σκοτεινή σιλουέτα με ράσο: η δύναμη δεν περιμένει ποτέ το μοντέλο.
+  const body = () => (typeof DEATH !== "undefined" && typeof DEATH.spawn === "function" ? DEATH : null);
   const DH = { t: 9, on: false, left: false, real: false, x: 0, y: 0, z: 0, g: null };
   {
     const g = (DH.g = new THREE.Group()),
@@ -592,14 +592,12 @@ const POW = (() => {
     S.last = isRun();
     S.on = n.flee + (S.last ? n.last : n.t);
     n.now = S.on; // για το δαχτυλίδι
-    Object.assign(DH, { t: 0, on: true, left: false, real: !!D, x, y: PL.y - jy, z });
-    const ry = Math.atan2(to.x - x, to.z - z);
-    if (D) D.spawn(x, DH.y, z, ry);
-    else DH.g.position.set(x, DH.y - 2.4, z), (DH.g.rotation.y = ry), (DH.g.visible = true);
-    for (let i = 0; i < 4; i++) smoke(x + Math.sin(i * 1.7) * 0.4, DH.y + 0.4 + i * 0.5, z + Math.cos(i * 1.7) * 0.4, 1.7, 1.5 + i * 0.15);
-    snd(44, 2.2, "sine", 0.6, -14);
-    snd(88, 1.6, "triangle", 0.22, -40);
-    noise(0.9, 0.16);
+    const ry = Math.atan2(to.x - x, to.z - z),
+      real = !!D && D.spawn(x, z, ry, { y: PL.y - jy }) === true;
+    Object.assign(DH, { t: 0, on: true, left: false, real, x, y: PL.y - jy, z });
+    if (!real) DH.g.position.set(x, DH.y - 2.4, z), (DH.g.rotation.y = ry), (DH.g.visible = true);
+    if (!real) for (let i = 0; i < 4; i++) smoke(x + Math.sin(i * 1.7) * 0.4, DH.y + 0.4 + i * 0.5, z + Math.cos(i * 1.7) * 0.4, 1.7, 1.5 + i * 0.15);
+    if (!real) snd(44, 2.2, "sine", 0.6, -14), snd(88, 1.6, "triangle", 0.22, -40), noise(0.9, 0.16);
     if (LVL.on && LVL.id === "greenland" && !S.last) {
       const G = GREEN.state(); // κάτω από τον πάγο: βουτά και απομακρύνεται, και το χτύπημα που ετοίμαζε χάνεται
       G.st = null;
@@ -614,10 +612,8 @@ const POW = (() => {
     if (!DH.real) DH.g.position.y = DH.y - 2.4 * (1 - Math.min(1, DH.t / 0.7)) ** 2 - 2.4 * Math.max(0, Math.min(1, (DH.t - stay - 0.2) / 0.7)) ** 2;
     if (!DH.left && DH.t > stay) {
       DH.left = true;
-      if (DH.real && DEATH.gone) DEATH.gone();
-      for (let i = 0; i < 3; i++) smoke(DH.x, DH.y + 0.4 + i * 0.6, DH.z, 1.8, 1.4);
+      if (!DH.real) for (let i = 0; i < 3; i++) smoke(DH.x, DH.y + 0.4 + i * 0.6, DH.z, 1.8, 1.4);
     }
-    if (DH.real && DEATH.step) DEATH.step(dt);
     if (DH.t > stay + 3) (DH.on = false), (DH.g.visible = false);
   };
   const vanish = (q, quiet) => {
@@ -644,9 +640,9 @@ const POW = (() => {
         if (hyp(P.x - x, P.z - z) > 1.2) continue;
         if (P.y < -0.3) continue;
         // πρώτα πίσω, κοιτώντας τον Θάνατο· μετά του γυρίζουν την πλάτη και τρέχουν
-        if (q.k === "guard") (P.x = x), (P.z = z), (P[q.o.ax === "x" ? "x" : "z"] += (Math.sign(P[q.o.ax === "x" ? "x" : "z"] - PL[q.o.ax === "x" ? "x" : "z"]) || 1) * (t < 0.8 ? 1 : 3) * dt), prOK(P.x, P.z, 0.3, true) || ((P.x = x), (P.z = z));
-        else stepTo(q.g, x, z, a, (t < 0.8 ? 1.1 : 3.3) * dt);
-        const want = t < 0.8 ? Math.atan2(DH.x - x, DH.z - z) : a;
+        if (q.k === "guard") (P.x = x), (P.z = z), (P[q.o.ax === "x" ? "x" : "z"] += (Math.sign(P[q.o.ax === "x" ? "x" : "z"] - PL[q.o.ax === "x" ? "x" : "z"]) || 1) * (t < N.shade.turn ? 0.8 : 3) * dt), prOK(P.x, P.z, 0.3, true) || ((P.x = x), (P.z = z));
+        else stepTo(q.g, x, z, a, (t < N.shade.turn ? 0.8 : 3.4) * dt);
+        const want = t < N.shade.turn ? Math.atan2(DH.x - x, DH.z - z) : a;
         q.g.rotation.y = (U.pr === undefined ? q.g.rotation.y : U.pr) + ad(U.pr === undefined ? q.g.rotation.y : U.pr, want) * Math.min(1, dt * 7);
         if (q.k === "foe") (q.o.st = 0), (q.o.chase = 0);
       }
@@ -791,8 +787,8 @@ const POW = (() => {
       S.flee = 0;
       S.was = "";
     }
-    if (DH.on && !DH.left && DH.real && DEATH.gone) DEATH.gone();
-    DH.on = DH.on && DH.real && state === "play" && ((DH.left = true), (DH.t = Math.max(DH.t, N.shade.flee + 1)), true);
+    if (DH.on && DH.real && DEATH.clear) DEATH.clear();
+    DH.on = false;
     DH.g.visible = false;
     late.splice(0).forEach((h) => (h.g.visible = true));
     PUFF.forEach((p) => ((p.t = p.T), (p.s.visible = false)));
