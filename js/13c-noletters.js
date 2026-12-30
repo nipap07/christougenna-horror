@@ -76,7 +76,7 @@
     if (!el || el.closest(SKIP)) return;
     const s = t.trim();
     let out;
-    if (/^Afterlight$/.test(s)) return; // ο τίτλος του παιχνιδιού μένει
+    if (/^Whitegrave$/.test(s)) return; // ο τίτλος του παιχνιδιού μένει
     if (el.closest(DROP) && !el.closest(".lvEnd, .lvNext")) out = "";
     else if (el.closest("#idlg b")) out = WHO(s); // διάλογος: ποιος μιλά και τι λέει, με εικόνες (js/16-dialogue.js)
     else if (el.closest("#idlg p")) out = SAYS(s);

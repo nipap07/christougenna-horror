@@ -48,6 +48,7 @@ function useModel(group, file, size, o) {
     (g) => {
       MODELS.cache[file] = g.scene;
       MODELS.loaded++;
+      keepTex(g);
       MODELS.wait[file].forEach((f) => JOBS.push(MODELS.dir + file, () => f(g.scene))); // ένα έπιπλο τη φορά
       delete MODELS.wait[file];
     },
@@ -57,6 +58,28 @@ function useModel(group, file, size, o) {
       delete MODELS.wait[file];
       console.warn("Το μοντέλο " + file + " δεν φόρτωσε. Μένουν τα κουτιά.", e);
     },
+  );
+}
+
+// Οι εικόνες ενός επίπλου μένουν μόνο στην κάρτα γραφικών (js/01c-texmem.js). Το αρχείο τους είναι κομμάτι του .glb.
+function keepTex(g) {
+  if (typeof TEXMEM === "undefined" || !g.parser || !g.parser.json || !g.parser.json.images) return;
+  const J = g.parser.json,
+    seen = new Set();
+  g.scene.traverse((o) =>
+    [].concat(o.material || []).forEach((m) => {
+      for (const k in m) {
+        const t = m[k];
+        if (!t || !t.isTexture || seen.has(t)) continue;
+        seen.add(t);
+        const a = g.parser.associations.get(t),
+          d = a && J.textures[a.index !== undefined ? a.index : a.textures],
+          x = (d && d.extensions && d.extensions.EXT_texture_webp) || d,
+          im = x && J.images[x.source];
+        if (!im || im.bufferView === undefined) continue;
+        g.parser.getDependency("bufferView", im.bufferView).then((b) => t.version && t.image && t.image.close && TEXMEM.keep(t, new Blob([b], { type: im.mimeType }), { premultiplyAlpha: "none", colorSpaceConversion: "none" }));
+      }
+    }),
   );
 }
 
@@ -73,23 +96,24 @@ function texSet(name, kinds, ready) {
     const L = new THREE.TextureLoader();
     q = TEXS[name] = { t: {}, left: kinds.length, ok: false, bad: false, wait: [] };
     kinds.forEach((k) => {
-      q.t[k] = L.load(
-        "assets/textures/" + name + "_" + k + ".jpg",
-        (t) => {
+      const got = (t) => {
+          q.t[k] = t;
           t.wrapS = t.wrapT = THREE.RepeatWrapping;
           t.anisotropy = Math.min(8, rend.capabilities.getMaxAnisotropy());
           if (k === "diff") t.encoding = THREE.sRGBEncoding;
+          if (typeof TEXMEM !== "undefined") TEXMEM.keep(t, t.src, { imageOrientation: "flipY", premultiplyAlpha: "none", colorSpaceConversion: "none" });
+          t.src = null;
           if (rend.properties) rend.initTexture(t); // κάθε εικόνα ανεβαίνει στην κάρτα γραφικών σε δική της δόση
           if (--q.left || q.bad) return;
           q.ok = true;
           q.wait.splice(0).forEach((f) => JOBS.push("assets/textures/" + name + "_diff.jpg", () => f(q.t)));
         },
-        undefined,
-        () => {
+        lost = () => {
           q.bad = true;
           console.warn("Η υφή " + name + "_" + k + " δεν φόρτωσε. Μένει η παλιά.");
         },
-      );
+        plain = () => (q.t[k] = L.load("assets/textures/" + name + "_" + k + ".jpg", got, undefined, lost));
+      GPUTEX.has(name + "_" + k) ? GPUTEX.load(name + "_" + k, got, plain) : plain();
     });
   }
   if (q.ok) ready(q.t);
@@ -103,7 +127,9 @@ function texView(base, rx, ry) {
     c.needsUpdate = true;
     return c;
   }
+  if (typeof TEXMEM !== "undefined" && TEXMEM.view(base, c)) return c; // κοιμάται: τα δίνει μόλις ξυπνήσει
   rend.initTexture(base);
+  c.image = base.image;
   Object.assign(rend.properties.get(c), rend.properties.get(base));
   c.version = base.version;
   return c;
@@ -125,8 +151,10 @@ function useTex(mat, name, rx, ry, lift) {
 }
 // Αντικαθιστά χρώμα και ανάγλυφο με την έκδοση 2048×2048 (όπου υπάρχει), μόλις κατέβει στο παρασκήνιο.
 const TEX2K = { snow: 1, prison_wall: 1, floor: 1 };
+const SHARP = new Set(); // ποιες 2K ζήτησε η πίστα που χτίζεται τώρα (js/31-level-run.js)
 function sharpTex(mat, name) {
   if (!MODELS.on || !TEX2K[name]) return;
+  SHARP.add(name + "_2k");
   texSet(name, ["diff", "nor", "rough"], (a) =>
     texSet(name + "_2k", ["diff", "nor"], (t) => {
       const r = mat.map ? mat.map.repeat : a.diff.repeat;

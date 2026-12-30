@@ -312,8 +312,23 @@ const STAGE = (() => {
   // ---- Ο εκτελεστής ----
   // Προχωρά τον πρώτο τόπο της σειράς που δεν περιμένει κάτι. Πριν από κάθε βήμα ξανακοιτά τη σειρά, ώστε ο επείγων να περνά.
   const live = {};
+  // Μια πίστα δεν χρειάζεται τους τόπους του Πόλου: όσο ανοίγει ή παίζεται, δεν κατεβαίνουν και δεν ανεβαίνουν στην κάρτα.
+  const inLvl = () => SPEED.ready && typeof LVL !== "undefined" && (LVL.wait || (LVL.on && state === "play"));
+  LOAD.cap = () => (inLvl() ? Math.max(...["lvl", "people", "mon"].map((k) => LOAD.order.indexOf(k))) : 1e9);
+  // Γυρίζουμε από πίστα: πρώτα φεύγει εκείνη από την κάρτα γραφικών, μετά ξυπνούν οι υφές του Πόλου. Όχι αμέσως (ms): μετά
+  // από ήττα ανοίγει πάλι η ίδια πίστα, και θα γινόταν δύο φορές όλη η δουλειά. true: δεν είναι ακόμη έτοιμες.
+  // Πίστα που περιμένει παγωμένη πίσω από την αρχική (LVL.on) μένει ολόκληρη: το SG_WAKE τη συνεχίζει στο ίδιο καρέ.
+  // Ως τότε δεν ζεσταίνονται τόποι του Πόλου: οι υφές τους κοιμούνται.
+  const back = (ms) => {
+    if (LVL.on) return TEXMEM.missing();
+    const late = now() - (LVL.left || 0) > ms;
+    if (!TEXMEM.missing()) return false;
+    if (late && !LVL.wait) LVL.rest();
+    return TEXMEM.missing(late && !LVL.wait);
+  };
   S.step = () => {
-    const top = SPEED.ready ? 1e9 : S.first.length;
+    const top = SPEED.ready ? LOAD.cap() : S.first.length;
+    if (!inLvl() && back(10000)) return false;
     if (JOBS.one(top)) return true;
     for (let i = 0; i < LOAD.order.length && i <= top; i++) {
       const k = LOAD.order[i];
@@ -345,6 +360,12 @@ const STAGE = (() => {
     }
     return n;
   };
+  // Αυτή η πίστα έφυγε από την κάρτα γραφικών: την επόμενη φορά ζεσταίνεται πάλι πίσω από την οθόνη της.
+  S.forget = (id, geo) => {
+    S.built.delete(id);
+    geo.forEach((g) => seen.delete(g));
+  };
+  S.built = new Set();
   S.want = (k) => {
     LOAD.order = [k].concat(LOAD.order.filter((q) => q !== k));
     if (!S.ok.core) LOAD.order = ["core"].concat(LOAD.order.filter((q) => q !== "core"));
@@ -421,6 +442,7 @@ const STAGE = (() => {
   S.slice = 3; // χιλιοστά ανά καρέ την ώρα του παιχνιδιού
   S.tick = () => {
     if (S.off || !SPEED.ready || S.held) return;
+    if (LOAD.capped && !inLvl()) (LOAD.capped = false), LOAD.pump();
     album();
     if (LVL.on && state === "play") return; // μέσα σε άλλη πίστα ο Πόλος περιμένει
     // Ο Στρατηγός δεν βγαίνει για κυνήγι πριν ετοιμαστούν τα τέρατα που φωνάζει.
@@ -437,7 +459,8 @@ const STAGE = (() => {
   // true: το παιχνίδι στέκεται. Το ρωτά ο βρόχος πριν από κάθε καρέ.
   S.wait = () => {
     if (S.off || !SPEED.ready) return false;
-    const k = ZONES.need().find((q) => !S.ok[q]);
+    const need = ZONES.need(),
+      k = TEXMEM.redo ? "core" : need.find((q) => !S.ok[q]) || (!LVL.on && need.length && back(500) ? need[0] : null);
     if (!k) {
       if (S.held) {
         const d = now() - from;
@@ -462,7 +485,8 @@ const STAGE = (() => {
   // Πίστες: πρώτα ό,τι χρειάζονται, μετά χτίζονται, και φαίνονται αφού ζεσταθούν.
   if (typeof LVL !== "undefined" && LVL.start) {
     const s0 = LVL.start,
-      built = new Set();
+      built = S.built,
+      base = LOAD.NEED.lvl;
     LVL.start = async function (id, s) {
       if (S.off) return s0.call(this, id, s);
       LVL.wait = true;
@@ -470,6 +494,8 @@ const STAGE = (() => {
         S.want("mon");
         S.want("people");
         S.want("lvl");
+        // ποιες υφές έχει η καθεμία (js/31-level-run.js, js/31c-greenland-look.js)
+        LOAD.NEED.lvl = id === "iceland" ? /textures\/(snow|pipe|factory_floor|factory_wall|prison_wall|prison_floor)_[a-z]+\.|fir_|folk|mon_|drowned/ : base;
         if (MON.ask) MON.ask(id); // πλάσματα που υπάρχουν μόνο σε αυτή την πίστα
         const t0 = now();
         while (!(LOAD.done("lvl") && NPC.ready && MON.done) && now() - t0 < 30000 && (NPC.on || !LOAD.done("lvl"))) {
@@ -535,6 +561,9 @@ const STAGE = (() => {
       play: +s(t.play), js: +s(t.scripts), files: +s(t.files || 0), hero: +s(t.hero || 0), merge: Math.round(t.merge || 0), link: Math.round(t.link || 0),
       prog: (rend.info && rend.info.programs && rend.info.programs.length) || 0, mb: +net.toFixed(1), again: LOAD.again, rep: sw ? 1 : 0, first: S.first.join("+"),
     };
+    // πόσο περίμενε η σελίδα πριν δώσει έστω ένα byte: στο κινητό, ο έλεγχος για καινούργια έκδοση (sw.js, ως 4,5 δευτερόλεπτα)
+    const nav = performance.getEntriesByType ? performance.getEntriesByType("navigation")[0] : null;
+    rep.open = nav ? +s(nav.responseStart || 0) : 0;
     window.LOADREP = rep;
     try {
       localStorage.setItem("sg_load", JSON.stringify([rep].concat(JSON.parse(localStorage.getItem("sg_load") || "[]")).slice(0, 5)));
@@ -552,16 +581,17 @@ const STAGE = (() => {
     }
     let old = [];
     try {
-      old = JSON.parse(localStorage.getItem("sg_load") || "[]").map((q) => q.play + (q.rep ? "↻" : "①"));
+      old = JSON.parse(localStorage.getItem("sg_load") || "[]").map((q) => q.play + (q.open > 1 ? "(" + q.open + ")" : "") + (q.rep ? "↻" : "①"));
     } catch (e) {}
     const done = LOAD.order.filter((k) => S.ok[k]).length;
     b.textContent =
       "PLAY " + rep.play + " s  " + (rep.rep ? "↻ repeat" : "① first") +
       "\nnet " + rep.mb + " MB" + (rep.again ? "  retry " + rep.again : "") +
-      "\nscripts " + rep.js + "  files " + rep.files + "  hero " + rep.hero +
+      "\nopen " + rep.open + "  scripts " + rep.js + "  files " + rep.files + "  hero " + rep.hero +
       "\nmerge " + rep.merge + " ms  shaders " + rep.prog + " / " + rep.link + " ms" +
       "\nstages " + done + "/" + LOAD.order.length + (S.all() ? "  " + (Math.max(...LOAD.order.map((k) => S.t[k] || 0)) / 1000).toFixed(1) + " s" : "") +
       "\nwaits " + (S.holds.map((h) => h[0] + " " + (h[1] / 1000).toFixed(1)).join(", ") || "0") + "  max " + S.worst.toFixed(0) + " ms" +
+      "\nastc " + (GPUTEX.can ? "yes" : GPUTEX.why) + (GPUTEX.on ? "  on " + GPUTEX.used + (GPUTEX.bad ? "  bad " + GPUTEX.bad : "") : "") +
       "\nlast " + old.join(" ");
   };
   return S;

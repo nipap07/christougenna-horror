@@ -653,6 +653,33 @@ const LVL = (() => {
   };
 
   // ---- Ξεκίνημα και σταμάτημα ----
+  // Μια πίστα που χτίστηκε μένει έτοιμη, αλλά όσο δεν παίζεται δεν πιάνει την κάρτα γραφικών: τα σχήματά της σβήνουν από
+  // εκεί (τα ξαναστέλνει το three μόνο του) και οι υφές 2K κοιμούνται (js/01c-texmem.js).
+  let bed = 0;
+  const sharp = (ks) => [...new Set(ks)].flatMap((k) => (TEXS[k] && TEXS[k].ok ? Object.values(TEXS[k].t) : []));
+  // keep: η πίστα που παίζεται, ή τίποτα
+  L.rest = (keep) => {
+    clearTimeout(bed);
+    const used = new Set(keep && L.cache[keep].rt ? L.cache[keep].rt.sharp : []);
+    for (const id in L.cache) {
+      const r = L.cache[id].rt;
+      if (id === keep || !r || r.nap) continue;
+      r.nap = true;
+      const geo = new Set();
+      r.grp.traverse((o) => o.geometry && !o.isSprite && geo.add(o.geometry));
+      geo.forEach((g) => g.dispose());
+      STAGE.forget(id, geo);
+      TEXMEM.sleep(sharp(r.sharp.filter((k) => !used.has(k))));
+    }
+    if (keep && !STAGE.off) TEXMEM.polar(Object.values(ZONES).filter((z) => z && z.isObject3D).concat(NP));
+  };
+  L.rouse = (id) => {
+    const r = L.cache[id].rt;
+    clearTimeout(bed);
+    if (!r || !r.nap) return null;
+    r.nap = false;
+    return TEXMEM.wake(sharp(r.sharp));
+  };
   let saved = null;
   L.start = async function (id) {
     let d = L.cache[id];
@@ -661,11 +688,15 @@ const LVL = (() => {
       d = await (await fetch("levels/" + id + ".json")).json();
       L.cache[id] = d;
       L.d = d;
+      SHARP.clear();
+      L.sled = null; // έμενε το έλκηθρο της Λαπωνίας: η Ισλανδία μετά από αυτήν έβγαζε λάθος και ξαναφόρτωνε όλη η σελίδα
       const grp = build(d);
       grp.userData.zone = true; // ό,τι είναι ακίνητο ενώνεται μέσα στην ομάδα της πίστας
       SPEED.pass(grp);
-      d.rt = { grp, objs: L.objs, doorM: L.doorM, warm: L.warm, foes: L.foes, exitM: L.exitM, folk: L.folk, cover: L.cover, stars: L.stars, heals: L.heals, haz: L.haz, lit: L.lit, sled: L.sled, late: L.late, lint: L.lint, area: L.area };
-    }
+      d.rt = { grp, objs: L.objs, doorM: L.doorM, warm: L.warm, foes: L.foes, exitM: L.exitM, folk: L.folk, cover: L.cover, stars: L.stars, heals: L.heals, haz: L.haz, lit: L.lit, sled: L.sled, late: L.late, lint: L.lint, area: L.area, sharp: [...SHARP] };
+      await TEXMEM.wake(sharp(d.rt.sharp)); // αν κάποια κοιμόταν από προηγούμενη πίστα
+    } else await L.rouse(id);
+    L.rest(id);
     L.d = d;
     Object.assign(L, d.rt);
     L.id = id;
@@ -738,6 +769,9 @@ const LVL = (() => {
     fireEl.style.display = "none";
     document.documentElement.classList.remove("inLevel", "lvOut");
     if (typeof LV !== "undefined") LV.cur = "pole";
+    L.left = performance.now();
+    clearTimeout(bed);
+    bed = setTimeout(() => L.on || L.wait || L.rest(), 10000); // όχι αμέσως: μετά από ήττα ξεκινά πάλι η ίδια
   };
 
   // ---- Κάθε καρέ ----
