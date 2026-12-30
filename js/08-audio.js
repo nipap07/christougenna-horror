@@ -1,3 +1,28 @@
+// Η έξοδος όλων των ήχων. Κάτω από το 0,7 δεν αλλάζει τίποτα· από εκεί και πάνω οι κορυφές λυγίζουν απαλά και δεν περνούν ποτέ
+// το 0,88 (−1,1 dB). Πριν, δύο δυνατοί ήχοι μαζί έφταναν ως το 2,0 και το κινητό τους έκοβε με τρίξιμο.
+let outNode = null;
+const AOUT = () => {
+  if (outNode && outNode.of === AC) return outNode;
+  try {
+    const K = 4, // ως πόσο δυνατή είσοδο ξέρει η καμπύλη
+      a = AC.createGain(),
+      w = AC.createWaveShaper(),
+      c = new Float32Array(8193);
+    for (let i = 0; i < c.length; i++) {
+      const x = ((i / (c.length - 1)) * 2 - 1) * K,
+        y = Math.abs(x);
+      c[i] = y < 0.7 ? x : Math.sign(x) * (0.7 + 0.18 * Math.tanh((y - 0.7) / 0.18));
+    }
+    a.gain.value = 1 / K;
+    w.curve = c;
+    a.connect(w);
+    w.connect(AC.destination);
+    a.of = AC;
+    return (outNode = a);
+  } catch (e) {
+    return AC.destination;
+  }
+};
 function initAudio() {
   if (AC) return void (mMute || AC.resume());
   try {
@@ -9,7 +34,7 @@ function initAudio() {
     const cp = AC.createDynamicsCompressor();
     if (cp.threshold) (cp.threshold.value = -9), (cp.knee.value = 6), (cp.ratio.value = 12), (cp.attack.value = 0.003), (cp.release.value = 0.2);
     mg.connect(cp);
-    cp.connect(AC.destination);
+    cp.connect(AOUT());
   } catch (e) {
     AC = null;
   }
@@ -25,7 +50,7 @@ function snd(f, d, type, v, sl) {
   g.gain.setValueAtTime(v, t);
   g.gain.exponentialRampToValueAtTime(0.001, t + d);
   o.connect(g);
-  g.connect(AC.destination);
+  g.connect(AOUT());
   o.start(t);
   o.stop(t + d);
 }
@@ -40,7 +65,7 @@ function noise(d, v) {
   sr.buffer = b;
   g.gain.value = v;
   sr.connect(g);
-  g.connect(AC.destination);
+  g.connect(AOUT());
   sr.start();
 }
 function screamSnd(big) {

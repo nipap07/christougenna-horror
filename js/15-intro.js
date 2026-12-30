@@ -354,12 +354,12 @@ function startIntroMusic() {
   const lp = AC.createBiquadFilter();
   lp.type = "lowpass";
   lp.frequency.value = 1800;
-  g.connect(AC.destination);
+  g.connect(AOUT());
   g.connect(d);
   d.connect(lp);
   lp.connect(fb);
   fb.connect(d);
-  lp.connect(AC.destination);
+  lp.connect(AOUT());
   IM.g = g;
   const CH = [
       [110, 164.8, 220, 261.6],

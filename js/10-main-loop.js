@@ -791,6 +791,7 @@ function loop() {
         HALL.said = true;
         say("The door opened by itself...", 2600);
         snd(110, 0.9, "sawtooth", 0.3, -60);
+        DREAD.instead("wind");
       }
       if (PL.x < -15.5) {
         const ht = performance.now() / 1000;
@@ -863,8 +864,7 @@ function loop() {
             g.visible = true;
             dr.life = 0;
             dr.look = 0;
-            snd(45, 1.2, "sine", 0.4, -10);
-            noise(0.9, 0.08);
+            if (!DREAD.instead("exhale")) snd(45, 1.2, "sine", 0.4, -10), noise(0.9, 0.08);
           } else dr.t = 2;
         }
       }
@@ -899,8 +899,7 @@ function loop() {
           hush = 2.6;
           setTimeout(() => maybeScare(1, Math.random() < 0.3 ? 1 : 0), 2500);
         } else {
-          noise(0.6, 0.7);
-          snd(60, 0.5, "sawtooth", 0.5, -20);
+          if (!DREAD.instead("thud")) noise(0.6, 0.7), snd(60, 0.5, "sawtooth", 0.5, -20);
           say("A loud thud from somewhere...", 2500);
         }
       }

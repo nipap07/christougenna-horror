@@ -437,7 +437,7 @@ function sirenOn() {
     lg.connect(o.frequency);
     g.gain.value = 0.11;
     o.connect(g);
-    g.connect(AC.destination);
+    g.connect(AOUT());
     o.start();
     l.start();
     SIR = { o, l, g };

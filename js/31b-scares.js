@@ -71,6 +71,7 @@ const FEAR = (() => {
       if (done.has(id)) return false;
       done.add(id);
       F.log.push([+F.t.toFixed(2), id]);
+      if (id === "run") DREAD.charge(); // αρχή του τελικού κυνηγητού (js/08e-dread.js)
       f && f();
       return true;
     };

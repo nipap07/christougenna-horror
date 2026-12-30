@@ -77,7 +77,7 @@ const names = { lapland: "Lapland", iceland: "Iceland", greenland: "Greenland" }
 async function open(id, store) {
   store = store || new Map();
   store.set("sg_test", "1"); // όλες οι πίστες ανοιχτές
-  const G = boot({ patch: [], store });
+  const G = boot({ patch: [], store, AC: module.exports.AC });
   await G.run(0.4);
   G.ev(BOT);
   if (G.ev("LV.state('" + id + "')") === "soon") { G.click("#bPlay"); G.ev("SG_START&&0"); G.ev("LVL.play('" + id + "'," + !!store.get("sg_lv") + ")"); for (let i = 0; i < 60 && !G.ev("LVL.on"); i++) await G.run(0.1); return G; }

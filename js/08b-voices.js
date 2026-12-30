@@ -144,9 +144,10 @@ const VOICE = { SR: 22050, B: {}, on: 0, d: 99 }; // d: πόσο κοντά εί
       const p = AC.createStereoPanner();
       p.pan.value = pan;
       g.connect(p);
-      p.connect(AC.destination);
-    } else g.connect(AC.destination);
+      p.connect(AOUT());
+    } else g.connect(AOUT());
     s.start();
+    if (v > 0.08 && typeof DREAD !== "undefined") DREAD.duck(); // η προειδοποίηση ακούγεται πάνω από όλα
     VOICE.on++;
     s.onended = () => VOICE.on--;
     return true;

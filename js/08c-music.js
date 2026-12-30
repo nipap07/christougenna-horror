@@ -189,10 +189,16 @@ SCORE.NAMES = ["hit", "rev", "strings", "bow", "under", "piano", "heart", "pulse
     live = [],
     last = "",
     struck = -99,
+    want = false,
     beat = 0;
   const now = () => AC.currentTime,
     note = (k, t, v, rate) => {
       const q = SCORE.make(k);
+      // Αν ένας χρόνος δεν είναι αριθμός (παγωμένο ρολόι, SHOCK.go χωρίς απάντηση), το start() πετά σφάλμα και σταματά το καρέ.
+      if (!Number.isFinite(t)) t = now() + 0.02;
+      if (!Number.isFinite(v)) v = 0.5;
+      if (!(rate > 0 && rate < 9)) rate = 1;
+      if (!Number.isFinite(t)) return q.d;
       if (!q.buf) {
         q.buf = AC.createBuffer(2, q.l.length, SR);
         [q.l, q.r].forEach((a, c) => {
@@ -227,7 +233,9 @@ SCORE.NAMES = ["hit", "rev", "strings", "bow", "under", "piano", "heart", "pulse
       bus = null;
       live = [];
     };
+  SCORE.note = note; // για τους ελέγχους (tools/sound)
   const bang = (t) => {
+    if (typeof DREAD !== "undefined") DREAD.yield(); // η στιγμή είναι δική του (js/08e-dread.js)
     note("shock", t, 1.15, U(0.94, 1.05));
     return note("hit", t, 0.9, U(0.92, 1.06));
   };
@@ -255,7 +263,8 @@ SCORE.NAMES = ["hit", "rev", "strings", "bow", "under", "piano", "heart", "pulse
     // απότομο χτύπημα μέσα στη σιωπή
     strike: (t) => {
       struck = t;
-      const w = SHOCK.go();
+      if (typeof DREAD !== "undefined") DREAD.yield(); // το σκοτάδι πριν από το χτύπημα μένει βουβό
+      const w = SHOCK.go() || 0;
       if (w < 0) return 2; // ψεύτικος συναγερμός: μόνο σκοτάδι
       return w + bang(t + w);
     },
@@ -277,7 +286,18 @@ SCORE.NAMES = ["hit", "rev", "strings", "bow", "under", "piano", "heart", "pulse
       return Math.max(u - t, 9);
     },
   };
+  // Οι ήχοι του Πέτρου (js/08e-dread.js), στη θέση μιας σκηνής: γυρίζουν 0 αν δεν γίνεται τώρα, και τότε παίζει η χαμηλή βάση
+  const dread = (k, len) => (t) => (typeof DREAD !== "undefined" && DREAD.play(k, DREAD.V[k], { len })) || CUE.under(t);
+  CUE.wind = dread("wind", 0.85);
+  CUE.wind2 = dread("wind2", 0.8);
+  CUE.exhale = dread("exhale");
   const pick = (W, t) => {
+    if (typeof DREAD !== "undefined") {
+      W = Object.assign({}, W);
+      (W.heart ? ["exhale"] : ["wind", "wind2"]).forEach((k) => DREAD.can(k) && (W[k] = 2));
+      if (want && W.exhale) return (want = false), (last = "exhale"); // μόλις πλησίασε κάτι: πρώτα η ανάσα
+      want = false;
+    }
     if (W.strike && t - struck > 90) return (last = "strike"); // ποτέ πάνω από ενάμισι λεπτό ησυχίας χωρίς τρόμαγμα
     const K = Object.keys(W).filter((k) => k !== last && (k !== "strike" || t - struck > 45));
     let r = Math.random() * K.reduce((s, k) => s + W[k], 0);
@@ -304,7 +324,12 @@ SCORE.NAMES = ["hit", "rev", "strings", "bow", "under", "piano", "heart", "pulse
       SCORE.next = u + ST;
     }
   };
+  // Από τώρα και για τόσα δευτερόλεπτα καμία σκηνή
+  SCORE.rest = (d) => {
+    if (AC && Number.isFinite(d)) SCORE.next = Math.max(SCORE.next || 0, now() + d);
+  };
   SCORE.start = () => {
+    if (typeof DREAD !== "undefined") DREAD.reset();
     if (!AC || !mg) return;
     cut(now(), 0.1);
     SCORE.mode = "off";
@@ -327,12 +352,14 @@ SCORE.NAMES = ["hit", "rev", "strings", "bow", "under", "piano", "heart", "pulse
         cut(t, 0.04); // το κυνηγητό τελειώνει με το μαχαίρι, και μετά τίποτα
         SCORE.next = t + U(9, 14);
       } else if (was === "off") SCORE.next = t + U(7, 13);
-      else if (m === "near") SCORE.next = Math.min(SCORE.next, Math.max(SCORE.end || 0, t) + U(1, 3));
+      else if (m === "near") (want = true), (SCORE.next = Math.min(SCORE.next, Math.max(SCORE.end || 0, t) + U(1, 3)));
+      if (!Number.isFinite(SCORE.next)) SCORE.next = t + 7;
     }
     if (m === "off") return;
     if (m === "chase") return chase(t);
     if (t < SCORE.next) return;
     if (TLK.on) return void (SCORE.next = t + 4); // όσο μιλά κάποιος, ησυχία
+    if (want && VOICE.on && t < SCORE.next + 3) return; // η φωνή του τέρατος προηγείται
     const lv = LVL.on, // στις πίστες χωρίς τυχαία χτυπήματα: το ένα τους το δίνει η σκηνή (js/31b-scares.js)
       d = CUE[pick(m === "near" ? (lv ? LNEAR : NEAR) : lv ? LCALM : CALM, t)](t + 0.02);
     SCORE.end = t + d;
@@ -340,4 +367,7 @@ SCORE.NAMES = ["hit", "rev", "strings", "bow", "under", "piano", "heart", "pulse
   };
 })();
 const startMusic = () => SCORE.start(),
-  musicUpdate = () => SCORE.tick();
+  musicUpdate = (dt) => {
+    SCORE.tick();
+    DREAD.tick(dt);
+  };

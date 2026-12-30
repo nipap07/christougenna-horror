@@ -30,6 +30,7 @@ const LOAD = {
     fac: /factory_/,
     lvl: /textures\/(snow|floor|pipe)_[a-z]+\.|fir_|folk|mon_|drowned/,
     form: /models\/death/, // ό,τι ζητά μια μορφή του παίκτη μέσα στο παιχνίδι (js/02h-death.js)
+    snd: /assets\/sounds\//, // οι ήχοι του Πέτρου (js/08e-dread.js): ζητιούνται αφού ανάψει το PLAY, μετά τους τρεις πρώτους τόπους
   },
 };
 // Από πού θα συνεχίσει ο παίκτης; Πρώτη ματιά, πριν φορτώσουν οι παίκτες και οι πίστες, για να μην κατεβαίνει στην αρχή η
@@ -51,6 +52,7 @@ try {
 } catch (e) {}
 LOAD.rank = (url) => {
   const c = LOAD.cap(); // μέσα σε πίστα ο Θάνατος κατεβαίνει μαζί με τα δικά της: τον καλεί ο παίκτης εκεί (js/02h-death.js)
+  if (LOAD.NEED.snd.test(url)) return Math.min(c, 3.5);
   if (c < 1e9 && LOAD.NEED.form.test(url)) return c;
   const i = LOAD.order.findIndex((k) => LOAD.NEED[k].test(url));
   return i < 0 ? (Object.values(LOAD.NEED).some((r) => r.test(url)) ? 90 : 0) : i;
