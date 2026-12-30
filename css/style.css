@@ -1876,7 +1876,7 @@ html:not(.ready) #dCard .dBtns {
   position: absolute;
   z-index: 3;
   left: calc(30px + var(--sal));
-  top: calc(50px + var(--sat));
+  top: calc(56px + var(--sat));
   color: var(--gold);
   opacity: 0.8;
   pointer-events: none;
