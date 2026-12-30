@@ -550,6 +550,9 @@ const STAGE = (() => {
       play: +s(t.play), js: +s(t.scripts), files: +s(t.files || 0), hero: +s(t.hero || 0), merge: Math.round(t.merge || 0), link: Math.round(t.link || 0),
       prog: (rend.info && rend.info.programs && rend.info.programs.length) || 0, mb: +net.toFixed(1), again: LOAD.again, rep: sw ? 1 : 0, first: S.first.join("+"),
     };
+    // πόσο περίμενε η σελίδα πριν δώσει έστω ένα byte: στο κινητό, ο έλεγχος για καινούργια έκδοση (sw.js, ως 4,5 δευτερόλεπτα)
+    const nav = performance.getEntriesByType ? performance.getEntriesByType("navigation")[0] : null;
+    rep.open = nav ? +s(nav.responseStart || 0) : 0;
     window.LOADREP = rep;
     try {
       localStorage.setItem("sg_load", JSON.stringify([rep].concat(JSON.parse(localStorage.getItem("sg_load") || "[]")).slice(0, 5)));
@@ -567,13 +570,13 @@ const STAGE = (() => {
     }
     let old = [];
     try {
-      old = JSON.parse(localStorage.getItem("sg_load") || "[]").map((q) => q.play + (q.rep ? "↻" : "①"));
+      old = JSON.parse(localStorage.getItem("sg_load") || "[]").map((q) => q.play + (q.open > 1 ? "(" + q.open + ")" : "") + (q.rep ? "↻" : "①"));
     } catch (e) {}
     const done = LOAD.order.filter((k) => S.ok[k]).length;
     b.textContent =
       "PLAY " + rep.play + " s  " + (rep.rep ? "↻ repeat" : "① first") +
       "\nnet " + rep.mb + " MB" + (rep.again ? "  retry " + rep.again : "") +
-      "\nscripts " + rep.js + "  files " + rep.files + "  hero " + rep.hero +
+      "\nopen " + rep.open + "  scripts " + rep.js + "  files " + rep.files + "  hero " + rep.hero +
       "\nmerge " + rep.merge + " ms  shaders " + rep.prog + " / " + rep.link + " ms" +
       "\nstages " + done + "/" + LOAD.order.length + (S.all() ? "  " + (Math.max(...LOAD.order.map((k) => S.t[k] || 0)) / 1000).toFixed(1) + " s" : "") +
       "\nwaits " + (S.holds.map((h) => h[0] + " " + (h[1] / 1000).toFixed(1)).join(", ") || "0") + "  max " + S.worst.toFixed(0) + " ms" +

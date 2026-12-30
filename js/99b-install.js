@@ -62,7 +62,7 @@ const APP = !!(navigator.standalone || (window.matchMedia && matchMedia("(displa
         nx = ICONS.svg("next", "i-next"),
         mine = typeof PASSCODE !== "undefined" && !PASSCODE.fresh();
       c.innerHTML =
-        "<div class=\"plBox\"><button class=\"cls\" aria-label=\"Close\">" + ICONS.svg("x") + "</button>" +
+        "<div class=\"plBox" + (mine ? " six" : "") + "\"><button class=\"cls\" aria-label=\"Close\">" + ICONS.svg("x") + "</button>" +
         (mine ? "<button id=\"fsCopy\" aria-label=\"Copy progress\">" + ICONS.svg("copy") + "</button>" + nx : "") +
         tile("dots") + nx + tile("share") + nx + tile("addbox") + nx + "<img src=\"assets/ui/logo-180.png\" alt=\"Add to Home Screen\">" +
         (mine ? nx + tile("paste") : "") + "</div>";

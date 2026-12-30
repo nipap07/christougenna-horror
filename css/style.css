@@ -2037,6 +2037,18 @@ html:not(.ready) #dCard .dBtns {
   width: 40px;
   height: 40px;
 }
+/* με αντιγραφή προόδου τα βήματα γίνονται έξι: μικρότερα, για να χωρούν ανάμεσα στα περιθώρια του iPhone */
+#fsCard .plBox.six {
+  gap: 11px;
+  padding: 28px 54px 28px 26px;
+}
+#fsCard .six i,
+#fsCard .six img,
+#fsCard .six button:not(.cls) {
+  flex: none;
+  width: 62px;
+  height: 62px;
+}
 #fsCard .i-next {
   width: 18px;
   height: 18px;
