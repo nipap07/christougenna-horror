@@ -69,7 +69,7 @@ const load = async (girl) => {
   G.ev("LV.setTest(true);SPEED&&0;player.visible=true"); G.ev(KIT); return G;
 };
 // όλες οι κινήσεις μιας μορφής, με τα τρία κατοικίδια μαζί. o: { hat, eye: κάθε πόσα καρέ η ορατότητα, deep: κάθε πόσα το «μέσα», each }
-const run = (G, form, o) => JSON.parse(G.ev(`(()=>{const o=${JSON.stringify(Object.assign({ hat: "", eye: 4, gap: 1, deep: 120, pals: ["raven", "skull", "spider"] }, o))},A={},I=PETM.I,cam=new THREE.Vector3(),keep=[];
+const run = (G, form, o) => JSON.parse(G.ev(`(()=>{const o=${JSON.stringify(Object.assign({ hat: "", eye: 4, gap: 1, deep: 120, pals: ["raven", "skull", "spider"] }, o, { act: 0 }))},A={},I=PETM.I,cam=new THREE.Vector3(),keep=[];
   HUMAN.setForm("${form}");ROAD.data().on.hat=o.hat;ROAD.data().on.aura="";
   o.pals.forEach((id)=>{ROAD.data().on.pal=id;GIFTS.dress(true);I.gf.forEach((r)=>{r.traverse((q)=>q.userData.pal=0);});const n=I.gf.shift();n.userData.pal=id;keep.push([id,n,I.pal]);I.pal=null});
   ROAD.data().on.pal="";
@@ -78,7 +78,7 @@ const run = (G, form, o) => JSON.parse(G.ev(`(()=>{const o=${JSON.stringify(Obje
   player.position.set(-6,0,2);player.rotation.set(0,0,0);crouchAmt=0;atk=0;PRI.on=false;INT.on=false;
   const step=(fn,i,n)=>{const t=i/60,k=i/n;fn(t,k,i,go);CLK();player.position.y=climb&&!cPipe?player.position.y:jy;if(jy)player.position.y=jy;I.pal={dummy:1,seat:P.find((p)=>p.pal).pal.seat,k:[0,0,0,0,0],y:null,hop:0,run:0,root:new THREE.Group(),id:'raven'};HUMAN.tick(1/60,sp>0);I.pal=null;player.updateMatrixWorld(true);if(GIFTS.follow)P.forEach((p)=>{if(p.pal){I.pal=p.pal;GIFTS.follow(I,1/60,I.mode);I.pal=null}})};
   const CLK=()=>PETMclock();
-  const ACT=[${ACT.map((a) => `[${JSON.stringify(a[0])},${a[1]},(t,k,i,go)=>{${a[2]}}]`).join()}];
+  const ACT=[${((o && o.act) || ACT).map((a) => `[${JSON.stringify(a[0])},${a[1]},(t,k,i,go)=>{${a[2]}}]`).join()}];
   for(let i=0;i<60;i++)step(ACT[0][2],i,60);
   for(const [nm,s,fn] of ACT){const n=Math.round(s*60);for(let i=0;i<n;i++,f++){step(fn,i,n);
     P.forEach((p)=>p.L.forEach((q)=>q.m.onBeforeRender&&PETM.vis(q.m)&&q.m.onBeforeRender()));player.updateMatrixWorld(true);

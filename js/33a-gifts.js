@@ -850,7 +850,7 @@ const GIFTS = (() => {
         if (!me) me = HUMAN.list.find((I) => HUMAN.dbg.wrap.children.includes(I.root));
         if (!me || !me.pal) return;
         const on = climb && !cPipe && !(typeof LAD !== "undefined" && (LAD.on || LAD.over));
-        follow(me, dt, (me.mode = on ? 3 : MODE[HUMAN.dbg.cur()] || 0));
+        follow(me, dt, (me.mode = on ? 3 : QUAD.w > 0.15 ? 4 : MODE[HUMAN.dbg.cur()] || 0)); // στα τέσσερα πετά πάνω από τη ράχη, όπως στον σωλήνα
       };
   }
   const guide = (I) => {

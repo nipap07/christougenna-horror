@@ -2303,6 +2303,12 @@ button .rs .ic {
   border-color: color-mix(in srgb, var(--rc) 26%, #120a0c);
   border-bottom-color: color-mix(in srgb, var(--rc) 50%, #120a0c);
 }
+.hc > .nm.lg {
+  white-space: normal;
+  font-size: 0.8rem;
+  line-height: 1.05;
+  letter-spacing: 0;
+}
 .hc.lk > .nm {
   color: var(--dim);
 }
@@ -2372,6 +2378,9 @@ button .lkI .ic {
   letter-spacing: 0.02em;
   color: #f6ead3;
   text-shadow: 0 0 26px color-mix(in srgb, var(--rc) 55%, transparent), 0 2px 6px #000;
+}
+.hP > .hN.lg {
+  font-size: clamp(1.75rem, calc(10.8 * var(--vh)), 2.9rem);
 }
 .hP > .rs {
   gap: 4px;
@@ -4113,6 +4122,9 @@ html.hold #load {
   .hc > .nm {
     font-size: 0.74rem;
     letter-spacing: 0.03em;
+  }
+  .hc > .nm.lg {
+    font-size: 0.68rem;
   }
   #rdOdds .hd {
     width: 96px;

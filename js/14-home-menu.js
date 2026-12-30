@@ -49,7 +49,7 @@
     chasapis: { n: "Butcher", i: "🗡", c: { coat: 0x5a452a, pants: 0x1c1c1f } },
     thermastis: { n: "Stoker", i: "🔥", c: { coat: 0x2a211c, pants: 0x1c1c1f } },
     plasma: { n: "Creature", i: "😈", c: { coat: 0x3a4048, pants: 0x1c1c1f } },
-    shade: { n: "Shadow", i: "👻", c: { coat: 0x101014, pants: 0x101014 } },
+    shade: { n: "The Deathbringer", i: "👻", c: { coat: 0x101014, pants: 0x101014 } },
   };
   // Η σκοτεινή εμφάνιση κάθε τέρατος (js/02f-looks.js): δώρο-έκπληξη του δρόμου, όπως και η κανονική.
   const DARKS = ["nutcracker", "giatros", "archiereas", "chasapis", "thermastis", "plasma"];
