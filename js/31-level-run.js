@@ -769,6 +769,7 @@ const LVL = (() => {
     fireEl.style.display = "none";
     document.documentElement.classList.remove("inLevel", "lvOut");
     if (typeof LV !== "undefined") LV.cur = "pole";
+    L.left = performance.now();
     clearTimeout(bed);
     bed = setTimeout(() => L.on || L.wait || L.rest(), 10000); // όχι αμέσως: μετά από ήττα ξεκινά πάλι η ίδια
   };

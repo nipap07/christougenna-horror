@@ -1,5 +1,5 @@
 {
- "v": "6ebed917f991",
+ "v": "3e792df685f9",
  "files": {
   "assets/fonts/barlow-condensed-600.woff2": "215a93c696f44203",
   "assets/fonts/fell-sc.woff2": "f0f85c4edd2c3dc6",
@@ -88,7 +88,7 @@
   "js/01-models.js": "672c06054fef0895",
   "js/01a-load.js": "94ce7cd17bf3ed70",
   "js/01b-icons.js": "21ed79f6013974ee",
-  "js/01c-texmem.js": "76dffbe568969827",
+  "js/01c-texmem.js": "4b8c846d700d4651",
   "js/01d-gputex.js": "bffb567d84537faf",
   "js/02-characters.js": "71c99c90c53803a5",
   "js/02a-cloth.js": "6cd3e873b207899c",
@@ -142,7 +142,7 @@
   "js/22-general.js": "387f8e8c68000b35",
   "js/22b-pole.js": "e04eb2badbe868f6",
   "js/30-levels.js": "e033747bb82bc718",
-  "js/31-level-run.js": "0a88ec0f72937fd4",
+  "js/31-level-run.js": "c538c590d142e64c",
   "js/31b-scares.js": "e4f0db92c0896cbc",
   "js/31c-greenland-look.js": "f7a800ab1a67e92a",
   "js/31d-greenland-build.js": "df1e1e44a96b2662",
@@ -156,7 +156,7 @@
   "js/33c-heroes.js": "3c6bb0b25b6c26bf",
   "js/34-powers.js": "ddad6b9000e61206",
   "js/40-speed.js": "514d5d8be0c0cbcb",
-  "js/40b-stages.js": "03888161c1a08203",
+  "js/40b-stages.js": "18423dd94112d3b0",
   "js/99-start.js": "a3148dc5019f414f",
   "js/99b-install.js": "a02c67184f10518e",
   "js/prep-worker.js": "61a871cd9795e949",

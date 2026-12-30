@@ -83,10 +83,10 @@ const TEXMEM = (() => {
     S.sleep(L);
   };
   let busy = false;
-  // true: ο Πόλος δεν έχει ακόμη τις υφές του (js/40b-stages.js). Το πρώτο κάλεσμα τις ξυπνά.
-  S.missing = () => {
+  // true: ο Πόλος δεν έχει ακόμη τις υφές του (js/40b-stages.js). go: ξύπνησέ τες.
+  S.missing = (go) => {
     if (!nap.length) return false;
-    if (!busy) (busy = true), S.wake(nap).then(() => ((nap = []), (busy = false)));
+    if (go && !busy) (busy = true), S.wake(nap).then(() => ((nap = []), (busy = false)));
     return true;
   };
   // Το κινητό έκλεισε την κάρτα γραφικών (άλλη εφαρμογή, λίγη μνήμη) και την ξανάδωσε άδεια: όσες δεν κοιμούνται, από την αρχή.
