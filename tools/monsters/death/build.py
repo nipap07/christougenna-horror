@@ -6,7 +6,7 @@ import sys, json, struct, io, time, cv2
 from PIL import Image
 Q = "q" in sys.argv; AW, AH = 2048, 1024
 BONES = [("root", None, J["root"]), ("waist", "root", J["waist"]), ("chest", "waist", J["chest"]), ("head", "chest", J["head"]), ("armR", "chest", J["armR"]), ("foreR", "armR", J["foreR"]), ("handR", "foreR", J["handR"]), ("scythe", "handR", HOLD),
-         ("armL", "chest", J["armL"]), ("foreL", "armL", J["foreL"]), ("handL", "foreL", J["handL"]), ("drapeL", "foreL", mix(J["foreL"], J["handL"], .45)), ("drapeR", "foreR", mix(J["foreR"], J["handR"], .45)), ("loop", "waist", np.array([.24, 1.55, .22])), ("rag", "scythe", SW(186, 150)), ("rag2", "scythe", SW(276, 165, .04))]
+         ("armL", "chest", J["armL"]), ("foreL", "armL", J["foreL"]), ("handL", "foreL", J["handL"]), ("drapeL", "foreL", mix(J["foreL"], J["handL"], .45)), ("drapeR", "foreR", mix(J["foreR"], J["handR"], .45)), ("loop", "waist", np.array([.24, 1.55, .22])), ("rag", "scythe", SW(188, 116)), ("rag2", "scythe", SW(277, 128, .04))]
 FING = {}  # δάχτυλα του ανοιχτού χεριού, συμπληρώνονται πιο κάτω
 BI = {b[0]: i for i, b in enumerate(BONES)}
 srgb = lambda c: np.array(c, float) / 255
@@ -82,7 +82,7 @@ for l in ([(690, 134), (722, 128), (755, 144), (790, 150), (830, 138), (886, 134
 route([(247, 335), (262, 385), (290, 402), (303, 378), (292, 325), (270, 285)], K * 1.05, "loop", lift=.03, smooth=8); route([(150, 292), (122, 325), (108, 360)], K)
 z = np.array([0, 0, 1.])
 def free(c, k, bone, n=60): p = curve(np.array(c), np.linspace(0, 1, n)); chain(p, np.tile(z, (n, 1)), k, bone)
-free([SW(186, 148), SW(183, 220), SW(185, 316)], .78, "rag"); free([SW(276, 160, .045), SW(282, 260, .05), SW(286, 402, .05)], .74, "rag2"); free([SW(352, 418, .045), SW(364, 480, .045), SW(366, 552, .045)], .74, "scythe"); free([SW(330, 462, .045), SW(311, 512, .03), SW(326, 575, .045), SW(362, 592, .045)], .74, "scythe")
+free([SW(188, 112), SW(183, 220), SW(185, 316)], .78, "rag"); free([SW(277, 122, .045), SW(282, 260, .05), SW(286, 402, .05)], .74, "rag2"); free([SW(330, 462, .045), SW(311, 512, .03), SW(326, 575, .045), SW(362, 592, .045)], .74, "scythe")
 SK = []
 for px, py, k, yaw, pit, tw in ((207, 236, .62, -.08, .05, .05), (218, 288, .72, -.25, .05, -.08), (247, 325, .94, .10, .08, .06), (112, 378, .74, -.75, .12, .16)):
     x, y = (px - 200) / 295, (775 - py) / 295; g_ = np.linspace(-.05, .05, 7); gx, gy = (q.ravel() for q in np.meshgrid(x + g_, y + g_)); t, i, _ = trace(np.stack([gx, gy, 0 * gx + 2], 1), np.tile([0, 0, -1.], (49, 1))); zz = np.percentile(2 - t[i >= 0], 75) if (i >= 0).any() else print("κρανίο στον αέρα", x, y) or .1; cy, sy, cp, sp, cr, sr = np.cos(yaw), np.sin(yaw), np.cos(pit), np.sin(pit), np.cos(tw), np.sin(tw)
@@ -101,7 +101,7 @@ MSK = nd.binary_fill_holes(nd.binary_closing(SHT.MS, iterations=2)); SD = nd.dis
 BLF = SHT.look(BLX[..., 0], BLX[..., 1], SD.astype(np.float32)) / 290
 BLD = Patch(BLP, np.r_[0, .06, .28, .44, .56, .72, .94] * 160, np.linspace(0, 1, 15) * 1023, (0, 808, 1024, 160), wv=True)
 hm = MSK.copy(); hm[:, 338:] = False; hm[140:] = False; hm[118:, :178] = False; hm[132:, :250] = False; hd_ = nd.distance_transform_edt(hm) - nd.distance_transform_edt(~hm); HX, HY = np.meshgrid(np.linspace(174, 340, 200), np.linspace(8, 142, 160)); HF_ = SHT.look(HX, HY, hd_.astype(np.float32)); HT_ = .062 * np.sqrt(np.clip(1 - (1 - np.clip(HF_ / 30, 0, 1)) ** 2, 0, 1)) + .002 + .35 * np.clip(SHT.look(HX, HY, cv2.GaussianBlur(SHT.SC.mean(-1), (0, 0), 1.5)), 0, .35) * .06
-HDF = Patch(SW(HX, HY, HT_), even(160, 11), even(200, 13), (1536, 848, 512, 176), flip=-1); HDB = Patch(SW(HX, HY, -HT_), even(160, 11), even(200, 13), (1536, 848, 512, 176), flip=1)
+HDF = Patch(SW(HX, HY, HT_), even(160, 11), even(200, 13), (1536, 848, 512, 176), flip=1); HDB = Patch(SW(HX, HY, -HT_), even(160, 11), even(200, 13), (1536, 848, 512, 176), flip=-1)
 for p, R, k, b in SK: solid("skull", SKP, lambda L: (L * k) @ R.T + p, "loop" if False else body_w)
 Lk = LNK.low
 for p, R, k, b in LINKS: solid("chain", LNK, lambda L: (L * k) @ R + p, b or body_w, c=np.tile([0, 0, 255, 0], (Lk.size // 3, 1)))
@@ -205,18 +205,18 @@ def rag(a, y, Ln, Wd_, out, q, w, tw=0):  # γωνία, ύψος, μήκος, π
     P = np.concatenate([c_ - sd_ * Wd_ / 2, c_ + sd_ * Wd_ / 2]); N_ = np.tile(unit(dr + np.array([0, .15, 0])), (8, 1)); x0, y0 = rx + (q % 4) * 256, ry + (q // 4) * 28; uv = np.concatenate([np.stack([(x0 + 1 + t * 254) / AW, np.full(4, (y0 + 1) / AH)], 1), np.stack([(x0 + 1 + t * 254) / AW, np.full(4, (y0 + 27) / AH)], 1)]); tt = np.r_[t, t]
     F = np.concatenate([[[i, i + 1, i + 5], [i, i + 5, i + 4]] for i in range(3)]); Mesh.add("rags", P, N_, uv, w(P), C4(tt * .75 + .05, np.full(8, rr.uniform()), ss(.8, 0, P[:, 1]) * .9), F)
 body_bvh(); G_ = 2.39996
-for i in range(88): y = 1.52 - 1.12 * ((i * .618) % 1); rag(i * G_, y, rr.uniform(.38, .62) * (1 if y > .7 else .85), rr.uniform(.10, .18), rr.uniform(.04, .17), i % 8, body_w, rr.uniform(-.05, .05))
+for i in range(78): y = 1.52 - 1.12 * ((i * .618) % 1); rag(i * G_, y, rr.uniform(.38, .62) * (1 if y > .7 else .85), rr.uniform(.10, .18), rr.uniform(.04, .17), i % 8, body_w, rr.uniform(-.05, .05))
 bvh(np.concatenate([CV, HV]), np.concatenate([CF, HF + len(CV)]))
 # το κενό μέσα στην κουκούλα: μια μαύρη κοιλότητα
 r = 3; edge = hd.low[r] * [.96, 1, 1]; ctr = edge.mean(0); pts = np.concatenate([[ctr], edge, [[.10, 2.02, .12], [-.10, 2.02, .12]]]); m = len(pts) - 1; Mesh.add("void", pts, np.tile([0, 0, 1.], (len(pts), 1)), np.tile([(1736) / AW, 328 / AH], (len(pts), 1)), [("head", np.ones(len(pts)))], C4(np.zeros(len(pts)), np.zeros(len(pts)), np.zeros(len(pts)), 1), np.array([[0, 1 + i, 1 + (i + 1) % m] for i in range(m)]))
 IMG[320:336, 1728:1744] = [0, 0, 0, 1]
 # ---- Υφές των σκληρών ----
-def bone_c(U, V_, hp, hn, cav, o): h, w = U.shape; n = noise(h, w, h / 30, w / 30, 300, False, 3); c = mix(srgb((122, 107, 90)), srgb((62, 50, 42)), np.clip(.45 + n * .8, 0, 1)[..., None]); return c * np.clip(1 + cav / .0011, .30, 1.35)[..., None] * (.35 + .65 * o ** .8)[..., None]
+def bone_c(U, V_, hp, hn, cav, o): h, w = U.shape; n = noise(h, w, h / 30, w / 30, 300, False, 3); c = mix(srgb((102, 90, 76)), srgb((52, 42, 36)), np.clip(.45 + n * .8, 0, 1)[..., None]); return c * np.clip(1 + cav / .0011, .30, 1.35)[..., None] * (.35 + .65 * o ** .8)[..., None]
 SKP.bake(bone_c, 1, .72, 0, None, maxd=.05, aomin=.35)
 finc = lambda U, V_, hp, hn, cav, o: bone_c(U, V_, hp, hn, cav, np.ones_like(o)) * (1 - .55 * sum(np.exp(-((U - c) / .02) ** 2) for c in (.40, .46, .675, .725, .815)))[..., None] * mix(np.ones(3), np.array([.50, .44, .40]), ss(.82, 1, U)[..., None]) * (.75 + .25 * ss(0, .3, U))[..., None]
 FNG.bake(finc, 1, .7, 0, aop=None, maxd=.01, aomin=1); BON.bake(bone_c, 1, .75, 0, maxd=.01, aomin=1)
 PLM.bake(lambda U, V_, hp, hn, cav, o: srgb((62, 48, 38)) * (1 + .5 * noise(*U.shape, 20, 12, 5, False, 3))[..., None], 1, .85, 0, maxd=.01, aomin=.9)
-def iron(U, V_, hp, hn, cav, o): h, w = U.shape; n = noise(h, w, h / 16, w / 18, 400, False, 3); c = mix(srgb((112, 104, 98)), srgb((92, 62, 46)), np.clip(n * 1.6 + .15, 0, 1)[..., None]); return c * np.clip(1 + cav / .0009, .45, 1.15)[..., None]
+def iron(U, V_, hp, hn, cav, o): h, w = U.shape; n = noise(h, w, h / 16, w / 18, 400, False, 3); c = mix(srgb((98, 91, 87)), srgb((80, 56, 43)), np.clip(n * 1.6 + .15, 0, 1)[..., None]); return c * np.clip(1 + cav / .0009, .45, 1.15)[..., None]
 LNK.bake(iron, 1, .55, .35, maxd=.004, aomin=1)
 def forged(X, Y, soft=0):  # το χρώμα του φύλλου: το κόκκινο γίνεται σκουριά, ποτέ αίμα
     c = np.clip(SHT.look(X, Y, SHT.SC), 0, 1); g = c.mean(-1, keepdims=True); r = np.clip((c[..., :1] - c[..., 1:].max(-1, keepdims=True)) * 2.6, 0, 1); return mix(g * [1, .97, .95], (g * .75 + .05) * [1.38, .90, .66], r)

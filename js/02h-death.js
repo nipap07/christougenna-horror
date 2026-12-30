@@ -79,6 +79,7 @@ const DEATH = { FORM: "shade", FILE: "assets/models/death.glb", T: { rise: 0.9, 
           if ( vFx.z < .01 ) nF += .35;
           if ( nF < cutF ) discard;
           float burn = smoothstep( .16 + .5 * ( 1. - uShow ), .0, nF - cutF ) * step( .02, cutF );
+          diffuseColor.rgb = min( pow( diffuseColor.rgb, vec3( 1.32 ) ) * 2., vec3( .8 ) ); // το ύφασμα πιο μαύρο, κόκαλο και σίδερο ξεχωρίζουν
           diffuseColor.rgb *= 1. - .85 * burn;`)
         .replace("#include <emissivemap_fragment>", `
           { // δικό του λίγο φως, ώστε να διαβάζεται σε κάθε χώρο: ψυχρό από ψηλά, βαθύ κόκκινο στη μία άκρη
@@ -87,7 +88,7 @@ const DEATH = { FORM: "shade", FILE: "assets/models/death.glb", T: { rise: 0.9, 
             vec3 key = vec3( .60, .72, .92 ) * pow( clamp( dot( normal, normalize( uUp * .75 - uRight * .55 + uFront * .55 ) ) * .62 + .30, 0., 1. ), 1.8 ) * 1.15;
             key += vec3( 1., .20, .12 ) * pow( clamp( sR * .85 + sU * .1, 0., 1. ), 2. ) * .14;
             totalEmissiveRadiance += uLift * diffuseColor.rgb * key;
-            totalEmissiveRadiance += uLift * rimF * ( vec3( .045, .063, .098 ) * smoothstep( -.15, .8, sU * .7 - sR * .6 ) + vec3( .055, .006, .004 ) * smoothstep( .15, .9, sR ) );
+            totalEmissiveRadiance += uLift * rimF * ( vec3( .060, .084, .130 ) * smoothstep( -.15, .8, sU * .7 - sR * .6 ) + vec3( .055, .006, .004 ) * smoothstep( .15, .9, sR ) );
           }`)
         .replace("#include <tonemapping_fragment>", "gl_FragColor.rgb *= uDim * vFx.z * mix( .12, 1., texelRoughness.r ) * ( gl_FrontFacing ? 1. : .22 );\n#include <tonemapping_fragment>");
     };

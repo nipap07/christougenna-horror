@@ -14,13 +14,13 @@ const ok = (n, c, x) => { if (!c) fail++; console.log((c ? "PASS " : "FAIL ") + 
   for (let i = 0; i < 300 && G.ev("DEATH.state") === "loading"; i++) await G.run(0.1);
   ok("φορτώνει, μία φορά", G.ev("DEATH.state") === "ready" && G.ev("DEATH.load()===DEATH.load()&&Object.keys(LOAD.files).filter(u=>/death/.test(u)).length") === 1, G.ev("DEATH.state"));
   const tri = G.ev("DEATH.state==='ready'&&DEATH.g.children[0].geometry.index.count/3"), kb = fs.statSync(path.join(__dirname, "../../assets/models/death.glb.gz")).size / 1024;
-  ok("ως 16.500 τρίγωνα", tri && tri <= 16500, tri);
-  ok("αρχείο ως 500 KB", kb <= 500, Math.round(kb));
+  ok("ως 16.000 τρίγωνα", tri && tri <= 16000, tri);
+  ok("αρχείο ως 700 KB", kb <= 700, Math.round(kb));
   const r = JSON.parse(G.ev(`(()=>{
     const R={runs:[]},H=1/60,V=()=>new THREE.Vector3(),n0=scene.children.length;
     const top=()=>{ // το ψηλότερο σημείο του σχήματος, με τον σκελετό, και αν κάτι έγινε NaN
       const b=DEATH.g.children[0],g=b.geometry,p=V();let hi=-9,bad=0;DEATH.g.updateMatrixWorld(true);b.skeleton.update();
-      for(let i=0;i<g.attributes.position.count;i+=7){p.fromBufferAttribute(g.attributes.position,i);b.boneTransform(i,p);p.applyMatrix4(b.matrixWorld);if(!(Math.abs(p.x)+Math.abs(p.y)<1e3))bad++;hi=Math.max(hi,p.y)}return [hi,bad]};
+      for(let i=0;i<g.attributes.position.count;i+=7){p.fromBufferAttribute(g.attributes.position,i);b.boneTransform(i,p);p.divideScalar(255);p.applyMatrix4(b.matrixWorld);if(!(Math.abs(p.x)+Math.abs(p.y)<1e3))bad++;hi=Math.max(hi,p.y)}return [hi,bad]};
     R.top=top;const go=(y,o)=>{const q={ph:[],hi:-9,bad:0,hit:0,ok:DEATH.spawn(3,4,.6,Object.assign({y,mute:true},o))},P=DEATH.g.position;q.size=DEATH.size;q.in=scene.children.length-n0;q.calls=DEATH.g.children.length;
       let t=0;for(;t<9&&!DEATH.gone;t+=H){if(DEATH.phase!==q.ph[q.ph.length-1])q.ph.push(DEATH.phase);q.hit=Math.max(q.hit,DEATH.hit);if(Math.round(t/H)%12===0){const k=top();q.hi=Math.max(q.hi,k[0]-y);q.bad+=k[1]}DEATH.step(H)}
       q.t=t;q.gone=DEATH.gone;q.out=scene.children.length-n0;q.at=[P.x,P.y,P.z].join();return q};

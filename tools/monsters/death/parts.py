@@ -54,7 +54,7 @@ COLLAR = [.055, .115, .49, .515, .77, .81, .85, .89]
 def shaft(h=96, w=1536):
     t = np.linspace(0, 1, w); p = curve(SH, t); p[:, 2] += .006 * np.sin(t * 13 + 1); a = np.arange(h) / h
     r = np.interp(t, [0, .045, .06, .10, .13, .16, .5, .8, .9, .97, 1], [.004, .034, .020, .052, .050, .036, .036, .040, .050, .045, .008])[None] + 0 * a[:, None]
-    fib = np.abs(noise(w, h, 9, 10, 31, True, 2).T); r = r + .016 * (fib - .5) + noise(w, h, 60, 14, 33, True, 2).T * .0016 + .016 * np.maximum(0, noise(w, h, 17, 2, 35, True).T - .1)
+    fib = np.abs(noise(w, h, 9, 10, 31, True, 2).T); r = r + .016 * (fib - .5) + noise(w, h, 60, 14, 33, True, 2).T * .0016 + 1e-2 * .8 * np.maximum(0, noise(w, h, 17, 2, 35, True).T - .1)
     m = np.zeros(w)
     for i, c in enumerate(COLLAR):
         wd = .010 + .006 * (i % 3); q = np.clip(1 - np.abs(t - c) / wd, 0, 1); coil = np.sqrt(np.abs(np.sin((t - c + a[:, None] * .0045) / .0045 * np.pi))); r = np.where(q > 0, .038 + (r.mean() - .03) * 0 + .010 * np.minimum(1, q * 5) * coil + np.interp(t, [0, .8, .92], [-.004, .002, .012]), r); m = np.maximum(m, np.minimum(1, q * 9))
