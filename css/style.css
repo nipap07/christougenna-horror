@@ -650,6 +650,20 @@ html.lvOut #lvIce {
   position: absolute;
   inset: -17px;
 }
+/* σκούρο περίγραμμα πίσω από τη μύτη: πάνω σε φανάρι ή χιόνι αλλιώς χανόταν */
+#gArrow i::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  left: 50%;
+  top: -5px;
+  width: 32px;
+  height: 21px;
+  margin-left: -16px;
+  background: rgba(8, 4, 6, 0.9);
+  clip-path: polygon(50% 0, 100% 100%, 50% 74%, 0 100%);
+  animation: nudge 1.1s ease-in-out infinite;
+}
 #gArrow i::before {
   content: "";
   position: absolute;
