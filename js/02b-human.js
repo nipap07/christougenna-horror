@@ -122,6 +122,8 @@ const HUMAN = {
     HAIR = fem ? [0.2, 0.112, 0.066] : [0.1, 0.066, 0.046]; // ζεστό καστανό · σκούρο καστανό
   // οι σκοτεινές εμφανίσεις των έξι τεράτων (js/02f-looks.js): η ίδια μορφή με ένα «2» στο όνομα
   Object.keys(FORM).forEach((k) => FORM[k].mon && (FORM[k + "2"] = Object.assign({ look: true }, FORM[k])));
+  // General και Deathbringer δεν έχουν μοντέλο τέρατος: ολόκληρη η σκοτεινή τους φιγούρα φτιάχνεται στο js/02h-mythic.js
+  ["santa", "shade"].forEach((k) => (FORM[k + "2"] = { myth: k, wear: { boots: 0x2a1a10 }, dye: {} }));
   function wear(I) {
     if (!I.at) return;
     I.on.splice(0).forEach((a) => {
@@ -140,6 +142,8 @@ const HUMAN = {
       I.mon = MON.wear(kind, I.bones, I.body, FORM[HUMAN.form].look);
       if (I.mon) for (const k in I.mon.prop) I.bones[k].position.multiplyScalar(I.mon.prop[k]);
     }
+    const myth = (FORM[HUMAN.form] || FORM.survivor).myth;
+    if (myth) I.mon = LOOKS.wear(myth, I);
     gaits(I);
     I.body.visible = !I.mon;
     if (I.mon) {

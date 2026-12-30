@@ -32,7 +32,9 @@ const HEROES = (() => {
       return base(now) === k ? now : s && F[s] && REW.has(s) ? s : skins(k).find(REW.has) || k;
     },
     face = (k) => {
-      const i = PIC.indexOf(k);
+      const i = PIC.indexOf(k),
+        m = ["santa2", "shade2"].indexOf(k); // οι σκοτεινές τους έχουν δική τους εικόνα (assets/ui/mythic_c.webp)
+      if (m >= 0) return "<i class=\"pt_ myP\" style=\"--i:" + m + ";--r:" + (HUMAN.girl ? 1 : 0) + "\"></i>";
       return i < 0 ? "<i class=\"pt_ lkP\" style=\"--i:" + REW.MONS.indexOf(base(k)) + ";--r:" + (F[k].of ? 1 : 0) + "\"></i>" : "<i class=\"pt_ fcP\" style=\"--i:" + i + ";--r:" + (HUMAN.girl ? 1 : 0) + "\"></i>";
     },
     heart = () => "<svg class=\"ic hrt\" viewBox=\"0 0 512 512\" aria-hidden=\"true\"><path d=\"" + HEART + "\"/></svg>",
