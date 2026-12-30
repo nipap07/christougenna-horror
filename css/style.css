@@ -4635,6 +4635,7 @@ html.caught #ov p .rdE {
   flex-wrap: wrap;
   width: 100%;
   gap: 6px 10px;
+  margin-top: 18px; /* ο δρομέας στέκεται 28 px πάνω από τη γραμμή: χωρίς αυτό πατούσε στους αριθμούς */
 }
 html.caught .rdE .t {
   flex: 1 1 50px;

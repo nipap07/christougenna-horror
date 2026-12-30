@@ -71,8 +71,8 @@ const CAUGHT = (() => {
     eye: [0, 0.096, 0.125], gripr: 0.75, gripl: 0.3, fill: 0.47, at: [0.5, 0.42, 0.42], cam: [0, -0.06],
     arm: [0xc8d4e0, 0.3, 0.1, -0.7, 0.9], key: [0xffc0a0, 5, 0.7, -0.6, 0.45], rim: [0xff2810, 5, -0.75, 0.35, -0.5], rm2: [0x9fb4d0, 2.5, 0.7, 0.6, -0.5], haze: [0x300a06, 1],
     keys: [
-      [0, { z: -0.5, b: [0.1, 0.35, 0], h: [0.25, 0, 0.2], r: [-0.45, -0.5, 0.05], rl: [0, 0.8, 0.5], re: [1, 0, 0], l: [0.34, -0.66, 0.05], ll: [0.3, 1, 0.3], le: [-1, 0.2, 0] }],
-      [0.5, { z: -0.1, l: [0.34, -0.66, 0.05], r: [-0.45, -0.5, 0.05] }],
+      [0, { z: -0.5, b: [0.1, 0.35, 0], h: [0.25, 0, 0.2], r: [-0.45, -0.5, 0.05], rl: [0, 0.8, 0.5], re: [1, 0, 0], l: [0.3, -0.78, -0.02], ll: [0.16, 1, 0], le: [-1, 0.16, 0.3] }],
+      [0.5, { z: -0.1, l: [0.3, -0.78, -0.02], r: [-0.45, -0.5, 0.05] }],
       [1.3, { l: [0.215, -0.275, 0.08], ll: [0.16, 1, 0], le: [-1, 0.16, 0.3] }],
       [1.7, { r: [-0.3, -0.26, 0.0], rl: [-0.12, 1, -0.1], re: [1, 0.2, 0.1] }],
       [2.2, { z: 0.03, b: [0.26, 0.05, 0], h: [0.12, 0, -0.18] }],
@@ -114,12 +114,12 @@ const CAUGHT = (() => {
   };
   // Σκιά (χολ και Λαπωνία): μόνο δύο λευκά μάτια στο μαύρο. Μετά τα δάχτυλα, από τις δύο άκρες.
   ACT.shade = {
-    eye: [0, 0.14, 0.12], open: [0.2, 1], fill: 0.4, at: [0.5, 0.43, 0.4],
-    key: [0xc8d4e0, 3.6, -0.8, -0.2, 0.4], rim: [0xb8c8d8, 8, 0.6, 0.45, -0.45], rm2: [0xa0b4cc, 5, -0.6, 0.5, -0.5], haze: [0x0c1218, 1],
+    eye: [0, 0.14, 0.12], open: [0.42, 1], fill: 0.4, at: [0.5, 0.43, 0.42],
+    key: [0xc8d4e0, 0.7, -0.8, -0.2, 0.4], rim: [0xb8c8d8, 5.5, 0.6, 0.45, -0.45], rm2: [0xa0b4cc, 4.2, -0.6, 0.5, -0.45], haze: [0x0c1218, 1],
     keys: [
-      [0, { z: -0.45, b: [0, 0, 0], h: [0, 0, 0], r: [-0.5, -0.5, 0.1], rl: [0.1, 1, 0.2], re: [1, 0, 0], l: [0.5, -0.5, 0.1], ll: [-0.1, 1, 0.2], le: [-1, 0, 0] }],
-      [0.9, { r: [-0.5, -0.5, 0.1], l: [0.5, -0.5, 0.1] }],
-      [1.9, { r: [-0.25, -0.1, 0.14], rl: [0.35, 1, 0.55], re: [1, -0.35, 0], l: [0.18, -0.2, 0.14], ll: [-0.35, 1, 0.55], le: [-1, -0.35, 0] }],
+      [0, { z: -0.45, b: [0, 0, 0], h: [0, 0, 0], r: [-0.4, -0.5, 0.1], rl: [0.25, 0.7, 0.8], re: [1, -0.2, 0], l: [0.36, -0.5, 0.1], ll: [-0.25, 0.7, 0.8], le: [-1, -0.2, 0] }],
+      [0.9, { r: [-0.4, -0.5, 0.1], l: [0.36, -0.5, 0.1] }],
+      [1.9, { r: [-0.2, -0.08, 0.2], l: [0.15, -0.13, 0.2] }],
       [2.4, { z: 0.04, b: [0.2, 0, 0], h: [0.05, 0, 0.3] }],
     ],
   };
@@ -208,26 +208,36 @@ const CAUGHT = (() => {
     if (c) m.clipAction(c).play(), m.setTime(0.4);
     (n.fix || []).forEach((f) => B[f.b.name].quaternion.multiply(f.q));
     hold.updateMatrixWorld(true);
-    if (n.mon === "chasapis" && MON.G.demios) {
-      // Ο μπαλτάς του, στο αριστερό χέρι: το σίδερο που έχει ήδη το παιχνίδι στο αρχείο του Δήμιου (τα τελευταία X.weapon τρίγωνα),
-      // με την ίδια υφή και το ίδιο πρόγραμμα σχεδίασης. Μόνο ένας μικρός κατάλογος τριγώνων είναι καινούργιος.
+    if (/^(chasapis|demios)$/.test(n.mon) && MON.G.demios) {
+      // Ο μπαλτάς είναι στο αρχείο του Δήμιου, τα τελευταία X.weapon τρίγωνα. Εδώ γίνεται χωριστό κομμάτι, με σκουριά καφέ και όχι
+      // κόκκινη. Στον Χασάπη πάει στο αριστερό χέρι. Ίδια υφή, ίδιο πρόγραμμα σχεδίασης· καινούργιος μόνο ο κατάλογος τριγώνων.
       const M = MON.G.demios,
-        names = n.mesh.skeleton.bones.map((q) => q.name),
-        r = names.indexOf("hand_r");
+        own = n.mon === "demios",
+        sk0 = n.mesh.skeleton,
+        r = sk0.bones.findIndex((q) => q.name === "hand_r");
       if (!M.iron) {
-        const g = (M.iron = new THREE.BufferGeometry()),
-          I = M.geo.index;
-        for (const k in M.geo.attributes) g.setAttribute(k, M.geo.attributes[k]);
-        g.setIndex(new THREE.BufferAttribute(I.array.slice(I.count - M.x.weapon * 3), 1));
+        const I = M.geo.index,
+          at = I.count - M.x.weapon * 3,
+          part = (p, q) => {
+            const g = new THREE.BufferGeometry();
+            for (const k in M.geo.attributes) g.setAttribute(k, M.geo.attributes[k]);
+            return g.setIndex(new THREE.BufferAttribute(I.array.slice(p, q), 1));
+          };
+        M.iron = part(at, I.count);
+        M.trunk = part(0, at);
+        M.rust = MON.finish(M.mat.clone(), M.x.rim);
+        M.rust.userData.rust.value = 1;
       }
-      const m = new THREE.SkinnedMesh(M.iron, M.mat),
-        inv = n.mesh.skeleton.boneInverses.map((q, i) => (i === r ? new THREE.Matrix4().makeScale(0.78, 0.78, 0.78).setPosition(0.08, 0.02, 0).multiply(q) : q)),
-        s = new THREE.Skeleton(names.map(() => B.hand_l), inv);
+      const m = new THREE.SkinnedMesh(M.iron, M.rust),
+        s = own
+          ? skel.get(sk0)
+          : new THREE.Skeleton(sk0.bones.map(() => B.hand_l), sk0.boneInverses.map((q, i) => (i === r ? new THREE.Matrix4().makeScale(0.78, 0.78, 0.78).setPosition(0.08, 0.02, 0).multiply(q) : q)));
       m.frustumCulled = false;
       m.castShadow = true;
+      if (own) to.get(n.mesh).geometry = M.trunk;
       w.add(m);
       m.bind(s, new THREE.Matrix4());
-      skel.set(m, s);
+      skel.set(own ? sk0 : m, s);
     }
     const list = Object.values(B),
       sk = n.mesh ? n.mesh.skeleton : [...skel.keys()][0],

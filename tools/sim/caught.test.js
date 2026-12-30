@@ -71,8 +71,8 @@ const PHONES = [[568, 320, 0], [667, 375, 0], [736, 414, 0], [812, 375, 62], [84
     const t = await wait(), s = G.J("[EYE,SCR,CAUGHT.t]");
     ok("  τα κουμπιά στον ίδιο χρόνο με πριν, ένας ήχος, κανένα μάτι", t > 1.7 && t <= 1.95 && s[0] === 0 && s[1] === 1, t.toFixed(2) + " δευτ.");
     room(k, "  " + NAMES[k]);
-    const arms = G.J("(()=>{const o={};CAUGHT.scene.traverse((m)=>m.isSkinnedMesh&&(o[m.geometry===MON.G[CAUGHT.kind].geo?'body':m.geometry===MON.G.demios.iron?'cleaver':'x']=m.geometry.index.count/3));return o})()");
-    ok("  με το δικό του όπλο", !!arms.body && (k === "chasapis" ? arms.cleaver === 808 : !arms.cleaver), JSON.stringify(arms));
+    const arms = G.J("(()=>{const o={};CAUGHT.scene.traverse((m)=>m.isSkinnedMesh&&(o[(m.geometry===MON.G[CAUGHT.kind].geo||m.geometry===MON.G[CAUGHT.kind].trunk)?'body':m.geometry===MON.G.demios.iron?'cleaver':'x']=m.geometry.index.count/3));return o})()");
+    ok("  με το δικό του όπλο", !!arms.body && (/chasapis|demios/.test(k) ? arms.cleaver === 808 : !arms.cleaver), JSON.stringify(arms));
     await G.run(1.5);
     const q = await retry();
     ok("  Retry αμέσως, και δεν μένει τίποτα", q[0] === "play" && !q[1] && q[2] === 0 && !q[3] && q[4] === kids && !q[5], q.join());

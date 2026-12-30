@@ -672,14 +672,18 @@ const NPC = { list: [], ready: false, on: !/[?&]oldnpc\b/.test(location.search) 
       cuffs(CL, 0.12);
       // μακριά νύχια στα δύο χέρια
       const NAIL = mat(0x4a3f33, 0.45, 0.1); // κέρατο, πιο ανοιχτό από το ύφασμα
-      ["hand_l", "hand_r"].forEach((h) => {
-        const b = n.bones[h];
-        if (!b) return;
-        for (let i = -1; i <= 1; i++) {
-          const c = add(b, new THREE.ConeGeometry(0.008, 0.16, 5), NAIL, i * 0.02, 0.17, 0.01);
-          c.rotation.z = -i * 0.18;
-        }
-      });
+      // κάθε νύχι φυτρώνει από την άκρη του δαχτύλου του, στην ίδια ευθεία, και λυγίζει μαζί του
+      ["_l", "_r"].forEach((q) =>
+        [["index", 0.105], ["middle", 0.12], ["ring", 0.11], ["pinky", 0.085], ["thumb", 0.075]].forEach(([f, len]) => {
+          const b = n.bones[f + "_03" + q],
+            tip = b && b.children.find((c) => c.isBone);
+          if (!tip) return;
+          const c = add(b, new THREE.ConeGeometry(0.0062, len, 7), NAIL),
+            d = tip.position.clone().normalize();
+          c.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d);
+          c.position.copy(tip.position).addScaledVector(d, len / 2 - 0.012);
+        }),
+      );
     }
     if (k === "grandpa" || n.L.b === "pappous") {
       // γυαλιά με λεπτό σκελετό
