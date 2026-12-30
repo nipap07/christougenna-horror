@@ -41,6 +41,15 @@ const ok = (n, c, x) => { if (!c) fail++; console.log((c ? "PASS " : "FAIL ") + 
   ok("μένει όσο θέλει ο κώδικας, και απλώνει το χέρι όταν το ζητήσει", r.stay === "stand0" && r.ges === 1, r.stay + " " + r.ges);
   ok("καινούργια κλήση όσο είναι εδώ, και άμεση αποχώρηση", r.again === "rise1" && r.clear);
   ok("βρίσκει ταβάνι και τοίχους χωρίς λάθος", r.room.top > 1.2 && r.room.side >= 0, JSON.stringify(r.room));
+  // φύλακας (js/34b-guard.js): γλιστρά, κατεβάζει το χέρι, διαλύεται γρήγορα, μένει κρυμμένος στη σκηνή
+  const q = JSON.parse(G.ev(`(()=>{const R={},H=1/60,n0=scene.children.length,go=(n,f)=>{for(let i=0;i<n;i++){f&&f(i);DEATH.step(H)}};
+    DEATH.keep=true;DEATH.calm=false;DEATH.spawn(0,0,0,{y:0,top:6,t:0,mute:true});go(120);R.hit=DEATH.hit;DEATH.calm=true;go(240,(i)=>DEATH.at(i*.05,0,1.57,3,0));
+    const P=DEATH.g.position;R.at=[P.x,P.z,DEATH.g.rotation.y];const L=DEATH.g.children[1].material.uniforms.uLag.value;R.lag=[L.x,L.y];R.bad=0;for(let k=0;k<4;k++){go(20);const t=(()=>{const b=DEATH.g.children[0],g=b.geometry,p=new THREE.Vector3();let bad=0;DEATH.g.updateMatrixWorld(true);b.skeleton.update();for(let i=0;i<g.attributes.position.count;i+=23){p.fromBufferAttribute(g.attributes.position,i);b.boneTransform(i,p);if(!(Math.abs(p.x)+Math.abs(p.y)<1e4))bad++}return bad})();R.bad+=t}
+    DEATH.fit({top:2.6,side:.9});go(180);R.size=DEATH.size;DEATH.leave(.3);let t=0;for(;t<2&&!DEATH.gone;t+=H)DEATH.step(H);R.out=t;R.kept=DEATH.g.parent===scene&&!DEATH.g.visible;
+    DEATH.spawn(1,1,0,{y:0,top:6,t:0,auto:false,hush:true,mute:true,rise:.5});let u=0;for(;u<2&&DEATH.phase==="rise";u+=H)DEATH.step(H);R.rise=u;R.big=DEATH.size;DEATH.keep=DEATH.calm=false;DEATH.clear();R.left=scene.children.length-n0;return JSON.stringify(R)})()`));
+  ok("φύλακας: πάει εκεί που του λένε, και ο ποδόγυρος μένει πίσω", Math.abs(q.at[0] - 11.95) < 1e-6 && q.lag[1] < -0.3 && !q.bad, JSON.stringify(q.at) + " " + JSON.stringify(q.lag));
+  ok("  χαμηλό ταβάνι: μικραίνει σιγά σιγά", q.size < 0.95 && q.big === 1, q.size.toFixed(2));
+  ok("  διαλύεται σε 0,3 δευτ., ξαναβγαίνει σε 0,5, και στο τέλος δεν μένει τίποτα", q.out < 0.35 && q.kept && q.rise < 0.55 && q.left === 0, [q.out, q.rise, q.left].map((v) => +v.toFixed(2)));
   console.log("χρόνος ανά καρέ " + r.ms.toFixed(3) + " ms (Node)");
   console.log(fail ? fail + " FAIL" : "ALL PASS");
   process.exit(fail ? 1 : 0);
