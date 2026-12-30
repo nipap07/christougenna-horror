@@ -10,7 +10,8 @@ const calm = quiet + "st='out';tm=1e9;santa.visible=false;AW.forEach(HALL.free);
 const J = (G) => (G.J = (s) => JSON.parse(G.ev("JSON.stringify(" + s + ")")), G);
 const start = async (form, store) => {
   const G = J(boot({ patch: [], store })); await G.run(0.5); G.click("#bMap"); G.click("#pole"); G.click(G.$("dCont") ? "#dCont" : "#dNew"); await G.run(0.5);
-  G.ev(`if (INT.on) endIntro();SG_FORM.set('${form}')`); await G.run(0.6); G.ev(calm + "lvl='down';jy=vy=0;PL.set(9,0,-6);camYaw=Math.PI;manualT=1e9"); await G.run(0.1); return G;
+  G.ev(`if (INT.on) endIntro();SHOCK.go=()=>-1;SG_FORM.set('${form}')`); // το τυχαίο ξάφνιασμα κλειδώνει το κουμπί για μια στιγμή, όπως πρέπει
+  await G.run(0.6); G.ev(calm + "lvl='down';jy=vy=0;PL.set(9,0,-6);camYaw=Math.PI;manualT=1e9"); await G.run(0.1); return G;
 };
 const level = async (id, form, i, x, z) => { const G = J(await open(id)); G.ev(`SG_FORM.set('${form}')`); if (i !== undefined) G.ev(`LVL.i=${i};LVL.objs.slice(0,${i}).forEach((q)=>{q.pts.forEach((p)=>p.got=true);q.o.gives&&LVL.keys.add(q.o.gives)})`); if (x !== undefined) G.ev(`PL.set(${x},0,${z}+400)`); await G.run(0.5); return G; };
 const tap = (G) => G.$("bPw").dispatchEvent({ type: "pointerdown", pointerId: 9, pointerType: "touch", clientX: 0, clientY: 0, preventDefault() {} });
@@ -57,6 +58,7 @@ T["creature"] = async () => {
   ok("Home και πίσω: συνεχίζει από εκεί που ήταν", G.ev("state") === "play" && o0 - G.ev("POW.on") < 0.5 && G.ev("POW.on") > 3, [o0, G.ev("POW.on"), G.ev("state")]);
   // θάνατος και καινούργιο ξεκίνημα
   G.ev("finish(false)"); await G.run(2); ok("όταν χάσει σταματά", G.ev("POW.on") === 0 && G.ev("POW.pace()") === 1, ""); G.ev("$('go').onclick()"); await G.run(0.5); ok("και το επόμενο ξεκίνημα τη βρίσκει έτοιμη", G.ev("state==='play'&&POW.cd===0"), G.J("[state,POW.cd]"));
+  G.ev(calm + "POW.cd=0;SHOCK.on=true;SHOCK.t=0;SHOCK.kind=3;SHOCK.dark=1"); tap(G); ok("την ώρα του ξαφνιάσματος δεν ανάβει και δεν ξοδεύεται", G.ev("POW.on===0&&POW.cd===0"), ""); G.ev("SHOCK.stop()");
   // αλλαγή τόπου
   G.ev(calm); tap(G); await G.run(0.3); G.ev("startPrison()"); await G.run(1); ok("αλλαγή τόπου: σταματά, και μένει σε αναμονή", G.ev("POW.on") === 0 && G.ev("POW.cd") > 30, G.ev("POW.cd"));
   done(G);
