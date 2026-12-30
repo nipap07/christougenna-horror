@@ -317,7 +317,9 @@ const STAGE = (() => {
   LOAD.cap = () => (inLvl() ? Math.max(...["lvl", "people", "mon"].map((k) => LOAD.order.indexOf(k))) : 1e9);
   // Γυρίζουμε από πίστα: πρώτα φεύγει εκείνη από την κάρτα γραφικών, μετά ξυπνούν οι υφές του Πόλου. Όχι αμέσως (ms): μετά
   // από ήττα ανοίγει πάλι η ίδια πίστα, και θα γινόταν δύο φορές όλη η δουλειά. true: δεν είναι ακόμη έτοιμες.
+  // Πίστα που περιμένει παγωμένη πίσω από την αρχική (LVL.on) μένει ολόκληρη: το SG_WAKE τη συνεχίζει στο ίδιο καρέ.
   const back = (ms) => {
+    if (LVL.on) return false;
     const late = now() - (LVL.left || 0) > ms;
     if (!TEXMEM.missing()) return false;
     if (late && !LVL.wait) LVL.rest();
@@ -457,7 +459,7 @@ const STAGE = (() => {
   S.wait = () => {
     if (S.off || !SPEED.ready) return false;
     const need = ZONES.need(),
-      k = need.find((q) => !S.ok[q]) || (!LVL.on && need.length && back(500) ? need[0] : null);
+      k = TEXMEM.redo ? "core" : need.find((q) => !S.ok[q]) || (!LVL.on && need.length && back(500) ? need[0] : null);
     if (!k) {
       if (S.held) {
         const d = now() - from;

@@ -77,7 +77,7 @@ const PASSCODE = (() => {
     KEYL = list(WORD, 400),
     PLAYER = obj({
       id: str(/^p[a-z0-9]{1,24}$/),
-      name: (v) => (typeof v === "string" ? v.replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2066-\u2069<>&"'`]/g, "").trim().slice(0, 14) || undefined : undefined),
+      name: (v) => (typeof v === "string" ? v.replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2066-\u2069<>&"'`]/g, "").trim().slice(0, 14) || "Player" : undefined),
       best: PTS, last: PTS, games: int(0, 1e6), chap: int(0, 2),
       hist: list(obj({ t: num(0, 4e12), s: PTS, w: bool, p: int(0, 1) }, ["t", "s", "w"]), 200),
       keys: obj(KEYS),

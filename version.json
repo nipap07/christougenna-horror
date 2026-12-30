@@ -1,5 +1,5 @@
 {
- "v": "4c67787395c1",
+ "v": "94d5fd016e36",
  "files": {
   "assets/fonts/barlow-condensed-600.woff2": "215a93c696f44203",
   "assets/fonts/fell-sc.woff2": "f0f85c4edd2c3dc6",
@@ -88,7 +88,7 @@
   "js/01-models.js": "672c06054fef0895",
   "js/01a-load.js": "94ce7cd17bf3ed70",
   "js/01b-icons.js": "21ed79f6013974ee",
-  "js/01c-texmem.js": "4b8c846d700d4651",
+  "js/01c-texmem.js": "fb02370e99aa6778",
   "js/01d-gputex.js": "bffb567d84537faf",
   "js/02-characters.js": "71c99c90c53803a5",
   "js/02a-cloth.js": "6cd3e873b207899c",
@@ -126,7 +126,7 @@
   "js/13c-noletters.js": "7bcd99a29b5abfc6",
   "js/14-home-menu.js": "71b566844b08c565",
   "js/14b-players.js": "ba63c3c781a43620",
-  "js/14c-move.js": "08c02d1b9d077393",
+  "js/14c-move.js": "9bb14ad35b6544e0",
   "js/15-intro.js": "2cb491cdf9f4aa81",
   "js/15a-house.js": "fd586a093c3c4d13",
   "js/15b-light.js": "1afaf9b1089972ce",
@@ -156,7 +156,7 @@
   "js/33c-heroes.js": "3c6bb0b25b6c26bf",
   "js/34-powers.js": "ddad6b9000e61206",
   "js/40-speed.js": "514d5d8be0c0cbcb",
-  "js/40b-stages.js": "18423dd94112d3b0",
+  "js/40b-stages.js": "c1e55484a0052a77",
   "js/99-start.js": "a3148dc5019f414f",
   "js/99b-install.js": "a02c67184f10518e",
   "js/prep-worker.js": "61a871cd9795e949",
