@@ -84,7 +84,9 @@ window.SG_BOOT = () => Math.min(0.15, (0.15 * document.querySelectorAll("script[
   <canvas id="hCv"></canvas>
   <h1 id="hT">Afterlight</h1>
   <a id="hCr" href="credits.html">Credits</a>
-  <button id="bFull" data-i="expand">Full screen</button>
+  <button id="bFull" data-i="install">INSTALL</button>
+  <button id="bMove" data-i="paste" aria-label="Paste progress"></button>
+  <div id="hOff" data-i="offline" role="img" aria-label="Ready to play offline"></div>
   <img id="hLogo" src="assets/ui/logo.jpg" alt="Afterlight" decoding="async">
   <button id="bMap" data-i="treasure-map">Map</button>
   <div id="hL"><button id="bRoad" data-i="footsteps">Road</button><button id="bPlayers" data-i="three-friends">Players</button><button id="bApp" data-i="clothes">Appearance</button></div>
@@ -93,6 +95,7 @@ window.SG_BOOT = () => Math.min(0.15, (0.15 * document.querySelectorAll("script[
   <div id="hD"></div>
   <div id="plPanel"></div>
   <div id="fsCard"></div>
+  <div id="mvCard" role="dialog" aria-label="Move progress"></div>
   <div id="warnCard" role="dialog" aria-label="Best with headphones. Contains flashing lights and sudden scares."></div>
   <div id="apr">
     <div id="aTabs"><button class="on" data-t="c" data-i="palette">Colors</button><button data-t="f" data-i="cowled">Players</button><button data-t="p" data-i="raven">Pet</button><button data-t="w" data-i="blades">Weapon</button><button id="aBack" class="pri" data-i="check">Done</button></div>
@@ -177,6 +180,7 @@ window.SG_BOOT = () => Math.min(0.15, (0.15 * document.querySelectorAll("script[
 <script src="js/40-speed.js"></script>
 <script src="js/40b-stages.js"></script>
 <script src="js/99-start.js"></script>
+<script src="js/14c-move.js"></script>
 <script src="js/99b-install.js"></script>
 </body>
 </html>

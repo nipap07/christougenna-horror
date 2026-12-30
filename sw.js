@@ -110,7 +110,8 @@ const update = () =>
   })().finally(() => ((look = null), (found = false))));
 
 // Σβήνει ό,τι δεν χρειάζεται ούτε η τρέχουσα έκδοση ούτε κάποια ανοιχτή σελίδα.
-async function tidy() {
+// full: η εγκατεστημένη εφαρμογή κρατά και τις υφές 2K. Στο τέλος κάθε ανοιχτή σελίδα μαθαίνει αν υπάρχουν όλα (have).
+async function tidy(full) {
   await load();
   const open = new Set((await self.clients.matchAll({ includeUncontrolled: true, type: "all" })).map((c) => c.id)),
     keepV = new Set(cur ? [cur.v] : []);
@@ -129,7 +130,10 @@ async function tidy() {
   // η παλιά αποθήκη φεύγει μόλις μεταφερθούν όλα όσα είχε
   // (οι υφές 2K, 5 MB, κρατιούνται μόνο αφού τις ζητήσει μια πίστα)
   const had = new Set((await caches.has(OLD)) ? (await (await caches.open(OLD)).keys()).map((r) => r.url) : []);
-  if (cur && (await bringAll(cur, (f) => !/_2k_/.test(f) || had.has(BASE + f)))) await caches.delete(OLD);
+  if (!cur) return;
+  const ok = await bringAll(cur, (f) => full || !/_2k_/.test(f) || had.has(BASE + f));
+  if (ok) await caches.delete(OLD);
+  if (full) (await self.clients.matchAll({ includeUncontrolled: true, type: "window" })).forEach((c) => c.postMessage({ have: ok }));
 }
 
 self.addEventListener("install", () => self.skipWaiting());
@@ -183,5 +187,5 @@ const kind = async (id) => ((await self.clients.get(id)) || {}).type;
 // Η σελίδα το στέλνει όταν ηρεμήσουν όλα: κατεβαίνουν όσα λείπουν και καθαρίζει ο χώρος.
 self.addEventListener("message", (e) => {
   if (!e.data || !e.data.all) return;
-  e.waitUntil(load().then(async () => ((cur ? null : await update()), tidy())));
+  e.waitUntil(load().then(async () => ((cur ? null : await update()), tidy(!!e.data.full))));
 });

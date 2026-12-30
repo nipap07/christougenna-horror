@@ -1,21 +1,31 @@
 // Το παιχνίδι σαν εφαρμογή: παίζει χωρίς δίκτυο, σε πλήρη οθόνη, και η οθόνη δεν σβήνει όσο παίζεις.
 
+const APP = !!(navigator.standalone || (window.matchMedia && matchMedia("(display-mode: standalone), (display-mode: fullscreen)").matches)); // άνοιξε από το εικονίδιο
+
 // ---- Χωρίς δίκτυο (sw.js) ----
 // Μπαίνει αφού ετοιμαστούν όλοι οι τόποι (ή ένα λεπτό μετά το PLAY), για να μην κλέβει χρόνο από το πρώτο φόρτωμα. Τότε
-// κρατά στο κινητό και όσα δεν ζητήθηκαν ακόμη: χάρτη, πίστες, δεύτερο ήρωα. Με ?nosw σβήνεται μαζί με ό,τι έχει
-// αποθηκεύσει· σε τοπικές δοκιμές (χωρίς https) μένει κλειστή, εκτός αν γράψεις ?sw.
+// κρατά στο κινητό και όσα δεν ζητήθηκαν ακόμη: χάρτη, πίστες, δεύτερο ήρωα. Στην εγκατεστημένη εφαρμογή ζητά και από το
+// κινητό να μην τα σβήνει (persist), κατεβάζει και τις υφές 2K, και μόλις τα έχει όλα ανάβει το σημάδι (#hOff) στην αρχική.
+// Με ?nosw σβήνεται μαζί με ό,τι έχει αποθηκεύσει· σε τοπικές δοκιμές (χωρίς https) μένει κλειστή, εκτός αν γράψεις ?sw.
 {
   const sw = navigator.serviceWorker,
-    q = location.search;
+    q = location.search,
+    off = $("hOff");
   if (sw && /[?&]nosw\b/.test(q)) {
     sw.getRegistrations().then((l) => l.forEach((r) => r.scope.startsWith(location.origin + location.pathname.replace(/[^/]*$/, "")) && r.unregister()));
     if (window.caches) caches.keys().then((l) => l.forEach((k) => k.startsWith("afterlight-") && caches.delete(k)));
   } else if (sw && (location.protocol === "https:" || /[?&]sw\b/.test(q))) {
+    const all = () => sw.ready.then((r) => r.active && r.active.postMessage({ all: 1, full: APP ? 1 : 0 }));
+    sw.addEventListener("message", (e) => {
+      if (APP && off && e.data && e.data.have !== undefined) off.style.display = e.data.have ? "block" : "none";
+    });
     const t = setInterval(() => {
       if (!SPEED.ready || !(STAGE.all() || performance.now() - STAGE.t.play > 60000)) return;
       clearInterval(t);
       sw.register("sw.js").catch(() => {});
-      sw.ready.then((r) => r.active && r.active.postMessage({ all: 1 }));
+      if (APP && navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+      all();
+      addEventListener("online", all); // κόπηκε στη μέση: συνεχίζει με όσα λείπουν
     }, 1000);
   }
 }
@@ -32,24 +42,53 @@
   setInterval(ask, 5000);
 }
 
-// ---- Πλήρης οθόνη στο iPhone ----
-// Το Safari δεν κρύβει τις μπάρες του για μια σελίδα. Κρύβονται μόνο αν το παιχνίδι μπει στην αρχική οθόνη του
-// κινητού, και τότε το iPhone δεν σβήνει και την πρόοδο μετά από επτά μέρες χωρίς παιχνίδι. Το κουμπί δείχνει
-// με εικόνες τα τρία πατήματα: ⋯, κοινοποίηση, προσθήκη στην οθόνη Αφετηρίας.
+// ---- INSTALL ----
+// Μόνο σε κινητό, και μόνο αν δεν είναι ήδη εγκατεστημένο.
+//   iPhone: δεν υπάρχει εντολή εγκατάστασης. Μια κάρτα δείχνει με εικόνες τα πατήματα: ⋯, κοινοποίηση, προσθήκη στην οθόνη
+//   Αφετηρίας. Η εφαρμογή έχει δική της αποθήκη, γι' αυτό όποιος έχει πρόοδο βλέπει πρώτα το κουμπί που την αντιγράφει,
+//   και στο τέλος το ίδιο σημάδι που θα βρει μέσα στην εφαρμογή (#bMove, js/14c-move.js).
+//   Android: ο φυλλομετρητής δίνει το δικό του παράθυρο (beforeinstallprompt)· ως τότε το κουμπί δεν φαίνεται. Η αποθήκη είναι κοινή.
 {
-  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent),
-    app = navigator.standalone || (window.matchMedia && matchMedia("(display-mode: standalone), (display-mode: fullscreen)").matches),
+  const ua = navigator.userAgent,
+    ios = /iPhone|iPod/.test(ua),
+    droid = /Android/.test(ua) && /Mobile/.test(ua),
     b = $("bFull"),
-    c = $("fsCard");
-  if (ios && !app && b && c) {
+    c = $("fsCard"),
+    m = $("bMove");
+  if (!APP && b && ios && c) {
     b.style.display = "inline-flex";
-    const tile = (n) => "<i>" + ICONS.svg(n) + "</i>",
-      nx = ICONS.svg("next", "i-next");
-    c.innerHTML =
-      "<div class=\"plBox\"><button class=\"cls\" aria-label=\"Close\">" + ICONS.svg("x") + "</button>" +
-      tile("dots") + nx + tile("share") + nx + tile("addbox") + nx + "<img src=\"assets/ui/logo-180.png\" alt=\"Add to Home Screen\"></div>";
-    b.onclick = () => (c.style.display = "flex");
-    c.onclick = () => (c.style.display = "none");
+    b.onclick = () => {
+      const tile = (n) => "<i>" + ICONS.svg(n) + "</i>",
+        nx = ICONS.svg("next", "i-next"),
+        mine = typeof PASSCODE !== "undefined" && !PASSCODE.fresh();
+      c.innerHTML =
+        "<div class=\"plBox\"><button class=\"cls\" aria-label=\"Close\">" + ICONS.svg("x") + "</button>" +
+        (mine ? "<button id=\"fsCopy\" aria-label=\"Copy progress\">" + ICONS.svg("copy") + "</button>" + nx : "") +
+        tile("dots") + nx + tile("share") + nx + tile("addbox") + nx + "<img src=\"assets/ui/logo-180.png\" alt=\"Add to Home Screen\">" +
+        (mine ? nx + tile("paste") : "") + "</div>";
+      c.style.display = "flex";
+      if (mine) PASSCODE.wire($("fsCopy"));
+    };
+    c.onclick = (e) => (e.target === c || e.target.closest(".cls")) && (c.style.display = "none");
+  }
+  if (!APP && b && droid) {
+    let ask = null;
+    addEventListener("beforeinstallprompt", (e) => {
+      e.preventDefault();
+      ask = e;
+      b.style.display = "inline-flex";
+    });
+    addEventListener("appinstalled", () => (b.style.display = "none"));
+    b.onclick = () => {
+      if (!ask) return;
+      ask.prompt();
+      ask.userChoice.then(() => ((ask = null), (b.style.display = "none")), () => {});
+    };
+  }
+  // Μέσα στην εφαρμογή του iPhone, όσο δεν υπάρχει καμία πρόοδος: επικόλληση
+  if (APP && ios && m && typeof PASSCODE !== "undefined" && PASSCODE.fresh()) {
+    m.style.display = "inline-flex";
+    m.onclick = () => PASSCODE.in(m);
   }
 }
 
