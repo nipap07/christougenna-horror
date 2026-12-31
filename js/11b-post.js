@@ -211,16 +211,18 @@ const POST = (() => {
       fac: [1.02, 0.99, 0.97, 0.02, 0.0, 0.02],
     },
     now = TONE.house.slice();
-  P.render = function (dt) {
+  // own: άλλη σκηνή στη θέση του κόσμου { scene, cam, ex }, π.χ. το τέρας που σε έπιασε (js/21b-caught.js)
+  P.render = function (dt, own) {
     const E = mEnd.uniforms,
-      pjy = Math.tan((cam.fov * Math.PI) / 360),
-      pjx = pjy * cam.aspect;
+      eye = own ? own.cam : cam,
+      pjy = Math.tan((eye.fov * Math.PI) / 360),
+      pjx = pjy * eye.aspect;
     // ο κόσμος
-    MOOD.before();
+    if (!own) MOOD.before();
     rend.setRenderTarget(rt);
-    rend.render(scene, cam);
-    if (P.peek) P.peek(rt);
-    MOOD.after();
+    rend.render(own ? own.scene : scene, eye);
+    if (P.peek && !own) P.peek(rt);
+    if (!own) MOOD.after();
     {
       // τα πολλαπλά δείγματα δεν χρειάζονται πια: δεν γράφονται στη μνήμη (μεγάλο κέρδος στα κινητά)
       const gl = rend.getContext(),
@@ -236,7 +238,7 @@ const POST = (() => {
       A.d.value = rt.depthTexture;
       px(A.px, ao);
       A.pj.value.set(pjx, pjy);
-      A.nf.value.set(cam.near, cam.far);
+      A.nf.value.set(eye.near, eye.far);
       A.fs.value.set(rt.width, rt.height);
       pass(mAO, ao);
       mBlur.uniforms.a.value = ao.texture;
@@ -270,12 +272,12 @@ const POST = (() => {
     px(E.px, rt);
     E.ax.value.set(0.5 / ao.width, 0.5 / ao.height);
     E.pj.value.set(pjx, pjy);
-    E.nf.value.set(cam.near, cam.far);
-    E.ex.value = rend.toneMappingExposure;
+    E.nf.value.set(eye.near, eye.far);
+    E.ex.value = own ? own.ex : rend.toneMappingExposure;
     E.time.value = (performance.now() / 1000) % 60;
-    E.danger.value = P.danger;
-    E.beam.value = P.beam;
-    E.fog.value = scene.fog ? scene.fog.density : 0;
+    E.danger.value = own ? 0 : P.danger;
+    E.beam.value = own ? 0 : P.beam;
+    E.fog.value = scene.fog && !own ? scene.fog.density : 0;
     E.sh.value = rend.getPixelRatio() > P.pr + 0.05 ? 0.35 : 0;
     E.ak.value = low ? 0 : 1;
     pass(mEnd, null);

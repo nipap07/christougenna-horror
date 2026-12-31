@@ -344,7 +344,7 @@ FEAR.add(
             G.w += dt / Q.warn;
             if ((G.cr -= dt) <= 0) (G.cr = 0.17), stamp(FX.cr, x + U(-0.3, 0.3), z + U(-0.3, 0.3), 0.5 + G.w * 0.75, 2.2, 7), play("tick", 0.8, x, z);
           } else if ((G.cr -= dt) <= 0) (G.cr = 0.3), play("tick", 0.45, x, z);
-          if (G.w >= 1) return plunge(x, z);
+          if (G.w >= 1) return (G.his = false), plunge(x, z);
         } else {
           G.k = Math.max(0, G.k - dt * 1.3);
           G.w = Math.max(0, G.w - dt * 1.6);
@@ -370,7 +370,7 @@ FEAR.add(
         if (q.t <= 0) {
           G.st = null;
           G.s = 0;
-          if (hyp(x - q.x, z - q.z) < I.dodge && LVL.thin(x, z)) return plunge(x, z);
+          if (hyp(x - q.x, z - q.z) < I.dodge && LVL.thin(x, z)) return (G.his = true), plunge(x, z); // τον χτύπησε εκείνος, δεν έσπασε μόνος του ο πάγος
           // παρά τρίχα: σπάει εκεί που στεκόταν
           openHole(q.x, q.z, holeR());
           play("cry", 0.8, q.x, q.z, true);
@@ -451,7 +451,7 @@ FEAR.add(
       fr.style.opacity = Math.max(0, Math.min(1, t * 2.4) * (1 - ss(1.6, 3.2, t)) * 0.95);
       F.step(dt, PL.x, PL.z - OZ, false);
       if (t < 2.95 || hurt >= 0.999) {
-        if (hurt >= 0.999) (climb = false), (LVL.ride = null), PL.set(R.ox, 0, R.oz + OZ), hud(), finish(false);
+        if (hurt >= 0.999) (climb = false), (LVL.ride = null), PL.set(R.ox, 0, R.oz + OZ), hud(), G.his && CAUGHT.by(GREEN.foe), finish(false);
         return false;
       }
       climb = false;

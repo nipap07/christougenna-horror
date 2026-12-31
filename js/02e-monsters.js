@@ -29,15 +29,19 @@ const MON = {
   const finish = (m, rim) => {
     m.skinning = true;
     m.side = THREE.DoubleSide;
-    const uRim = { value: new THREE.Vector3().fromArray(rim || [0.03, 0.055, 0.1]) };
+    const uRust = (m.userData.rust = { value: 0 }), // 1: όποιο κόκκινο έχει η υφή γίνεται καφέ σκουριά (js/21b-caught.js)
+      uRim = { value: new THREE.Vector3().fromArray(rim || [0.03, 0.055, 0.1]) };
     m.onBeforeCompile = (s) => {
       s.uniforms.uRim = uRim;
+      s.uniforms.uRust = uRust;
       s.uniforms.uShock = SHOCK.light; // φως από χαμηλά, μόνο στο απότομο τρόμαγμα (js/08d-shock.js)
-      s.fragmentShader = "uniform vec3 uRim;\nuniform float uShock;\n" + s.fragmentShader;
+      s.fragmentShader = "uniform vec3 uRim;\nuniform float uShock,uRust;\n" + s.fragmentShader;
       s.fragmentShader = s.fragmentShader.replace(
         "#include <emissivemap_fragment>",
         // και μια ακμή φωτός από ψηλά στο χρώμα του καθενός (rim), ώστε να τον ξεχωρίζεις από μακριά στο σκοτάδι
-        "totalEmissiveRadiance += diffuseColor.rgb * max( 0.0, texelRoughness.r - 0.08 ) * 5.0;\n" +
+        "float rustH = max( diffuseColor.r, max( diffuseColor.g, diffuseColor.b ) ), rustS = ( rustH - min( diffuseColor.r, min( diffuseColor.g, diffuseColor.b ) ) ) / max( rustH, 1e-4 );\n" +
+          "diffuseColor.rgb = mix( diffuseColor.rgb, dot( diffuseColor.rgb, vec3( 0.3, 0.59, 0.11 ) ) * mix( vec3( 1.0 ), vec3( 1.45, 0.95, 0.5 ), rustS ), uRust );\n" +
+          "totalEmissiveRadiance += diffuseColor.rgb * max( 0.0, texelRoughness.r - 0.08 ) * 5.0;\n" +
           "float rimF = pow( 1.0 - clamp( dot( normal, normalize( vViewPosition ) ), 0.0, 1.0 ), 3.5 );\n" +
           "totalEmissiveRadiance += uRim * rimF * smoothstep( -0.3, 0.9, ( vec4( normal, 0.0 ) * viewMatrix ).y );\n" +
           "totalEmissiveRadiance += uShock * diffuseColor.rgb * vec3( 2.0, 1.55, 1.25 ) * pow( max( 0.0, dot( normal, normalize( vec3( 0.25, -0.5, 0.75 ) ) ) ), 1.6 );",

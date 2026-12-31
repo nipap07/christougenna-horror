@@ -1148,6 +1148,7 @@ const LVL = (() => {
       f.g.rotation.y += ad(f.g.rotation.y, Math.atan2(vx, vz)) * Math.min(1, dt * 4);
       if (dp < 1.1 && jy < 1 && !f.cool && !POW.safe(f.g)) {
         hurt = Math.min(1, hurt + POW.hp(0.25));
+        if (hurt >= 0.999) CAUGHT.by(f.g);
         f.cool = 5;
         f.chase = 0;
         if (typeof snd === "function") snd(55, 0.7, "sawtooth", 0.5, -30);
@@ -1310,7 +1311,7 @@ const LVL = (() => {
     if (win) L.forget(lv.id);
     else top(), checkpoint();
     $("ov").classList.toggle("lost", !win);
-    $("ot").innerHTML = ICONS.html(win ? lv.goal[0] + " ✓" : hurt >= 0.999 && L.d.mechanic.type === "cold" ? "❄️" : "💀");
+    $("ot").innerHTML = ICONS.html(win ? lv.goal[0] + " ✓" : hurt >= 0.999 && L.d.mechanic.type === "cold" && !CAUGHT.on ? "❄️" : "💀");
     $("op").innerHTML = ICONS.html(
       "<span>★ " + score + "</span><span>" + (POW.marked(lv.id) ? "⚡🏆 " + (LV.rec(lv.id).pb || 0) : "🏆 " + LV.rec(lv.id).best) + "</span>" +
         (L.stars.length ? "<span>" + "⭐".repeat(got) + "☆".repeat(L.stars.length - got) + "</span>" : "") +

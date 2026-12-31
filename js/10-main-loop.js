@@ -1107,6 +1107,7 @@ function loop() {
   SPEED.tick();
   QUAL.tick();
   if (HOME_EL.style.display !== "none") return; // η αρχική οθόνη τα σκεπάζει όλα: δεν ζωγραφίζεται ο χώρος πίσω της
+  if (CAUGHT.on) return CAUGHT.draw(rdt); // ποιος τον έπιασε, στη θέση του κόσμου (js/21b-caught.js)
   LIGHTS.tick(dt);
   {
     // στους σωλήνες, πάνω από μια τρύπα: μικρή εικόνα του δωματίου από κάτω

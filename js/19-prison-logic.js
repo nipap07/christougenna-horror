@@ -780,7 +780,7 @@ function ambStep(dt) {
     walk(f, AMB.t * 14, 1);
     if (d < 2) {
       AMB.ph = 2;
-      scare(true, startPrison);
+      if (!CAUGHT.show(startPrison, f)) scare(true, startPrison); // ο ίδιος ο Στρατηγός (js/21b-caught.js)
     }
   }
 }
