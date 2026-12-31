@@ -69,6 +69,9 @@ const quiet = "tm=1e9;pwT=musT=scareT=blackT=1e9;WATCH.on=false;WATCH.next=1e9;"
   tab(G); G.click("[data-f=giatros]"); G.click("#aForms .hS"); G.click("[data-s=giatros]"); ok("κλειδωμένη εμφάνιση: φαίνεται, δεν διαλέγεται", G.ev("HUMAN.form") === "giatros" && has(G, ".hHow") && now(G) === "plasma" && G.ev("HEROES.look('giatros')") === "giatros2", G.ev("HEROES.look('giatros')"));
   G.ev("ROAD.data().gf.got.push('form.giatros');ROAD.data().gf.at.push(17650);PLAYERS.save();REW.paint()"); G.click("[data-s=giatros]"); G.click("#aForms .hB"); G.click("#aForms .hGo"); ok("διαλέγει εμφάνιση και μετά SELECT: παίζει με αυτήν", now(G) === "giatros", now(G));
   G.click("[data-f=giatros]"); G.click("#aForms .hS"); G.click("[data-s=giatros2]"); ok("του διαλεγμένου αλλάζει αμέσως", now(G) === "giatros2" && app(G).form === "giatros2", now(G)); G.click("#aForms .hB");
+  // MAN / LADY: μόνο στους Common, και η γυναίκα δεν μένει ποτέ σε άλλον
+  G.click("#aForms .hB"); { const L = cards(G).map((b) => b.dataset.f).filter((k) => { G.click("[data-f=" + k + "]"); const h = has(G, ".hM"); G.click("#aForms .hB"); return h; }); ok("MAN / LADY μόνο στους τρεις Common, όχι στην αρχική", L.sort().join() === "elf,reindeer,survivor" && !G.D.document.querySelector("#hBadge") && G.ev("HUMAN.LADY.every((k)=>RARITY.form(k)===1)"), L.join()); }
+  G.click("[data-f=giatros]");
   // αγαπημένος
   G.click("#aForms .hF"); G.click("#aForms .hB"); ok("αγαπημένος: πρώτος, με καρδιά", order(G).startsWith("giatros,survivor,elf") && cards(G)[0].classList.contains("fv") && cards(G).filter((b) => b.classList.contains("fv")).length === 1, order(G));
   G.click("[data-f=elf]"); G.click("#aForms .hF"); G.click("#aForms .hB"); G = await home(T); tab(G); ok("ένας μόνο, και μένει μετά από επανεκκίνηση μαζί με την εμφάνιση", order(G).startsWith("elf,survivor") && G.ev("PLAYERS.cur().fav") === "elf" && now(G) === "giatros2", order(G));

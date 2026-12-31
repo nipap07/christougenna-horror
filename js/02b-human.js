@@ -11,6 +11,7 @@ const HUMAN = {
   ready: false,
   list: [],
   look: { coat: 0x5c7a6d, pants: 0x3f4c61, skin: 0xc68d62 },
+  LADY: ["survivor", "elf", "reindeer"], // η γυναίκα υπάρχει μόνο στους Common (Πέτρος, 31/12)· οι υπόλοιποι έχουν ένα σώμα
 };
 (function () {
   if (!THREE.GLTFLoader) return;
@@ -19,7 +20,8 @@ const HUMAN = {
       // κορίτσι: από το μενού εμφάνισης (αποθηκευμένη επιλογή) ή με ?f στη διεύθυνση
       if (/[?&]f\b/.test(location.search)) return true;
       try {
-        return localStorage.getItem("sg_girl") === "1";
+        const a = JSON.parse(localStorage.getItem("sg_app") || "null");
+        return localStorage.getItem("sg_girl") === "1" && (!a || !a.form || HUMAN.LADY.includes(a.form));
       } catch (e) {
         return false;
       }
@@ -481,6 +483,30 @@ const HUMAN = {
   // Τα χέρια κρέμονται δίπλα στο σώμα, με ίσιο καρπό και την παλάμη προς τον μηρό (Νίκος, 31/12): πριν το δεξί στεκόταν ανοιχτό και ο
   // καρπός έδειχνε το μαχαίρι προς τα έξω. Βρίσκουμε τη στροφή στην όρθια στάση και την ίδια τη δίνουμε και στο περπάτημα και στο τρέξιμο,
   // ώστε το χέρι να μην πηδά όταν ξεκινά ο ήρωας
+  const HANG = {}; // η στροφή της κλείδας, για το άνοιγμα των χεριών στις φαρδιές στολές
+  // Φαρδιά στολή: τα χέρια ανοίγουν τόσες μοίρες, ώστε να μένουν έξω από το ύφασμα (Πέτρος, 31/12)
+  const WIDE = { elf: fem ? 11 : 9, santa: 13, shade: 13 };
+  function widen(set, deg) {
+    const out = {};
+    for (const n in set) {
+      const c = set[n];
+      out[n] = Object.assign(new THREE.AnimationClip(n, c.duration, c.tracks.slice()), { V: c.V, cuts: c.cuts, from: c.from });
+      [["r", -1], ["l", 1]].forEach(([s, x]) => {
+        const turn = (bone, a) => {
+          const i = c.tracks.findIndex((t) => t.name === bone + "_" + s + ".quaternion");
+          if (i < 0 || !HANG[s]) return;
+          const w = HANG[s],
+            f = w.clone().invert().multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), (x * a * Math.PI) / 180)).multiply(w),
+            v = new Float32Array(c.tracks[i].values),
+            e = new THREE.Quaternion();
+          for (let j = 0; j < v.length; j += 4) f.clone().multiply(e.fromArray(v, j)).normalize().toArray(v, j);
+          out[n].tracks[i] = new THREE.QuaternionKeyframeTrack(c.tracks[i].name, c.tracks[i].times, v);
+        };
+        turn("upperarm", deg);
+      });
+    }
+    return out;
+  }
   function hang(set, I) {
     const c0 = set.Idle_Loop,
       V = (x, y, z) => new THREE.Vector3(x, y, z),
@@ -515,6 +541,7 @@ const HUMAN = {
           fix[["upperarm_", "lowerarm_", "hand_"][k] + s] = l.clone().multiply(q[k].clone().invert());
           w.copy(N);
         };
+      HANG[s] = w.clone();
       aim(0, ps("lowerarm"), V(0.13 * x, -1, -0.1));
       aim(1, ps("hand"), V(-0.03 * x, -1, s === "r" ? 0.26 : 0.2));
       const W = w.clone().multiply(q[2]),
@@ -545,10 +572,10 @@ const HUMAN = {
     grasp(I);
     if (real.own && real.own.Idle_Loop && !I.mon) upright(real.own.Idle_Loop, I, fem ? 1.12 : 1.3, fem ? 0.55 : 0.4);
     if (real.own && !I.mon) hang(real.own, I);
-    const key = I.mon ? HUMAN.form.replace("2", "") : "own",
+    const key = I.mon ? HUMAN.form.replace("2", "") : WIDE[HUMAN.form] ? "own." + HUMAN.form : "own",
       k = (I.mon && I.mon.prop && I.mon.prop.thigh_l) || 1;
     if (!SETS[key]) {
-      SETS[key] = Object.assign({}, real[I.mon ? "heavy" : "own"]);
+      SETS[key] = !I.mon && WIDE[HUMAN.form] ? widen(real.own, WIDE[HUMAN.form]) : Object.assign({}, real[I.mon ? "heavy" : "own"]);
       if (k !== 1) {
         const R = I.rest,
           q = R.pelvis.w.clone().multiply(R.pelvis.q),

@@ -579,7 +579,10 @@ const NPC = { list: [], ready: false, on: !/[?&]oldnpc\b/.test(location.search) 
       // λερωμένη ποδιά με στήθος: το στήθος κόβεται πάνω στο πουλόβερ, η φούστα της ακολουθεί τα πόδια
       const c = n.L.apron || 0x8f8771;
       n.wear.bib = c;
-      hang(apronGeo(), c, onLegs(1.04, 0.8, 0.86), { fit: snug(0.016), hips: n.L.hero ? 0 : n.T.lady ? 0.17 : 0.05 });
+      // η ηρωίδα έχει στενότερους γοφούς: με την ποδιά του άντρα η φούστα φούσκωνε και κατάπινε τα χέρια της (Πέτρος, 31/12)
+      const t = n.T.tall,
+        girl = n.L.hero && n.T.lady ? new THREE.Matrix4().makeScale(t * 0.93, t, t * 1.03) : null;
+      hang(apronGeo(), c, onLegs(1.04, 0.8, 0.86), { fit: girl || snug(0.016), hips: n.L.hero ? 0 : n.T.lady ? 0.17 : 0.05 });
       hang(beltGeo(1.02), dark(c, 0.7), onWaist, { fit: snug(0.02) });
     }
     if (n.L.polo) hang(poloGeo(n), n.wear.coat, onNeck(n.J), { fit: new THREE.Matrix4(), raw: 1 }); // ψηλός πλεκτός γιακάς

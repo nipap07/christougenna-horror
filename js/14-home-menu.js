@@ -71,6 +71,7 @@
     HUMAN.setForm(k);
     apply();
     save();
+    if (HUMAN.girl && !HUMAN.LADY.includes(k)) HUMAN.swap(false, $("home").classList.contains("ap") ? "" : undefined);
   }
   function paint() {
     document
@@ -135,21 +136,19 @@
         $("aPanel").scrollTop = 0;
       }),
   );
-  // MAN / LADY στην αρχική οθόνη: η επιλογή αποθηκεύεται και η σελίδα ξαναφορτώνει με το άλλο σώμα.
-  [
-    ["bMan", false],
-    ["bLady", true],
-  ].forEach(([id, girl]) => {
-    const b = $(id);
-    b.classList.toggle("on", !!HUMAN.girl === girl);
-    b.onclick = () => {
-      if (!!HUMAN.girl === girl) return;
-      try {
-        localStorage.setItem("sg_girl", girl ? "1" : "0");
-      } catch (e) {}
-      location.href = location.pathname;
-    };
-  });
+  // MAN / LADY (το κουμπί είναι στη σελίδα κάθε Common παίκτη, js/33c-heroes.js): η επιλογή αποθηκεύεται και η σελίδα
+  // ξαναφορτώνει με το άλλο σώμα. see: ο παίκτης που θα είναι ανοιχτός μετά ("" = οι κάρτες, undefined = η αρχική)
+  HUMAN.swap = (girl, see) => {
+    try {
+      localStorage.setItem("sg_girl", girl ? "1" : "0");
+      if (see !== undefined) sessionStorage.setItem("sg_see", see);
+    } catch (e) {}
+    location.href = location.pathname;
+  };
+  try {
+    // γυναίκα με μορφή που δεν έχει γυναίκα: έμεινε από παλιά έκδοση
+    if (!HUMAN.girl && localStorage.getItem("sg_girl") === "1") localStorage.setItem("sg_girl", "0");
+  } catch (e) {}
   if (HUMAN.setForm) HUMAN.setForm(FORM);
   apply();
   window.SG_FORM = {
