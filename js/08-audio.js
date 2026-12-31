@@ -162,17 +162,79 @@ function stepSnd(d) {
   const n = Math.max(0, 1 - d / 26);
   if (n > 0) knock(0, 62, n * 0.7, 0.42 * Math.pow(n, 1.3), 0.24, "step");
 }
+// Ο ήχος της ήττας (Πέτρος, 31/12): μια κραυγή που ορμά και ανεβαίνει, κι ένα βαρύ χτύπημα που την κόβει στη μέση. Μετά, τίποτα.
+// Γράφεται μία φορά σε έναν μικρό ήχο, ώστε το κόψιμο να είναι ακριβές. Η δύναμή του είναι στα 300 έως 3000 Hz: το ηχείο
+// του κινητού δεν παίζει τα χαμηλά. brief: η ίδια οθόνη δεύτερη φορά στη σειρά, μισή διάρκεια
+const LOSE = {};
+const loseBuf = (brief) => {
+  if (LOSE[brief]) return LOSE[brief];
+  const sr = 32000,
+    cut = brief ? 0.42 : 1.05, // εδώ πέφτει το χτύπημα
+    n = Math.ceil(sr * (cut + 0.6)),
+    b = AC.createBuffer(1, n, sr),
+    a = b.getChannelData(0),
+    V = [311, 331, 466, 659, 698, 988], // κοντινοί τόνοι που τρίβονται μεταξύ τους
+    ph = V.map((_, i) => i),
+    ring = [190, 287, 431, 618, 905, 1370]; // σίδερο που κλείνει
+  let lo = 0,
+    hi = 0,
+    th = 0,
+    top = 0;
+  for (let i = 0; i < n; i++) {
+    const t = i / sr,
+      w = Math.random() * 2 - 1;
+    lo += (w - lo) * 0.42;
+    hi += (lo - hi) * 0.07;
+    const air = lo - hi; // ανάσα, περίπου 350 έως 2700 Hz
+    let y = 0;
+    if (t < cut) {
+      const k = t / cut,
+        up = 1 + 0.16 * k * k + 0.012 * Math.sin(t * 41);
+      for (let j = 0; j < V.length; j++) {
+        ph[j] += (V[j] * up) / sr;
+        const q = ph[j] % 1;
+        y += (q * 2 - 1) * (j < 3 ? 0.2 : 0.13);
+      }
+      const rush = Math.min(1, t / 0.02) * (0.62 + 0.38 * k * k);
+      y = Math.tanh(1.5 * (y + air * 1.1)) * rush * Math.min(1, (cut - t) / 0.004);
+    } else {
+      const u = t - cut;
+      th += (92 * Math.exp(-u * 7) + 38) / sr;
+      y = Math.sin(th * 6.2832) * Math.exp(-u * 9) * 0.9 + air * Math.exp(-u * 26) * 2.6;
+      for (let j = 0; j < ring.length; j++) y += Math.sin(6.2832 * ring[j] * u) * Math.exp(-u * (11 + j * 3)) * 0.24;
+      y = Math.tanh(1.3 * y) * Math.min(1, u / 0.002) * Math.min(1, (n - i) / 400);
+    }
+    a[i] = y;
+    top = Math.max(top, Math.abs(y));
+  }
+  for (let i = 0; i < n; i++) a[i] *= 0.8 / top;
+  return (LOSE[brief] = b);
+};
+function loseSnd(brief) {
+  if (!AC || AC.state !== "running" || mMute) return;
+  const s = AC.createBufferSource(),
+    g = AC.createGain();
+  s.buffer = loseBuf(!!brief);
+  g.gain.value = brief ? 0.6 : 0.85;
+  s.connect(g);
+  g.connect(AOUT());
+  s.sc = "keep";
+  s.start();
+  SOFT.heard(AC.currentTime + s.buffer.duration);
+}
+// big: η ήττα (true), ή "brief" η σύντομη
 function screamSnd(big, how) {
+  if (big) return loseSnd(big === "brief");
   // Βαθύ γρύλισμα που χαμηλώνει, αντί για τις παλιές στριγκές κορυφές στα 900 και 1400 Hz.
   // Το μικρό (το μάτι που ορμά) φουσκώνει σαν γρύλισμα που πλησιάζει· κοφτό μένει μόνο στην ήττα και στην αρχή του κυνηγητού.
-  const d = big ? 1.3 : 0.55,
-    h = how || (big ? "keep" : SOFT.how()),
+  const d = 0.55,
+    h = how || SOFT.how(),
     m = h === "keep" ? 1 : 0.6;
-  noise(big ? 0.65 : 0.3, big ? 0.32 : 0.2 * m, h);
-  snd(120, d, "sawtooth", big ? 0.5 : 0.36 * m, -70, h);
+  noise(0.3, 0.2 * m, h);
+  snd(120, d, "sawtooth", 0.36 * m, -70, h);
   snd(84, d * 1.1, "sawtooth", 0.42 * m, -38, h);
   snd(46, d * 1.2, "sine", 0.6 * m, -14, h);
-  snd(240, big ? 0.65 : 0.3, "triangle", 0.18 * m, -150, h);
+  snd(240, 0.3, "triangle", 0.18 * m, -150, h);
 }
 // Η εικόνα του τρομάγματος: το κόκκινο μάτι (assets/ui/eye.jpg) ορμάει προς την οθόνη μέσα από το
 // σκοτάδι. Αντικατέστησε το παλιό ζωγραφιστό πρόσωπο, που έμοιαζε με καρτούν.

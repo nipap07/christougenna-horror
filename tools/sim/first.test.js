@@ -279,6 +279,12 @@ async function mercy() {
   ok("on the ladder: saved, and still on it", r.saved && !r.dead && !r.moved && r.end && G.ev("climb&&cWall"), brief(r));
   r = await scene({ k: 0, x: 0, z: -10, t: 4, pre: "startPipe(1,-10,1,1);PL.set(TX,PYf,-10);pu=-10;" });
   ok("in the pipe nobody catches him, and the mercy is kept", !r.saved && !r.dead && G.ev("PLAYERS.cur().mercy") === 0, brief(r));
+  // τα λόγια του Θανάτου γραμμένα, και με κλειστό τον ήχο
+  const said = [];
+  G.ev("mMute=true");
+  r = await scene({ k: 1, x: 6, z: 3, each: () => { const q = G.ev("(()=>{const e=document.getElementById('say');return e&&e.className==='on'?e.textContent:''})()"); if (q !== said[said.length - 1]) said.push(q); } });
+  G.ev("mMute=false");
+  ok("his words are written on the screen, also without sound", good(r) && said.filter(Boolean).join("|") === "This time...|I will protect you." && !G.ev("document.getElementById('say').className"), said.join("|"));
   // παύση στη μέση
   r = await scene({ k: 1, x: 6, z: 3, each: (i) => { if (i === 90) { const a = G.ev("state='paused';POW.mt"); for (let q = 0; q < 300; q++) G.frame(); r = [a, G.ev("POW.mt"), G.ev("DEATH.gone")]; G.ev("state='play'"); } } });
   ok("a pause in the middle stops it, and it goes on after", good(r), brief(r));

@@ -820,6 +820,25 @@ html.lvOut #lvIce {
   top: 25%;
   animation-duration: 3.4s;
 }
+/* τα λόγια του Θανάτου (js/34c-first.js) */
+#say {
+  position: fixed;
+  z-index: 6;
+  left: 50%;
+  top: 36%;
+  transform: translateX(-50%);
+  font: 400 clamp(20px, 6.4vh, 30px) / 1.2 var(--title);
+  letter-spacing: 0.04em;
+  color: #e9e2d2;
+  text-shadow: 0 0 3px #000, 0 2px 14px #000, 0 0 26px #000;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.35s;
+}
+#say.on {
+  opacity: 1;
+}
 @keyframes toast {
   0% {
     opacity: 0;

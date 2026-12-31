@@ -157,6 +157,19 @@ const FIRST = (() => {
     s.start();
     return true;
   };
+  // Τα λόγια του γραμμένα, για όποιον παίζει χωρίς ήχο (Πέτρος, 31/12). Μόνη εξαίρεση στο «καθόλου γράμματα». -1: σβήνουν
+  const WORDS = ["This time...", "I will protect you."];
+  let line = null;
+  F.say = (i) => {
+    if (!line) {
+      if (i < 0) return;
+      line = document.createElement("div");
+      line.id = "say";
+      document.body.appendChild(line);
+    }
+    if (i >= 0) line.textContent = WORDS[i];
+    line.className = i >= 0 ? "on" : "";
+  };
   F.quiet = (on) => {
     F.hush = on;
     if (!AC || !mg) return;
