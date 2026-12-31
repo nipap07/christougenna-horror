@@ -1,5 +1,5 @@
 {
- "v": "fc2c8e906606",
+ "v": "be2ba1995ac4",
  "files": {
   "assets/fonts/barlow-condensed-600.woff2": "215a93c696f44203",
   "assets/fonts/fell-sc.woff2": "f0f85c4edd2c3dc6",
@@ -95,7 +95,7 @@
   "js/02-characters.js": "71c99c90c53803a5",
   "js/02a-cloth.js": "6cd3e873b207899c",
   "js/02b-human.js": "0cdfdb624e2d4bfe",
-  "js/02c-npc.js": "3561cc3533e7fac4",
+  "js/02c-npc.js": "365604c0f2ac08d4",
   "js/02d-watcher.js": "2e535a611ec86331",
   "js/02e-monsters.js": "6541464cbe8cfaea",
   "js/02f-looks.js": "ab50affcda7fc24c",
@@ -143,7 +143,7 @@
   "js/20b-ladders.js": "d79ee2e55f512e16",
   "js/20c-body.js": "946f671008212a12",
   "js/21-phase8-home.js": "f7fb5273e991b28e",
-  "js/21b-caught.js": "03aa6184bd2846e6",
+  "js/21b-caught.js": "06e3f84ef6f294d2",
   "js/22-general.js": "387f8e8c68000b35",
   "js/22b-pole.js": "e04eb2badbe868f6",
   "js/30-levels.js": "e033747bb82bc718",

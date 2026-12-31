@@ -174,6 +174,7 @@ const CAUGHT = (() => {
   };
 
   // ---- Αντίγραφο του σώματος ----
+  let claws = null; // τα νύχια της Σκιάς, μία φορά
   let A = null; // { hold, B, base, H, h0, skel }
   const node = (g) => NPC.list.find((n) => n.g === g) || (typeof GREEN !== "undefined" && g === GREEN.foe && GREEN.actor) || null;
   const nameOf = (n) => n.mon || (n.L.kind === "gen" ? "gen" : n.L.kind);
@@ -238,6 +239,59 @@ const CAUGHT = (() => {
       w.add(m);
       m.bind(s, new THREE.Matrix4());
       skel.set(own ? sk0 : m, s);
+    }
+    if (n.L.kind === "shade") {
+      // Στο παιχνίδι τα νύχια της κρέμονται από την παλάμη και φαίνονται από μακριά. Από κοντά πρέπει να φυτρώνουν από τα δάχτυλα:
+      // εκείνα βγαίνουν από το σχήμα και μπαίνουν δέκα καινούργια, δεμένα το καθένα στο τελευταίο κόκαλο του δαχτύλου του.
+      const o = [...to.values()].find((q) => q.isSkinnedMesh && q.geometry.attributes.pbr);
+      if (o) {
+        if (!claws) {
+          const N = o.skeleton.bones.map((q) => q.name),
+            G = o.geometry,
+            si = G.attributes.skinIndex,
+            I = G.index.array,
+            hands = [N.indexOf("hand_l"), N.indexOf("hand_r")],
+            keep = [];
+          for (let i = 0; i < I.length; i += 3) if (!hands.includes(si.getX(I[i]))) keep.push(I[i], I[i + 1], I[i + 2]);
+          const bare = new THREE.BufferGeometry(),
+            nail = new THREE.BufferGeometry(),
+            P = { position: [], normal: [], color: [], pbr: [], skinIndex: [], skinWeight: [] },
+            X = [],
+            c = new THREE.Color(0x4a3f33).convertSRGBToLinear();
+          for (const k in G.attributes) bare.setAttribute(k, G.attributes[k]);
+          bare.setIndex(new THREE.BufferAttribute(new I.constructor(keep), 1));
+          ["_l", "_r"].forEach((q) =>
+            [["index", 0.105], ["middle", 0.12], ["ring", 0.11], ["pinky", 0.085], ["thumb", 0.075]].forEach(([f, len]) => {
+              const b = N.indexOf(f + "_03" + q),
+                tip = b >= 0 && o.skeleton.bones[b].children.find((t) => t.isBone);
+              if (!tip) return;
+              const M = new THREE.Matrix4().copy(o.skeleton.boneInverses[b]).invert(),
+                e = tip.position.clone().applyMatrix4(M),
+                d = e.clone().sub(V().setFromMatrixPosition(M)),
+                k = d.length() / tip.position.length();
+              d.normalize();
+              const g = new THREE.ConeGeometry(0.0062 * k, len * k, 7).applyMatrix4(new THREE.Matrix4().makeRotationFromQuaternion(Q().setFromUnitVectors(V(0, 1, 0), d)));
+              e.addScaledVector(d, (len / 2 - 0.012) * k);
+              g.translate(e.x, e.y, e.z);
+              const at = P.position.length / 3;
+              P.position.push(...g.attributes.position.array);
+              P.normal.push(...g.attributes.normal.array);
+              X.push(...[...g.index.array].map((i) => i + at));
+              for (let i = 0; i < g.attributes.position.count; i++) P.color.push(c.r, c.g, c.b), P.pbr.push(0.45, 0.1), P.skinIndex.push(b, 0, 0, 0), P.skinWeight.push(1, 0, 0, 0);
+            }),
+          );
+          [["position", 3], ["normal", 3], ["color", 3], ["pbr", 2], ["skinWeight", 4]].forEach(([k, z]) => nail.setAttribute(k, new THREE.Float32BufferAttribute(P[k], z)));
+          nail.setAttribute("skinIndex", new THREE.Uint16BufferAttribute(P.skinIndex, 4));
+          nail.setIndex(X);
+          claws = { bare, nail };
+        }
+        const m = new THREE.SkinnedMesh(claws.nail, o.material);
+        o.geometry = claws.bare;
+        m.frustumCulled = false;
+        m.castShadow = true;
+        o.parent.add(m);
+        m.bind(o.skeleton, o.bindMatrix);
+      }
     }
     const list = Object.values(B),
       sk = n.mesh ? n.mesh.skeleton : [...skel.keys()][0],

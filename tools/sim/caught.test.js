@@ -91,7 +91,7 @@ const PHONES = [[568, 320, 0], [667, 375, 0], [736, 414, 0], [812, 375, 62], [84
   // ---- Η Σκιά ----
   G.ev(quiet + house + "AW.forEach(HALL.free);AW.length=0;EYE=0;BUILT(WATCH.q);hurt=.9;PL.set(9,0,-12);WATCH.on=true;WATCH.t=3;WATCH.g.visible=true;WATCH.g.position.set(9.8,0,-12)");
   for (let i = 0; i < 200 && G.ev("state") === "play"; i++) G.frame();
-  ok("Σκιά: αυτή του πήρε την τελευταία ζωή", G.ev("state==='over'&&CAUGHT.on&&CAUGHT.kind==='shade'"), G.ev("CAUGHT.kind+hurt")); await wait(); room("shade", "  Σκιά"); await retry();
+  ok("Σκιά: αυτή του πήρε την τελευταία ζωή", G.ev("state==='over'&&CAUGHT.on&&CAUGHT.kind==='shade'"), G.ev("CAUGHT.kind+hurt")); await wait(); room("shade", "  Σκιά"); ok("  δέκα νύχια, ένα σε κάθε δάχτυλο", G.ev("(()=>{let n=0;CAUGHT.scene.traverse((o)=>{if(o.isSkinnedMesh&&o.geometry.attributes.pbr&&o.geometry.attributes.position.count<400)n=new Set(Array.from(o.geometry.attributes.skinIndex.array).filter((v,i)=>i%4===0)).size});return n})()") === 10); await retry();
   // ---- Κανείς ----
   for (const [n, c, eye] of [["πτώση", "PL.set(9,0,-12);hurt=.9;fallHit(9)", 0], ["βόμβα", "deathBy='bomb';finish(false)", 0], ["κανείς κοντά του", "finish(false)", 1]]) {
     G.ev(quiet + house + "AW.forEach(HALL.free);AW.length=0;EYE=0;WATCH.g.position.set(-9,0,9)"); G.ev(c); await G.run(2.2);
