@@ -366,7 +366,7 @@ const ARMS = (() => {
       HUMAN.list.forEach((I) => {
         if (I.arm || !I.bones || HUMAN.dbg.wrap.children.includes(I.root)) return;
         const h = new THREE.Group();
-        h.position.set(0, 0.09, 0.03);
+        HUMAN.seat(h, I.bones.hand_r);
         I.arm = new THREE.Mesh(knife.geometry, knife.material);
         I.arm.position.set(0, 0, 0.1);
         I.arm.castShadow = true;
