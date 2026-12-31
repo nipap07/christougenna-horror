@@ -570,7 +570,7 @@ const CAUGHT = (() => {
   S.draw = (dt) => {
     if (!S.brief && state !== "over") return void S.stop();
     S.t = (NOW() - t0) / 1000;
-    if (!S.heard && S.t >= DARK()) (S.heard = true), screamSnd(!S.short);
+    if (!S.heard && S.t >= DARK()) (S.heard = true), screamSnd(S.short ? "brief" : true);
     const sz = VW() + "x" + VH();
     // ακίνητη εικόνα: ξαναβγαίνει δύο φορές το δευτερόλεπτο, για αλλαγή μεγέθους ή αν χαθεί η κάρτα γραφικών
     S.still = S.t > 3.1 && !(S.cut && S.t < S.cut + 0.6);
