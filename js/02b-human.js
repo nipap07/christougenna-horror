@@ -386,11 +386,165 @@ const HUMAN = {
       I.clips.Climb_Loop.getClip().tracks.forEach((t) => /^(index|middle|ring|pinky|thumb)_/.test(t.name) && c.tracks.push(new THREE.QuaternionKeyframeTrack(t.name, [0, c.duration], [...t.values.slice(0, 4), ...t.values.slice(0, 4)])));
     }
   };
+  // Όρθιος σαν άνθρωπος: η καταγραφή στέκεται με ανοιχτά πόδια και λυγισμένα γόνατα, και στην οθόνη Appearance έμοιαζε με καβαλάρη
+  // (Νίκος, 31/12). Τα πέλματα έρχονται κάτω από τους γοφούς, η λεκάνη ανεβαίνει όσο χωρά, και τα γόνατα κοιτούν όπου και τα πέλματα.
+  // Το βάρος που αλλάζει πόδι και η ανάσα μένουν. wide: απόσταση των αστραγάλων σε αποστάσεις γοφών, turn: πόσο κλείνουν οι μύτες
+  function upright(c, I, wide, turn) {
+    const b = I.bones,
+      V3 = THREE.Vector3,
+      QN = THREE.Quaternion,
+      get = (n) => c.tracks.find((t) => t.name === n),
+      names = ["pelvis"].concat(...["l", "r"].map((s) => ["thigh_" + s, "calf_" + s, "foot_" + s])),
+      Q = names.map((n) => get(n + ".quaternion")),
+      P = get("pelvis.position");
+    if (c.up || !P || Q.some((t) => !t)) return;
+    c.up = true;
+    I.root.updateMatrixWorld(true);
+    const M = I.root.matrixWorld.clone().invert().multiply(b.pelvis.parent.matrixWorld),
+      m0 = new V3(),
+      q0 = new QN(),
+      k0 = new V3();
+    M.decompose(m0, q0, k0);
+    const N = Math.max(8, Math.round(c.duration * 8)),
+      times = new Float32Array(N + 1).map((_, i) => (c.duration * i) / N),
+      IQ = Q.map((t) => t.createInterpolant(new Float32Array(4))),
+      IP = P.createInterpolant(new Float32Array(3)),
+      off = (n) => b[n].position.clone().multiplyScalar(k0.x),
+      F = [];
+    for (let i = 0; i <= N; i++) {
+      const t = times[i],
+        q = IQ.map((e) => new QN().fromArray(e.evaluate(t))),
+        f = { p: new V3().fromArray(IP.evaluate(t)).applyMatrix4(M), q: q0.clone().multiply(q[0]), L: [] };
+      ["l", "r"].forEach((s, j) => {
+        const T = f.q.clone().multiply(q[1 + j * 3]),
+          C = T.clone().multiply(q[2 + j * 3]),
+          H = off("thigh_" + s).applyQuaternion(f.q).add(f.p),
+          K = off("calf_" + s).applyQuaternion(T).add(H);
+        f.L.push({ H, K, A: off("foot_" + s).applyQuaternion(C).add(K), T, C, F: C.clone().multiply(q[3 + j * 3]) });
+      });
+      F.push(f);
+    }
+    const len = (n) => off(n).length(),
+      up = new V3(0, 1, 0),
+      f0 = F[0].L,
+      mid = (f0[0].A.x + f0[1].A.x) / 2,
+      hips = Math.abs(f0[0].H.x - f0[1].H.x),
+      G = ["l", "r"].map((s, j) => {
+        const e = f0[j],
+          side = Math.sign(e.H.x - f0[1 - j].H.x),
+          toe = off("ball_" + s).applyQuaternion(e.F),
+          yaw = Math.atan2(toe.x, toe.z);
+        return { dx: mid + (side * hips * wide) / 2 - e.A.x, r: new QN().setFromAxisAngle(up, -yaw * turn), yaw: yaw * (1 - turn), a: len("calf_" + s), b: len("foot_" + s) };
+      });
+    let lift = 9;
+    F.forEach((f) => f.L.forEach((e, j) => {
+      e.A2 = e.A.clone().setX(e.A.x + G[j].dx);
+      const r = (G[j].a + G[j].b) * 0.994;
+      lift = Math.min(lift, e.A2.y - e.H.y + Math.sqrt(Math.max(0, r * r - (e.H.x - e.A2.x) ** 2 - (e.H.z - e.A2.z) ** 2)));
+    }));
+    const out = Q.map(() => new Float32Array(4 * (N + 1))),
+      basis = (d, h) => new QN().setFromRotationMatrix(new THREE.Matrix4().makeBasis(d, h, d.clone().cross(h))),
+      pt = P.values.slice(),
+      lv = new V3(0, lift, 0).applyQuaternion(q0.clone().invert()).divideScalar(k0.x);
+    for (let i = 0; i < pt.length; i += 3) (pt[i] += lv.x), (pt[i + 1] += lv.y), (pt[i + 2] += lv.z);
+    F.forEach((f, i) => {
+      f.L.forEach((e, j) => {
+        const g = G[j],
+          hinge = (H, A, pole) => A.clone().sub(H).normalize().cross(pole).normalize(),
+          h0 = hinge(e.H, e.A, e.K.clone().sub(e.H)),
+          H = e.H.clone().setY(e.H.y + lift),
+          n = e.A2.clone().sub(H),
+          d = Math.min(n.length(), (g.a + g.b) * 0.9995);
+        n.normalize();
+        const w = new V3(Math.sin(g.yaw), 0, Math.cos(g.yaw)),
+          x = (g.a * g.a - g.b * g.b + d * d) / (2 * d);
+        w.addScaledVector(n, -w.dot(n)).normalize();
+        const K = H.clone().addScaledVector(n, x).addScaledVector(w, Math.sqrt(Math.max(0, g.a * g.a - x * x))),
+          h1 = hinge(H, e.A2, w),
+          go = (q, d0, d1) => basis(d1.normalize(), h1).multiply(basis(d0.normalize(), h0).invert()).multiply(q),
+          T = go(e.T, e.K.clone().sub(e.H), K.clone().sub(H)),
+          C = go(e.C, e.A.clone().sub(e.K), e.A2.clone().sub(K)),
+          put = (k, a, q) => a.clone().invert().multiply(q).normalize().toArray(out[k], i * 4);
+        put(1 + j * 3, f.q, T);
+        put(2 + j * 3, T, C);
+        put(3 + j * 3, C, g.r.clone().multiply(e.F));
+      });
+    });
+    for (let k = 1; k < 7; k++) {
+      const o = out[k];
+      for (let i = 4; i < o.length; i += 4) if (o[i] * o[i - 4] + o[i + 1] * o[i - 3] + o[i + 2] * o[i - 2] + o[i + 3] * o[i - 1] < 0) for (let j = 0; j < 4; j++) o[i + j] *= -1;
+      c.tracks[c.tracks.indexOf(Q[k])] = new THREE.QuaternionKeyframeTrack(names[k] + ".quaternion", times, o);
+    }
+    c.tracks[c.tracks.indexOf(P)] = new THREE.VectorKeyframeTrack("pelvis.position", P.times, pt);
+    c.lift = lift;
+  }
+  // Τα χέρια κρέμονται δίπλα στο σώμα, με ίσιο καρπό και την παλάμη προς τον μηρό (Νίκος, 31/12): πριν το δεξί στεκόταν ανοιχτό και ο
+  // καρπός έδειχνε το μαχαίρι προς τα έξω. Βρίσκουμε τη στροφή στην όρθια στάση και την ίδια τη δίνουμε και στο περπάτημα και στο τρέξιμο,
+  // ώστε το χέρι να μην πηδά όταν ξεκινά ο ήρωας
+  function hang(set, I) {
+    const c0 = set.Idle_Loop,
+      V = (x, y, z) => new THREE.Vector3(x, y, z),
+      QN = THREE.Quaternion;
+    if (!c0 || c0.hung) return;
+    c0.hung = true;
+    I.root.updateMatrixWorld(true);
+    const local = (n) => {
+        const t = c0.tracks.find((t) => t.name === n + ".quaternion");
+        return t ? new QN().fromArray(t.createInterpolant(new Float32Array(4)).evaluate(0.4)) : I.bones[n].quaternion.clone();
+      },
+      world = (b) => {
+        if (b === I.root) return new QN();
+        return world(b.parent).multiply(I.bones[b.name] === b ? local(b.name) : b.quaternion);
+      },
+      face = (f, r) => {
+        f = f.clone().normalize();
+        r = r.clone().addScaledVector(f, -r.dot(f)).normalize();
+        return new QN().setFromRotationMatrix(new THREE.Matrix4().makeBasis(f, r, f.clone().cross(r)));
+      };
+    [["r", -1], ["l", 1]].forEach(([s, x]) => {
+      const U = I.bones["upperarm_" + s],
+        ps = (n) => I.bones[n + "_" + s].position,
+        q = ["upperarm_", "lowerarm_", "hand_"].map((n) => local(n + s)),
+        w = world(U.parent),
+        fix = {},
+        aim = (k, off, d) => {
+          const W = w.clone().multiply(q[k]),
+            now = off.clone().applyQuaternion(W).normalize(),
+            N = new QN().setFromUnitVectors(now, d.normalize()).multiply(W),
+            l = w.clone().invert().multiply(N);
+          fix[["upperarm_", "lowerarm_", "hand_"][k] + s] = l.clone().multiply(q[k].clone().invert());
+          w.copy(N);
+        };
+      aim(0, ps("lowerarm"), V(0.13 * x, -1, -0.1));
+      aim(1, ps("hand"), V(-0.03 * x, -1, s === "r" ? 0.26 : 0.2));
+      const W = w.clone().multiply(q[2]),
+        old = face(ps("middle_01").clone().applyQuaternion(W), ps("index_01").clone().sub(ps("pinky_01")).applyQuaternion(W)),
+        N = face(V(-0.04 * x, -1, s === "r" ? -0.12 : 0.02), V((s === "r" ? 0.07 : -0.12) * x, 0, 1)).multiply(old.invert()).multiply(W);
+      fix["hand_" + s] = w.clone().invert().multiply(N).multiply(q[2].clone().invert());
+      for (const n in set) set[n].tracks.forEach((t, i) => {
+        const f = fix[t.name.replace(".quaternion", "")];
+        if (!f) return;
+        const v = new Float32Array(t.values),
+          e = new QN();
+        for (let j = 0; j < v.length; j += 4) f.clone().multiply(e.fromArray(v, j)).normalize().toArray(v, j);
+        set[n].tracks[i] = new THREE.QuaternionKeyframeTrack(t.name, t.times, v);
+      });
+    });
+  }
+  // Η λαβή κάθεται μέσα στη χούφτα, κάτω από τα δάχτυλα, και η λεπίδα γέρνει λίγο μπροστά και κάτω. Το μέτρο το δίνει το ίδιο το χέρι
+  HUMAN.seat = (h, hand) => {
+    const m = hand.children.find((b) => /^middle_01/.test(b.name)),
+      L = m ? m.position.y : 0.115;
+    h.rotation.x = -0.35;
+    h.position.set(-0.3 * L, 0.8 * L - 0.014, -0.034);
+  };
   // Οι κινήσεις του ήρωα για αυτό που φορά. Οι μορφές έχουν άλλους γοφούς: η λεκάνη ανεβαίνει όσο κατέβηκαν τα πόδια.
   const SETS = {};
   function gaits(I) {
     if (!real) return;
     grasp(I);
+    if (real.own && real.own.Idle_Loop && !I.mon) upright(real.own.Idle_Loop, I, fem ? 1.12 : 1.3, fem ? 0.55 : 0.4);
+    if (real.own && !I.mon) hang(real.own, I);
     const key = I.mon ? HUMAN.form.replace("2", "") : "own",
       k = (I.mon && I.mon.prop && I.mon.prop.thigh_l) || 1;
     if (!SETS[key]) {
@@ -650,7 +804,7 @@ const HUMAN = {
       // Ό,τι κρατά ο ήρωας περνά στο πραγματικά δεξί χέρι του μοντέλου (hand_r), γιατί με αυτό
       // χτυπά η έτοιμη κίνηση της επίθεσης.
       const hold = new THREE.Group();
-      hold.position.set(0, 0.09, 0.03);
+      HUMAN.seat(hold, g.getObjectByName("hand_r"));
       g.getObjectByName("hand_r").add(hold);
       [knife, PRH].forEach((m) => {
         m.position.set(0, 0, m === knife ? 0.1 : 0.22);

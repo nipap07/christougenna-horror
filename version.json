@@ -1,5 +1,5 @@
 {
- "v": "4f60533f8716",
+ "v": "3c7331a7b254",
  "files": {
   "assets/fonts/barlow-condensed-600.woff2": "215a93c696f44203",
   "assets/fonts/fell-sc.woff2": "f0f85c4edd2c3dc6",
@@ -104,7 +104,7 @@
   "js/01d-gputex.js": "bffb567d84537faf",
   "js/02-characters.js": "71c99c90c53803a5",
   "js/02a-cloth.js": "6cd3e873b207899c",
-  "js/02b-human.js": "0cdfdb624e2d4bfe",
+  "js/02b-human.js": "374682acbeef6194",
   "js/02c-npc.js": "365604c0f2ac08d4",
   "js/02d-watcher.js": "2c13c8484c01d462",
   "js/02e-monsters.js": "6541464cbe8cfaea",
@@ -167,7 +167,7 @@
   "js/32-rewards.js": "f8f3f84db518cf87",
   "js/33-road.js": "7a032f01234d9865",
   "js/33a-gifts.js": "3b234fb2634fe846",
-  "js/33a1-weapons.js": "14db30ff7184cfed",
+  "js/33a1-weapons.js": "7ff5afee9c9eeced",
   "js/33b-road-view.js": "9e134f339a64114d",
   "js/33c-heroes.js": "585aaa474c93d267",
   "js/34-powers.js": "1f7052827c3b8c6a",
