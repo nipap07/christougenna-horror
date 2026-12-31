@@ -52,6 +52,7 @@ try {
 LOAD.rank = (url) => {
   const c = LOAD.cap(); // μέσα σε πίστα ο Θάνατος κατεβαίνει μαζί με τα δικά της: τον καλεί ο παίκτης εκεί (js/02h-death.js)
   if (c < 1e9 && LOAD.NEED.form.test(url)) return c;
+  if (LOAD.soon && LOAD.NEED.form.test(url)) return LOAD.order.indexOf("mon") + 0.5; // θα τον χρειαστεί στην πρώτη νύχτα (js/34c-first.js)
   const i = LOAD.order.findIndex((k) => LOAD.NEED[k].test(url));
   return i < 0 ? (Object.values(LOAD.NEED).some((r) => r.test(url)) ? 90 : 0) : i;
 };

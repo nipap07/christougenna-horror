@@ -164,10 +164,12 @@ const GUARD = (() => {
     const s = G.slot < 0 ? 1 : -Math.sign(SLOT[G.slot][0]), v = Math.min(1, hyp(pvx, pvz) / 3);
     return camYaw - s * (2.25 - 0.55 * v);
   };
-  G.start = (x, y, z, real) => {
+  // late: τόσο αργότερα αρχίζουν οι κακοί να φεύγουν (η χάρη του πρώτου πιασίματος, POW.mercy)
+  G.start = (x, y, z, real, late = 0) => {
     Object.assign(G, { on: true, mode: real ? "cmd" : "sil", solid: true, real, x, y, z, slot: -1, push: 0 });
     if (real === null) (G.mode = "away"), (G.solid = false);
-    t = tick = tFit = tBest = bad = cover = vx = vz = pvx = pvz = yT = avoid = ready = 0;
+    t = -late;
+    tick = tFit = tBest = bad = cover = vx = vz = pvx = pvz = yT = avoid = ready = 0;
     wait = real === null ? 0.3 : 0;
     last = -1;
     ox = PL.x;
@@ -230,9 +232,10 @@ const GUARD = (() => {
 
   // ---- Δέκα φορές το δευτερόλεπτο: πού χωρά, τι κρύβει, αν έμεινε πίσω ----
   function check() {
+    if (POW.hold) return; // η σκηνή του πρώτου πιασίματος
     if (POW.scene()) return G.hide();
     const up = climb || cPipe || !!onR, lost = up || Math.abs(PL.y - jy - G.y) > 0.5, here = G.mode === "on" || G.mode === "cmd", d = hyp(PL.x - G.x, PL.z - G.z);
-    if (here && POW.on < 0.95) {
+    if (here && POW.left() < 0.95) {
       G.mode = "end";
       outT = 0.35;
       return DEATH.leave();
@@ -255,7 +258,7 @@ const GUARD = (() => {
       if ((tFit += 0.1) > 0.5) (tFit = 0), DEATH.fit(DEATH.room(G.x, G.y, G.z, G.yaw, list()));
       return;
     }
-    if (G.mode !== "away" || POW.on < 1.8 || up || t < POW.N.shade.flee || (wait -= 0.1) > 0) return void (ready = 0);
+    if (G.mode !== "away" || POW.left() < 1.8 || up || t < POW.N.shade.flee || (wait -= 0.1) > 0) return void (ready = 0);
     if (DEATH.state !== "ready" || POW.sil()) return; // το μοντέλο κατεβαίνει ακόμη, ή η σιλουέτα δεν έχει φύγει
     G.y = PL.y - jy;
     const i = best(false);

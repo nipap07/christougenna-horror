@@ -544,7 +544,7 @@ function tickX(dt) {
         f.g.rotation.y = Math.atan2(dx, dz);
         if (dd > 1.5) {
           evzMove(f, dx, dz, dd, eyed ? 0.9 : 2.2, dt);
-        } else if (state === "play" && !POW.safe(f.g) && !POW.caught()) finish(false);
+        } else if (state === "play" && !POW.safe(f.g) && !POW.caught(f.g)) finish(false);
       }
     });
     if (awT <= 0) {
