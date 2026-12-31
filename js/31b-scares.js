@@ -71,6 +71,7 @@ const FEAR = (() => {
       if (done.has(id)) return false;
       done.add(id);
       F.log.push([+F.t.toFixed(2), id]);
+      if (id === "run") DREAD.charge(); // αρχή του τελικού κυνηγητού (js/08e-dread.js)
       f && f();
       return true;
     };
@@ -143,7 +144,7 @@ const FEAR = (() => {
       F.cue = F.t;
     }
     if (danger) F.heard++;
-    return VOICE.play(VOICE.B["f_" + k] ? "f_" + k : k, vol, pan * 0.85);
+    return VOICE.play(VOICE.B["f_" + k] ? "f_" + k : k, vol, pan * 0.85, danger ? "keep" : ""); // ό,τι δεν προειδοποιεί φουσκώνει
   };
   const cues = (dt) =>
     side.forEach((q) => {

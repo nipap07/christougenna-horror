@@ -246,9 +246,10 @@ const DEATH = { FORM: "shade", FILE: "assets/models/death.glb", T: { rise: 0.9, 
   }
   DEATH.room = room;
 
-  // ---- Ήχος από το συνθεσάιζερ του παιχνιδιού: βαθιά ανάσα, μία καμπάνα στη διαταγή ----
+  // ---- Ήχος: του Πέτρου (js/08e-dread.js). Ανάσα, δρεπάνι, και η καμπάνα ακριβώς στη διαταγή. Ώσπου να κατέβει, το συνθεσάιζερ ----
   const sound = (k) => {
     if (opt && opt.mute) return;
+    if (typeof DREAD !== "undefined" && DREAD.death(k, !opt || opt.auto !== false ? T.rise + T.reach : 0)) return;
     if (k === "breath") {
       if (!AC || AC.state !== "running" || mMute || state === "paused") return;
       const t = AC.currentTime, d = 1.5, n = (AC.sampleRate * d) | 0, b = AC.createBuffer(1, n, AC.sampleRate), a = b.getChannelData(0), s = AC.createBufferSource(), f = AC.createBiquadFilter(), g = AC.createGain();
@@ -264,12 +265,13 @@ const DEATH = { FORM: "shade", FILE: "assets/models/death.glb", T: { rise: 0.9, 
       g.gain.exponentialRampToValueAtTime(0.0001, t + d);
       s.connect(f);
       f.connect(g);
-      g.connect(AC.destination);
+      g.connect(AOUT());
       s.start(t);
       snd(52, 1.3, "sine", 0.4, -16);
     } else if (k === "bell") [[98, 3.2, 0.34], [196.5, 2.6, 0.2], [233, 2.2, 0.15], [294, 1.7, 0.1], [392, 1.3, 0.07], [527, 0.8, 0.045]].forEach(([f, d, v]) => snd(f, d, "sine", v, -1.5));
     else snd(74, 0.9, "sine", 0.3, -34), noise(0.7, 0.07);
   };
+  DEATH.sound = sound;
 
   // ---- Στάση ----
   // Το σχήμα είναι φτιαγμένο στη στάση της διαταγής (γωνίες 0). Όλες οι γωνίες είναι στους άξονες του σώματος.

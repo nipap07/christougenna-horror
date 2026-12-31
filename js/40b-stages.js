@@ -410,6 +410,7 @@ const STAGE = (() => {
     LOAD.pump();
     if (!S.off) {
       sounds();
+      DREAD.load(); // μετά το PLAY, ποτέ πριν
       report();
     }
   };

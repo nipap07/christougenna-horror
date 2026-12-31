@@ -32,7 +32,7 @@ const WATCH = (() => {
     W.on = true;
     W.t = 0;
     W.sd = W.ld = 0;
-    if (typeof snd === "function") snd(46, 1.4, "sine", 0.22, -6);
+    if (!DREAD.instead("exhale")) snd(46, 1.4, "sine", 0.22, -6);
     return true;
   };
   W.tick = function (dt) {

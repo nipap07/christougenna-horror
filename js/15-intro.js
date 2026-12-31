@@ -354,12 +354,12 @@ function startIntroMusic() {
   const lp = AC.createBiquadFilter();
   lp.type = "lowpass";
   lp.frequency.value = 1800;
-  g.connect(AC.destination);
+  g.connect(AOUT());
   g.connect(d);
   d.connect(lp);
   lp.connect(fb);
   fb.connect(d);
-  lp.connect(AC.destination);
+  lp.connect(AOUT());
   IM.g = g;
   const CH = [
       [110, 164.8, 220, 261.6],
@@ -795,8 +795,8 @@ function outsideStep(dt) {
     INT.t += dt;
     if (INT.t > 2.6 || PL.z < 121.8) {
       INT.p = 11;
-      screamSnd(false);
-      noise(0.5, 0.5);
+      screamSnd(false, "keep"); // αρχίζει να σε κυνηγά: μένει κοφτό
+      noise(0.5, 0.5, "keep");
       say("RUN! Back inside!", 3000);
     }
   } else if (INT.p === 11) {
