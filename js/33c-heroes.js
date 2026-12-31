@@ -3,7 +3,7 @@
 //
 // ΤΡΕΙΣ ΟΘΟΝΕΣ, μία δουλειά η καθεμιά:
 //   κάρτες       ποιον κοιτάμε. Πρώτος ο αγαπημένος, μετά με τη σειρά της σπανιότητας (js/31f-rarity.js)
-//   σελίδα       SELECT, καρδιά, Skins, και μια θέση για την ιδιότητά του. Κλειδωμένος: στη θέση του SELECT ο τρόπος που κερδίζεται
+//   σελίδα       SELECT, καρδιά, MAN / LADY (μόνο στους Common), Skins, και μια θέση για την ιδιότητά του. Κλειδωμένος: στη θέση του SELECT ο τρόπος που κερδίζεται
 //   εμφανίσεις   η κανονική και η σκοτεινή. Το πάτημα σε μια ανοιχτή τη διαλέγει αμέσως
 // Στο βάθρο φαίνεται πάντα αυτός που κοιτάμε (SG_FORM.show), χωρίς να διαλεχτεί. Το μοντέλο ενός τέρατος κατεβαίνει μόνο τότε.
 //
@@ -35,13 +35,14 @@ const HEROES = (() => {
     face = (k) => {
       const i = PIC.indexOf(k),
         m = ["santa2", "shade2"].indexOf(k); // οι σκοτεινές τους έχουν δική τους εικόνα (assets/ui/mythic_c.webp)
-      if (m >= 0) return "<i class=\"pt_ myP\" style=\"--i:" + m + ";--r:" + (HUMAN.girl ? 1 : 0) + "\"></i>";
-      return i < 0 ? "<i class=\"pt_ lkP\" style=\"--i:" + REW.MONS.indexOf(base(k)) + ";--r:" + (F[k].of ? 1 : 0) + "\"></i>" : "<i class=\"pt_ fcP\" style=\"--i:" + i + ";--r:" + (HUMAN.girl ? 1 : 0) + "\"></i>";
+      if (m >= 0) return "<i class=\"pt_ myP\" style=\"--i:" + m + ";--r:0\"></i>";
+      return i < 0 ? "<i class=\"pt_ lkP\" style=\"--i:" + REW.MONS.indexOf(base(k)) + ";--r:" + (F[k].of ? 1 : 0) + "\"></i>" : "<i class=\"pt_ fcP\" style=\"--i:" + i + ";--r:" + fm(k) + "\"></i>";
     },
     heart = () => "<svg class=\"ic hrt\" viewBox=\"0 0 512 512\" aria-hidden=\"true\"><path d=\"" + HEART + "\"/></svg>",
     // General και Shadow έχουν σχεδόν την ίδια κουκούλα: στη σιλουέτα τους μένουν τα μάτια, κεχριμπαρένια λοξά και άσπρα στρογγυλά
-    eyes = (k) => (k === "santa" || k === "shade" ? "<i class=\"ey_" + (k === "santa" ? " am" : "") + (HUMAN.girl ? " la" : "") + "\"></i>" : ""),
+    eyes = (k) => (k === "santa" || k === "shade" ? "<i class=\"ey_" + (k === "santa" ? " am" : "") + "\"></i>" : ""),
     lock = "<i class=\"lkI\">" + ICONS.html("🔒") + "</i>",
+    fm = (k) => (HUMAN.girl && HUMAN.LADY.includes(k) ? 1 : 0), // γυναίκα μόνο στους Common
     long = (k) => (name(k).length > 12 ? " lg" : ""), // μεγάλο όνομα (The Deathbringer): δύο σειρές στην κάρτα, μικρότερα γράμματα στη σελίδα
     power = (k) => {
       const w = typeof POWERS === "undefined" ? null : POWERS,
@@ -85,6 +86,7 @@ const HEROES = (() => {
       (many.length > 1 ? "<button class=\"hS\">" + ICONS.svg("drama-masks") + "Skins<u>" + many.filter(REW.has).length + "/" + many.length + "</u></button>" : "") +
       (own ? "<button class=\"hF" + (P().fav === at ? " on" : "") + "\" aria-label=\"Favourite\" aria-pressed=\"" + (P().fav === at) + "\">" + heart() + "</button>" : "") +
       power(at) +
+      (HUMAN.LADY.includes(at) ? "<div class=\"hM\" role=\"group\">" + [["0", "Man"], ["1", "Lady"]].map((q) => "<button data-g=\"" + q[0] + "\" class=\"" + (+q[0] === fm(at) ? "on" : "") + "\" aria-pressed=\"" + (+q[0] === fm(at)) + "\">" + q[1] + "</button>").join("") + "</div>" : "") +
       "</div>" +
       (own ? "<button class=\"hGo " + (on ? "is" : "pri") + "\">" + ICONS.svg("check") + (on ? "Selected" : "Select") + "</button>" : "<div class=\"hHow\">" + REW.how(at) + "</div>") +
       "</div>"
@@ -134,6 +136,12 @@ const HEROES = (() => {
     const b = e.target.closest("button");
     if (!b) return;
     if (b.dataset.f) return go(b.dataset.f);
+    if (b.dataset.g) {
+      // αλλάζει σώμα: διαλέγεται αυτός ο παίκτης και ξανανοίγει η σελίδα του
+      if (+b.dataset.g === fm(at)) return;
+      window.SG_PICK(look(at)), wear(window.SG_FORM.now());
+      return HUMAN.swap(b.dataset.g === "1", at);
+    }
     if (b.dataset.s) {
       const k = b.dataset.s;
       if (REW.has(k)) {
@@ -167,4 +175,16 @@ const HEROES = (() => {
     get at() { return at; },
   };
 })();
-addEventListener("DOMContentLoaded", () => REW.paint());
+addEventListener("DOMContentLoaded", () => {
+  REW.paint();
+  // μετά από MAN / LADY: πίσω εκεί που ήταν
+  let k = null;
+  try {
+    k = sessionStorage.getItem("sg_see");
+    sessionStorage.removeItem("sg_see");
+  } catch (e) {}
+  if (k === null || (k && !HEROES.ORDER.includes(k))) return;
+  $("bApp").click();
+  document.querySelector("#aTabs [data-t=f]").click();
+  if (k) HEROES.go(k);
+});
