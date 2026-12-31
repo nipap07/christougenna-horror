@@ -14,6 +14,8 @@
 //   POW.wd(dt)      ο χρόνος του κόσμου: 0 όσο ο Priest τον έχει σταματήσει
 //   POW.safe(g)     αυτός ο εχθρός δεν μπορεί να αγγίξει τώρα τον παίκτη (χρόνος, φωτιά ανάμεσά τους, διαταγή, άλμα)
 //   POW.caught()    τον έπιασαν: true αν ο Butcher άντεξε      POW.hp(v)  πόση ζωή κόβει ένα χτύπημα v (0-1 των 100)
+//   POW.mercy(g)    το πρώτο πιάσιμο που θα τον σκότωνε: true αν τον έσωσε ο Θάνατος (μία φορά για κάθε παίκτη, στο σπίτι του Πόλου)
+//   POW.hold        true όσο κρατά εκείνη η σκηνή: ο παίκτης δεν κινείται   POW.left()  πόσο μένει ακόμη ο φύλακας
 //   POW.heal(v)     πόση ζωή δίνει πίσω ένα v                   POW.life   η ζωή του: 100, Butcher 200, Mythic Butcher 250
 //   POW.pace()      πόσο πιο γρήγορα ή αργά κινείται            POW.fly(dt)  true όσο το άλμα κρατά τον έλεγχο του σώματος
 // Τίποτα δεν αποθηκεύεται, εκτός από το σημάδι pw στο πέρασμα που παίζεται (τα ρεκόρ του μένουν χωριστά, js/32-rewards.js).
@@ -51,7 +53,7 @@ const POW = (() => {
   let E = {};
   const OZ = 400,
     hyp = Math.hypot,
-    S = { N, M, eff, life: 100, form: "", key: "", on: 0, cd: 0, cdMax: 1, stop: false, order: 0, grace: 0, wound: 0, stag: 0, fast: false, two: false, air: false, oil: [], burn: 0, flee: 0, gone: false, scared: false, hid: [], log: [] };
+    S = { N, M, eff, life: 100, form: "", key: "", on: 0, cd: 0, cdMax: 1, stop: false, order: 0, grace: 0, wound: 0, stag: 0, fast: false, two: false, air: false, oil: [], burn: 0, flee: 0, gone: false, scared: false, hid: [], log: [], mer: 0, mt: 0, hold: false };
   const house = () => !INT.on && !PRI.on,
     yard = () => INT.on && !LVL.on;
 
@@ -75,7 +77,7 @@ const POW = (() => {
   const hero = () => (window.SG_FORM ? (N[base(SG_FORM.now())] ? base(SG_FORM.now()) : "") : "");
   // Σκηνές της ιστορίας: διάλογοι, αυλή, η αρπαγή από τον Στρατηγό, επιθεώρηση, σκάλες ανάμεσα σε χώρους, το τέλος.
   const busy = () =>
-    state !== "play" || hurt >= 0.999 || S.scene();
+    state !== "play" || hurt >= 0.999 || S.hold || S.scene();
   const floorOK = () => !climb && !cPipe && !onR && vy === 0 && jy < 0.05 && !(PRI.on && !PRI.free);
   // ο «Στρατηγός» κάθε τόπου: ο ίδιος, το ρομπότ του στη φυλακή, το τέρας της πίστας
   const boss = () => {
@@ -120,7 +122,7 @@ const POW = (() => {
     if (S.key === "nutcracker") return floorOK();
     if (S.key === "thermastis") return S.oil.length > 0;
     if (S.key === "santa") return threat();
-    if (S.key === "shade") return prey().length > 0;
+    if (S.key === "shade") return !S.scared && prey().length > 0; // αν τον φυλάει ήδη, δεν έρχεται δεύτερος
     if (S.key === "giatros") return !climb && !cPipe && !!boss() && hyp(boss().position.x - PL.x, boss().position.z - PL.z) < E.far;
     return true;
   };
@@ -149,8 +151,10 @@ const POW = (() => {
   };
   const end = () => {
     if (S.key === "archiereas") halt(false);
-    if (GUARD.on) GUARD.stop();
-    if (S.scared) comeBack();
+    if (S.mer <= 0) {
+      if (GUARD.on) GUARD.stop();
+      if (S.scared) comeBack();
+    }
     if (S.key === "santa" && house() && st === "chase") GN.lost = Math.max(GN.lost, 4.5); // ο αληθινός σε έχει σχεδόν χάσει: χρειάζονται άλλα 2,5 δευτερόλεπτα κρυμμένος
     S.on = S.order = 0;
     S.fast = false;
@@ -175,14 +179,15 @@ const POW = (() => {
       if (SIR) SIR.g.gain.value = on ? 0 : 0.11;
     } catch (e) {}
   }
-  S.wd = (dt) => (S.stop ? 0 : dt);
+  S.wd = (dt) => (S.stop ? 0 : S.hold ? dt * pace(S.mt) : dt);
 
   // ==== BUTCHER ====
   S.hp = (v) => (S.two ? (v * E.hurt * 100) / E.life : v);
   S.heal = (v) => (v * 100) / S.life;
   // Τον έπιασαν: είναι χτύπημα 100. Αν του μένει ζωή μένει όρθιος· οι κακοί σαστίζουν για λίγο και μπορεί να φύγει.
-  S.caught = () => {
-    if (!S.two || hurt + S.hp(1) > 0.9999) return false;
+  S.caught = (g) => {
+    if (S.scared) return true; // ο Θάνατος είναι ήδη εδώ
+    if (!S.two || hurt + S.hp(1) > 0.9999) return S.mercy(g);
     hurt += S.hp(1);
     S.grace = E.grace;
     hud();
@@ -629,6 +634,135 @@ const POW = (() => {
       G.cool = Math.max(G.cool || 0, S.on + 1);
     }
   }
+  // ==== Η ΧΑΡΗ: το πρώτο πιάσιμο (ιδέα του Πέτρου, 30/12) ====
+  // Όποιον ήρωα κι αν φορά ο παίκτης, την πρώτη φορά που ένα τέρας θα τον σκότωνε ο Θάνατος βγαίνει από καπνό ανάμεσά τους. Ο κόσμος
+  // κρατά την ανάσα του, εκείνος κοιτά τον παίκτη, του μιλά, γυρίζει και απλώνει το χέρι· οι κακοί φεύγουν και χάνονται. Ο παίκτης
+  // μένει ακριβώς εκεί που ήταν. Μετά ισχύουν οι κανόνες της δύναμης του Deathbringer, με δικό τους χρόνο (S.mer): η αναμονή της
+  // δικής του δύναμης δεν ξοδεύεται. Το αν τη δικαιούται, η φωνή και το σημάδι: js/34c-first.js.
+  // Οι χρόνοι ακολουθούν τη φωνή (5,9 δευτ.: μουγκρητό, 1,28 «This time...», 2,8 ως 4,8 «I will protect you»), που αρχίζει μαζί με τον καπνό:
+  //   0,3 καπνός και μουγκρητό · 1,6 του μιλά · 2,5 γυρίζει στους κακούς · 3,3 το χέρι του, και φεύγουν · 3,7 ο παίκτης ξανά ελεύθερος
+  //   (η φωνή συνεχίζει) · 4,6 χάθηκαν
+  const MT = (S.MT = { rise: 0.3, lead: 1.6, words: 1.55, turn: 2.45, sign: 2.45, free: 3.7, loud: 6 }),
+    MC = { a: 0, x: 0, y: 0, z: 0, y0: 0, y1: 0, p0: 0, said: false, cam: false }; // a: προς τα πού είναι οι κακοί· y0 ➜ y1 η κάμερα
+  const sm = (a, b, x) => ((x = clamp((x - a) / (b - a), 0, 1)), x * x * (3 - 2 * x)),
+    pace = (t) => 1 - 0.9 * sm(0, 0.18, t) * (1 - sm(1.4, 2.3, t)); // πόσο γρήγορα κυλά ο κόσμος
+  S.left = () => (S.mer > 0 ? S.mer : S.on);
+  // Πού βγαίνει: ανάμεσα στους δύο. Σε στενά, όσο πιο κοντά γίνεται· στη χειρότερη στο σημείο που πατούσε το τέρας, άρα πάντα υπάρχει χώρος
+  const between = (a) => {
+    for (const m of [0.5, 0.34])
+      for (const e of [0, 0.3, -0.3, 0.6, -0.6])
+        for (const r of [1.4, 1.2]) {
+          const x = PL.x + Math.sin(a + e) * r,
+            z = PL.z + Math.cos(a + e) * r;
+          if (GUARD.free(x, z, m)) return [x, z];
+        }
+    return [PL.x + Math.sin(a) * 1.2, PL.z + Math.cos(a) * 1.2];
+  };
+  S.mercy = (g) => {
+    if (S.mer > 0 || S.scared) return true;
+    if (state !== "play" || !house() || LVL.on || AMB.on || P8.end || !FIRST.mercy()) return false;
+    const p = g ? g.position : PL,
+      y = lvl === "up" ? IY : 0,
+      a = hyp(p.x - PL.x, p.z - PL.z) > 0.05 ? Math.atan2(p.x - PL.x, p.z - PL.z) : player.rotation.y;
+    FIRST.spend();
+    if (S.stop) halt(false);
+    SHOCK.stop();
+    scareId++; // ό,τι τρόμαγμα έτρεχε, σταματά: μένει μόνο αυτή η στιγμή
+    $("scare").style.display = "none";
+    scareCd = Math.max(scareCd, 12);
+    scareT = Math.max(scareT, 20);
+    blackT = Math.max(blackT, 14);
+    dr.t = Math.max(dr.t, 14);
+    hurt = Math.min(hurt, 0.5);
+    seen = 0;
+    S.scared = true;
+    S.gone = false;
+    S.hid = [];
+    S.last = isRun();
+    S.flee = N.shade.flee + MT.lead;
+    S.mer = S.flee + (S.last ? N.shade.last : N.shade.t);
+    S.mt = 0;
+    S.hold = true;
+    const at = between(a),
+      b = Math.atan2(at[0] - PL.x, at[1] - PL.z);
+    // Ο Θάνατος στη μέση της εικόνας, ο ήρωας αριστερά του. Αν εκεί που θα στεκόταν η κάμερα είναι τοίχος ή ψηλό έπιπλο, στέκεται από
+    // αλλού· πάνω από τραπέζια περνά. Και όσο λιγότερο γυρίσει, τόσο το καλύτερο
+    const seat = (x, z) =>
+      evzObs(x, z) < 2.2 && Math.hypot(x - TX, z - TZ) > 4 && (z < ZN ? Math.abs(x) < 19 && z > -69 && z < ZN - 0.6 : x < -15 ? z > -11.4 && z < -4.6 : Math.abs(x) < 14.4 && z < 7.4 && z > ZN + 0.5);
+    const back = (Y) => {
+      let r = 0;
+      for (const k of [0.8, 1.6, 2.4, 3.2]) if (seat(PL.x - Math.sin(Y) * k - Math.cos(Y) * 0.24 * k, PL.z - Math.cos(Y) * k + Math.sin(Y) * 0.24 * k)) r++;
+        else break;
+      return r;
+    };
+    let best = -9;
+    for (const e of [0.7, 0.45, 1.05, -1.15]) {
+      const v = back(b + e) - (e === 0.7 ? 0 : e === 0.45 ? 0.6 : 1.2) - 0.4 * Math.abs(ad(camYaw, b + e));
+      if (v > best) (best = v), (MC.y1 = b + e);
+    }
+    Object.assign(MC, { a, y0: camYaw, y1: camYaw + ad(camYaw, MC.y1), p0: pitch, x: at[0], z: at[1], y, said: false, cam: true });
+    hud();
+    FIRST.quiet(true);
+    GUIDE.sign("");
+    return true;
+  };
+  function mercyRise() {
+    const D = body(),
+      f = Math.atan2(PL.x - MC.x, PL.z - MC.z), // πρώτα κοιτά τον παίκτη
+      real = !!D && D.spawn(MC.x, MC.z, f, { y: MC.y, t: 0, auto: false, mute: FIRST.speak(), list: CAMW.list }) === true;
+    Object.assign(DH, { t: 0, on: true, left: false, real, x: MC.x, y: MC.y, z: MC.z });
+    GUARD.start(MC.x, MC.y, MC.z, real, MT.lead - MT.rise);
+    GUARD.yaw = f;
+    if (!real) {
+      DH.g.position.set(MC.x, MC.y - 2.4, MC.z);
+      DH.g.rotation.y = f;
+      DH.g.visible = true;
+    }
+    for (let i = 0; i < 6; i++) smoke(MC.x + Math.sin(i * 1.7) * 0.4, MC.y + 0.2 + i * 0.4, MC.z + Math.cos(i * 1.7) * 0.4, 1.7, 1.2 + i * 0.12);
+  }
+  // κάθε καρέ, με τον αληθινό χρόνο
+  function mercyTick(dt) {
+    if (S.mer <= 0) return;
+    if (AMB.on || INT.on || PRI.on || LVL.on || P8.end) return mercyEnd(true); // η ιστορία προχώρησε
+    const t0 = S.mt,
+      t = (S.mt += dt);
+    if (t0 < MT.rise && t >= MT.rise) mercyRise();
+    if (!MC.said && t >= MT.words) (MC.said = true), GUIDE.sign("🪦", 3400); // το σημάδι, για όποιον παίζει χωρίς ήχο
+    if (S.hold) {
+      jh = false;
+      seen = 0;
+      if (TK.s === 22 && P8.dl) P8.dl += dt * 1000; // και η βόμβα περιμένει
+      const k = sm(MT.turn, MT.turn + 0.65, t),
+        f = Math.atan2(PL.x - MC.x, PL.z - MC.z),
+        w = Math.atan2(Math.sin(MC.a), Math.cos(MC.a));
+      GUARD.yaw = f + ad(f, w) * k;
+      if (!DH.real) DH.g.rotation.y = GUARD.yaw;
+      if (DH.real && t0 < MT.sign && t >= MT.sign) DEATH.gesture();
+      if (t >= MT.free) S.hold = false;
+    }
+    if (t0 < MT.loud && t >= MT.loud) FIRST.quiet(false);
+    if ((S.mer -= dt) <= 0) mercyEnd(false);
+  }
+  function mercyEnd(now) {
+    S.mer = 0;
+    S.hold = false;
+    if (S.mt < MT.loud) FIRST.quiet(false);
+    if (now) return dropDeath();
+    if (GUARD.on) GUARD.stop();
+    if (S.scared) comeBack();
+  }
+  // Η κάμερα στρέφεται μία φορά, ήρεμα, προς τον Θάνατο. true: κρατά εκείνη τη στροφή (js/10-main-loop.js)
+  S.look = () => {
+    if (!S.hold || !MC.cam) return false;
+    const T = 1 + 0.12 * Math.abs(MC.y1 - MC.y0),
+      k = sm(0.05, T, S.mt);
+    camYaw = MC.y0 + (MC.y1 - MC.y0) * k;
+    pitch = MC.p0 + (0.12 - MC.p0) * k;
+    if (!climb) player.rotation.y += ad(player.rotation.y, MC.a) * Math.min(1, 0.09 * k);
+    if (S.mt >= T) MC.cam = climb && !onDeck(); // μετά ο παίκτης κοιτάζει όπου θέλει
+    return true;
+  };
+
   S.sil = () => DH.g.visible; // φαίνεται η πρόχειρη σιλουέτα;
   S.silOut = () => (DH.t = Math.max(DH.t, N.shade.flee + 0.9)); // την έσπρωξε ο παίκτης: βυθίζεται αμέσως
   // σκηνή της ιστορίας: ο φύλακας χάνεται στη στιγμή (js/34b-guard.js)
@@ -660,7 +794,7 @@ const POW = (() => {
   function banish(dt) {
     if (S.flee > 0) {
       S.flee -= dt;
-      const t = N.shade.flee - S.flee;
+      const t = N.shade.flee - S.flee; // αρνητικό στην αρχή της χάρης: ο Θάνατος μόλις βγαίνει
       for (const q of prey()) {
         const U = q.g.userData,
           P = q.g.position;
@@ -670,6 +804,12 @@ const POW = (() => {
           a = Math.atan2(x - PL.x, z - PL.z);
         if (hyp(P.x - x, P.z - z) > 1.2) continue;
         if (P.y < -0.3) continue;
+        if (t < 0) { // ο καπνός τους σπρώχνει πίσω, ώστε να χωρέσει ανάμεσα
+          const e = S.mt > 0.15 && hyp(x - PL.x, z - PL.z) < 2.9;
+          e ? stepTo(q.g, x, z, a, 2.4 * dt) : ((P.x = x), (P.z = z));
+          q.g.rotation.y = U.pr + ad(U.pr, a + Math.PI) * Math.min(1, dt * 7);
+          continue;
+        }
         // πρώτα πίσω, κοιτώντας τον Θάνατο· μετά του γυρίζουν την πλάτη και τρέχουν
         if (q.k === "guard") (P.x = x), (P.z = z), (P[q.o.ax === "x" ? "x" : "z"] += (Math.sign(P[q.o.ax === "x" ? "x" : "z"] - PL[q.o.ax === "x" ? "x" : "z"]) || 1) * (t < N.shade.turn ? 0.8 : 3) * dt), prOK(P.x, P.z, 0.3, true) || ((P.x = x), (P.z = z));
         else stepTo(q.g, x, z, a, (t < N.shade.turn ? 0.8 : 3.4) * dt);
@@ -805,6 +945,9 @@ const POW = (() => {
     S.was = "";
   }
   const late = []; // αγάλματα της δυτικής αίθουσας που περιμένουν να απομακρυνθεί ο παίκτης
+  const lateTick = () => {
+    for (let i = late.length - 1; i >= 0; i--) if (hyp(late[i].g.position.x - PL.x, late[i].g.position.z - PL.z) > 6) late.splice(i, 1)[0].g.visible = true;
+  };
   // απότομο τέλος (θάνατος, άλλος τόπος, σκηνή): όλοι εκεί που ήταν
   const dropDeath = () => {
     if (S.scared) {
@@ -1028,11 +1171,12 @@ const POW = (() => {
   };
 
   // ==== Κάθε καρέ ====
-  const clear = () => {
+  const clear = (all) => {
     if (S.stop) halt(false);
     S.on = S.order = S.grace = S.stag = S.wound = 0;
     S.fast = S.stop = false;
-    dropDeath();
+    if (S.mer <= 0) dropDeath();
+    else if (all === true) mercyEnd(true);
     S.shot = null;
     dart.visible = false;
     drop();
@@ -1047,8 +1191,8 @@ const POW = (() => {
   S.tick = (dt) => {
     S.n++;
     if (state !== "play") {
-      if (state === "over" && (S.on > 0 || S.jump || S.shot || S.oil.length || S.fire)) clear();
-      if (GUARD.on) GUARD.hide(); // παύση: δεν μένει στην εικόνα
+      if (state === "over" && (S.on > 0 || S.mer > 0 || S.jump || S.shot || S.oil.length || S.fire)) clear(true);
+      if (GUARD.on && !S.hold) GUARD.hide(); // παύση: δεν μένει στην εικόνα
       if (bKey) paint();
       return;
     }
@@ -1067,6 +1211,8 @@ const POW = (() => {
       if (k === "shade" && body() && DEATH.load) DEATH.load(); // το σώμα του κατεβαίνει μόνο για όποιον το χρειάζεται
       hvLast = -1;
     }
+    mercyTick(dt);
+    if (k !== "shade" && (DH.on || late.length)) deathTick(dt), smokeTick(dt), lateTick();
     if (!k) return (S.cd = Math.max(0, S.cd - dt)), void (bKey && paint());
     if (AMB.on || yard()) {
       if (S.on > 0 || S.jump || S.oil.length || S.fire) clear(); // σκηνή της ιστορίας
@@ -1082,7 +1228,7 @@ const POW = (() => {
     if (k === "shade") {
       deathTick(dt);
       smokeTick(dt);
-      for (let i = late.length - 1; i >= 0; i--) if (hyp(late[i].g.position.x - PL.x, late[i].g.position.z - PL.z) > 6) late.splice(i, 1)[0].g.visible = true;
+      lateTick();
     }
     if (S.wound && PRI.on && (PRI.vph === 0 || PRI.vph === 6)) (PRI.vt = (PRI.vt + N.giatros.away) * S.wound), (S.wound = 0); // φυλακή: αργεί η επόμενη επιθεώρηση
     const w = place();
@@ -1116,7 +1262,7 @@ const POW = (() => {
   };
   const r0 = reset;
   reset = function () {
-    clear();
+    clear(true);
     S.cd = 0;
     return r0.apply(this, arguments);
   };

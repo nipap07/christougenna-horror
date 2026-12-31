@@ -163,7 +163,7 @@ function evzStep(f, i, dt) {
     !cPipe &&
     PL.y < 2.5 &&
     !POW.safe(f.g) &&
-    !POW.caught()
+    !POW.caught(f.g)
   )
     finish(false);
 }

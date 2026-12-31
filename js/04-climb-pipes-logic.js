@@ -144,6 +144,7 @@ function wallStep(dt, fw, sd) {
   wallSet();
 }
 function letGo() {
+  if (POW.hold) return;
   if (climb && cWall && cw === "G") {
     gwLetGo();
     return;

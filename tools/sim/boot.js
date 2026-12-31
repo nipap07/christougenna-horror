@@ -53,7 +53,7 @@ module.exports = function boot(opt) {
     requestAnimationFrame: (f) => { clock.raf.push(f); return clock.id++; },
     cancelAnimationFrame() {},
     addEventListener: (t, f) => (winL[t] = winL[t] || []).push(f), removeEventListener() {}, dispatchEvent() {},
-    AudioContext: AC,
+    AudioContext: opt.AC ? opt.AC(clock) : AC, // opt.AC: άλλο συνθεσάιζερ, π.χ. αυτό που καταγράφει (tools/sound/tape.js)
     PointerEvent: function (type, o) { Object.assign(this, { type, pointerType: "", pointerId: 1, clientX: 0, clientY: 0 }, o); },
     Image: function () { const e = D.document.createElement("img"); return e; },
     ImageData: function (a, w, h) { this.data = a; this.width = w; this.height = h; },

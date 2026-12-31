@@ -547,7 +547,7 @@ function loop() {
       const sf = Math.floor(sph_ / Math.PI);
       if (sf !== lastSf) {
         lastSf = sf;
-        snd(65, 0.28, "triangle", Math.max(0, 1 - d / 26) * 0.8, -30);
+        stepSnd(d); // js/08-audio.js
       }
       // μόνο αφού περάσει την πόρτα: παλιά έβλεπε μέσα από τον τοίχο και έμενε να φωνάζει έξω από την αίθουσα
       GN.sees = !!(vis && !(POW.order > 0) && PL.x > -14.5 && PL.z > ZN + 0.3 && Math.abs(santa.position.x) < 14);
@@ -555,7 +555,7 @@ function loop() {
       seen = GN.sees
         ? Math.min(1, seen + dt * (0.7 + (24 - Math.min(d, 24)) / 20))
         : Math.max(0, seen - dt * 0.6);
-      if (seen >= 1 && GN.sees && st !== "chase") startChase();
+      if (seen >= 1 && GN.sees && st !== "chase" && !(POW.mer > 0)) startChase();
     } else {
       GN.sees = false;
       seen = Math.max(0, seen - dt);
@@ -653,8 +653,7 @@ function loop() {
     heartT -= dt;
     if (stress > 0.08 && heartT <= 0) {
       heartT = 1.15 - stress * 0.8;
-      snd(55, 0.16, "sine", 0.35 + stress * 0.5, -15);
-      setTimeout(() => snd(48, 0.14, "sine", 0.3 + stress * 0.4, -12), 170);
+      heartSnd(stress); // js/08-audio.js
     }
     {
       if (hush > 0) hush -= dt;
@@ -802,6 +801,7 @@ function loop() {
         HALL.said = true;
         say("The door opened by itself...", 2600);
         snd(110, 0.9, "sawtooth", 0.3, -60);
+        DREAD.instead("wind");
       }
       if (PL.x < -15.5) {
         const ht = performance.now() / 1000;
@@ -874,8 +874,7 @@ function loop() {
             g.visible = true;
             dr.life = 0;
             dr.look = 0;
-            snd(45, 1.2, "sine", 0.4, -10);
-            noise(0.9, 0.08);
+            if (!DREAD.instead("exhale")) snd(45, 1.2, "sine", 0.4, -10), noise(0.9, 0.08);
           } else dr.t = 2;
         }
       }
@@ -910,8 +909,7 @@ function loop() {
           hush = 2.6;
           setTimeout(() => maybeScare(1, Math.random() < 0.3 ? 1 : 0), 2500);
         } else {
-          noise(0.6, 0.7);
-          snd(60, 0.5, "sawtooth", 0.5, -20);
+          if (!DREAD.instead("thud", 0.8)) noise(0.6, 0.7), snd(60, 0.5, "sawtooth", 0.5, -20);
           say("A loud thud from somewhere...", 2500);
         }
       }
@@ -932,7 +930,7 @@ function loop() {
     }
     if (blk > 0) blk -= dt;
   }
-  if (!POW.stop) musicUpdate(dt), VOICE.tick(dt);
+  if (!POW.stop && !FIRST.hush) musicUpdate(dt), VOICE.tick(dt);
   if (!POW.stop) {
     // η σκόνη κρέμεται ακίνητη όταν σταματά ο χρόνος
     for (let i = 0; i < DN; i++) {
@@ -963,7 +961,8 @@ function loop() {
   if (keys.ArrowLeft) camYaw += 1.8 * dt;
   if (keys.ArrowRight) camYaw -= 1.8 * dt;
   const wallCam = climb && !onDeck();
-  if (state === "play" && manualT <= 0 && (wallCam || follow > 0)) {
+  if (state === "play" && POW.look());
+  else if (state === "play" && manualT <= 0 && (wallCam || follow > 0)) {
     camYaw += ad(camYaw, player.rotation.y) * Math.min(1, dt * (wallCam ? 7 : 2.4 * follow));
     pitch += (0.1 - pitch) * Math.min(1, dt * 2.5);
   }
@@ -1107,6 +1106,7 @@ function loop() {
   SPEED.tick();
   QUAL.tick();
   if (HOME_EL.style.display !== "none") return; // η αρχική οθόνη τα σκεπάζει όλα: δεν ζωγραφίζεται ο χώρος πίσω της
+  if (CAUGHT.on) return CAUGHT.draw(rdt); // ποιος τον έπιασε, στη θέση του κόσμου (js/21b-caught.js)
   LIGHTS.tick(dt);
   {
     // στους σωλήνες, πάνω από μια τρύπα: μικρή εικόνα του δωματίου από κάτω

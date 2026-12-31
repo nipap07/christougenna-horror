@@ -94,6 +94,7 @@ function startHome() {
     "A bomb is wired to the top of the stack of boxes! Find the 3 electrical panels: workshop, factory (through the EXIT door), second-floor corridor. Read the note on the wall and cut the right wire.",
     9000,
   );
+  DREAD.charge(1.2); // η τελευταία νύχτα αρχίζει (js/08e-dread.js)
 }
 function cableTry() {
   if (TK.s !== 22 || P8.end || state !== "play") return false;

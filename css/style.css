@@ -815,6 +815,11 @@ html.lvOut #lvIce {
   height: 17px;
   color: var(--dim);
 }
+/* η κουκούλα του Θανάτου με την ασπίδα: ψηλά, για να μην κρύβει τον ίδιο */
+#gToast.sign {
+  top: 25%;
+  animation-duration: 3.4s;
+}
 @keyframes toast {
   0% {
     opacity: 0;
@@ -984,6 +989,26 @@ body.touch #touch {
   border-radius: 50%;
   background: radial-gradient(circle at 42% 34%, rgba(255, 246, 226, 0.62), rgba(190, 172, 140, 0.34) 62%, rgba(120, 104, 80, 0.34));
   box-shadow: 0 2px 10px rgba(0, 0, 0, 0.55);
+}
+/* πρώτο παιχνίδι, κανείς δεν τον άγγιξε: δείχνει μόνος του πώς κινείται (js/34c-first.js) */
+#joy.show #jr {
+  opacity: 0.95;
+  border-color: rgba(217, 178, 90, 0.6);
+}
+#joy.show #knob {
+  animation: stick 2.6s ease-in-out infinite;
+}
+@keyframes stick {
+  0%,
+  12%,
+  88%,
+  100% {
+    transform: none;
+  }
+  38%,
+  62% {
+    transform: translate(0, -44px);
+  }
 }
 .tb {
   position: fixed;
@@ -4598,6 +4623,52 @@ html.hold #load {
   #ov #go,
   #ov #hm {
     min-height: 46px;
+  }
+}
+
+/* Ποιος σε έπιασε (js/21b-caught.js): το τέρας ζωγραφίζεται στον καμβά, στα αριστερά· τα κουμπιά μένουν δεξιά και δεν το κρύβουν */
+html.caught body > *:not(canvas):not(#ov):not(#fade) {
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+html.caught #ov {
+  gap: 10px;
+  padding: 10px calc(18px + var(--sar)) 10px 71%;
+  background: linear-gradient(90deg, rgba(3, 1, 2, 0) 60%, rgba(3, 1, 2, 0.72) 78%);
+  animation: caughtIn 0.35s ease-out;
+}
+html.caught #ov .btns {
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+}
+html.caught #ov button {
+  min-width: 0;
+  width: 100%;
+}
+html.caught #ov h1 .ic {
+  width: 40px;
+  height: 40px;
+}
+html.caught #ov p {
+  gap: 4px 14px;
+  margin: 0;
+  width: 100%;
+  font-size: 1.05rem;
+}
+html.caught #ov p .rdE {
+  flex-wrap: wrap;
+  width: 100%;
+  gap: 6px 10px;
+  margin-top: 18px; /* ο δρομέας στέκεται 28 px πάνω από τη γραμμή: χωρίς αυτό πατούσε στους αριθμούς */
+}
+html.caught .rdE .t {
+  flex: 1 1 50px;
+  min-width: 50px;
+}
+@keyframes caughtIn {
+  from {
+    opacity: 0;
   }
 }
 

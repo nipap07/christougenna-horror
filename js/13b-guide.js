@@ -321,13 +321,15 @@ const GUIDE = { on: !/[?&]text\b/.test(location.search), t: 0, seen: {} };
     GUIDE.t += dt;
     if (PRI.on && PRI.pc >= 0) GUIDE.seen[PRI.pc] = 1; // σημείωμα της φυλακής που μόλις διαβάστηκε
     const playing = state === "play",
-      c = playing ? chip() : "";
+      esc = playing && typeof FIRST !== "undefined" ? FIRST.esc() : null, // στο πρώτο κυνηγητό: από πού ξεφεύγει (js/34c-first.js)
+      c = esc ? "🏃 ➜ " + esc.ic : playing ? chip() : "";
+    GUIDE.esc = esc;
     if (c !== lastChip) {
       lastChip = c;
       chipEl.innerHTML = ICONS.html(c);
       chipEl.style.display = c ? "flex" : "none";
     }
-    const t = playing ? way(target()) : null;
+    const t = POW.hold ? null : esc ? (esc.up ? null : esc) : playing ? way(target()) : null; // όσο μιλά ο Θάνατος, κανένα σημάδι
     GUIDE.dn = !!(t && t.dn);
     if (!t) {
       grp.visible = false;
@@ -346,9 +348,9 @@ const GUIDE = { on: !/[?&]text\b/.test(location.search), t: 0, seen: {} };
       k = 0.5 + 0.5 * Math.sin(GUIDE.t * 4);
     ring.scale.setScalar(1 + 0.35 * k);
     ring.material.opacity = 0.9 - 0.5 * k;
-    beam.material.opacity = d < 3 ? 0.08 : 0.2 + 0.08 * k;
+    beam.material.opacity = d < 3 ? 0.08 : (esc ? 0.34 : 0.2) + 0.08 * k;
     // το εικονίδιο κρατά περίπου ίδιο μέγεθος στην οθόνη όσο απομακρύνεσαι
-    const sz = Math.min(3.2, Math.max(0.55, cam.position.distanceTo(grp.position) * 0.075));
+    const sz = Math.min(3.2, Math.max(0.55, cam.position.distanceTo(grp.position) * 0.075)) * (esc ? 1.7 : 1); // στο κυνηγητό δεν έχει χρόνο να ψάξει
     spr.scale.set(sz, sz, 1);
     spr.position.y = 2.3 + sz * 0.4 + Math.sin(GUIDE.t * 3) * 0.08;
     // βέλος στην άκρη της οθόνης όταν ο στόχος δεν φαίνεται
@@ -423,7 +425,8 @@ const GUIDE = { on: !/[?&]text\b/.test(location.search), t: 0, seen: {} };
     [/light|torch|battery|dark/i, "🔦"],
     [/hurt|fell|fall|ouch/i, "💔"],
   ];
-  let toastT = 0;
+  let toastT = 0,
+    signT = 0;
   // ---- Σημειώματα χωρίς γράμματα ----
   // Κάθε σημείωμα του παιχνιδιού αποδίδεται με δύο-τρεις σειρές εικονιδίων που λένε την ίδια ιστορία.
   // Το κείμενο του Πέτρου μένει όπως είναι στον κώδικα· εδώ αλλάζει μόνο αυτό που βλέπει ο παίκτης.
@@ -487,7 +490,7 @@ const GUIDE = { on: !/[?&]text\b/.test(location.search), t: 0, seen: {} };
     const who = /^[A-Z][A-Za-z ]{1,14}: (.*)/.exec(t),
       said = who && !/^(Space|Climbing|Pipe|Hint|Tip|Note|Task|Warning|Alarm|Lost letter)/i.test(t);
     const m = said ? [0, SAYS(who[1])] : MAP.find((q) => q[0].test(t));
-    if (m) {
+    if (m && performance.now() > signT) {
       toast.innerHTML = ICONS.html(m[1]);
       toast.className = "";
       void toast.offsetWidth;
@@ -496,6 +499,19 @@ const GUIDE = { on: !/[?&]text\b/.test(location.search), t: 0, seen: {} };
       toastT = setTimeout(() => (toast.className = ""), said ? 2800 : 1500); // μια φράση θέλει λίγο περισσότερο
     }
     return true;
+  };
+
+  // ένα εικονίδιο μόνο του, για ms χιλιοστά
+  GUIDE.sign = (ic, ms) => {
+    clearTimeout(toastT);
+    signT = 0;
+    if (!ic) return void (toast.className = "");
+    toast.innerHTML = ICONS.html(ic);
+    toast.className = "";
+    void toast.offsetWidth;
+    toast.className = "on sign";
+    signT = performance.now() + ms; // τίποτα δεν το σκεπάζει
+    toastT = setTimeout(() => (toast.className = ""), ms);
   };
 
   // ---- κουμπιά αφής: εικονίδια αντί για λέξεις ----

@@ -32,7 +32,7 @@ const WATCH = (() => {
     W.on = true;
     W.t = 0;
     W.sd = W.ld = 0;
-    if (typeof snd === "function") snd(46, 1.4, "sine", 0.22, -6);
+    if (!DREAD.instead("exhale")) snd(46, 1.4, "sine", 0.22, -6);
     return true;
   };
   W.tick = function (dt) {
@@ -74,6 +74,7 @@ const WATCH = (() => {
     while (da < -Math.PI) da += Math.PI * 2;
     g.rotation.y += da * Math.min(1, dt * 3);
     if (low && d < 1.2 && W.t > 2.5 && !POW.safe(g)) {
+      if (hurt + POW.hp(W.hit) >= 0.999 && POW.mercy(g)) return; // θα τον σκότωνε, και είναι η πρώτη φορά
       // τον έφτασε: παίρνει ζωή και χάνεται
       hurt = Math.min(1, hurt + POW.hp(W.hit));
       if (typeof snd === "function") snd(55, 0.7, "sawtooth", 0.5, -30);

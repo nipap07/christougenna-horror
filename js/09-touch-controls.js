@@ -13,6 +13,7 @@ const STICK = { on: false, x: 0, y: 0 }, // y: μπροστά θετικό, x: �
 function moveIn(dt) {
   let y = STICK.on ? STICK.y : (keys.KeyW ? 1 : 0) - (keys.KeyS ? 1 : 0),
     x = STICK.on ? STICK.x : (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0);
+  if (POW.hold) x = y = 0; // τρία δευτερόλεπτα, όσο ο Θάνατος σώζει τον παίκτη (js/34-powers.js)
   const l = Math.hypot(x, y),
     k = Math.min(1, l);
   MOVE.k += (k - MOVE.k) * Math.min(1, dt * (k > MOVE.k ? 13 : 19));
@@ -114,6 +115,7 @@ if (TOUCH) {
   };
   btn("bAtk", () => cv.dispatchEvent(new PointerEvent("pointerdown", { pointerType: "mouse" })));
   btn("bJmp", () => {
+    if (POW.hold) return;
     if (state === "play" && climb && (cWall || cPipe)) {
       letGo();
       return;

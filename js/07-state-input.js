@@ -149,6 +149,7 @@ function reset() {
   MK.got = false;
   mkM.visible = true;
   deathBy = "";
+  if (typeof CAUGHT !== "undefined") CAUGHT.stop();
   CARRY = null;
   rend.domElement.style.filter = "";
   $("note").style.display = "none";
@@ -226,15 +227,10 @@ function finish(win) {
   if (win && !all) dif++;
   $("go").innerHTML = ICONS.html(all ? "▶" : win ? "🌙" : "↺") + (all ? "Continue" : win ? "Next night" : "Retry");
   $("hm").style.display = win && !all ? "none" : "";
-  if (win || deathBy === "fall" || deathBy === "bomb") $("ov").style.display = "flex";
-  else
-    scare(
-      true,
-      () => {
-        $("ov").style.display = "flex";
-      },
-      0,
-    );
+  const open = () => ($("ov").style.display = "flex");
+  if (win || deathBy === "fall" || deathBy === "bomb") open();
+  else if (CAUGHT.show(open)) return; // αυτός που τον έπιασε, με τον δικό του ήχο (js/21b-caught.js)
+  else scare(true, open, 0); // δεν τον έπιασε κανείς: το κόκκινο μάτι
   if (!win) snd(90, 0.9, "sawtooth", 0.5, -60);
 }
 $("go").onclick = () => {
@@ -264,6 +260,7 @@ const cv = rend.domElement;
 const keys = {};
 
 function tryClimb() {
+  if (POW.hold) return; // η σκηνή του Θανάτου (js/34-powers.js)
   if (cableTry() || p8Door()) return;
   if (PRI.on && !TLK.on) {
     prE();
@@ -434,7 +431,7 @@ setInterval(fitView, 500);
 
 function alertAt(p) {
   AL = p.clone();
-  if (st === "out" || st === "leave") enter();
+  if ((st === "out" && !POLE.first) || st === "leave") enter(); // στα πρώτα 20 δευτερόλεπτα της πρώτης νύχτας δεν έρχεται
 }
 function enter() {
   door = D[POLE.side()];

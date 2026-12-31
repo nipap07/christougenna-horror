@@ -1,0 +1,9 @@
+[
+ ["S", "\\bbig\\b|shock"],
+ ["D", "\\bdeath\\b"],
+ ["C", "(?<!-)\\brun\\b(?![.-])|stab|pulse|04-climb-pipes-logic"],
+ ["W", "\\b(keep|beat|step)\\b"],
+ ["W", "demios|giatros|archiereas|chasapis|thermastis|plasma|drowned|10-main-loop.js:(550|656|657) |02d-watcher.js:79 "],
+ ["W", "^(?!.* soft )[^+]*  ?f_(cry|breath|crack|knock|scrape|crunch|thud|boom|glide|groan|tap)"],
+ ["P", "\\bown\\b|31-level-run.js:(9\\d\\d) |12-rooms-items.js:(506|521|585) |10-main-loop.js:(333|400|706|781) "]
+]

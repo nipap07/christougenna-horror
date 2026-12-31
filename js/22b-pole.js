@@ -6,7 +6,7 @@
 //   Στρατηγός: από τη νύχτα 2 δεν μπαίνει πια σαν ρολόι, και μία φορά τη νύχτα κάνει πως φεύγει. Τον προδίδουν πάντα τρία
 //   πράγματα: η πόρτα δεν ακούγεται να κλείνει, το σήμα «έφυγε» δεν βγαίνει, και τα μάτια του φέγγουν.
 // Ο κύριος βρόχος (js/10-main-loop.js) ρωτά μόνο: POLE.lure() όταν μπει ο Στρατηγός, POLE.hold(dt) όσο γυρίζει μέσα.
-const POLE = { to: -1, look: 0, at: [] };
+const POLE = { to: -1, look: 0, at: [], FIRST: 20, first: false };
 (function () {
   const house = () => state === "play" && !INT.on && !PRI.on;
 
@@ -326,6 +326,7 @@ const POLE = { to: -1, look: 0, at: [] };
     signs(dt);
     cell(dt);
     if (st !== "in") POLE.to = -1, (POLE.look = 0), (POLE.fake = null);
+    if (st !== "out") POLE.first = false;
     if (st === "enter") POLE.ask = undefined;
     glare();
     // καινούργια νύχτα: ξανά μία ψεύτικη έξοδος, και η πρώτη του είσοδος όχι πια πάντα στα 6 δευτερόλεπτα
@@ -335,7 +336,12 @@ const POLE = { to: -1, look: 0, at: [] };
       used = POLE.quick = false;
       other = -1;
       POLE.ask = undefined;
-      if (wild() && st === "out" && tm > 4 && tm <= 6) tm = 6 + Math.random() * 14;
+      POLE.first = false;
+      if (st === "out" && tm > 4 && tm <= 6) {
+        if (wild()) tm = 6 + Math.random() * 14;
+        // πρώτη νύχτα: 20 δευτερόλεπτα ησυχίας, και καμία κραυγή δεν τον φέρνει νωρίτερα (Πέτρος, 30/12). Μετά ο παλιός ρυθμός
+        else if (dif === 1 && TK.s !== 12 && TK.s !== 13) (tm = POLE.FIRST), (POLE.first = true);
+      }
     }
   };
 })();

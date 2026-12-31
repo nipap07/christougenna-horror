@@ -110,7 +110,7 @@ function shh() {
     g.gain.exponentialRampToValueAtTime(0.001, t + 0.75);
     sr.connect(f);
     f.connect(g);
-    g.connect(AC.destination);
+    g.connect(AOUT());
     sr.start(t);
   } catch (e) {}
 }

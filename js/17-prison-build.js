@@ -435,9 +435,10 @@ function sirenOn() {
     lg.gain.value = 260;
     l.connect(lg);
     lg.connect(o.frequency);
-    g.gain.value = 0.11;
+    g.gain.setValueAtTime(0.002, AC.currentTime); // η σειρήνα παίρνει μπρος, δεν ξεσπά
+    g.gain.exponentialRampToValueAtTime(0.11, AC.currentTime + 2);
     o.connect(g);
-    g.connect(AC.destination);
+    g.connect(AOUT());
     o.start();
     l.start();
     SIR = { o, l, g };

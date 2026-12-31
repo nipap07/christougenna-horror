@@ -127,7 +127,8 @@ const VOICE = { SR: 22050, B: {}, on: 0, d: 99 }; // d: πόσο κοντά εί
     for (let i = 0; i < n; i++) a[i] *= g * Math.min(1, i / 60, (n - i) / 400);
     return (VOICE.B[k] = { a, buf: null });
   };
-  VOICE.play = (k, v, pan) => {
+  // how: "keep" για προειδοποίηση (js/08-audio.js)· αλλιώς ο ήχος φουσκώνει όταν έρχεται μετά από σιωπή
+  VOICE.play = (k, v, pan, how) => {
     if (!AC || AC.state !== "running" || mMute || state !== "play" || v < 0.012) return false;
     const q = VOICE.make(k);
     if (!q.buf) {
@@ -138,15 +139,21 @@ const VOICE = { SR: 22050, B: {}, on: 0, d: 99 }; // d: πόσο κοντά εί
       g = AC.createGain();
     s.buffer = q.buf;
     if (s.playbackRate) s.playbackRate.value = 0.92 + Math.random() * 0.14; // ποτέ δύο φορές ακριβώς ίδια
-    g.gain.value = v;
+    const d = q.a.length / SR,
+      [w, up] = SOFT.plan(v, d, (how = how || SOFT.how()));
+    if (up > 0) SOFT.rise(g.gain, AC.currentTime, w, Math.min(up, d * 0.45));
+    else g.gain.value = v;
+    s.sc = how;
+    if (v > 0.03) SOFT.heard(AC.currentTime + d * 0.8);
     s.connect(g);
     if (AC.createStereoPanner) {
       const p = AC.createStereoPanner();
       p.pan.value = pan;
       g.connect(p);
-      p.connect(AC.destination);
-    } else g.connect(AC.destination);
+      p.connect(AOUT());
+    } else g.connect(AOUT());
     s.start();
+    if (v > 0.08 && typeof DREAD !== "undefined") DREAD.duck(); // η προειδοποίηση ακούγεται πάνω από όλα
     VOICE.on++;
     s.onended = () => VOICE.on--;
     return true;
@@ -181,7 +188,7 @@ const VOICE = { SR: 22050, B: {}, on: 0, d: 99 }; // d: πόσο κοντά εί
       d = Math.max(bd, 0.5),
       side = ((p.x - PL.x) * -D.z + (p.z - PL.z) * D.x) / (l * d),
       near = 1 - bd / FAR;
-    if (VOICE.play(best.mon, 0.5 * near * near * (st === "chase" ? 0.6 : 1) + 0.03, clamp(side, -1, 1) * 0.75)) best.vn = now + GAP[best.mon] * (1 + Math.random() * 0.9) + 1.4 * (1 - near);
+    if (VOICE.play(best.mon, 0.5 * near * near * (st === "chase" ? 0.6 : 1) + 0.03, clamp(side, -1, 1) * 0.75, "keep")) best.vn = now + GAP[best.mon] * (1 + Math.random() * 0.9) + 1.4 * (1 - near);
   };
   const shown = (o) => {
     for (; o; o = o.parent) if (!o.visible) return false;
