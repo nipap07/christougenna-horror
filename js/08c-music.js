@@ -242,8 +242,8 @@ SCORE.NAMES = ["hit", "rev", "strings", "bow", "under", "piano", "heart", "pulse
   SCORE.note = note; // για τους ελέγχους (tools/sound)
   const bang = (t) => {
     if (typeof DREAD !== "undefined") DREAD.yield(); // η στιγμή είναι δική του (js/08e-dread.js)
-    note("shock", t, 1.15, U(0.94, 1.05), 0, "big");
-    return note("hit", t, 0.9, U(0.92, 1.06), 0, "big");
+    note("shock", t, 0.45, U(0.94, 1.05), 0, "big");
+    return note("hit", t, 0.7, U(0.92, 1.06), 0, "big");
   };
   SCORE.bang = () => AC && mg && (AC.state === "running" || SCORE.force) && state === "play" && bang(now() + 0.01);
   // Οι σκηνές. Καθεμιά επιστρέφει πόσο κρατά.

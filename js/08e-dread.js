@@ -17,7 +17,7 @@ const DREAD = { LIST: ["breath", "exhale", "sweep", "scythe", "bell", "hit", "th
     GAP = 60, // ο ίδιος ήχος
     REST = 25, // δύο οποιοιδήποτε, εκτός από τον Θάνατο και το κυνηγητό
     // ένταση στο μίγμα· το μεγάλο χτύπημα (SCORE.bang) μένει πάντα το πιο δυνατό
-    V = (DREAD.V = { breath: 0.8, sweep: 0.8, bell: 1.2, scythe: 0.75, hit: 1, exhale: 0.6, thud: 0.75, wind: 0.5, wind2: 0.5 }),
+    V = (DREAD.V = { breath: 0.8, sweep: 0.8, bell: 1.2, scythe: 0.75, hit: 1, exhale: 0.45, thud: 0.75, wind: 0.5, wind2: 0.5 }),
     U = (a, b) => a + Math.random() * (b - a),
     last = {},
     now = () => AC.currentTime;
@@ -171,8 +171,8 @@ const DREAD = { LIST: ["breath", "exhale", "sweep", "scythe", "bell", "hit", "th
   DREAD.charge = (at = 1.5) => {
     if (!ready() || !DREAD.B.scythe || !DREAD.B.hit) return false;
     DREAD.clear();
-    DREAD.play(fresh("scythe", "sweep"), V.scythe, { own: "run", at });
-    DREAD.play(fresh("hit", "thud"), V.hit, { own: "run", at: at + 0.65 });
+    DREAD.play(fresh("scythe", "sweep"), V.scythe * 0.6, { own: "run", at });
+    DREAD.play(fresh("hit", "thud"), V.hit * 0.75, { own: "run", at: at + 0.65 });
     return true;
   };
 

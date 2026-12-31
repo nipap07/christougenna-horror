@@ -127,6 +127,8 @@ const FEAR = (() => {
     document.body.appendChild(e);
     return { e, k: 0, to: 0, op: 0 };
   });
+  // Όσοι ξεχώριζαν στο ηχείο του κινητού, κατεβασμένοι κοντά στους υπόλοιπους (μέτρηση ενός-ενός, 31/12)
+  const TRIM = { radio: 0.5, breath: 0.62, scrape: 0.62, cry: 0.68, slosh: 0.68, sing: 0.7, crunch: 0.72, hiss: 0.62, rope: 0.7, puff: 0.75, splash: 0.75, glide: 0.8, bubbles: 0.8, morse: 0.8 };
   // Παίζει τον ήχο k από το σημείο (x, z). danger: δείχνει και στην οθόνη από πού ήρθε.
   const play = (k, v, x, z, danger) => {
     const dx = x - px,
@@ -144,7 +146,7 @@ const FEAR = (() => {
       F.cue = F.t;
     }
     if (danger) F.heard++;
-    return VOICE.play(VOICE.B["f_" + k] ? "f_" + k : k, vol, pan * 0.85, danger ? "keep" : ""); // ό,τι δεν προειδοποιεί φουσκώνει
+    return VOICE.play(VOICE.B["f_" + k] ? "f_" + k : k, vol * (TRIM[k] || 1), pan * 0.85, danger ? "keep" : ""); // ό,τι δεν προειδοποιεί φουσκώνει
   };
   const cues = (dt) =>
     side.forEach((q) => {

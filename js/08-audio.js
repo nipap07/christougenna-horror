@@ -96,7 +96,9 @@ function noise(d, v, how) {
   if (!AC || AC.state !== "running" || mMute || state === "paused" || !(v > 0.01)) return;
   how = how || SOFT.how();
   let [w, up] = SOFT.plan(v, d, how);
-  if (how === "soft") w = Math.min(w, 0.22); // τώρα που κρατά περισσότερο, ο θόρυβος δεν χρειάζεται να είναι δυνατός
+  // Ο ωμός θόρυβος ήταν ο πιο δυνατός ήχος του παιχνιδιού στο ηχείο του κινητού, 10 dB πάνω από όλους (Πέτρος, 31/12: «πολύ δυνατοί
+  // και εκνευριστικοί»). Δεν ξεπερνά ποτέ αυτά τα όρια, και το φίλτρο πιο κάτω κόβει το «σσσ»: μένει το σώμα του χτυπήματος
+  w = Math.min(w, how === "soft" ? 0.2 : how === "own" ? 0.26 : 0.36);
   const t = AC.currentTime,
     m = (AC.sampleRate * up) | 0, // όσο ανεβαίνει, ο θόρυβος δεν σβήνει
     n = m + ((AC.sampleRate * d) | 0),
@@ -104,10 +106,15 @@ function noise(d, v, how) {
     a = b.getChannelData(0);
   for (let i = 0; i < n; i++) a[i] = (Math.random() * 2 - 1) * (i < m ? 1 : (n - i) / (n - m));
   const sr = AC.createBufferSource(),
-    g = AC.createGain();
+    g = AC.createGain(),
+    lp = AC.createBiquadFilter();
+  lp.type = "lowpass";
+  lp.frequency.value = 1700;
+  lp.Q.value = 0.5;
   sr.buffer = b;
   SOFT.rise(g.gain, t, w, up);
-  sr.connect(g);
+  sr.connect(lp);
+  lp.connect(g);
   g.connect(AOUT());
   sr.sc = how;
   sr.start(t);

@@ -1002,7 +1002,7 @@ TLK.hook = (sp) => {
   if (!PRI.on) return;
   if (sp === "IMPOSTER") {
     prEye(null);
-    snd(220, 0.3, "square", 0.15, -80);
+    snd(220, 0.3, "triangle", 0.15, -80);
     noise(0.2, 0.2);
   }
 };
