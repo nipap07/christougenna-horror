@@ -15,7 +15,7 @@ const PHONES = [[568, 320, 0], [667, 375, 0], [736, 414, 0], [812, 375, 62], [84
   G.click("#bMap"); G.click("#pole"); G.click("#dNew"); await G.run(1);
   const w = G.D.document.querySelector("#warnOk"); if (w && G.ev("state") !== "play") G.click("#warnOk");
   for (let i = 0; i < 600 && G.ev("state") !== "play"; i++) await G.run(0.1);
-  G.ev("endIntro()");
+  G.ev("endIntro();PLAYERS.cur().mercy=1"); // η χάρη του πρώτου πιασίματος έχει ήδη δοθεί (js/34c-first.js)
   for (let i = 0; i < 900 && !G.ev("STAGE.all()"); i++) { G.ev(quiet + "WATCH.next=1e9;hurt=0"); await G.run(0.1); }
   ok("μέσα στο σπίτι", G.ev("state==='play'&&!INT.on&&STAGE.all()"));
   // δίσκος του τι έπαιξε, ήχοι, και τι είναι στη σκηνή
