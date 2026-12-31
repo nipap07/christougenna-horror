@@ -251,7 +251,7 @@ scene.add(prL);
       }
       if (q.a >= 1) {
         // βρίσκει στα διπλανά κάγκελα
-        [430, 655, 1010].forEach((f, i) => snd(f, 0.55 - i * 0.12, "triangle", clang(q, 0.24 - i * 0.05), -14));
+        [430, 655, 1010].forEach((f, i) => snd(f, 0.55 - i * 0.12, "triangle", clang(q, 0.16 - i * 0.035), -14));
         noise(0.08, clang(q, 0.4));
       }
     }

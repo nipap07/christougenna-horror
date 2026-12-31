@@ -729,6 +729,7 @@ const LVL = (() => {
     scene.fog.color.setHex(0x0e1a38);
     scene.background.setHex(0x0e1a38);
     INT.on = true;
+    stopIntroMusic(); // η μουσική της εισαγωγής έμενε ανοιχτή σε όλη την πίστα και έτρωγε τις σιωπές (31/12)
     INT.p = 99;
     INT.dlgOn = false;
     INT.enter = false;
@@ -897,7 +898,7 @@ const LVL = (() => {
           }
           p.got = true;
           score += 25;
-          if (typeof snd === "function") snd(540, 0.15, "sine", 0.25, 10);
+          if (typeof snd === "function") snd(540, 0.15, "sine", 0.17, 10);
           paintChip();
         }
       });
@@ -908,7 +909,7 @@ const LVL = (() => {
         score += 50;
         L.i++;
         L.save();
-        if (typeof snd === "function") snd(660, 0.25, "sine", 0.3, 12);
+        if (typeof snd === "function") snd(660, 0.25, "sine", 0.2, 12);
         paintChip();
         if (typeof hud === "function") hud();
       }
@@ -933,7 +934,7 @@ const LVL = (() => {
         q.got = true;
         q.m.visible = false;
         score += 150;
-        if (typeof snd === "function") snd(880, 0.3, "triangle", 0.3, 20);
+        if (typeof snd === "function") snd(880, 0.3, "triangle", 0.2, 20);
         paintChip();
         if (typeof hud === "function") hud();
       }
@@ -944,7 +945,7 @@ const LVL = (() => {
         q.got = true;
         q.m.visible = false;
         hurt = Math.max(0, hurt - POW.heal(0.3));
-        if (typeof snd === "function") snd(500, 0.3, "sine", 0.3, 8);
+        if (typeof snd === "function") snd(500, 0.3, "sine", 0.2, 8);
       }
     });
     // κίνδυνοι: η παγίδα δαγκώνει όποιον την πατήσει (το άλμα την περνά)· ο ατμός καίει όσο φυσάει
