@@ -3,7 +3,7 @@ let fail = 0; const ok = (n, c, x) => { if (!c) fail++; console.log((c ? "PASS "
 const btn = (G, t) => G.D.document.querySelectorAll("button").find((b) => b.textContent === t && b.id !== "hm" && b.id !== "go");
 const tap = (G, b) => { b.dispatchEvent({ type: "click", clientX: 420, clientY: 200 }); G.D.flushMO(); };
 const start = async (o) => { const G = boot(Object.assign({ patch }, o || {})); await G.run(0.5); G.click("#bMap"); G.click("#pole"); G.click(G.$("dCont") ? "#dCont" : "#dNew"); await G.run(0.5); return G; };
-const house = async (o) => { const G = await start(o); G.ev("if (INT.on) endIntro()"); await G.run(0.5); return G; };
+const house = async (o) => { const G = await start(o); G.ev("if (INT.on) endIntro();PLAYERS.cur().mercy=1"); await G.run(0.5); return G; }; // PLAYERS mercy: η χάρη του πρώτου πιασίματος έχει ήδη δοθεί, εδώ ελέγχονται οι κανόνες μετά από αυτήν (js/34c-first.js, first.test.js)
 const lvl = (G, n) => { G.click("#bMap"); tap(G, G.D.document.querySelectorAll(".lk").find((g) => g.dataset.n === n)); G.click("#dLv"); };
 const pl = (chap, x) => new Map(Object.entries(Object.assign({ sg_players: JSON.stringify({ active: "p1", list: [{ id: "p1", name: "P", best: 1450, last: 1450, games: 3, chap, hist: [], keys: {} }] }), sg_prog: "86", sg_pts: "1450" }, x || {})));
 const quiet = "st='out';tm=1e9;santa.visible=false;WATCH.on=false;WATCH.next=1e9;blackT=scareT=1e9;dr.t=1e9;";
