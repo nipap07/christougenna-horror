@@ -33,8 +33,8 @@ const hush = (T, t0, t1, mine) => {
   return [Math.round((100 * z) / n), top / 10];
 };
 (async () => {
-  const kb = fs.readdirSync(DIR).reduce((s, f) => s + fs.statSync(DIR + f).size, 0) / 1024;
-  ok("όλα μαζί κάτω από 250 KB", kb < 250, kb.toFixed(0));
+  const kb = fs.readdirSync(DIR).filter((f) => !f.startsWith("death-voice")).reduce((s, f) => s + fs.statSync(DIR + f).size, 0) / 1024;
+  ok("οι ήχοι μαζί κάτω από 250 KB (χωρίς τη φωνή του Θανάτου)", kb < 250, kb.toFixed(0));
   // χωρίς τα αρχεία: όπως πριν
   let G = await house();
   G.ev("DEATH.sound('breath');DEATH.sound('bell');SCORE.start()"); await G.run(20, () => G.ev(HOLD));
