@@ -48,6 +48,10 @@ const BEING = (() => {
       s.fragmentShader = ("varying vec3 vOb;uniform vec3 uRimB;uniform vec4 uDust,uGrey;uniform float uGrime;\n" +
         "float nB(vec3 p){vec3 i=floor(p),f=p-i;f=f*f*(3.-2.*f);vec4 h=fract(sin(vec4(0.,57.,113.,170.)+dot(i,vec3(1.,57.,113.)))*43758.5),g=fract(sin(vec4(1.,58.,114.,171.)+dot(i,vec3(1.,57.,113.)))*43758.5);vec4 m=mix(h,g,f.x);return mix(mix(m.x,m.y,f.y),mix(m.z,m.w,f.y),f.z);}\n" +
         s.fragmentShader)
+        // Δύο αντίθετες κατευθύνσεις (χείλη, ραφές) μηδενίζονται σε ένα σημείο ανάμεσά τους, το σημείο βγαίνει «μη αριθμός» και η λάμψη το απλώνει σε
+        // άσπρη κηλίδα πάνω στο πρόσωπο (φαίνεται μόνο μέσα σε πίστα). Μια τρίχα προς την κάμερα το αποκλείει, και το τελικό χρώμα έχει όρια.
+        .replace("#include <normal_fragment_begin>", THREE.ShaderChunk.normal_fragment_begin.replace("normalize( vNormal )", "normalize( vNormal + vec3( 0.0, 0.0, 1e-4 ) )"))
+        .replace("#include <tonemapping_fragment>", "gl_FragColor.rgb = min(max(gl_FragColor.rgb, vec3(0.)), vec3(40.));\n#include <tonemapping_fragment>")
         .replace("#include <emissivemap_fragment>", `#include <emissivemap_fragment>
           float upB=(vec4(normal,0.)*viewMatrix).y,n1=nB(vOb*23.),n2=nB(vOb*vec3(150.,95.,150.));
           diffuseColor.rgb=mix(diffuseColor.rgb,dot(diffuseColor.rgb,vec3(.3,.59,.11))*uGrey.rgb,uGrey.a);
@@ -307,14 +311,18 @@ const BEING = (() => {
     turn(b, q1.setFromUnitVectors(v2, v3));
   };
   // δύο κόκαλα ως το σημείο T, με τον αγκώνα ή το γόνατο προς το o
+  // καμία καινούργια μεταβλητή μέσα: το κλουβί στο χέρι του ήρωα το καλεί σε κάθε καρέ
+  const rO = V(), rK = V(), rD = V(), rT = V(), rE = V();
   const reach2 = (up, lo, end, T, o) => {
-    const O = up.getWorldPosition(V()), k = lo.getWorldPosition(V()), a = k.distanceTo(O), b = end.getWorldPosition(V()).distanceTo(k),
-      D = T.clone().sub(O), d = Math.min(D.length(), (a + b) * 0.992);
-    D.normalize();
+    up.getWorldPosition(rO);
+    lo.getWorldPosition(rK);
+    const a = rK.distanceTo(rO), b = end.getWorldPosition(rD).distanceTo(rK), d = Math.min(rD.copy(T).sub(rO).length(), (a + b) * 0.992);
+    rD.normalize();
     const x = (a * a - b * b + d * d) / (2 * d), h = Math.sqrt(Math.max(0, a * a - x * x));
-    o.addScaledVector(D, -o.dot(D)).normalize();
-    aim(up, lo, O.clone().addScaledVector(D, x).addScaledVector(o, h));
-    aim(lo, end, O.clone().addScaledVector(D, d));
+    rE.copy(o).addScaledVector(rD, -o.dot(rD)).normalize();
+    rT.copy(rO).addScaledVector(rD, d);
+    aim(up, lo, rK.copy(rO).addScaledVector(rD, x).addScaledVector(rE, h));
+    aim(lo, end, rT);
   };
   Object.assign(S, { reach2, facing, aim });
   function rigged(g, wrap, root, B, sk, T, D, K) {
@@ -608,8 +616,7 @@ const MINER = (() => {
           const c = Math.exp(-(((ax - 0.05) / 0.02) ** 2) - ((y - e[1] + 0.058) / 0.026) ** 2 - ((z - e[2] + 0.03) / 0.035) ** 2);
           P.setXYZ(k, x - Math.sign(x) * c * 0.011, y, z - c * 0.008);
         }
-        g.computeVertexNormals();
-        return g;
+        return g; // ποτέ computeVertexNormals εδώ: ο πίνακας είναι κοινός με τους ζωντανούς ανθρώπους του παιχνιδιού
       },
       hard: (B, H) => {
         const hd = H.id("Head"), pv = H.id("pelvis"), sp = H.id("spine_03"), e = H.eye;
@@ -848,9 +855,9 @@ const CANARY = (() => {
   // CANARY.carry(c): από εδώ και πέρα το κουβαλά στο αριστερό, ή στη ζώνη όταν τα χέρια είναι απασχολημένα. CANARY.carry(): το αφήνει.
   // Ο αγκώνας λυγίζει και το κλουβί κρέμεται μπροστά και έξω από το σώμα· πόσο έξω μετριέται μία φορά σε κάθε ρούχο, ώστε ούτε ρόμπα ούτε
   // ποδιά να το αγγίζει. Το περπάτημα του ήρωα δεν αλλάζει. Τρέχει αμέσως μετά το HUMAN.tick.
-  let held = null, hooked = false, W = 1, wide = 0.3, sig = "", sx = 0, sz = 0, lx = 0, lz = 0;
-  const saved = [], T = V(), P = V(), O = V(), qh = new THREE.Quaternion(), qp = new THREE.Quaternion(), m = new THREE.Matrix4(), v = V(), a1 = V(), a2 = V(), cur = V(),
-    FING = ["index", "middle", "ring", "pinky"].flatMap((f) => [1, 2, 3].map((i) => f + "_0" + i + "_l")), base = {};
+  let held = null, hooked = false, W = 1, wide = 0.3, sig = -1, look = 0, on = false, sx = 0, sz = 0, lx = 0, lz = 0;
+  const SV = [], w0 = [0, 1, 2].map(() => new THREE.Quaternion()), pole = V(), ax = V(1, 0, 0), T = V(), P = V(), O = V(), qh = new THREE.Quaternion(), qp = new THREE.Quaternion(), m = new THREE.Matrix4(), v = V(), a1 = V(), a2 = V(), cur = V(),
+    BN = ["upperarm_l", "lowerarm_l", "hand_l"].concat(["index", "middle", "ring", "pinky"].flatMap((f) => [1, 2, 3].map((i) => f + "_0" + i + "_l"))), base = {};
   const me = () => HUMAN.list.find((I) => I.bones && HUMAN.dbg.wrap.children.includes(I.root));
   // το πιο έξω σημείο του σώματος αριστερά, στο ύψος που κρέμεται το κλουβί, χωρίς το ίδιο το χέρι
   const girth = (I) => {
@@ -873,9 +880,13 @@ const CANARY = (() => {
     if (!I || !held.g.parent) return;
     const B = I.bones, k = player.scale.y;
     let c = 0;
-    HUMAN.dbg.wrap.traverse((o) => o.isSkinnedMesh && o.visible && (c = c * 31 + o.id) && (c %= 1e9));
     player.updateMatrixWorld(true);
-    if (c !== +sig) (sig = c), (wide = girth(I));
+    if (--look < 0) {
+      // άλλαξε ρούχα; (δύο φορές το δευτερόλεπτο)
+      look = 30;
+      HUMAN.dbg.wrap.traverse((o) => o.isSkinnedMesh && o.visible && (c = (c * 31 + o.id) % 1e9));
+      if (c !== sig) (sig = c), (wide = girth(I));
+    }
     const busy = climb || cPipe || (typeof QUAD !== "undefined" && QUAD.w > 0.3) || atk > 0 || (typeof POW !== "undefined" && POW.on && /leap|throw/.test(POW.on));
     W += ((busy ? 0 : 1) - W) * Math.min(1, dt * 7);
     player.getWorldQuaternion(qp);
@@ -885,15 +896,20 @@ const CANARY = (() => {
     T.set(Math.max(P.x + 0.06, wide / k + 0.1), P.y - 0.36, P.z + 0.27);
     player.localToWorld(T);
     if (W > 0.01) {
-      ["clavicle_l", "upperarm_l", "lowerarm_l", "hand_l"].concat(FING).forEach((n) => B[n] && saved.push(B[n], B[n].quaternion.clone()));
-      const w0 = [B.upperarm_l, B.lowerarm_l, B.hand_l].map((b) => b.quaternion.clone());
-      BEING.reach2(B.upperarm_l, B.lowerarm_l, B.hand_l, v.copy(T), V(0.5, -1, -0.5).applyQuaternion(qp));
+      for (let i = 0; i < BN.length; i++) {
+        const b = B[BN[i]], q = SV[i] || (SV[i] = { b: null, q: new THREE.Quaternion() });
+        q.b = b || null;
+        b && q.q.copy(b.quaternion);
+      }
+      on = true;
+      for (let i = 0; i < 3; i++) w0[i].copy(SV[i].q);
+      BEING.reach2(B.upperarm_l, B.lowerarm_l, B.hand_l, T, pole.set(0.5, -1, -0.5).applyQuaternion(qp));
       a1.set(-0.15, -0.35, 1).normalize().applyQuaternion(qp);
       a2.set(-0.25, 1, 0.3).applyQuaternion(qp);
       a2.addScaledVector(a1, -a2.dot(a1)).normalize();
-      BEING.facing(B.hand_l, qh.setFromRotationMatrix(m.makeBasis(V().crossVectors(a1, a2), a1, a2)));
-      [B.upperarm_l, B.lowerarm_l, B.hand_l].forEach((b, i) => b.quaternion.copy(w0[i].slerp(b.quaternion, W)));
-      FING.forEach((n) => B[n] && B[n].quaternion.copy(base[n] || (base[n] = B[n].quaternion.clone())).multiply(qh.setFromAxisAngle(v.set(1, 0, 0), (/_01/.test(n) ? 0.9 : 1.15) * W)));
+      BEING.facing(B.hand_l, qh.setFromRotationMatrix(m.makeBasis(v.crossVectors(a1, a2), a1, a2)));
+      for (let i = 0; i < 3; i++) SV[i].b.quaternion.copy(w0[i].slerp(SV[i].b.quaternion, W));
+      for (let i = 3; i < BN.length; i++) if (SV[i].b) SV[i].b.quaternion.copy(base[i] || (base[i] = SV[i].q.clone())).multiply(qh.setFromAxisAngle(ax, (i % 3 === 0 ? 0.9 : 1.15) * W));
       B.upperarm_l.updateMatrixWorld(true);
     }
     // ο κρίκος μέσα στη χούφτα, ή στη ζώνη
@@ -915,11 +931,14 @@ const CANARY = (() => {
     held.g.scale.setScalar(k);
   };
   const before = () => {
-    while (saved.length) { const q = saved.pop(); saved.pop().quaternion.copy(q); }
+    if (!on) return;
+    on = false;
+    for (const q of SV) q.b && q.b.quaternion.copy(q.q);
   };
   const carry = (c) => {
     held = c || null;
-    sig = "";
+    sig = -1;
+    look = 0;
     if (c && !c.g.parent) scene.add(c.g);
     if (!hooked && typeof HUMAN !== "undefined" && HUMAN.tick) {
       hooked = true;
@@ -998,7 +1017,7 @@ const RIDER = (() => {
           const far = Math.abs(x) > 0.3 ? 1 : 0, ax = Math.abs(x), fr = z > e[2] - 0.06 ? 1 - far : 0,
             s = Math.exp(-(((ax - 0.031) / 0.019) ** 2) - ((y - e[1]) / 0.015) ** 2) * fr, ch = Math.exp(-(((ax - 0.045) / 0.02) ** 2) - ((y - e[1] + 0.045) / 0.022) ** 2) * fr,
             neck = ss(e[1] - 0.105, e[1] - 0.16, y) * (1 - far);
-          c.setRGB(...w.skin).convertSRGBToLinear().multiplyScalar((1 - 0.42 * s) * (1 - 0.5 * neck) * (1 + 0.1 * (n3(x * 30, y * 30, z * 30) - 0.5)));
+          c.setRGB(...w.skin).convertSRGBToLinear().multiplyScalar(0.74 * (1 - 0.42 * s) * (1 - 0.5 * neck) * (1 + 0.1 * (n3(x * 30, y * 30, z * 30) - 0.5)));
           c.r *= 1 + 0.12 * ch + 0.08 * far;
           return 0.56;
         };
@@ -1106,7 +1125,6 @@ const CONDUCTOR = (() => {
         const c = Math.exp(-(((ax - 0.05) / 0.022) ** 2) - ((y - e[1] + 0.06) / 0.03) ** 2 - ((z - e[2] + 0.03) / 0.04) ** 2), d = ss(e[1] - 0.045, e[1] - 0.12, y) * (z > e[2] - 0.08 ? 1 : 0);
         P.setXYZ(k, x - Math.sign(x) * c * 0.015 - x * 0.14 * d, y - 0.016 * d, z - c * 0.01 + 0.004 * d); // μακρύ, στενό σαγόνι
       }
-      g.computeVertexNormals();
       return g;
     },
     hard: (B, H) => {
