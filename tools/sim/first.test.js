@@ -222,7 +222,8 @@ async function mercy() {
       G.ev(fix);
       G.frame();
       const q = JSON.parse(G.ev("JSON.stringify({s:state,m:POW.mer,h:POW.hold,d:DEATH.phase,g:GUARD.mode,hp:hurt,t:POW.mt,p:[PL.x,PL.y,PL.z].join(),n:AW.filter(f=>f.g.visible).length+(santa.visible?1:0)+(WATCH.on?1:0),hit:DEATH.hit,dd:DEATH.g&&DEATH.g.visible?Math.hypot(DEATH.g.position.x-PL.x,DEATH.g.position.z-PL.z):99})"));
-      if (q.s === "over") { R.dead = true; break; }
+      if (q.hp > 0.1 && !R.first) (R.first = q.hp), (R.ti = i);
+      if (q.s === "over") { (R.dead = true), (R.gap = (i - R.ti) / 60); break; }
       if (q.m > 0 && !started) (started = true), (R.at = q.p), (R.hp = q.hp);
       if (!started) continue;
       if (q.d) R.real = 1;
@@ -235,7 +236,7 @@ async function mercy() {
     R.saved = started;
     return R;
   };
-  const good = (r, o = {}) => r.saved && !r.dead && r.end && r.hp <= 0.5001 && !r.moved && r.free > 3 && r.free < 4 && r.hidden > 60 * (o.gone || 9) && r.real && r.hit === 1 && r.near < 1.6;
+  const good = (r, o = {}) => r.saved && !r.dead && r.end && Math.abs(r.hp - (o.hp || 0.9)) < 0.0011 && !r.moved && r.free > 3 && r.free < 4 && r.hidden > 60 * (o.gone || 9) && r.real && r.hit === 1 && r.near < 1.6;
   const brief = (r) => JSON.stringify(r).slice(0, 230);
   // κάθε ήρωας, κάθε σκοτεινή μορφή
   const forms = ["survivor", "elf", "reindeer"].concat(JSON.parse(G.ev("JSON.stringify(Object.keys(POWERS))")));
@@ -243,9 +244,8 @@ async function mercy() {
   for (const f of forms) {
     G.ev(`SG_FORM.set('${f}')`);
     G.frame();
-    const butcher = /^chasapis/.test(f),
-      r = await scene({ k: 0, x: 6, z: 3, pre: butcher ? "hurt=.75;" : "" });
-    if (!good(r)) miss.push(f + " " + brief(r));
+    const r = await scene({ k: 0, x: 6, z: 3 });
+    if (!good(r, { hp: { chasapis: 0.45, chasapis2: 0.324 }[f] })) miss.push(f + " " + brief(r));
     if (G.ev("PLAYERS.cur().mercy") !== 1) miss.push(f + " not written");
   }
   ok("saved once in every form (" + forms.length + ")", !miss.length, miss[0]);
@@ -296,11 +296,11 @@ async function mercy() {
   await G.run(3);
   G.ev("$('ov').style.display='none'");
   r = await scene({ k: 0, x: 6, z: 3, used: true, t: 5 });
-  ok("a player who has used it dies at the first touch", r.dead && !r.saved, brief(r));
+  ok("a player who has used it: 90 at the first touch, the second kills", r.dead && !r.saved && Math.abs(r.first - 0.9) < 0.001 && r.gap > 2.9 && r.gap < 3.6, brief(r) + r.first + " " + r.gap);
   G.ev("$('ov').style.display='none'");
   G.ev("PLAYERS.cur().lv={pole:{best:1,last:1,games:1,done:true}}");
   r = await scene({ k: 0, x: 6, z: 3, t: 5 });
-  ok("a player who finished the Pole does not get it", r.dead && !r.saved);
+  ok("a player who finished the Pole does not get it", r.dead && !r.saved && Math.abs(r.first - 0.9) < 0.001);
   G.ev("PLAYERS.cur().lv={}");
   // σκηνές της ιστορίας
   G.ev(base({ x: 6, z: 3, s: 20 }) + "AMB.on=true;AMB.ph=0;AMB.t=0");

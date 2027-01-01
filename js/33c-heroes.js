@@ -4,6 +4,7 @@
 // ΤΡΕΙΣ ΟΘΟΝΕΣ, μία δουλειά η καθεμιά:
 //   κάρτες       ποιον κοιτάμε. Πρώτος ο αγαπημένος, μετά με τη σειρά της σπανιότητας (js/31f-rarity.js)
 //   σελίδα       SELECT, καρδιά, MAN / LADY (μόνο στους Common), Skins, και μια θέση για την ιδιότητά του. Κλειδωμένος: στη θέση του SELECT ο τρόπος που κερδίζεται
+//                δεξιά το πινακάκι της αναβάθμισης (js/33b1-grow.js)
 //   εμφανίσεις   η κανονική και η σκοτεινή. Το πάτημα σε μια ανοιχτή τη διαλέγει αμέσως
 // Στο βάθρο φαίνεται πάντα αυτός που κοιτάμε (SG_FORM.show), χωρίς να διαλεχτεί. Το μοντέλο ενός τέρατος κατεβαίνει μόνο τότε.
 //
@@ -89,7 +90,7 @@ const HEROES = (() => {
       (HUMAN.LADY.includes(at) ? "<div class=\"hM\" role=\"group\">" + [["0", "Man"], ["1", "Lady"]].map((q) => "<button data-g=\"" + q[0] + "\" class=\"" + (+q[0] === fm(at) ? "on" : "") + "\" aria-pressed=\"" + (+q[0] === fm(at)) + "\">" + q[1] + "</button>").join("") + "</div>" : "") +
       "</div>" +
       (own ? "<button class=\"hGo " + (on ? "is" : "pri") + "\">" + ICONS.svg("check") + (on ? "Selected" : "Select") + "</button>" : "<div class=\"hHow\">" + REW.how(at) + "</div>") +
-      "</div>"
+      "</div>" + (own ? GROW.html(at) : "")
     );
   };
   const wardrobe = () => {
@@ -115,6 +116,7 @@ const HEROES = (() => {
     const h = !at ? cards() : sk ? wardrobe() : page(),
       full = !!at;
     apr.classList.toggle("pg", full);
+    $("home").classList.toggle("gwO", full && !sk && open(at)); // ο ήρωας κάνει χώρο στο πινακάκι
     apr.dataset.r = full ? RARITY.form(REW.peek || look(at)) : "";
     if (h === sig) return;
     sig = h;
@@ -154,6 +156,15 @@ const HEROES = (() => {
     }
     const c = b.classList;
     if (c.contains("hB")) return sk ? go(at) : go(null);
+    if (c.contains("gwU")) {
+      if (!GROW.up(at)) return;
+      snd(520, 0.16, "triangle", 0.16, 60);
+      setTimeout(() => snd(780, 0.3, "triangle", 0.14, 20), 110);
+      paint();
+      const g = root.querySelector(".gw");
+      if (g) g.classList.add("new");
+      return;
+    }
     if (c.contains("hS")) return go(at, true);
     if (c.contains("hF")) {
       const p = P();
@@ -171,7 +182,7 @@ const HEROES = (() => {
   return {
     ORDER, base, look, open, face, name, paint, go,
     // φεύγοντας από την οθόνη: πάλι από τις κάρτες την επόμενη φορά
-    shut: () => ((at = null), (sk = false)),
+    shut: () => ((at = null), (sk = false), $("home").classList.remove("gwO")),
     get at() { return at; },
   };
 })();

@@ -155,6 +155,7 @@ const ROAD = (() => {
     if (!(n > 0)) return;
     const a = rank(r.pts);
     r.pts += n;
+    GROW.add(n); // και για τον ήρωα που τους κέρδισε (js/33b1-grow.js)
     const b0 = GIFTS.earned(r.pts - n),
       q0 = queue.length;
     if (!queue.length && GIFTS.earned(r.pts) > b0) quiet = performance.now();
