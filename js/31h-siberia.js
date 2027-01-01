@@ -383,7 +383,7 @@ FEAR.add(
       if (k === 1) L.slice(3).forEach((r) => (pose(r, "sitTurn"), stare(r, A.px, A.pz)));
       if (k === 2) place(L[1], 1.1, 91.2, 0, "stand"), place(L[2], -1.0, 91.0, 0, "stand");
       // κολλημένοι στα τζάμια, δεξιά και αριστερά από την πόρτα, κι ένας πίσω στον διάδρομο
-      if (k === 3) place(L[1], 1.4, 93.35, 0, "stand"), place(L[2], -1.15, 93.35, 0, "stand"), place(L[0], 0.3, 90.2, 0, "stand"), L.forEach((r) => turn(r));
+      if (k === 3) place(L[1], 1.75, 93.3, 0, "stand"), place(L[2], -0.5, 92.95, 0, "stand"), place(L[0], -0.62, 89.3, 0, "stand"), L.forEach((r) => turn(r));
       snd9("boots", 0.5, 0, 91 - k, true);
     };
 
