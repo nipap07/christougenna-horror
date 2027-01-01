@@ -1,5 +1,5 @@
 {
- "v": "67830fc21ef2",
+ "v": "f5ee29af7dbd",
  "files": {
   "assets/fonts/barlow-condensed-600.woff2": "215a93c696f44203",
   "assets/fonts/fell-sc.woff2": "f0f85c4edd2c3dc6",
@@ -166,7 +166,7 @@
   "js/31f-rarity.js": "8c70a5313d352e7a",
   "js/31h-siberia-build.js": "7a62af10845982c8",
   "js/31h-siberia-look.js": "1ccdba6540bcaa7f",
-  "js/31h-siberia.js": "57e10088bddf5062",
+  "js/31h-siberia.js": "44a095829055aeee",
   "js/31i-beings.js": "9c5a40e6e4e97140",
   "js/31i-sounds.js": "4c0fcebbfb686056",
   "js/32-rewards.js": "77604d8782481dec",

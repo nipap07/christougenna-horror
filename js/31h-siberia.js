@@ -442,7 +442,7 @@ FEAR.add(
           r = hyp(A.px - x, A.pz - z);
         if (b.gone && b.gone()) return leave(), boss(dt);
         q.g.visible = true;
-        if (r < 13 || b.rush) F.mood = "near";
+        if (r < 13 || b.rush) F.mood = b.rush ? "chase" : "near";
         b.ck -= dt;
         b.stop = Math.max(0, b.stop - dt);
         if (!b.mute && b.ck <= 0 && !b.rush) {
@@ -922,7 +922,7 @@ FEAR.add(
         if (G.shut) {
           // έξω από τη σιδερένια πόρτα: το φανάρι του στο φινιστρίνι, και χτυπά
           if (G.b) leave();
-          F.mood = i > 8 ? "chase" : "near";
+          F.mood = "chase"; // είναι πίσω από την πόρτα: η μουσική δεν περιμένει το κυνηγητό
           if ((G.kn = (G.kn === undefined ? 3.5 : G.kn) - dt) <= 0) (G.kn = i > 8 ? 2.6 : 4.2), A.play("knock", 1, 0, -19.6, true), snd9("punch", 0.7, 0, -19.4);
         }
         const L = SH.lever;
