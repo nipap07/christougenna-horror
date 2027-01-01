@@ -579,7 +579,7 @@
       end(q, -2.6, 2.6, 94, 0, 1.4, -1, { bare: true, see: true });
       end(q, -2.6, 2.6, 74, 0, 1.4, 1);
       ceil(q, 0, 2.6, 74, 94);
-      [77.7, 84.2, 90.6].forEach((z) => lamp(q, 0, z, 2.95, 1.05));
+      [77.7, 84.2, 92.4].forEach((z) => lamp(q, 0, z, 2.95, 1.05));
       auto("coach", "g1", "coach", -1);
       auto("coach", "coach", "g2", -1);
       bellows(q, -1.2, 2.6, 72, 74);

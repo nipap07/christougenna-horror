@@ -303,9 +303,8 @@ FEAR.add(
         return F.log.push([+F.t.toFixed(2), "spare"]);
       }
       LVL.lock = 0.6;
-      const w = { g: r.g };
       hurt = Math.min(1, hurt + POW.hp(v));
-      if (hurt >= 0.999) CAUGHT.by(w.g);
+      if (hurt >= 0.999) CAUGHT.by(r.g);
       F.log.push([+F.t.toFixed(2), "hit"]);
       A.play("cry", 0.9, r.x, r.z, true);
       G.nextT = Math.max(G.nextT, 30);
@@ -382,9 +381,9 @@ FEAR.add(
     const lesson = (k) => {
       const L = group("coach");
       if (k === 1) L.slice(3).forEach((r) => (pose(r, "sitTurn"), stare(r, A.px, A.pz)));
-      if (k === 2) place(L[1], 1.3, 91.4, 0, "stand"), place(L[2], -1.3, 91.2, 0, "stand");
+      if (k === 2) place(L[1], 1.1, 91.2, 0, "stand"), place(L[2], -1.0, 91.0, 0, "stand");
       // κολλημένοι στα τζάμια, δεξιά και αριστερά από την πόρτα, κι ένας πίσω στον διάδρομο
-      if (k === 3) place(L[1], 1.8, 93.35, 0, "stand"), place(L[2], -1.8, 93.35, 0, "lean"), place(L[0], 0.6, 89.6, 0, "stand"), L.forEach((r) => turn(r));
+      if (k === 3) place(L[1], 1.4, 93.35, 0, "stand"), place(L[2], -1.15, 93.35, 0, "stand"), place(L[0], 0.3, 90.2, 0, "stand"), L.forEach((r) => turn(r));
       snd9("boots", 0.5, 0, 91 - k, true);
     };
 
@@ -455,6 +454,7 @@ FEAR.add(
           q.chase = 1;
           if (r < 1.05 && jy < 1 && !POW.safe(q.g)) {
             A.hitBy(q, A.S.boss.hit);
+            if (hurt >= 0.999) CAUGHT.by(B.g); // η οθόνη της ήττας θέλει το σώμα του
             B.pose("punch", 0.15);
             snd9("punch", 1, x, z, true);
             b.rush = 0;
@@ -968,7 +968,9 @@ FEAR.add(
       once("chase");
       const x0 = X(q),
         z0 = Z(q);
+      const h0 = hurt;
       A.pursue(q, S, dt, "metal");
+      if (hurt > h0 && hurt >= 0.999) CAUGHT.by(B.g);
       G.bv = dt > 0 ? hyp(X(q) - x0, Z(q) - z0) / dt : 0;
       if (q.rest > 0) B.pose("reach", 0.2);
       else B.pose("run", 0.2);
@@ -1095,6 +1097,9 @@ FEAR.add(
         const T = G.tun;
         G.cy = mix(G.cy || 0, T && area() === "roof" && ((T.ph === "warn" && T.t > 3.1) || T.ph === "dark") ? 1 : 0, 0.12);
         if (G.cy > 0.01) w.y = mix(w.y, Math.min(w.y, 1.3), G.cy);
+        // τοξωτό ταβάνι: όσο πιο κοντά στον τοίχο, τόσο πιο χαμηλά
+        const r = LVL.here;
+        if (r && r.h === 2.9) w.y = Math.min(w.y, 2.16 + 0.55 * Math.sqrt(Math.max(0, 1 - ((w.x - (r.area === "under" ? 70 : 0)) / 2.6) ** 2)));
         if (G.shut && !A.run && here() === "cab") w.z = Math.min(w.z, OZ - 20.45);
       },
       extra: () => Math.round(G.left || 0),
