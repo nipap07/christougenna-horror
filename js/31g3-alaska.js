@@ -23,7 +23,13 @@ MINE.body = (fg) => {
     GREEN.add(g, new THREE.SphereGeometry(0.15, 12, 9), m, 0, 1.64, 0);
     b = { g, pose() {}, look() {}, lamp() {}, tick() {}, dispose() {} };
   }
-  b.g.traverse((o) => (o.userData.dyn = true));
+  b.g.traverse((o) => {
+    o.userData.dyn = true;
+    // κορυφή χωρίς κατεύθυνση δίνει «μη αριθμό» στον σχεδιαστή, και η λάμψη την απλώνει σαν άσπρη κηλίδα πάνω στο πρόσωπο
+    const n = o.geometry && o.geometry.attributes.normal,
+      a = n && n.array;
+    if (a) for (let j = 0; j < a.length; j += 3) if (!a[j] && !a[j + 1] && !a[j + 2]) a[j + 2] = n.normalized && !(a instanceof Float32Array) ? 127 : 1;
+  });
   fg.add(b.g);
   fg.userData.miner = b;
   return null; // κανένα άλλο σώμα από το js/02c-npc.js
@@ -469,6 +475,7 @@ FEAR.add(
       },
     };
     const WHEN = { wind: 0, lamp: 1, bars: 1, frozen: 1, cage: 2, blind: 3, pool: 3, down: 3, drained: 4, timber: 4, knock: 4, freed: 5, points1: 6, points2: 6, cart: 7, hall: 7, power: 9, call: 10, ding: 10, shock: 10, drop: 10 };
+    const CROWD = [[-3.7, -45.7], [-2.35, -45.75], [-3.0, -45.15], [-3.45, -46.4], [-2.55, -46.45]];
     const GATE = { x0: -4.3, x1: -1.7, z0: -46.25, z1: -45.7 };
     const init = (i) => {
       const f0 = fx(),
@@ -512,6 +519,7 @@ FEAR.add(
       } else if (i < 7) CAST.gallery(i);
       else CAST.shaft(i);
       if (i === 10 && A.done.add("ding") && A.done.add("shock") && A.done.add("drop") && A.done.add("call")) G.w = 14.6; // σε συνέχεια: το γεμάτο κλουβί έχει ήδη πέσει
+      if (i === 11) LVL.arm();
       G.cast = i < 3 ? "adit" : i < 7 ? "gallery" : "shaft";
       if (i === 2) G.cast = "";
       torch.intensity = 0;
@@ -544,7 +552,8 @@ FEAR.add(
           LVL.lock = 0.2;
           manualT = Math.max(manualT, 0.2);
           const a = Math.atan2(-3 - A.px, -47.6 - A.pz);
-          camYaw += ad(camYaw, a) * Math.min(1, dt * 3.4);
+          camYaw += ad(camYaw, a + 0.3) * Math.min(1, dt * 3.4); // το κλουβί δεξιά από τον ώμο του, όχι πίσω από την πλάτη του
+          LVL.zoom = ss(Q.come, Q.come + 1, w);
           pitch += (0.04 - pitch) * Math.min(1, dt * 3);
           player.rotation.y += ad(player.rotation.y, a) * Math.min(1, dt * 4);
           f.gate.position.y = 2.3 * ss(Q.come + 0.5, Q.come + 1.3, w);
@@ -559,7 +568,12 @@ FEAR.add(
           once("shock");
           SCORE.bang && SCORE.bang();
           A.side[0].to = A.side[1].to = 0.8;
-          [[-3.62, -46.85], [-2.38, -46.9], [-3.0, -46.62], [-3.95, -47.5], [-2.05, -47.5]].forEach((q, k) => post(k, q[0], q[1], Math.atan2(A.px - q[0], A.pz - q[1]), k === 2 ? "reach" : k > 2 ? "stand" : "lean", { stage: true, hold: true }));
+          CROWD.forEach((q, k) => post(k, q[0], q[1] - 1.5, Math.atan2(A.px - q[0], A.pz - q[1]), k < 3 ? "reach" : "stand", { stage: true, hold: true }));
+        }
+        if (w > Q.full) {
+          // ξεχύνονται ως το κατώφλι, και το κλουβί τους τραβά πίσω πριν πέσει
+          const k = ss(Q.full, Q.full + 0.16, w) * (1 - ss(T1 - 0.16, T1, w));
+          foes().forEach((f, n) => f.stage && put(f, CROWD[n][0], CROWD[n][1] - 1.5 * (1 - k)));
         }
       }
       if (hit(T1)) play("gate", 1, -3, -46, true), play("cable", 0.9, -3, -46);
@@ -573,6 +587,7 @@ FEAR.add(
         f.carGate.scale.x = 1;
         green(false);
       }
+      if (w > T1) LVL.zoom = Math.max(0, (LVL.zoom || 0) - dt);
       if (w < T2) return;
       // η μεγάλη αναμονή
       if (!G.wt) {

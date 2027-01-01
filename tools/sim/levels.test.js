@@ -1,5 +1,5 @@
 // Λαπωνία, Ισλανδία και Γροιλανδία, από την αρχή ως την έξοδο, με ρομπότ σε εικονικό ρολόι (levels-bot.js).
-//   node tools/sim/levels.test.js [lapland|iceland|greenland]     (THREE_DIR όπως στο play.test.js)
+//   node tools/sim/levels.test.js [lapland|iceland|greenland|alaska]     (THREE_DIR όπως στο play.test.js)
 "use strict";
 const { open, play } = require("./levels-bot.js");
 let bad = 0;
@@ -8,10 +8,11 @@ const ORDER = {
   lapland: ["steps", "figure", "gone", "posts", "hunt", "inside", "shock", "note", "halldark", "gear2", "burst", "collapse", "stoveout", "knock", "run", "chase", "tree2", "tree3"],
   iceland: ["cageout", "shadow", "ring", "wakes", "dark", "clang", "valve", "valve2", "valve3", "keydark", "blast", "fuse1", "shock", "dim", "run", "chase", "icefall", "last"],
   greenland: ["sing", "crate", "lesson", "taken", "under", "palm", "face", "rope", "lampout", "deck", "lid", "below", "men", "beside", "cough1", "cough2", "power", "gone", "shock", "thawed", "calm", "circle", "tilt", "radio", "send1", "answer1", "send2", "answer2", "reply", "answer3", "run", "floes", "burst", "chase", "bridge", "seen2", "serac", "seen3", "light", "outro"],
+  alaska: ["wind", "lamp", "bars", "cage", "blind", "pool", "down", "drained", "knock", "timber", "freed", "points1", "points2", "cart", "sign1", "sign2", "stop", "stopped", "hall", "power", "call", "ding", "shock", "drop", "wait", "open", "run", "climb", "hand1", "dawn", "up", "top", "outro", "mute"],
 };
-const ROUTE = { lapland: { "σύντομος": [], "μακρύς": [[29, -15.5], [29, 6], [28.5, 12]] }, iceland: { "σύντομος": [[-3.4, 2], [6, 5]], "μακρύς": [[-3.4, 2], [13, 1], [21, 3], [21, 5.5], [15, 10]] }, greenland: { "σύντομος": [], "μακρύς": [[53.2, 44], [57, 51.4], [53.4, 58.4]] } };
-const chaseAt = { lapland: [16, -15.5], iceland: [3, -12], greenland: [40, -4.5] };
-const NOLOCK = ["lane-gate", "gang", "hatch", "bridge-key", "out"]; // κλειδιά που δεν είναι πόρτες
+const ROUTE = { lapland: { "σύντομος": [], "μακρύς": [[29, -15.5], [29, 6], [28.5, 12]] }, iceland: { "σύντομος": [[-3.4, 2], [6, 5]], "μακρύς": [[-3.4, 2], [13, 1], [21, 3], [21, 5.5], [15, 10]] }, greenland: { "σύντομος": [], "μακρύς": [[53.2, 44], [57, 51.4], [53.4, 58.4]] }, alaska: { "ο ανελκυστήρας": [] } };
+const chaseAt = { lapland: [16, -15.5], iceland: [3, -12], greenland: [40, -4.5], alaska: [0, -150] };
+const NOLOCK = ["lane-gate", "gang", "hatch", "bridge-key", "out", "down", "cart", "up"]; // κλειδιά που δεν είναι πόρτες
 const log = (G) => JSON.parse(G.ev("JSON.stringify(FEAR.log)"));
 // Εικόνα της πίστας στον στόχο i, όπως τη γράφει το παιχνίδι (old: χωρίς τα καινούργια πεδία, πριν από αυτή την αλλαγή)
 const save = (G, id, i, old) => {
@@ -100,12 +101,12 @@ async function ice(ok, save, log) {
   }
 }
 (async () => {
-  const ready = (await open("lapland")).ev("FEAR.has('iceland')") ? ["lapland", "iceland", "greenland"] : ["lapland"]; // η Ισλανδία μόλις ανοίξει στο SET
+  const ready = (await open("lapland")).ev("FEAR.has('iceland')") ? ["lapland", "iceland", "greenland", "alaska"] : ["lapland"]; // η Ισλανδία μόλις ανοίξει στο SET
   for (const id of ready.filter((q) => !process.argv[2] || q === process.argv[2])) {
     // 1. ολόκληρη η πίστα
     if (process.argv[3] !== "chase") {
     let G = await open(id), walls = 0, inBlock = 0;
-    const chk = `(() => { let n = 0; LVL.foes.forEach((f) => { if (f.g.visible && f.g.position.y > -0.05 && !(LVL.d.isles && (!FEAR.info().run || GREEN.state().perch)) && !LVL.walk(f.g.position.x, f.g.position.z - 400, 0.12)) n++; }); return n; })()`;
+    const chk = `(() => { let n = 0; LVL.foes.forEach((f) => { if (f.g.visible && !f.stage && !(LVL.ride && LVL.ride.cam) && f.g.position.y > -0.05 && !(LVL.d.isles && (!FEAR.info().run || GREEN.state().perch)) && !LVL.walk(f.g.position.x, f.g.position.z - 400, 0.12)) n++; }); return n; })()`;
     G.ev("SCORE.force=true;SCORE.log=[];var MODES={},BANGS=0;const b0=SCORE.bang;SCORE.bang=()=>{BANGS++;return b0()}");
     let r = await play(G, { quiet: true }, 420, (t, s) => { G.ev("MODES[SCORE.mode]=(MODES[SCORE.mode]||0)+1/60"); if (!G.ev("!!LVL.ride || LVL.walk(PL.x, PL.z - 400, 0.25)")) inBlock++; walls += G.ev(chk); }), L = log(G);
     ok(id + ": παίζεται ως το τέλος", r.won, r.t.toFixed(0) + " s, ζωή που χάθηκε " + r.hurt.toFixed(2) + ", χτυπήματα " + L.filter((e) => e[1] === "hit").length);

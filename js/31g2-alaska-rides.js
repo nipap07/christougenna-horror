@@ -479,7 +479,7 @@ MINE.rides = (() => {
         const f = LVL.foes[s.i],
           dx = Math.sin(s.a),
           dz = Math.cos(s.a);
-        if (s.c < 0) {
+        if (s.c < 0 && !s.fall) {
           s.w -= dt;
           if (s.w > 0 || busy >= most || t > T - 6) return;
           s.c = s.l = s.fall = s.wait = 0;
@@ -491,10 +491,10 @@ MINE.rides = (() => {
         if (s.fall) {
           s.fall += dt;
           s.c -= dt * s.fall * 4;
-          if (s.c < -2.2) return void ((s.c = -1), (s.w = A.U(Q.rest[0], Q.rest[1])));
+          if (s.c < -2.2) return void ((s.c = -1), (s.fall = 0), (s.w = A.U(Q.rest[0], Q.rest[1])));
         } else if (on) {
           s.l += dt;
-          if (s.l > Q.hold) (s.fall = 0.01), H.snd("mesh", 0.9, OX + dx * 2, OZ0 + dz * 2), F.log.push([+F.t.toFixed(2), "drop"]);
+          if (s.l > Q.hold) (s.fall = 0.01), H.snd("mesh", 0.9, OX + dx * 2, OZ0 + dz * 2), F.log.push([+F.t.toFixed(2), "letgo"]);
         } else if (!POW.scared) {
           s.l = Math.max(0, s.l - dt * 0.4);
           // ανεβαίνει με τραβήγματα, όχι ομαλά
@@ -532,7 +532,7 @@ MINE.rides = (() => {
       return { duck: !!b, yaw: r.chase && !r.chase.end && r.chase.l <= 0.55 ? 0 : PI };
     }
     if (r.kind === "lift" && r.on) {
-      const s = r.side.filter((q) => q.c >= 0 && !q.fall).sort((a, b) => b.c - a.c)[0];
+      const s = r.side.filter((q) => q.c >= 0 && !q.fall).sort((a, b) => b.c + b.l - a.c - a.l)[0];
       return { yaw: s ? s.a : null };
     }
     return {};

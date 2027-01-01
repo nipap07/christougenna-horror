@@ -119,13 +119,13 @@
    {"id":"drain","icon":"🚰","x":-7.5,"z":15.8,"hold":3.4,"gives":"drained"},
    {"id":"people","icon":"👷","x":23.6,"z":18.2},
    {"id":"points","icon":"🕹️","parts":[[12.6,-8.6],[1.4,-8.9]],"gives":"cart"},
-   {"id":"arrive","icon":"🛤️","x":-5.4,"z":-32.6}
+   {"id":"arrive","again":true,"icon":"🛤️","x":-5.4,"z":-32.6}
   ] },
   { "id": "shaft", "name": "Ο ανελκυστήρας", "objectives": [
    {"id":"cable","icon":"🔌","parts":[[-21.4,-41.6],[7,-51.4]]},
    {"id":"power","icon":"⚡","x":17,"z":-36.2,"needs":["cable"],"hold":3},
    {"id":"call","icon":"🔔","x":-0.3,"z":-44.4,"needs":["power"],"hold":1.4},
-   {"id":"lift","icon":"🛗","x":-3,"z":-47.7,"needs":["call"],"gives":"up"}
+   {"id":"lift","again":true,"icon":"🛗","x":-3,"z":-47.7,"needs":["call"],"gives":"up"}
   ] }
  ],
  "enemies": [

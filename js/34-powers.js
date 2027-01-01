@@ -536,6 +536,7 @@ const POW = (() => {
     if (I.sh && I.sh.f === f) return true; // το ένα ξάφνιασμα
     if (LVL.id === "lapland") return !r && (LVL.i === 1 || (LVL.i === 2 && !I.done.has("hunt"))); // η φιγούρα στο φανάρι, το πέρασμα έξω από την ξυλαποθήκη
     if (LVL.id === "iceland") return !!r && f === LVL.foes[2] && !r.woke && r.ph < 2; // αυτό που κοιμάται
+    if (LVL.id === "alaska") return MINE.act(f); // το γεμάτο κλουβί
     if (LVL.id === "greenland") return !!r && !!(r.per || r.own); // σκαρφαλώνει μπροστά, στο φως
     return false;
   };

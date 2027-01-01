@@ -1001,6 +1001,7 @@ const LVL = (() => {
   L.linkOpen = isOpen;
   let armed = true,
     lt = 0;
+  L.arm = () => (armed = true); // ξαναρχίζει πάνω στη διαδρομή, όπου δεν έχει χώρο να απομακρυνθεί (Αλάσκα)
   function links(dt, px, pz, push) {
     let on = null;
     for (const l of L.d.links)
@@ -1214,7 +1215,7 @@ const LVL = (() => {
     // Το κυνηγητό του τέλους έχει δικό του σημείο: δεν ξαναπαίζεται όλο το κεφάλαιο.
     const end = L.i >= L.objs.length,
       ch = (L.objs[L.i] || L.objs[L.objs.length - 1]).ch,
-      i = end ? L.objs.length : L.objs.findIndex((q) => q.ch === ch),
+      i = end ? L.objs.length : Math.max(L.objs.findIndex((q) => q.ch === ch), L.objs.reduce((m, q, k) => (q.o.again && k <= L.i ? k : m), 0)), // again στο σχέδιο: δικό του σημείο επιστροφής (Αλάσκα)
       before = L.objs.slice(0, i),
       keys = before.map((q) => q.o.gives).filter(Boolean),
       at = i ? before[i - 1].pts[0] : L.d.spawn;
