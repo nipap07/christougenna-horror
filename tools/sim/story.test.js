@@ -75,7 +75,7 @@ const BOT = `(() => {
   ok("Βόρειος Πόλος: ως το τρίτο καλώδιο, μόνο με τον οδηγό", !stuck && G.ev("P8.end") && G.ev("LV.rec('pole').done") === true, stuck || ((G.clock.now - t0) / 60000).toFixed(1) + "′, " + seen.length + " βήματα");
 
   // οι πίστες: από στόχο σε στόχο ως την έξοδο
-  for (const [name, id, next] of [["Lapland", "lapland", "iceland"], ["Iceland", "iceland", "greenland"], ["Greenland", "greenland", null]]) {
+  for (const [name, id, next] of [["Lapland", "lapland", "iceland"], ["Iceland", "iceland", "greenland"], ["Greenland", "greenland", "alaska"], ["Alaska", "alaska", null]]) {
     const L = boot({ patch, store: G.store }), steps = [];
     await L.run(0.5);
     ok(name + ": είναι ανοιχτή στον χάρτη", L.ev(`LV.state("${id}")`) === "open", L.ev(`LV.state("${id}")`));

@@ -41,7 +41,7 @@ const calm = "hurt=0;if(typeof santa!=='undefined'&&!STAGE.keepSanta){tm=Math.ma
     ok("συνέχεια, " + name + ": πρώτα αυτός ο τόπος, χωρίς αναμονή", t > 0 && got.includes(want) && !/yard|fac/.test(got) && G.ev("state==='play'&&!INT.on&&!STAGE.held&&STAGE.bad.length===0") && G.ev("STAGE.holds.every(h=>h[0]==='yard')"), got + " | " + G.ev("JSON.stringify(STAGE.holds)+STAGE.held+STAGE.bad+state"));
   }
   // ---- Πίστες ----
-  for (const id of ["lapland", "iceland", "greenland"]) {
+  for (const id of ["lapland", "iceland", "greenland", "alaska"]) {
     G = open(() => 60, { store: new Map([["sg_test", "1"]]) }); await ready(G); G.ev(`LVL.play("${id}", false)`);
     t = await until(G, () => G.ev("LVL.on&&!STAGE.held&&!LVL.wait"), 60); await G.run(1);
     ok(id + " κατευθείαν: ανοίγει έτοιμη", t > 0 && G.ev("LVL.on&&STAGE.ok.lvl&&NPC.ready&&MON.done&&STAGE.bad.length===0&&!document.documentElement.classList.contains('hold')"), t.toFixed(1) + " s " + G.ev("STAGE.bad.join()"));

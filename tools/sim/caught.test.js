@@ -110,7 +110,7 @@ const PHONES = [[568, 320, 0], [667, 375, 0], [736, 414, 0], [812, 375, 62], [84
   G.ev("MON.ask('greenland')"); for (let i = 0; i < 600 && !G.ev("MON.G.drowned"); i++) await G.run(0.1);
   // στο κυνηγητό του τέλους, όπου ο διώκτης φτάνει όποιον στέκεται· στη Γροιλανδία και με το χτύπημα κάτω από τον λεπτό πάγο
   const thin = "{const s=GREEN.state(),A=LVL.d.spawn;if(!LVL.ride){for(let r=0,ok=LVL.thin(PL.x,PL.z-400);r<60&&!ok;r+=.5)for(let a=0;a<6.3&&!ok;a+=.3){const x=A.x+Math.cos(a)*r,z=A.z+Math.sin(a)*r;if(LVL.thin(x,z)&&LVL.walk(x,z,.3)){PL.set(x,0,z+400);ok=true}}s.safe=s.cool=0;LVL.lock=0;s.st=s.st||{x:PL.x,z:PL.z-400,t:.05};s.st.x=PL.x;s.st.z=PL.z-400}}";
-  for (const [id, k, act] of [["lapland", "shade"], ["iceland", "plasma"], ["greenland", "drowned"], ["greenland", "drowned", thin]]) {
+  for (const [id, k, act] of [["lapland", "shade"], ["iceland", "plasma"], ["greenland", "drowned"], ["greenland", "drowned", thin], ["alaska", "miner"]]) {
     G.ev(`var LS=0;(async()=>{await LVL.start('${id}');${act ? "" : `const n=LVL.objs.length,p=LVL.objs[n-1].pts[0];LVL.stop();await LVL.start('${id}',{v:2,fl:0,n,i:n,got:'',keys:LVL.objs.map((q)=>q.o.gives).filter(Boolean),open:[],st:'',he:'',hurt:0,score:0,t:0,x:p.x,z:p.z,yaw:3.14})`}})().then(()=>LS=1,(e)=>LS=String(e))`);
     for (let i = 0; i < 1800 && !G.ev("LS"); i++) await G.run(0.1);
     await G.run(0.5); G.ev("EYE=0;CAUGHT.kind=''");

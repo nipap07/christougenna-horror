@@ -2,14 +2,14 @@
 //   node tools/sound/record.js ΦΑΚΕΛΟΣ [χώροι με κόμμα] [σπόρος]        χώροι: yard house west workshop prison factory lapland iceland greenland
 "use strict";
 const fs = require("fs"), path = require("path"), boot = require("../sim/boot.js"), { tape, ROOT } = require("./tape.js"), bot = require("../sim/levels-bot.js");
-const out = process.argv[2], only = (process.argv[3] || "yard,house,west,workshop,prison,factory,lapland,iceland,greenland").split(","), seed = +(process.argv[4] || 7);
+const out = process.argv[2], only = (process.argv[3] || "yard,house,west,workshop,prison,factory,lapland,iceland,greenland,alaska").split(","), seed = +(process.argv[4] || 7);
 fs.mkdirSync(out, { recursive: true });
 const SEED = `(()=>{let s=${seed * 7919 + 13};Math.random=()=>((s=(s*16807)%2147483647),(s-1)/2147483646)})()`;
 // Οι ήχοι του Πέτρου κατεβαίνουν στο παιχνίδι από το LOAD· εδώ δίνονται κατευθείαν από τον δίσκο.
 const petros = (G) => { if (!G.ev("typeof DREAD!=='undefined'")) return; G.ctx.__R = Object.fromEntries(G.ev("DREAD.LIST").map((k) => [k, { file: path.join(ROOT, "assets/sounds/" + k + ".mp3") }])); G.ev("DREAD.raw=__R"); };
 const WATCH_ = "[state,typeof SCORE!=='undefined'?SCORE.mode:'',hush>0?1:0,typeof LVL!=='undefined'&&LVL.on&&LVL.here?LVL.here.id:'',typeof LVL!=='undefined'&&LVL.on?FEAR.log.length:0,PRI.al?1:0]";
 const done = (G, T, id, t0, extra) => { T.names(G.ev('SCORE.I')); T.names(G.ev('VOICE.B')); T.save(path.join(out, id), Object.assign({ id, t0, end: G.clock.now / 1000 + 1, seed }, extra)); console.log(id + " " + (G.clock.now / 1000 - t0).toFixed(0) + " s, κόμβοι " + T.N.length + (G.stats.errors.length ? " ΛΑΘΗ " + G.stats.errors[0].slice(0, 300) : "")); };
-const LV3 = ["lapland", "iceland", "greenland"];
+const LV3 = ["lapland", "iceland", "greenland", "alaska"];
 (async () => {
   for (const id of only.filter((q) => LV3.includes(q))) {
     // ο ίδιος ο έλεγχος των πιστών ανοίγει το παιχνίδι· εδώ του δίνουμε το μαγνητόφωνο
