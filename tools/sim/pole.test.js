@@ -6,7 +6,7 @@ const only = process.argv[2];
 let bad = 0;
 const errs = [];
 const ok = (n, v, x) => { if (!v) bad++; console.log((v ? "PASS " : "FAIL ") + n + "  [" + (Array.isArray(x) ? x.join(", ") : x === undefined ? "" : x) + "]"); };
-const GW = [["js/13b-guide.js", "    const t = playing ? way(target()) : null;", "    const t = playing ? way(target()) : null; GUIDE.now = t;"]];
+const GW = [["js/13b-guide.js", "    const t = POW.hold ? null : esc ? (esc.up ? null : esc) : playing ? way(target()) : null;", "    const t = POW.hold ? null : esc ? (esc.up ? null : esc) : playing ? way(target()) : null; GUIDE.now = t;"]];
 const start = async (store) => { const G = boot({ patch: GW, store }); G.J = (s) => JSON.parse(G.ev("JSON.stringify(" + s + ")")); await G.run(0.5); G.click("#bMap"); G.click("#pole"); G.click(G.$("dCont") ? "#dCont" : "#dNew"); await G.run(0.5); G.ev("if (INT.on) endIntro()"); await G.run(0.5); return G; };
 const done = (G) => errs.push(...G.stats.errors);
 const quiet = "hurt=0;AW.forEach(HALL.free);AW.length=0;SUM.q=[];WATCH.next=1e9;pwT=musT=1e9;";

@@ -565,6 +565,69 @@ const HUMAN = {
     h.rotation.x = -0.35;
     h.position.set(-0.3 * L, 0.8 * L - 0.014, -0.034);
   };
+  // Το έτοιμο άλμα πετούσε τα χέρια πίσω και λύγιζε τη μέση σαν χορευτής. Κρατά τα πόδια του, και το πάνω σώμα μαζεύεται προς την
+  // όρθια στάση, με τα χέρια λίγο ανοιχτά για ισορροπία (1/1/2027). Και τα γόνατα, που άνοιγαν σαν βατράχου, κοιτούν μπροστά (shutLegs)
+  function shutLegs(c, I) {
+    const V = THREE.Vector3,
+      QN = THREE.Quaternion,
+      base = new QN();
+    for (let b = I.bones.pelvis.parent; b && b !== I.root; b = b.parent) base.premultiply(b.quaternion);
+    const at = (n) => c.tracks.find((t) => t.name === n + ".quaternion"),
+      read = (t) => {
+        const f = t.createInterpolant(new Float32Array(4));
+        return (x) => new QN().fromArray(f.evaluate(x));
+      },
+      P = read(at("pelvis")),
+      frame = (d, h) => new QN().setFromRotationMatrix(new THREE.Matrix4().makeBasis(d, h, d.clone().cross(h))),
+      out = {};
+    ["l", "r"].forEach((s) => {
+      const th = at("thigh_" + s),
+        ca = at("calf_" + s),
+        T = read(th),
+        K = read(ca),
+        o1 = I.bones["calf_" + s].position.clone().normalize(),
+        o2 = I.bones["foot_" + s].position.clone().normalize(),
+        a = [],
+        b = [];
+      for (const t of th.times) {
+        const p = base.clone().multiply(P(t)),
+          w1 = p.clone().multiply(T(t)),
+          w2 = w1.clone().multiply(K(t)),
+          d1 = o1.clone().applyQuaternion(w1),
+          d2 = o2.clone().applyQuaternion(w2),
+          side = s === "l" ? 1 : -1,
+          e1 = new V(d1.x * 0.22 + side * 0.03, d1.y, d1.z).normalize(),
+          e2 = new V(d2.x * 0.22, d2.y, d2.z).normalize(),
+          h = d1.clone().cross(d2),
+          g = e1.clone().cross(e2),
+          n1 = new QN().setFromUnitVectors(d1, e1).multiply(w1);
+        // όσο πιο λυγισμένο το γόνατο, τόσο πιο καθαρά ξέρουμε προς τα πού κοιτά
+        const k = CLOTH.smooth(0.1, 0.35, Math.min(h.length(), g.length()));
+        if (k > 0) n1.slerp(frame(e1, g.normalize()).multiply(frame(d1, h.normalize()).invert()).multiply(w1), k);
+        const m2 = n1.clone().multiply(K(t)),
+          n2 = new QN().setFromUnitVectors(o2.clone().applyQuaternion(m2), e2).multiply(m2);
+        a.push(...p.invert().multiply(n1).normalize().toArray());
+        b.push(...n1.clone().invert().multiply(n2).normalize().toArray());
+      }
+      out[th.name] = [th.times, a];
+      out[ca.name] = [th.times, b];
+    });
+    return new THREE.AnimationClip(c.name, c.duration, c.tracks.map((t) => (out[t.name] ? new THREE.QuaternionKeyframeTrack(t.name, out[t.name][0], out[t.name][1]) : t)));
+  }
+  function calm(c, idle) {
+    const to = new THREE.Quaternion(),
+      e = new THREE.Quaternion();
+    return new THREE.AnimationClip(c.name, c.duration, c.tracks.map((t) => {
+      const b = t.name.replace(".quaternion", ""),
+        k = /^(clavicle|hand)_/.test(b) ? 0.85 : /^upperarm_/.test(b) ? 0.68 : /^lowerarm_/.test(b) ? 0.35 : /^spine_/.test(b) ? 0.5 : 0,
+        s = k && idle.tracks.find((q) => q.name === t.name);
+      if (!s) return t;
+      to.fromArray(s.values, 0);
+      const v = new Float32Array(t.values);
+      for (let j = 0; j < v.length; j += 4) e.fromArray(v, j).slerp(to, k).toArray(v, j);
+      return new THREE.QuaternionKeyframeTrack(t.name, t.times, v);
+    }));
+  }
   // Οι κινήσεις του ήρωα για αυτό που φορά. Οι μορφές έχουν άλλους γοφούς: η λεκάνη ανεβαίνει όσο κατέβηκαν τα πόδια.
   const SETS = {};
   function gaits(I) {
@@ -590,6 +653,11 @@ const HUMAN = {
           d.tracks[i] = new THREE.VectorKeyframeTrack("pelvis.position", d.tracks[i].times, a);
         }
       }
+    }
+    // το ήρεμο άλμα είναι του ανθρώπου· οι μορφές κρατούν το έτοιμο, που πρέπει να επιστρέφει όταν αλλάζει κανείς μορφή
+    for (const n of ["Jump_Start", "Jump_Loop"]) {
+      const raw = (I.raw = I.raw || {})[n] || (I.raw[n] = I.clips[n].getClip());
+      SETS[key][n] = SETS[key][n] || (I.mon ? raw : calm(shutLegs(raw, I), SETS[key].Idle_Loop));
     }
     for (const n in SETS[key]) {
       const was = I.clips[n],

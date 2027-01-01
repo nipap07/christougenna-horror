@@ -1074,6 +1074,20 @@ const CLOTH = (() => {
     };
     return own ? mk() : (MATS["one" + kind] = MATS["one" + kind] || mk());
   };
+  // how 1: μόνο μπροστά (η ποδιά είναι ανοιχτή πίσω), 2: γύρω γύρω
+  const slim = (T, how) => {
+    const key = "slim" + how;
+    if (T[key]) return T[key];
+    const g = T.pants.clone(),
+      P = g.attributes.position,
+      N = g.attributes.normal;
+    for (let i = 0; i < P.count; i++) {
+      const y = P.getY(i) / T.tall,
+        k = 0.036 * smooth(0.56, 0.72, y) * smooth(1.06, 0.98, y) * (how === 2 ? 1 : smooth(-0.1, 0.45, N.getZ(i)));
+      P.setXYZ(i, P.getX(i) - N.getX(i) * k, P.getY(i), P.getZ(i) - N.getZ(i) * k);
+    }
+    return (T[key] = g);
+  };
   C.put = function (body, T, look, own, extra) {
     const F = Object.assign({ coat: "knit", pants: "twill", boots: "leather", vest: "wool", bib: "wool", epaul: "wool" }, look.fabric),
       on = {},
@@ -1092,10 +1106,12 @@ const CLOTH = (() => {
       E = extra || [],
       st = look.style || (F.coat === "leather" ? 3 : 0), // μουσαμάς: χωρίς λάστιχα και πουκάμισο
       eKey = (L) => T.key + st + L.map((e) => e.geo.uuid + (e.bone || "") + (own && e.k ? "k" + e.k : e.color)).join();
+    // κάτω από φούστα ή ρόμπα το παντελόνι στενεύει στους μηρούς, αλλιώς στο βήμα τρυπά το ύφασμα (1/1/2027)
+    const under = own && E.some((e) => e.w && e.under) ? (look.noHead ? 2 : 1) : 0;
     body.geometry = look.noHead ? T.hands : look.pants == null ? T.skinLegs : T.skin;
     if (look.beard != null) on.beard = sewOn(T.beard, C.mat("hair", look.beard, false, true));
     if (own) {
-      use.forEach((k) => (on[k] = sewOn(geoOf(k), k === "trim" ? C.gold(look.trim, true) : C.mat(F[k], look[k], true, true))));
+      use.forEach((k) => (on[k] = sewOn(k === "pants" && under ? slim(T, under) : geoOf(k), k === "trim" ? C.gold(look.trim, true) : C.mat(F[k], look[k], true, true))));
       const dyed = E.filter((e) => e.k),
         fixed = E.filter((e) => !e.k);
       if (dyed.length) on.hung = sewOn(merge(eKey(dyed), dyed.map((e) => [hang(body, T, e), new THREE.Color(e.k, e.k, e.k)]), T, st), plain("wool", true));

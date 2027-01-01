@@ -1627,7 +1627,7 @@ html.inLevel #bPw {
   content: "";
   position: absolute;
   inset: 0;
-  background: url("../assets/ui/home-bg.jpg") left center / auto 100% no-repeat;
+  background: url("../assets/ui/home-bg.webp") left center / auto 100% no-repeat;
   -webkit-mask-image: linear-gradient(90deg, #000 30%, transparent 60%);
   mask-image: linear-gradient(90deg, #000 30%, transparent 60%);
   animation: glim 9s linear infinite;
@@ -1879,41 +1879,6 @@ html:not(.ready) #dCard .dBtns {
   width: 22px;
   height: 22px;
 }
-/* επικόλληση προόδου, μέσα στην εφαρμογή (js/14c-move.js) */
-#bMove {
-  display: none;
-  position: absolute;
-  z-index: 3;
-  left: calc(92px + var(--sal));
-  top: calc(12px + var(--sat));
-  align-items: center;
-  justify-content: center;
-  width: 52px;
-  min-height: 48px;
-  padding: 0;
-  border-color: var(--gold);
-  color: var(--gold-hi);
-}
-#bMove .ic {
-  width: 28px;
-  height: 28px;
-  margin: 0;
-}
-/* όλα είναι στο κινητό: παίζεται χωρίς δίκτυο */
-#hOff {
-  display: none;
-  position: absolute;
-  z-index: 3;
-  left: calc(30px + var(--sal));
-  top: calc(56px + var(--sat));
-  color: var(--gold);
-  opacity: 0.8;
-  pointer-events: none;
-}
-#hOff .ic {
-  width: 20px;
-  height: 20px;
-}
 #fsCopy,
 #mvCard .mb {
   display: flex;
@@ -1926,6 +1891,8 @@ html:not(.ready) #dCard .dBtns {
   border-radius: 14px;
   color: var(--gold-hi);
   background: rgba(60, 30, 14, 0.7);
+  width: auto;
+  padding: 0 18px;
 }
 #fsCopy .ic,
 #mvCard .mb .ic {
@@ -2721,8 +2688,6 @@ button .upP .upA {
 }
 #home.ap #hT,
 #home.ap #bFull,
-#home.ap #bMove,
-#home.ap #hOff,
 #home.ap #hL,
 #home.ap #hCr,
 #home.ap #bMap,
