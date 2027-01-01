@@ -1027,7 +1027,7 @@ function loop() {
     // μέσα σε πίστα (js/31-level-run.js) η κάμερα μένει μέσα στους τοίχους της
     if (typeof LVL !== "undefined" && LVL.on) LVL.cam(want);
   }
-  if (!cPipe && !PRI.on) {
+  if (!cPipe && !PRI.on && !(LVL.on && LVL.ride && LVL.ride.cam)) {
     const hx = PL.x,
       hy = PL.y + 1.6,
       hz = PL.z,

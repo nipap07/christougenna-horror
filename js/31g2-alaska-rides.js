@@ -77,7 +77,7 @@ MINE.rides = (() => {
         b = 0.24 * (MINE.noise(v * 9, 2, 5) - 0.5) + e * 0.3 * (MINE.noise(v * 7, u * 3, 9) - 0.5),
         x = Math.cos(a) * (w + b) * (1 + 0.16 * Math.sin(a)),
         y = Math.pow(Math.max(0, Math.sin(a)), 0.42) * (h + b) - 0.06;
-      return [x, y, -u * LEN, u, v * 3];
+      return [x, y, -u * LEN, u * 2, v * 5];
     }, M.rockR);
     const f = add(q, new THREE.PlaneGeometry(3.7, LEN).rotateX(-PI / 2), M.mud, 0, -0.03, -LEN / 2);
     f.castShadow = false;
@@ -90,7 +90,7 @@ MINE.rides = (() => {
   };
   // η διακλάδωση: θάλαμος με δύο ανοίγματα στο βάθος
   const fork = (g) => {
-    const H = 4.2,
+    const H = 4.8,
       X = 5.6;
     [-X, X].forEach((c) => MINE.wall(g, true, c, -CH, 0, -0.1, H));
     sheet(g, 18, 26, (u, v) => [-X + 2 * X * u, H - 0.3 + 0.5 * Math.sin(u * PI), -CH * v, u * 4, v * 6], M.ceil, 0.5);
@@ -99,7 +99,7 @@ MINE.rides = (() => {
     // τοίχοι μπροστά και πίσω, με τα ανοίγματα
     [[0, [[-X, -1.45], [1.45, X]], [[-1.45, 1.45]]], [-CH, [[-X, -SIDE - 1.45], [-SIDE + 1.45, SIDE - 1.45], [SIDE + 1.45, X]], [[-SIDE - 1.45, -SIDE + 1.45], [SIDE - 1.45, SIDE + 1.45]]]].forEach(([z, full, top]) => {
       full.forEach((q) => MINE.wall(g, false, z, q[0], q[1], -0.1, H));
-      top.forEach((q) => (MINE.wall(g, false, z, q[0], q[1], 2.5, H), [-1, 1].forEach((k) => log(g, V((q[0] + q[1]) / 2 + k * 1.4, -0.05, z + 0.25), V((q[0] + q[1]) / 2 + k * 1.34, 2.5, z + 0.25), 0.15)), log(g, V(q[0] - 0.2, 2.56, z + 0.25), V(q[1] + 0.2, 2.56, z + 0.25), 0.16)));
+      top.forEach((q) => (MINE.wall(g, false, z, q[0], q[1], 2.95, H), [-1, 1].forEach((k) => log(g, V((q[0] + q[1]) / 2 + k * 1.4, -0.05, z + 0.25), V((q[0] + q[1]) / 2 + k * 1.34, 2.95, z + 0.25), 0.15)), log(g, V(q[0] - 0.2, 3.02, z + 0.25), V(q[1] + 0.2, 3.02, z + 0.25), 0.16)));
     });
     // οι γραμμές που χωρίζουν
     for (const s of [-1, 1]) {
@@ -118,8 +118,8 @@ MINE.rides = (() => {
     }
     rocks(g, -5.4, -15.4, -4.5, -11, 0.9, 61);
     rocks(g, 4.4, -9, 5.4, -3, 0.8, 62);
-    [[-4.6, -5], [4.7, -12.6]].forEach((q) => log(g, V(q[0], 0, q[1]), V(q[0], 4, q[1]), 0.15));
-    log(g, V(-5.4, 3.8, -5), V(5.4, 3.8, -5), 0.16), log(g, V(-5.4, 3.8, -11), V(5.4, 3.8, -11), 0.16);
+    [[-4.6, -5], [4.7, -12.6]].forEach((q) => log(g, V(q[0], 0, q[1]), V(q[0], 4.5, q[1]), 0.15));
+    log(g, V(-5.4, 4.3, -5), V(5.4, 4.3, -5), 0.16), log(g, V(-5.4, 4.3, -11), V(5.4, 4.3, -11), 0.16);
   };
   // πινακίδα: ξύλινη πλάκα με την εικόνα του κινδύνου
   const sign = (g, x, ch) => {
@@ -136,8 +136,8 @@ MINE.rides = (() => {
     t.encoding = THREE.sRGBEncoding;
     const m = new THREE.MeshBasicMaterial({ map: t });
     m.userData.keep = true;
-    const q = quiet(add(g, new THREE.PlaneGeometry(0.95, 0.95), m, x, 3.16, -CH + 0.5));
-    quiet(B(g, 1.06, 1.06, 0.05, M.beam, x, 3.16, -CH + 0.46));
+    const q = quiet(add(g, new THREE.PlaneGeometry(0.95, 0.95), m, x, 3.72, -CH + 0.5));
+    quiet(B(g, 1.06, 1.06, 0.05, M.beam, x, 3.72, -CH + 0.46));
     q.userData.dyn = true;
     return q;
   };
@@ -157,9 +157,9 @@ MINE.rides = (() => {
       SPEED.fuse(q);
       TRACK.signs[n].forEach((c, i) => sign(q, i ? SIDE : -SIDE, c));
       q.userData.lamps = [-1, 1].map((k) => {
-        const b = quiet(add(q, new THREE.SphereGeometry(0.1, 12, 8), M.signal, k * SIDE + 0.78, 3.16, -CH + 0.5));
+        const b = quiet(add(q, new THREE.SphereGeometry(0.1, 12, 8), M.signal, k * SIDE + 0.78, 3.72, -CH + 0.5));
         b.userData.dyn = true;
-        b.userData.gl = glow(q, k * SIDE + 0.78, 3.16, -CH + 0.6, 1.2, 0xff5030, 0.7);
+        b.userData.gl = glow(q, k * SIDE + 0.78, 3.72, -CH + 0.6, 1.2, 0xff5030, 0.7);
         return b;
       });
       T.add(q);
@@ -255,7 +255,7 @@ MINE.rides = (() => {
     q4 = new THREE.Quaternion(),
     e4 = new THREE.Euler(),
     p4 = new THREE.Vector3(),
-    one = new THREE.Vector3(1, 1, 1),
+    tall = new THREE.Vector3(1, 1.2, 1), // ψηλότερη στοά: χωρά την κάμερα πάνω από το κεφάλι του
     nil = new THREE.Matrix4().makeScale(0, 0, 0);
   // πόσο πλάι είναι η γραμμή στο σημείο s, για τις επιλογές b
   const lane = (s, b) => {
@@ -280,11 +280,15 @@ MINE.rides = (() => {
         R.show("cart");
         PL.set(OX, 0.42, OZ0 + OZ);
         player.rotation.y = camYaw = PI;
-        pitch = 0.05;
+        pitch = -0.06;
         once("cart");
         H.snd("cart", 0.9, OX, OZ0);
         r.loop = H.loop("cart");
-        r.cam = (w) => (w.y = Math.min(w.y, 2.08), w.x = clamp(w.x, OX - 0.9, OX + 0.9));
+        r.cam = (w) => {
+          // ψηλά πίσω του, μέσα στη στοά· δεν την αγγίζουν ούτε δοκάρια ούτε τοίχοι
+          const k = Math.abs(Math.cos(camYaw));
+          w.set(OX - Math.sin(camYaw) * 1.5 - Math.cos(camYaw) * 0.45 * k, 2.66 - crouchAmt * 0.25, OZ0 + OZ - Math.cos(camYaw) * 2.7);
+        };
         cut(600);
       }
       const t = r.t,
@@ -326,7 +330,7 @@ MINE.rides = (() => {
         const d = s - r.S,
           X = x - r.x + r.bend * d * Math.abs(d),
           a = Math.atan(2 * r.bend * Math.abs(d));
-        m4.compose(flip ? p4.set(X + Math.sin(-a) * LEN, 0, -d - LEN) : p4.set(X, 0, -d), q4.setFromEuler(e4.set(0, -a + (flip ? PI : 0), 0)), one);
+        m4.compose(flip ? p4.set(X + Math.sin(-a) * LEN, 0, -d - LEN) : p4.set(X, 0, -d), q4.setFromEuler(e4.set(0, -a + (flip ? PI : 0), 0)), tall);
         for (const o of W.inst) o.setMatrixAt(c, m4);
         c++;
       };
@@ -365,7 +369,7 @@ MINE.rides = (() => {
       r.beams.forEach((e) => {
         const d = e.q.s - r.S;
         if (e.q.b && !r.b[e.q.b[0]] ? true : !mine(e.q, r.b)) return;
-        if (d < 46 && d > -1.1 && nb < 3) (W.beams[nb].visible = true), place(W.beams[nb++], e.q.s, lane(e.q.s, r.b), r);
+        if (d < 46 && d > -1.1 && nb < 3) (W.beams[nb].visible = true), place(W.beams[nb++], e.q.s, lane(e.q.s, r.b), r, 0.34);
         if (d < r.v * 2.1 && d > -0.4) duck = true;
         if (d < r.v * 2.1 && !e.w) (e.w = true), H.snd("timber", 0.9, OX, OZ0 - 9, true);
         if (d < 0.2 && !e.ok) {
