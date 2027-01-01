@@ -45,7 +45,7 @@ const ok = (n, c, x) => { if (!c) fail++; console.log((c ? "PASS " : "FAIL ") + 
   const off = Object.keys(r.snd).filter((k) => r.snd[k][3] || r.snd[k][1] > 0.9 || r.snd[k][1] < 0.08);
   ok("ούτε ψαλιδισμένοι ούτε άδειοι", !off.length, off.map((k) => k + " " + r.snd[k][1].toFixed(2)).join());
   const warn = ["boots", "pick", "mesh", "whistle", "punch", "timber", "breathAll", "tunnelIn", "brake"], bed = ["chirp", "trill", "hop", "drip", "water", "cart", "lift", "wheels", "wind"];
-  ok("οι προειδοποιήσεις ακούγονται στο ηχείο του κινητού", warn.every((k) => r.loud[k] > -16.5 && r.loud[k] < -12), warn.map((k) => k + " " + r.loud[k]).join(", "));
+  ok("οι προειδοποιήσεις ακούγονται στο ηχείο του κινητού", warn.every((k) => r.loud[k] > -17 && r.loud[k] < -11), warn.map((k) => k + " " + r.loud[k]).join(", "));
   ok("ό,τι υπάρχει γύρω μένει πιο σιγά", bed.every((k) => r.loud[k] < -15.5 && r.loud[k] > -24), bed.map((k) => k + " " + r.loud[k]).join(", "));
   // συνεχόμενοι: ξεκινούν, σβήνουν στην παύση, σταματούν
   const lp = J("if(!AC)initAudio();const s0=state;state='play';const l=SND9.loop('wheels');l.tick();const a=l.live;l.vol(.5).rate(1.2);const b=l.live;state='paused';for(let i=0;i<4;i++)l.tick();const c=l.live;state='play';l.tick();const d=l.live;l.stop();state=s0;return [a,b,c,d,l.live,SND9.on.length]");

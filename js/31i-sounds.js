@@ -101,18 +101,19 @@ const SND9 = (() => {
   const SET = { alaska: ["chirp", "trill", "hop", "boots", "pick", "drip", "timber", "cart", "points", "water", "lampOn", "lift", "mesh", "bell"], siberia: ["wheels", "whistle", "tunnelIn", "tunnelOut", "punch", "doorSlide", "wind", "brake", "steamOut", "coal", "latch", "breathAll"] },
     // ντεσιμπέλ πάνω ή κάτω, ώστε στο ηχείο του κινητού (πάνω από 300 Hz, το πιο δυνατό εικοστό του δευτερολέπτου) οι προειδοποιήσεις να φτάνουν
     // περίπου στο −14, οι πράξεις στο −15 και ό,τι απλώς υπάρχει γύρω κάτω από το −17 (μετρημένοι ένας ένας, tools/sim/beings.test.js)
-    TRIM = { bell: -6, steamOut: -6, drip: -9.5, lampOn: -5.5, chirp: -5.3, water: -10, coal: -3, trill: -5, breathAll: -1.8, tunnelOut: -3.6, brake: -0.5, wind: -5.5, points: -1, timber: -0.7, latch: -0.8, doorSlide: -1, tunnelIn: 1, lift: -3, cart: -1.3, whistle: 1.6, hop: -4, punch: 2, wheels: -1, boots: 4.2 },
+    TRIM = { bell: -6, steamOut: -6, drip: -9.5, lampOn: -0.5, pick: -1.2, mesh: -1.4, chirp: -5.3, water: -10, coal: -1, trill: -5, breathAll: -1.8, tunnelOut: -3.6, brake: -0.5, wind: -5.5, points: -1, timber: -0.7, latch: 0.2, doorSlide: -1, tunnelIn: 2.4, lift: -3, cart: -2.8, whistle: 1.6, hop: -4, punch: 3, wheels: 0.2, boots: 4.2 },
     id = (k) => "s9_" + k;
   const make = (k) => {
     if (VOICE.B[id(k)]) return VOICE.B[id(k)];
     const SR = VOICE.SR, [len, f, round] = MK[k], n = (len * SR) | 0, x = round ? (0.12 * SR) | 0 : 0, a = new Float32Array(n + x);
-    let u = 0, v = 0, s = 0, top = 0;
-    const b = (y, hz, q) => {
-      const g = 2 * Math.sin((Math.PI * Math.min(hz, SR / 7)) / SR);
-      u += g * v;
-      return (v += g * (y - u - v / q));
+    let s = 0, top = 0, q = 0;
+    // κάθε φίλτρο μέσα στην ίδια συνταγή έχει δική του μνήμη: το πρώτο που ζητιέται σε κάθε δείγμα, το δεύτερο, ...
+    const U = new Float64Array(12), W = new Float64Array(12), b = (y, hz, Q) => {
+      const j = q++, g = 2 * Math.sin((Math.PI * Math.min(hz, SR / 7)) / SR);
+      U[j] += g * W[j];
+      return (W[j] += g * (y - U[j] - W[j] / Q));
     };
-    for (let i = 0; i < n + x; i++) a[i] = f((i % n) / SR, Math.random() * 2 - 1, b);
+    for (let i = 0; i < n + x; i++) (q = 0), (a[i] = f((i % n) / SR, Math.random() * 2 - 1, b));
     // κύκλος: η ουρά λιώνει μέσα στην αρχή, χωρίς κλικ στην ένωση
     for (let i = 0; i < x; i++) a[i] = a[i] * (i / x) + a[n + i] * (1 - i / x);
     const o = a.subarray(0, n);
