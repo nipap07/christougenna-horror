@@ -50,6 +50,9 @@ const ok = (n, c, x) => { if (!c) fail++; console.log((c ? "PASS " : "FAIL ") + 
   // συνεχόμενοι: ξεκινούν, σβήνουν στην παύση, σταματούν
   const lp = J("if(!AC)initAudio();const s0=state;state='play';const l=SND9.loop('wheels');l.tick();const a=l.live;l.vol(.5).rate(1.2);const b=l.live;state='paused';for(let i=0;i<4;i++)l.tick();const c=l.live;state='play';l.tick();const d=l.live;l.stop();state=s0;return [a,b,c,d,l.live,SND9.on.length]");
   ok("loop: σιωπηλό στην αρχή, παίζει, σωπαίνει στην παύση, σταματά", lp.join() === "false,true,false,true,false,0", lp.join());
+  // οθόνη της ήττας: καθένας έχει τη δική του, σε καθαρό αντίγραφο που φεύγει μαζί της· το σώμα του κόσμου δεν αγγίζεται
+  const lose = J("const R=[];for(const [f,p] of [[()=>MINER.make(2),'climb'],[()=>RIDER.make(4),'sit'],[()=>CONDUCTOR.make(),'run']]){const a=f();scene.add(a.g);a.pose(p);a.g.updateMatrixWorld(true);const h=a.bones.Head.quaternion.clone();const ok=CAUGHT.show(()=>{},a.g),two=BEING.live.length;let nan=false;if(ok){for(const t of [.5,1.5,3])CAUGHT.frame(t);CAUGHT.scene.traverse(o=>{if(o.isBone&&o.matrixWorld.elements.some(v=>v!==v))nan=true})}CAUGHT.stop();R.push([ok,CAUGHT.kind,two,BEING.live.length,nan,a.bones.Head.quaternion.angleTo(h)<1e-6&&a.name===p]);a.dispose()}return R");
+  ok("οθόνη της ήττας: miner, rider, conductor", lose.map((q) => q.join()).join(" ") === "true,miner,2,1,false,true true,rider,2,1,false,true true,conductor,2,1,false,true", lose.map((q) => q.join()).join(" "));
   ok("κανένα σφάλμα", !G.stats.errors.length, G.stats.errors[0]);
   console.log(fail ? fail + " FAIL" : "ALL PASS");
   process.exit(fail ? 1 : 0);
