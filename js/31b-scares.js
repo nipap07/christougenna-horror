@@ -1367,7 +1367,7 @@ const FEAR = (() => {
     sky0 = [moon.intensity, rend.toneMappingExposure];
     make(MK);
     if (LEVEL[id].sounds) make(LEVEL[id].sounds);
-    ["outro", "ride", "climb", "arrive", "extra"].forEach((k) => (F[k] = LEVEL[id][k] || null));
+    ["outro", "ride", "climb", "arrive", "extra", "cam"].forEach((k) => (F[k] = LEVEL[id][k] || null));
     grp = new THREE.Group();
     grp.position.z = OZ;
     grp.userData.dyn = true;
@@ -1406,7 +1406,7 @@ const FEAR = (() => {
       });
     }
     if (F.on && LEVEL[LVL.id] && LEVEL[LVL.id].stop) LEVEL[LVL.id].stop();
-    F.outro = F.ride = F.climb = F.arrive = F.extra = null;
+    F.outro = F.ride = F.climb = F.arrive = F.extra = F.cam = null;
     if (F.on && lamps.length) lamps.forEach((q) => ((q.k = q.to = 1), paintLamp(q)));
     grp = dust = run = sh = PR.m = null;
     done = new Set();

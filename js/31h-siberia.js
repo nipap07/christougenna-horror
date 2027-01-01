@@ -17,7 +17,7 @@ FEAR.add(
     sky: {
       cars: { moon: 0.5, light: 1.3, fog: 0.018, amb: 0.2, veil: 1, col: 0x0b1220 },
       under: { moon: 0.5, light: 1.3, fog: 0.018, amb: 0.2, veil: 1, col: 0x0b1220 },
-      roof: { moon: 1.25, light: 1.3, fog: 0.026, amb: 0.3, veil: 0.8, col: 0x33465f },
+      roof: { moon: 1.25, light: 1.3, fog: 0.033, amb: 0.3, veil: 0.8, col: 0x33465f },
       engine: { moon: 0.9, light: 1.3, fog: 0.02, amb: 0.24, veil: 0.7, col: 0x22324a },
     },
     run: { speed: 4.05, far: 9, fast: 5.0, close: 4, slow: 3.3, hit: 0.24, rest: 2.6, lead: 2.4, easier: 0.8, way: { cab: [[-2.75, -28.6], [2.75, -28.6]], left: [[-2.75, -62.4]], right: [[2.75, -62.4]] } },
@@ -141,7 +141,12 @@ FEAR.add(
     // ---- Ποιος είναι ασφαλής ----
     const hidden = () => CELL.test(here()) || (low() && A.d.hides.some((q) => hyp(q.x - A.px, q.z - A.pz) < 0.95)),
       outside = () => here() === "step" || area() === "roof",
-      safe = () => (outside() ? low() : hidden() || !G.near || !G.near.some((r) => hyp(r.x - A.px, r.z - A.pz) < 1.75));
+      safe = () => {
+        if (outside()) return low();
+        if (hidden() || !group(mine()).length) return true;
+        // όσο έρχεται: μόνο η κρυψώνα. Στο σκοτάδι: και όποιος έφυγε μακριά από εκεί που πάνε
+        return G.tun && G.tun.ph === "dark" && !!G.near && !G.near.some((r) => hyp(r.tx - A.px, r.tz - A.pz) < 1.75);
+      };
 
     // ---- Οι επιβάτες ----
     // Οκτώ για επιβατικό, τραπεζαρία και δεύτερη κλινάμαξα (όποιο φαίνεται), τρεις μόνιμοι στον διάδρομο της πρώτης.
@@ -376,8 +381,9 @@ FEAR.add(
     const lesson = (k) => {
       const L = group("coach");
       if (k === 1) L.slice(3).forEach((r) => (pose(r, "sitTurn"), stare(r, A.px, A.pz)));
-      if (k === 2) place(L[1], 0.66, 88.2, 0, "stand"), place(L[2], -0.5, 86.6, 0, "stand");
-      if (k === 3) place(L[0], -0.62, 90.2, 0, "stand"), L.forEach((r) => turn(r));
+      if (k === 2) place(L[1], 1.3, 91.4, 0, "stand"), place(L[2], -1.3, 91.2, 0, "stand");
+      // κολλημένοι στα τζάμια, δεξιά και αριστερά από την πόρτα, κι ένας πίσω στον διάδρομο
+      if (k === 3) place(L[1], 1.8, 93.35, 0, "stand"), place(L[2], -1.8, 93.35, 0, "lean"), place(L[0], 0.6, 89.6, 0, "stand"), L.forEach((r) => turn(r));
       snd9("boots", 0.5, 0, 91 - k, true);
     };
 
@@ -575,7 +581,7 @@ FEAR.add(
       FX.key2.scale.setScalar(1.5);
       A.grp.add(FX.key2);
       // πρόσωπα και παλάμες στα τζάμια του ταχυδρομείου: κρυμμένα ως τη μία στιγμή
-      const Z0 = [[-2.56, 4.4, 1], [-2.56, 7.0, 1], [2.56, 0.6, -1], [2.56, 3.2, -1], [2.56, 7.6, -1]],
+      const Z0 = [[-2.56, -2.6, PI / 2], [-2.56, -0.3, PI / 2], [2.56, -2.6, -PI / 2], [2.56, -0.3, -PI / 2], [2.56, 2.0, -PI / 2], [-1.65, -3.93, 0], [1.65, -3.93, 0]],
         fm = new THREE.MeshBasicMaterial({ map: T.faces, transparent: true, depthWrite: false, color: new THREE.Color(0.9, 0.86, 0.8) }),
         hm = new THREE.MeshBasicMaterial({ map: T.hand, transparent: true, depthWrite: false, color: new THREE.Color(1.0, 0.95, 0.86) });
       const S = (FX.win = new THREE.Group());
@@ -599,7 +605,7 @@ FEAR.add(
           g.add(o);
         });
         g.position.set(x, 1.48, z);
-        g.rotation.y = (n * PI) / 2;
+        g.rotation.y = n;
         S.add(g);
       });
       S.visible = false;
@@ -657,7 +663,7 @@ FEAR.add(
         end = G.end || 0;
       if (cut) W.seat(...SEAT[a]), (W.g.visible = W.snow.visible = true);
       G.area = a;
-      moon.intensity = mix(moon.intensity, K.moon * (out ? 2.2 : 1) * (1 - dk) + end * 0.5, e);
+      moon.intensity = mix(moon.intensity, K.moon * (out ? 2.2 : 1) * (1 - dk) * (1 - 0.35 * end), e);
       rend.toneMappingExposure = mix(rend.toneMappingExposure, K.light, e);
       scene.fog.density = mix(mix(K.fog, out ? 0.03 : K.fog, 1), 0.0035, end) * (a === "roof" ? 1 + 0.5 * (G.gust || 0) : 1);
       fogA.setHex(K.col);
@@ -746,7 +752,8 @@ FEAR.add(
       W.rails.scale.z = 1;
       SH.tail.visible = false;
       SH.win.forEach((w) => (w.lit.material.opacity = w.bk.material.opacity = w.fc.material.opacity = 0));
-      SH.cone.visible = true;
+      SH.head(1);
+      SH.cone.material.opacity = 0.16;
       ORDER.forEach((k) => i > WHEN[k] && A.done.add(k));
       const L = SH.lever;
       [["throttle", 7], ["brake1", 8], ["brake2", 9], ["stop", 10]].forEach(([k, n]) => (L[k].rotation.x = i > n ? 0.75 : -0.55));
@@ -1001,7 +1008,7 @@ FEAR.add(
       A.run && (A.run.D = D);
       edge(D);
       manualT = 1;
-      PL.x = mix(PL.x, 0, Math.min(1, dt * 2));
+      PL.x = mix(PL.x, t > 7 ? -1.7 : 0, Math.min(1, dt * 2));
       PL.z = mix(PL.z, -66.9 + OZ, Math.min(1, dt * 2));
       if (t < 7.4) {
         player.rotation.y += ad(player.rotation.y, PI) * Math.min(1, dt * 4);
@@ -1014,10 +1021,10 @@ FEAR.add(
       if (t > 5.4 && q.g.visible) hide(q);
       G.end = ss(4.6, 8.5, t);
       SH.cone.material.opacity = 0.16 * (1 - ss(4.6, 7, t));
-      SH.headL.intensity = 2.2 * (1 - 0.8 * ss(4.6, 7, t));
+      SH.head(1 - 0.94 * ss(4.6, 7.2, t));
       // γυρίζει και κοιτά πίσω, κατά μήκος του τρένου, ως το τελευταίο βαγόνι
       if (t > 7.4) {
-        if (!SH.tail.visible) (SH.tail.visible = true), (W.mv.visible = false), SH.tail.updateMatrixWorld(true);
+        if (!SH.tail.visible) (SH.tail.visible = true), (cam.far = 230), cam.updateProjectionMatrix(), (W.mv.visible = false), SH.tail.updateMatrixWorld(true);
         const L = SH.last,
           y = Math.atan2(L.x - PL.x, L.z + OZ - PL.z);
         player.rotation.y += ad(player.rotation.y, y) * Math.min(1, dt * 2);
@@ -1036,20 +1043,19 @@ FEAR.add(
         });
         if (t > 18.6 && once("faces")) snd9("breathAll", 1);
       }
-      if (t > 20.4) {
+      if (t > 21.4) {
         G.zm = 0;
         $("fade").style.transition = "none";
         $("fade").style.opacity = 1;
-        after(0.5, () => 0);
       }
-      return t > 21;
+      return t > 22;
     };
     const tick1 = SHOCK.tick;
     SHOCK.tick = (dt) => {
       // στο τέλος η κάμερα κοιτά ακριβώς το τελευταίο βαγόνι, και κλείνει το κάδρο
       if (F.on && LVL.on && LVL.id === "siberia" && LVL.outro && G.zm > 0) {
         const k = G.zm * G.zm * (3 - 2 * G.zm),
-          f = 70 * Math.pow(7.5 / 70, k);
+          f = 70 * Math.pow(4.6 / 70, k);
         cam.fov = f;
         lk.set(SH.last.x, SH.last.y, SH.last.z + OZ);
         G.cq = G.cq || new THREE.Quaternion();
@@ -1078,6 +1084,13 @@ FEAR.add(
       night,
       outro,
       ride,
+      cam(w) {
+        // στη σήραγγα η κάμερα σκύβει μαζί του· στην κλεισμένη καμπίνα δεν βγαίνει πίσω από την πόρτα
+        const T = G.tun;
+        G.cy = mix(G.cy || 0, T && area() === "roof" && ((T.ph === "warn" && T.t > 3.1) || T.ph === "dark") ? 1 : 0, 0.12);
+        if (G.cy > 0.01) w.y = mix(w.y, Math.min(w.y, 1.3), G.cy);
+        if (G.shut && !A.run && here() === "cab") w.z = Math.min(w.z, OZ - 20.45);
+      },
       extra: () => Math.round(G.left || 0),
       tick: (dt, i) => {
         if (!FX) return; // η πίστα ανοίγει ακόμη
@@ -1114,6 +1127,7 @@ FEAR.add(
         B && (B.g.visible = false);
         SIB.cut.value = -1e5;
         $("fade").style.transition = "";
+        cam.far = 90;
         fitFov();
         cam.updateProjectionMatrix();
         climb = false;

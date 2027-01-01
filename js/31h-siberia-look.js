@@ -102,6 +102,30 @@ const SIB = (() => {
         x.stroke();
       }
     });
+    // ταβάνι: στενές βαμμένες σανίδες, καπνιά γύρω από τις λάμπες, μια λεπτή μπορντούρα
+    T.ceil = canvas(256, 256, (x, w, h) => {
+      const R = KIT.rnd(52);
+      for (let i = 0; i < 16; i++) {
+        const v = 118 + R() * 26;
+        x.fillStyle = "rgb(" + v + "," + (v * 0.9) + "," + v * 0.7 + ")";
+        x.fillRect(0, i * 16, w, 16);
+        x.fillStyle = "rgba(20,14,8,.7)";
+        x.fillRect(0, i * 16, w, 1.6);
+        x.fillStyle = "rgba(255,240,205,.14)";
+        x.fillRect(0, i * 16 + 2, w, 1);
+      }
+      for (let i = 0; i < 40; i++) {
+        const a = R() * w,
+          b = R() * h,
+          r = 12 + R() * 46,
+          g = x.createRadialGradient(a, b, 0, a, b, r);
+        g.addColorStop(0, "rgba(44,30,16,.24)");
+        g.addColorStop(1, "rgba(44,30,16,0)");
+        x.fillStyle = g;
+        x.fillRect(a - r, b - r, r * 2, r * 2);
+      }
+      speck(x, w, h, 900, 6, ["rgba(20,12,6,.3)"], 3);
+    }, true);
     // γραμμές: χαλίκι με χιόνι, τραβέρσες
     T.bed = canvas(256, 128, (x, w, h) => {
       x.fillStyle = "#8d97a4";
@@ -207,8 +231,8 @@ const SIB = (() => {
           x.beginPath();
           x.ellipse(0, cy + 2, hw - 1, hh, 0, 0, 6.3);
           x.fill();
-          // μόνο οι κόγχες, σαν να τις έλιωσε κάποιος με τον αντίχειρα
-          [-9, 9].forEach((e) => {
+          // μόνο οι κόγχες, σαν να τις έλιωσε κάποιος με τον αντίχειρα. Από μακριά (face 2) ούτε αυτές
+          (face === 2 ? [] : [-9, 9]).forEach((e) => {
             const q = x.createRadialGradient(e, cy - 3, 0, e, cy - 3, 9);
             q.addColorStop(0, "rgba(30,24,20,.62)");
             q.addColorStop(1, "rgba(30,24,20,0)");
@@ -223,7 +247,8 @@ const SIB = (() => {
       }
     };
     T.back = canvas(512, 160, bust(false));
-    T.faces = canvas(512, 160, bust(true));
+    T.faces = canvas(512, 160, bust(1));
+    T.blank = canvas(512, 160, bust(2));
     // παλάμη πάνω σε τζάμι
     T.hand = canvas(128, 128, (x) => {
       x.fillStyle = "#b9ac98";
@@ -262,8 +287,8 @@ const SIB = (() => {
       dark: std(0x21140c, 0.6),
       floor: std(0x2b1c12, 0.8),
       green: std(0x1d2f28, 0.5, 0.15), // λάκα στους τοίχους
-      cream: std(0x8d8164, 0.75),
-      body: std(0x142a26, 0.5, 0.35), // το τρένο απ' έξω
+      cream: std(0x9a9a9a, 0.7),
+      body: std(0x0c1a17, 0.6, 0.3), // το τρένο απ' έξω
       roofM: std(0x23282c, 0.7, 0.4),
       brass: K.brass,
       iron: std(0x2c3036, 0.5, 0.7),
@@ -273,6 +298,7 @@ const SIB = (() => {
       plush: std(0x5a1a1c, 0.95),
       plushG: std(0x274a3a, 0.95),
       linen: std(0xa39c8c, 0.95),
+      shade: new THREE.MeshBasicMaterial({ color: new THREE.Color(1.25, 0.3, 0.1), side: THREE.DoubleSide }), // καπέλο μικρής λάμπας
       china: std(0xcfc9ba, 0.3),
       steel: std(0x6d747c, 0.35, 0.85),
       sack: std(0x463a28, 1),
@@ -285,7 +311,7 @@ const SIB = (() => {
       bed: std(0xffffff, 1),
       stone: std(0xffffff, 0.95, 0, { side: THREE.DoubleSide }),
       rock: std(0x23272e, 1, 0, { flatShading: true }),
-      dial: std(0xffffff, 0.5, 0, { map: t.dial, emissive: 0xffffff, emissiveMap: t.dial, emissiveIntensity: 0.16 }),
+      dial: std(0x77736a, 0.95, 0, { map: t.dial, emissive: 0xffffff, emissiveMap: t.dial, emissiveIntensity: 0.16 }),
       // τζάμι: πάχνη, και πίσω της περνά ο κόσμος
       pane: new THREE.MeshStandardMaterial({ map: t.pane, transparent: true, depthWrite: false, roughness: 0.25, metalness: 0, side: THREE.DoubleSide, emissive: 0x1a2430, emissiveIntensity: 0.5 }),
       clear: new THREE.MeshStandardMaterial({ color: 0x8fa4b8, transparent: true, opacity: 0.1, depthWrite: false, roughness: 0.15, side: THREE.DoubleSide }), // τζάμι πόρτας: βλέπεις μέσα από αυτό
@@ -298,6 +324,7 @@ const SIB = (() => {
     };
     M.runner.map = t.runner;
     M.coal.map = t.coal;
+    M.cream.map = t.ceil;
     M.bed.map = t.bed;
     M.stone.map = t.stone;
     t.bed.repeat.set(1, 1);
@@ -313,6 +340,10 @@ const SIB = (() => {
       useTex(M.black, "pipe", 1, 1, [0.12, 0.145, 0.18]);
       useTex(M.roofM, "pipe", 1, 1, [0.3, 0.34, 0.38]);
     }
+    // ό,τι κυλάει μαζί με το τοπίο κόβεται στον γκρεμό: δικά του αντίγραφα
+    M.wDark = std(0x17100b, 0.9);
+    M.wSnow = std(0xa9b6c8, 1);
+    [M.wDark, M.wSnow].forEach(cutZ);
     cutZ(M.ground);
     cutZ(M.bed);
     Object.keys(M).forEach((k) => (M[k].userData.keep = true)); // κοινά υλικά: δεν σβήνουν με το παιχνίδι (js/31b-scares.js)
@@ -338,14 +369,24 @@ const SIB = (() => {
       const [a, b] = [P[i], P[i + 1]],
         l = Math.hypot(b[0] - a[0], b[1] - a[1]),
         s = inn ? -1 : 1,
-        nx = ((b[1] - a[1]) / l) * -s,
-        ny = ((b[0] - a[0]) / l) * s,
+        N = (k) => { // στρογγυλή κάθετη: μέσος όρος με το διπλανό κομμάτι, εκτός από τις γωνίες
+          const e = P[k - 1] || P[k],
+            f = P[k + 1] || P[k],
+            x0 = ((b[1] - a[1]) / l) * s,
+            y0 = (-(b[0] - a[0]) / l) * s,
+            m = Math.hypot(f[0] - e[0], f[1] - e[1]) || 1,
+            x1 = ((f[1] - e[1]) / m) * s,
+            y1 = (-(f[0] - e[0]) / m) * s;
+          return x0 * x1 + y0 * y1 > 0.86 ? [x1, y1] : [x0, y0];
+        },
+        na = N(i),
+        nb = N(i + 1),
         u1 = u + l / (tile || 2);
       for (let k = 0; k < n; k++) {
         const za = z0 + ((z1 - z0) * k) / n,
           zb = z0 + ((z1 - z0) * (k + 1)) / n,
           q = [[a, za, u], [b, za, u1], [b, zb, u1], [a, zb, u]];
-        (s > 0 ? [0, 1, 2, 0, 2, 3] : [0, 2, 1, 0, 3, 2]).forEach((e) => (pos.push(q[e][0][0], q[e][0][1], q[e][1]), nor.push(nx, ny, 0), uv.push(q[e][1] / (tile || 2), q[e][2])));
+        (s > 0 ? [0, 1, 2, 0, 2, 3] : [0, 2, 1, 0, 3, 2]).forEach((e) => (pos.push(q[e][0][0], q[e][0][1], q[e][1]), nor.push(...(q[e][0] === a ? na : nb), 0), uv.push(q[e][1] / (tile || 2), q[e][2])));
         
       }
       u = u1;
@@ -478,10 +519,10 @@ const SIB = (() => {
     for (let k = -2; k <= 1; k++)
       for (let i = 0; i < 2; i++) {
         const z = k * L + i * 42 + 12;
-        cyl(P, 0.09, 0.14, 7.4, M.dark, 5.4, 3.5, z, 0, 0, 6);
-        B(P, 1.7, 0.1, 0.1, M.dark, 5.4, 6.6, z);
-        B(P, 1.2, 0.1, 0.1, M.dark, 5.4, 6.1, z);
-        [-0.75, 0.75].forEach((e) => sagRope(P, V(5.4 + e, 6.72, z), V(5.4 + e, 6.72, z + 42), 0.9, 0.014, M.black, 6));
+        cyl(P, 0.09, 0.14, 7.4, M.wDark, 5.4, 3.5, z, 0, 0, 6);
+        B(P, 1.7, 0.1, 0.1, M.wDark, 5.4, 6.6, z);
+        B(P, 1.2, 0.1, 0.1, M.wDark, 5.4, 6.1, z);
+        [-0.75, 0.75].forEach((e) => sagRope(P, V(5.4 + e, 6.72, z), V(5.4 + e, 6.72, z + 42), 0.9, 0.014, M.wDark, 6));
       }
     const mound = new THREE.SphereGeometry(1, 10, 5, 0, 6.3, 0, 1.5);
     for (let i = 0; i < 16; i++) {
@@ -489,7 +530,7 @@ const SIB = (() => {
         z = R() * L,
         w = 1 + R() * 2.6,
         h = 0.3 + R() * 0.9;
-      for (let k = -2; k <= 1; k++) add(P, mound, M.snow, x, -0.1, z + k * L).scale.set(w, h, w * (1 + R() * 0.0));
+      for (let k = -2; k <= 1; k++) add(P, mound, M.wSnow, x, -0.1, z + k * L).scale.set(w, h, w * (1 + R() * 0.0));
     }
     P.children.forEach((o) => (o.castShadow = false));
     SPEED.fuse(P);
@@ -497,10 +538,10 @@ const SIB = (() => {
     // η σήραγγα: στόμιο από πέτρα, σωλήνας 150 μέτρων γύρω από το τρένο
     const t = (W.tun = new THREE.Group()),
       prof = (S.prof = []);
-    prof.push([3.5, -0.2], [3.5, 3.1]);
-    for (let i = 0; i <= 10; i++) prof.push([Math.cos((i / 10) * PI) * 3.5, 3.1 + Math.sin((i / 10) * PI) * 2.95]);
-    prof.push([-3.5, 3.1], [-3.5, -0.2]);
-    const tube = sweep(t, prof, -150, 0, M.stone, true, 3.4);
+    prof.push([5.3, -0.2], [5.3, 2.6]);
+    for (let i = 0; i <= 14; i++) prof.push([Math.cos((i / 14) * PI) * 5.3, 2.6 + Math.sin((i / 14) * PI) * 3.85]);
+    prof.push([-5.3, 2.6], [-5.3, -0.2]);
+    const tube = sweep(t, prof, -134, 0, M.stone, true, 3.4);
     tube.castShadow = false;
     const face = new THREE.Shape();
     face.moveTo(-26, -0.3);
@@ -514,29 +555,40 @@ const SIB = (() => {
     face.lineTo(-26, -0.3);
     const hole = new THREE.Path();
     prof.forEach((p, i) => (i ? hole.lineTo(...p) : hole.moveTo(...p)));
-    hole.lineTo(3.5, -0.2);
+    hole.lineTo(5.3, -0.2);
     face.holes.push(hole);
-    [0, -150].forEach((z) => {
+    [0, -134].forEach((z) => {
       const f = quiet(add(t, new THREE.ShapeGeometry(face), M.rock, 0, 0, z + (z ? -0.1 : 0.1)));
       if (z) f.rotation.y = 0;
     });
-    for (let i = 0; i < 11; i++) {
-      const a = (i / 10) * PI,
-        b = B(t, 0.95, 0.72, 0.5, M.stone, Math.cos(a) * 3.95, 3.1 + Math.sin(a) * 3.4, 0.25);
-      b.rotation.z = a;
+    for (let i = 0; i < 17; i++) {
+      const a = (i / 16) * PI,
+        b = B(t, 1.0, 0.84, 0.7, M.stone, Math.cos(a) * 5.8, 2.7 + Math.sin(a) * 4.35, 0.3);
+      b.rotation.z = Math.atan2(Math.sin(a) * 4.35, Math.cos(a) * 5.8);
     }
-    [-1, 1].forEach((s) => [0.5, 1.4, 2.3].forEach((y) => B(t, 0.95, 0.85, 0.5, M.stone, s * 3.95, y, 0.25)));
+    [-1, 1].forEach((s) => [0.4, 1.25, 2.1].forEach((y) => B(t, 1.0, 0.82, 0.7, M.stone, s * 5.8, y, 0.3)));
+    // βράχια γύρω από το στόμιο: όχι επίπεδο βουνό
+    for (let i = 0; i < 30; i++) {
+      const a = (i / 29) * PI,
+        q = 7.6 + (i % 3) * 2.6 + R() * 1.6,
+        x = Math.cos(a) * q * 1.3,
+        y = Math.sin(a) * q * 0.86 - 0.4,
+        w = 1.5 + R() * 1.8,
+        b = add(t, new THREE.DodecahedronGeometry(1, 0), M.rock, x, y, -0.6 - R() * 1.2, R() * 3, R() * 3, 0);
+      b.scale.set(w, w * 0.8, w * 0.8);
+      b.castShadow = false;
+    }
     // φανάρι πάνω από το στόμιο, να φαίνεται από μακριά
-    W.tl = glow(t, 0, 7.6, 0.8, 3.2, 0xffa03c, 0.95);
+    W.tl = glow(t, 0, 8.1, 0.9, 3.4, 0xffa03c, 0.95);
     SPEED.fuse(t);
     t.visible = false;
     g.add(t);
     // δοκάρι με κόκκινα φανάρια που περνά χαμηλά πάνω από τις οροφές
     const a = (W.arm = new THREE.Group());
-    [-1, 1].forEach((s) => cyl(a, 0.12, 0.16, 6.9, M.iron, s * 3.4, 3.4, 0, 0, 0, 8));
-    B(a, 7.2, 0.3, 0.3, M.iron, 0, 6.15, 0);
-    for (let i = -3; i <= 3; i++) rod(a, V(i, 6.3, 0), V(i + 0.5, 6.9, 0), 0.03, M.iron, 4);
-    B(a, 7.2, 0.14, 0.2, M.iron, 0, 6.95, 0);
+    [-1, 1].forEach((s) => cyl(a, 0.12, 0.16, 6.9, M.iron, s * 5.1, 3.4, 0, 0, 0, 8));
+    B(a, 10.4, 0.3, 0.3, M.iron, 0, 6.15, 0);
+    for (let i = -5; i <= 4; i++) rod(a, V(i, 6.3, 0), V(i + 0.5, 6.9, 0), 0.03, M.iron, 4);
+    B(a, 10.4, 0.14, 0.2, M.iron, 0, 6.95, 0);
     [-1.3, 1.3].forEach((x) => (quiet(add(a, new THREE.SphereGeometry(0.13, 10, 8), M.fire, x, 5.9, 0.15)), glow(a, x, 5.9, 0.3, 2.2, 0xff5a28, 0.9)));
     SPEED.fuse(a);
     a.visible = false;
@@ -578,10 +630,13 @@ const SIB = (() => {
         m.scale.set(w * 0.6, 4 + R() * 7, 2.4 + R() * 1.6);
         m.castShadow = false;
       }
-      B(b, 110, 3, 4, M.snow, 0, -1.55, z + s * 1.9).castShadow = false;
+      B(b, 320, 3, 4, M.snow, 0, -1.55, z + s * 1.9).castShadow = false;
+      B(b, 320, 36, 3, M.rock, 0, -20, z + s * 1.2).castShadow = false;
     };
     cliff(0, 1);
+    for (let i = 0; i < 26; i++) { const m = add(b, new THREE.SphereGeometry(1, 9, 5, 0, 6.3, 0, 1.5), M.snow, -75 + i * 6 + R() * 4, -0.35, -60 - R() * 7); m.scale.set(3 + R() * 6, 0.5 + R() * 2.2, 2 + R() * 3); m.castShadow = false; } // η απέναντι άκρη δεν είναι ίσια γραμμή
     cliff(-58, -1);
+    add(b, new THREE.PlaneGeometry(320, 70).rotateX(-PI / 2), M.snow, 0, -0.06, -94).castShadow = false;
     add(b, new THREE.PlaneGeometry(110, 62).rotateX(-PI / 2), M.dim, 0, -34, -29).castShadow = false;
     // ξύλινα πόδια γέφυρας, από τις δύο μεριές· στη μέση κενό
     const leg = (z, top, broke) => {
@@ -620,7 +675,7 @@ const SIB = (() => {
     W.y = y;
     W.z = z;
     W.g.position.set(x, y, z);
-    W.snow.material.uniforms.in0.value.set(...(car || [9999, 9999, 0, 0]));
+    W.snow.material.uniforms.in0.value.set(...(car ? [car[0], car[1], car[2] + 400, car[3] + 400] : [9999, 9999, 0, 0])); // σε μέτρα του κόσμου
   };
   // at: πόσα μέτρα μπροστά (−) ή πίσω (+) από το (0, 0, z0) είναι το στόμιο, ή null
   W.put = (o, at) => {

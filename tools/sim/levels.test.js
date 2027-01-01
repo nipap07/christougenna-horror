@@ -1,5 +1,5 @@
 // Λαπωνία, Ισλανδία και Γροιλανδία, από την αρχή ως την έξοδο, με ρομπότ σε εικονικό ρολόι (levels-bot.js).
-//   node tools/sim/levels.test.js [lapland|iceland|greenland]     (THREE_DIR όπως στο play.test.js)
+//   node tools/sim/levels.test.js [lapland|iceland|greenland|siberia]     (THREE_DIR όπως στο play.test.js)
 "use strict";
 const { open, play } = require("./levels-bot.js");
 let bad = 0;
@@ -8,10 +8,11 @@ const ORDER = {
   lapland: ["steps", "figure", "gone", "posts", "hunt", "inside", "shock", "note", "halldark", "gear2", "burst", "collapse", "stoveout", "knock", "run", "chase", "tree2", "tree3"],
   iceland: ["cageout", "shadow", "ring", "wakes", "dark", "clang", "valve", "valve2", "valve3", "keydark", "blast", "fuse1", "shock", "dim", "run", "chase", "icefall", "last"],
   greenland: ["sing", "crate", "lesson", "taken", "under", "palm", "face", "rope", "lampout", "deck", "lid", "below", "men", "beside", "cough1", "cough2", "power", "gone", "shock", "thawed", "calm", "circle", "tilt", "radio", "send1", "answer1", "send2", "answer2", "reply", "answer3", "run", "floes", "burst", "chase", "bridge", "seen2", "serac", "seen3", "light", "outro"],
+  siberia: ["depart", "lesson", "open", "coach", "glimpse", "lap", "patrol", "roof", "hush", "behind", "shock", "stoke", "come", "cabin", "steam", "b1", "b2", "run", "chase", "edge", "outro", "halt", "faces"],
 };
-const ROUTE = { lapland: { "σύντομος": [], "μακρύς": [[29, -15.5], [29, 6], [28.5, 12]] }, iceland: { "σύντομος": [[-3.4, 2], [6, 5]], "μακρύς": [[-3.4, 2], [13, 1], [21, 3], [21, 5.5], [15, 10]] }, greenland: { "σύντομος": [], "μακρύς": [[53.2, 44], [57, 51.4], [53.4, 58.4]] } };
-const chaseAt = { lapland: [16, -15.5], iceland: [3, -12], greenland: [40, -4.5] };
-const NOLOCK = ["lane-gate", "gang", "hatch", "bridge-key", "out"]; // κλειδιά που δεν είναι πόρτες
+const ROUTE = { lapland: { "σύντομος": [], "μακρύς": [[29, -15.5], [29, 6], [28.5, 12]] }, iceland: { "σύντομος": [[-3.4, 2], [6, 5]], "μακρύς": [[-3.4, 2], [13, 1], [21, 3], [21, 5.5], [15, 10]] }, greenland: { "σύντομος": [], "μακρύς": [[53.2, 44], [57, 51.4], [53.4, 58.4]] }, siberia: { "αριστερά": [[-2.75, -29], [-2.75, -61]], "δεξιά": [[2.75, -29], [2.75, -61]] } };
+const chaseAt = { lapland: [16, -15.5], iceland: [3, -12], greenland: [40, -4.5], siberia: [0, -25.2] };
+const NOLOCK = ["lane-gate", "gang", "hatch", "bridge-key", "hatch", "mail-hatch"]; // κλειδιά που δεν είναι πόρτες
 const log = (G) => JSON.parse(G.ev("JSON.stringify(FEAR.log)"));
 // Εικόνα της πίστας στον στόχο i, όπως τη γράφει το παιχνίδι (old: χωρίς τα καινούργια πεδία, πριν από αυτή την αλλαγή)
 const save = (G, id, i, old) => {
@@ -100,7 +101,7 @@ async function ice(ok, save, log) {
   }
 }
 (async () => {
-  const ready = (await open("lapland")).ev("FEAR.has('iceland')") ? ["lapland", "iceland", "greenland"] : ["lapland"]; // η Ισλανδία μόλις ανοίξει στο SET
+  const ready = (await open("lapland")).ev("FEAR.has('iceland')") ? ["lapland", "iceland", "greenland", "siberia"] : ["lapland"]; // η Ισλανδία μόλις ανοίξει στο SET
   for (const id of ready.filter((q) => !process.argv[2] || q === process.argv[2])) {
     // 1. ολόκληρη η πίστα
     if (process.argv[3] !== "chase") {
