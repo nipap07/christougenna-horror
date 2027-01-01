@@ -1,5 +1,5 @@
 {
- "v": "19d48fb9c574",
+ "v": "67fa248904d0",
  "files": {
   "assets/fonts/barlow-condensed-600.woff2": "215a93c696f44203",
   "assets/fonts/fell-sc.woff2": "f0f85c4edd2c3dc6",
@@ -149,7 +149,7 @@
   "js/17-prison-build.js": "df889ffca22b42b2",
   "js/17b-prison-paths.js": "affb852789c70e65",
   "js/18-factory.js": "5bc9382ca7bf5e72",
-  "js/19-prison-logic.js": "06d88345a33bdf22",
+  "js/19-prison-logic.js": "64ab15222d04a65e",
   "js/20-workshop-walls.js": "a4af2dd65ec32499",
   "js/20b-ladders.js": "d79ee2e55f512e16",
   "js/20c-body.js": "946f671008212a12",
@@ -159,7 +159,7 @@
   "js/22b-pole.js": "940ce4367a7d7d15",
   "js/30-levels.js": "ff0372fe3cabdd4d",
   "js/31-level-run.js": "e7e2e7ca9ae15c9a",
-  "js/31b-scares.js": "100ce6bdaf0b7b02",
+  "js/31b-scares.js": "6bbe7098fdc2e21c",
   "js/31c-greenland-look.js": "f7a800ab1a67e92a",
   "js/31d-greenland-build.js": "df1e1e44a96b2662",
   "js/31e-greenland.js": "cab34ba92fe1922a",
@@ -169,7 +169,7 @@
   "js/33a-gifts.js": "3b234fb2634fe846",
   "js/33a1-weapons.js": "7ff5afee9c9eeced",
   "js/33b-road-view.js": "9e134f339a64114d",
-  "js/33b1-grow.js": "7bdb8a77648cd3fa",
+  "js/33b1-grow.js": "bf36e25d271e8477",
   "js/33c-heroes.js": "765d36d9941f5b93",
   "js/34-powers.js": "c4ed829959415425",
   "js/34a-quad.js": "f41d6df7c941392b",

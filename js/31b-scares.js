@@ -621,7 +621,7 @@ const FEAR = (() => {
     if (f.rest > 0) return face(f, dt);
     const way = Math.max(r, clear(x, z, px, pz) ? r : far(PF, x, z)),
       ease = 1 - 0.03 * Math.min(2, F.fails);
-    const sp = (way > R.far ? R.fast : way < R.close ? R.slow : R.speed) * ease;
+    const sp = (way > R.far ? R.fast : way < R.close ? R.slow : R.speed) * ease * GROW.ease();
     if (r > 0.9) go(f, px, pz, sp, dt, PF);
     walkFx(f, x, z, voice, 0.8);
     if (r < 1.02 && jy < 1 && !f.cool && !POW.safe(f.g)) {

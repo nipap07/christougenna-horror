@@ -1232,7 +1232,7 @@ function priStep(rdt) {
     if (seen) {
       tx = PL.x;
       tz = PL.z;
-      sp = 2.7;
+      sp = 2.7 * GROW.ease();
     } else {
       [tx, tz] = patrolTo();
     }

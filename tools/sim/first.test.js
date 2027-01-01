@@ -245,7 +245,7 @@ async function mercy() {
     G.ev(`SG_FORM.set('${f}')`);
     G.frame();
     const r = await scene({ k: 0, x: 6, z: 3 });
-    if (!good(r, { hp: { chasapis: 0.45, chasapis2: 0.324 }[f] })) miss.push(f + " " + brief(r));
+    if (!good(r, { hp: { chasapis: 90 / 176, chasapis2: 81 / 220 }[f] })) miss.push(f + " " + brief(r));
     if (G.ev("PLAYERS.cur().mercy") !== 1) miss.push(f + " not written");
   }
   ok("saved once in every form (" + forms.length + ")", !miss.length, miss[0]);
