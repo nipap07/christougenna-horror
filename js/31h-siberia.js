@@ -422,7 +422,12 @@ FEAR.add(
     const boss = (dt) => {
       const b = G.b,
         q = foe();
-      if (b && !A.run) {
+      if (b && !A.run && (q.wait > 0 || (b.fled && !POW.scared))) {
+        // τον έδιωξε ο ήρωας (js/34-powers.js): αυτό το πέρασμα τελείωσε
+        q.wait = 0;
+        leave();
+      } else if (b && !A.run && POW.scared) b.fled = true;
+      else if (b && !A.run) {
         const x = X(q),
           z = Z(q),
           r = hyp(A.px - x, A.pz - z);

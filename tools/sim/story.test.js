@@ -75,9 +75,10 @@ const BOT = `(() => {
   ok("Βόρειος Πόλος: ως το τρίτο καλώδιο, μόνο με τον οδηγό", !stuck && G.ev("P8.end") && G.ev("LV.rec('pole').done") === true, stuck || ((G.clock.now - t0) / 60000).toFixed(1) + "′, " + seen.length + " βήματα");
 
   // οι πίστες: από στόχο σε στόχο ως την έξοδο
-  for (const [name, id, next] of [["Lapland", "lapland", "iceland"], ["Iceland", "iceland", "greenland"], ["Greenland", "greenland", null]]) {
+  for (const [name, id, next, need] of [["Lapland", "lapland", "iceland"], ["Iceland", "iceland", "greenland"], ["Greenland", "greenland", null], ["Siberia", "siberia", null, "alaska"]]) {
     const L = boot({ patch, store: G.store }), steps = [];
     await L.run(0.5);
+    if (need) L.ev(`(PLAYERS.cur().lv = PLAYERS.cur().lv || {})["${need}"] = { done: true, best: 1 }`); // η προηγούμενη έχει δικούς της ελέγχους
     ok(name + ": είναι ανοιχτή στον χάρτη", L.ev(`LV.state("${id}")`) === "open", L.ev(`LV.state("${id}")`));
     L.click("#bMap");
     const d = L.D.document.querySelectorAll(".lk").find((g) => g.dataset.n === name);

@@ -119,7 +119,7 @@ T["priest"] = async () => {
   G = await start("archiereas"); G.ev("startPrison();PRI.free=true;PRI.hold=true;PRI.gp=0"); await G.run(1.2); G.ev("PL.set(0,0,-186);santa.visible=true;santa.position.set(0,0,-180);alarmStart()"); await G.run(0.3); tap(G); await G.run(0.05);
   const s = "[santa,...PRI.g.map((f)=>f.g),...PRI.st.map((q)=>q.f.g)].map((g)=>[g.position.x,g.position.z])", q0 = G.ev("JSON.stringify(" + s + ")"); await G.run(3); ok("φυλακή: φρουροί και Imposter παγωμένοι, δεν τον αρπάζουν", G.ev("JSON.stringify(" + s + ")") === q0 && G.ev("PL.z") === -186, G.ev("PL.z")); done(G);
   // πίστες
-  for (const [id, i, x, z] of [["lapland", 6, 0, 3], ["iceland", 4, 6, 10], ["greenland", 0, 0, 60]]) {
+  for (const [id, i, x, z] of [["lapland", 6, 0, 3], ["iceland", 4, 6, 10], ["greenland", 0, 0, 60], ["siberia", 3, 0, 46]]) {
     G = await level(id, "archiereas", i, x, z); G.ev("hurt=0.2;LVL.foes.forEach((f)=>{f.g.visible=true;f.g.position.set(PL.x+0.8,f.g.position.y,PL.z+0.4)})"); tap(G); await G.run(0.05);
     const q = "[hurt,LVL.noise>-1,FEAR.t,LVL.foes.map((f)=>[f.g.position.x,f.g.position.z])]", a1 = G.ev("JSON.stringify(" + q + ")"); await G.run(3.5); ok(id + ": τέρας, κρύο και κανόνες της πίστας παγωμένα, χωρίς χτύπημα", G.ev("POW.stop") && G.ev("JSON.stringify(" + q + ")") === a1, a1); await G.run(1); ok("  και ξαναρχίζουν", G.ev("FEAR.t") > JSON.parse(a1)[2] + 0.3, ""); done(G);
   }
@@ -191,7 +191,7 @@ const LEAP = (form, cap, hi, wait) => async () => {
   await batch("φυλακή χωρίς κλειδί", 150, "PL.set(FLX=0,0,FLZ=-197);PRI.key=false;", PK, 0, PR); ok("  δεν πέρασε ποτέ στο εργοστάσιο ή σε κλειστό κελί", !G.ev("PRI.fac") && G.ev("Math.abs(PL.x)<22"), "");
   await batch("εργοστάσιο", 90, "PRI.key=true;PL.set(FLX=0,0,FLZ=-160);enterFactory();", PK + "&&z>-170.2", 0, PR + ";PRI.lever=true"); done(G);
   G = await start(form); G.ev("startPrison()"); await G.run(1.2); ok("μέσα στο κελί δεν γίνεται άλμα", !G.ev("POW.use()"), ""); done(G);
-  for (const [id, i] of [["lapland", 0], ["lapland", 9], ["iceland", 0], ["iceland", 8], ["greenland", 0], ["greenland", 11]]) {
+  for (const [id, i] of [["lapland", 0], ["lapland", 9], ["iceland", 0], ["iceland", 8], ["greenland", 0], ["greenland", 11], ["siberia", 0], ["siberia", 11]]) {
     G = await level(id, form, i); G.ev("var OK_,FLD,LV0,FLX,FLZ;FEAR.step=()=>{}");
     if (id === "greenland" && i) G.ev("LVL.d.exit={x:999,z:999};LVL.d.links=[];PL.set(46,0,413)");
     if (id === "lapland" && i) G.ev("PL.set(0,0,403)"); if (id === "iceland" && i) G.ev("PL.set(6,0,403)"); await G.run(0.3);
@@ -279,14 +279,14 @@ T["θάνατος"] = async () => {
   G.ev("LVL.i=3;LVL.objs.slice(0,3).forEach((q)=>q.pts.forEach((p)=>p.got=true));PL.set(0,0,403)"); await G.run(0.5); G.ev("{const f=LVL.foes[0];f.g.visible=true;f.g.position.set(PL.x+4,0,PL.z)}"); G.ev("POW.cd=0;POW.use()"); await G.run(4); G.ev("LVL.i=4"); let sh = 0; for (let t = 0; t < 60; t++) { G.frame(); if (G.ev("!!FEAR.info().sh&&FEAR.info().sh.f.g.visible")) sh++; } ok("  και το ένα ξάφνιασμα φαίνεται ακόμη κι όταν λείπουν", sh > 20, sh); done(G);
   // το ίδιο το κυνηγητό κάθε πίστας, με τη δύναμη στη μέση: τίποτα δεν χαλά, τίποτα δεν παραλείπεται
   const { play } = require("./levels-bot.js"), src = require("fs").readFileSync(__dirname + "/levels.test.js", "utf8"), ORDER = eval("(" + src.match(/ORDER = (\{[\s\S]*?\n?\s*\})[;,]/)[1] + ")");
-  for (const id of ["lapland", "iceland", "greenland"]) {
+  for (const id of ["lapland", "iceland", "greenland", "siberia"]) {
     let r, L, uses, i = 0; do { G = J(await open(id)); G.ev("SG_FORM.set('shade')"); uses = 0; const run = []; r = await play(G, { quiet: true }, 420, () => { if (G.ev("POW.can()") && G.ev("POW.use()")) { uses++; if (G.ev("POW.last")) run.push(1); } }); L = G.J("FEAR.log"); r.last = run.length; } while (!r.won && ++i < 3);
     const times = ORDER[id].map((k) => L.filter((e) => e[1] === k).length);
     ok(id + ": ολόκληρη η πίστα με τον Θάνατο κάθε φορά που γίνεται", r.won && uses > 0, r.t.toFixed(0) + "″, " + uses + " φορές, στο τέλος " + r.last + ", ζωή που χάθηκε " + r.hurt.toFixed(2) + ", προσπάθεια " + (i + 1)); ok("  κάθε σκηνή έγινε, μία φορά", times.every((n) => n === 1), ORDER[id].map((k, j) => k + times[j]).filter((q) => !/1$/.test(q)).join(" ") || times.length); done(G);
   }
   // το τελικό κυνηγητό, με τη δύναμη σε διάφορες στιγμές του
-  const END = { lapland: ["run", "chase", "tree2", "tree3"], iceland: ["run", "chase", "icefall", "last"], greenland: ["run", "floes", "burst", "chase", "bridge"] };
-  for (const id of ["lapland", "iceland", "greenland"]) {
+  const END = { lapland: ["run", "chase", "tree2", "tree3"], iceland: ["run", "chase", "icefall", "last"], greenland: ["run", "floes", "burst", "chase", "bridge"], siberia: ["run", "chase", "edge"] };
+  for (const id of ["lapland", "iceland", "greenland", "siberia"]) {
     const base = await open(id), O = J(base).J("LVL.objs.map((q)=>[q.o.gives||0,q.pts[0].x,q.pts[0].z])"), n = O.length, keys = O.map((q) => q[0]).filter(Boolean), out = [];
     for (const at of [2, 6, 10, 14]) {
       const store = new Map([["sg_lv", JSON.stringify({ [id]: { v: 2, fl: 0, n, i: n, got: "", keys, open: keys.filter((q) => q !== "lane-gate"), st: "000", he: "00", hurt: 0, score: 100, t: 1000, x: O[n - 1][1], z: O[n - 1][2], yaw: 3.14, pc: 50 } })]]);
@@ -395,13 +395,13 @@ T["τοίχοι"] = async () => {
   G = await start("plasma2"); G.ev("startPrison();PRI.free=true;PRI.key=false"); await G.run(1.2); G.ev("PL.set(0,0,-197)");
   const PK = "return prOK(x,z,.3)&&!prBlk(x,z,.3)", PR = "PRI.gp=99;PRI.vt=1e9;PRI.gt=1e9;PRI.gsI=99;PRI.vph=0;santa.visible=false;PRI.g.forEach((f)=>f.g.visible=false);TLK.on=false;PRI.pr.forEach((p)=>p.g.visible=false);SHOCK.on=false;manualT=1e9";
   await robot(G, "φυλακή χωρίς κλειδί", PK, 0, PR, 4.85); G.ev("PRI.key=true;PL.set(0,0,-160);enterFactory()"); await robot(G, "εργοστάσιο", PK, 0, PR + ";PRI.lever=true;FAC.w.forEach((w)=>w.f.g.visible=false)", 4.85); done(G);
-  for (const [id, i, x, z] of [["lapland", 0], ["lapland", 9, 0, 3], ["iceland", 0], ["iceland", 8, 6, 3], ["greenland", 0], ["greenland", 11, 46, 13]]) { G = await level(id, "plasma2", i, x, z); G.ev("FEAR.step=()=>{};LVL.save=()=>{};LVL.d.exit={x:999,z:999};LVL.d.links=[];LVL.objs.forEach((q)=>q.pts.forEach((p)=>{p.x=999}));LVL.haz.length=0;LVL.keys.forEach((k)=>LVL.open.add(k))"); await G.run(2); await robot(G, id + ", στόχος " + i, "return LVL.body(x,z-400)", 0, "manualT=1e9;LVL.lock=0;LVL.foes.forEach((f)=>f.g.visible=false)", 7.28); done(G); }
+  for (const [id, i, x, z] of [["lapland", 0], ["lapland", 9, 0, 3], ["iceland", 0], ["iceland", 8, 6, 3], ["greenland", 0], ["greenland", 11, 46, 13], ["siberia", 0], ["siberia", 11, 0, -25]]) { G = await level(id, "plasma2", i, x, z); G.ev("FEAR.step=()=>{};LVL.save=()=>{};LVL.d.exit={x:999,z:999};LVL.d.links=[];LVL.objs.forEach((q)=>q.pts.forEach((p)=>{p.x=999}));LVL.haz.length=0;LVL.keys.forEach((k)=>LVL.open.add(k))"); await G.run(2); await robot(G, id + ", στόχος " + i, "return LVL.body(x,z-400)", 0, "manualT=1e9;LVL.lock=0;LVL.foes.forEach((f)=>f.g.visible=false)", 7.28); done(G); }
 };
 
 // Ολόκληρες οι πίστες με τον Mythic Creature και τον Mythic Executioner, που χρησιμοποιούν τη δύναμη όποτε γεμίζει: κάθε σκηνή γίνεται, μία φορά.
 T["πίστες2"] = async () => {
   const { play } = require("./levels-bot.js"), src = require("fs").readFileSync(__dirname + "/levels.test.js", "utf8"), ORDER = eval("(" + src.match(/ORDER = (\{[\s\S]*?\n?\s*\})[;,]/)[1] + ")");
-  for (const form of ["plasma2", "nutcracker2"]) for (const id of ["lapland", "iceland", "greenland"]) {
+  for (const form of ["plasma2", "nutcracker2"]) for (const id of ["lapland", "iceland", "greenland", "siberia"]) {
     let r, L, uses, i = 0; do { G = J(await open(id)); G.ev(`SG_FORM.set('${form}')`); uses = 0; let still = 0, back = 0, at = [0, 0]; r = await play(G, { quiet: true }, 420, (t, q) => {
       // το ρομπότ βαδίζει σε πλέγμα μισού μέτρου και μπορεί να σταθεί σε μια γωνία όπου έπεσε· ο παίκτης απλώς κάνει πίσω
       still = Math.hypot(q.x - at[0], q.z - at[1]) > 0.3 || !G.ev("keys.KeyW") ? ((at = [q.x, q.z]), 0) : still + 1; if (still > 120) (still = 0), (back = 45); if (back-- > 0) G.ev("camYaw+=Math.PI");
@@ -485,7 +485,7 @@ T["φύλακας"] = async () => {
   G = await start("shade"); G.ev("DEATH.state='bad';DEATH.load=()=>Promise.resolve(false)"); u = call(G, 9, -12, Math.PI); for (let i = 0; i < 70; i++) G.frame(); { let min = 9, t = 0; const p = G.J("[GUARD.x,GUARD.z,PL.x,PL.z]"), a = Math.atan2(p[0] - p[2], p[1] - p[3]), sil = G.ev("POW.sil()"); walk(G, a); for (; t < 180; t++) { G.ev(`camYaw=${a}`); G.frame(); const m = G.J(M); if (m[1]) min = Math.min(min, m[3]); if ((m[6] - p[2]) * Math.sin(a) + (m[7] - p[3]) * Math.cos(a) > 3) break; } stand(G); await G.run(4); ok("σιλουέτα (το μοντέλο δεν κατέβηκε): στέρεη, δεν κλείνει τον δρόμο, φεύγει", u && sil && min >= 0.88 && t < 90 && !G.ev("POW.sil()") && G.ev("POW.gone"), [+min.toFixed(2), (t / 60).toFixed(2)]); } done(G);
   // πίστες: ρομπότ που παίζει ολόκληρη την πίστα με τον φύλακα δίπλα του όσο γίνεται
   const { play } = require("./levels-bot.js");
-  if (!process.env.FAST) for (const id of ["lapland", "iceland", "greenland"]) for (const form of id === "lapland" ? ["shade", "shade2"] : ["shade"]) {
+  if (!process.env.FAST) for (const id of ["lapland", "iceland", "greenland", "siberia"]) for (const form of id === "lapland" ? ["shade", "shade2"] : ["shade"]) {
     let rr, q, i = 0; do { G = J(await open(id)); G.ev(`SG_FORM.set('${form}')`); await ready(G); q = { n: 0, vis: 0, near: 0, min: 9, wall: 0, cam: 9, uses: 0, out: 0, wallAt: 0 };
       rr = await play(G, { quiet: true }, 420, () => { if (G.ev("POW.can()") && G.ev("POW.use()")) q.uses++; if (!G.ev("GUARD.on")) return; const m = G.J(M); if (m[0] === "end") return; q.n++; if (!m[2]) { q.vis++; if (m[3] < 2.8) q.near++; if (m[0] === "on") q.cam = Math.min(q.cam, m[5]); if (m[4]) (q.wall++, (q.wallAt = [m[6], m[7] - 400].map((v) => +v.toFixed(1)))); } if (m[1]) q.min = Math.min(q.min, m[3]); });
       q.out = G.ev("GUARD.log.out"); } while (!rr.won && ++i < 3);
