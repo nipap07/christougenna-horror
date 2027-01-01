@@ -107,7 +107,7 @@ const LVL = (() => {
     late.visible = false;
     g.add(late);
     d.wet = d.rooms.some((r) => r.pads);
-    const own = { ice: GREEN, timer: typeof SIB !== "undefined" && SIB }[d.mechanic.type]; // πίστες με δικό τους χτίσιμο
+    const own = { ice: GREEN, dark: typeof MINE !== "undefined" && MINE, timer: typeof SIB !== "undefined" && SIB }[d.mechanic.type]; // πίστες με δικό τους χτίσιμο
     if (own) {
       // Η Γροιλανδία χτίζει μόνη της τους χώρους της (js/31d-greenland-build.js)· στόχοι, αστέρια, άνθρωποι και εχθρός είναι κοινά
       const roomAt = (x, z) => d.rooms.find((r) => inR(r, x, z, 0)),
@@ -591,7 +591,7 @@ const LVL = (() => {
       fg.position.set(e.x, 0, e.z + OZ);
       fg.visible = false;
       scene.add(fg);
-      const own = e.kind === "drowned" ? GREEN.body(fg) : e.kind === "conductor" ? SIB.body(fg) : undefined; // ο Πνιγμένος φέρνει δικό του σώμα (js/31e-greenland.js)
+      const own = e.kind === "drowned" ? GREEN.body(fg) : e.kind === "conductor" ? SIB.body(fg) : e.kind === "miner" ? MINE.body(fg) : undefined; // ο Πνιγμένος φέρνει δικό του σώμα (js/31e-greenland.js)
       if (own) NPCQ.push(own);
       else if (own === undefined && typeof NPCQ !== "undefined") NPCQ.push(e.kind === "listener" && FEAR.has(d.id) ? { g: fg, nc: {}, k: 5 } : { g: fg, nc: {}, k: 0, shade: true });
       return { e, g: fg, pi: 0, chase: 0, cool: 0 };
@@ -810,7 +810,7 @@ const LVL = (() => {
       const dx0 = Math.sin(camYaw) * fw - Math.cos(camYaw) * sd,
         dz0 = Math.cos(camYaw) * fw + Math.sin(camYaw) * sd,
         dd = Math.hypot(dx0, dz0) || 1,
-        sp = runSpeed(mvi) * (1 - crouchAmt * 0.5) * (1 - hurt * 0.3),
+        sp = runSpeed(mvi) * (1 - crouchAmt * 0.5) * (1 - hurt * 0.3) * (L.slow || 1), // slow: μέσα σε νερό (Αλάσκα)
         n = hops(sp * dt), // js/10-main-loop.js
         go = (sp * dt) / n;
       const ok = body(px, pz) ? body : (x, z) => walk(x, z, BODY); // αν βρεθεί ήδη πιο κοντά, βγαίνει χωρίς να κολλήσει
@@ -1002,6 +1002,7 @@ const LVL = (() => {
   L.linkOpen = isOpen;
   let armed = true,
     lt = 0;
+  L.arm = () => (armed = true); // ξαναρχίζει πάνω στη διαδρομή, όπου δεν έχει χώρο να απομακρυνθεί (Αλάσκα)
   function links(dt, px, pz, push) {
     let on = null;
     for (const l of L.d.links)
@@ -1017,7 +1018,7 @@ const LVL = (() => {
     const up = on.k === "a",
       l = on.l,
       to = up ? l.b : l.a;
-    L.ride = { kind: "ladder", t: 0, up, l, x0: px, z0: pz, r0: player.rotation.y, to: { x: to.x, z: to.z }, sw: false };
+    L.ride = { kind: l.kind || "ladder", t: 0, up, l, x0: px, z0: pz, r0: player.rotation.y, to: { x: to.x, z: to.z }, sw: false };
     if (FEAR.climb) FEAR.climb(l, up);
     return true;
   }
@@ -1098,7 +1099,7 @@ const LVL = (() => {
       was = new Set([me]);
     while (Q.length) {
       const [a, first] = Q.shift();
-      if (a === to) return first ? { x: first.x, z: first.z + OZ, y: 0, ic: "🪜" } : p;
+      if (a === to) return first ? { x: first.x, z: first.z + OZ, y: 0, ic: first.ic || "🪜", link: true } : p;
       for (const l of L.d.links) {
         if (!isOpen(l)) continue;
         for (const [s, e] of [[l.a, l.b], [l.b, l.a]]) {
@@ -1216,7 +1217,7 @@ const LVL = (() => {
     // Το κυνηγητό του τέλους έχει δικό του σημείο: δεν ξαναπαίζεται όλο το κεφάλαιο.
     const end = L.i >= L.objs.length,
       ch = (L.objs[L.i] || L.objs[L.objs.length - 1]).ch,
-      i = end ? L.objs.length : L.objs.findIndex((q) => q.ch === ch),
+      i = end ? L.objs.length : Math.max(L.objs.findIndex((q) => q.ch === ch), L.objs.reduce((m, q, k) => (q.o.again && k <= L.i ? k : m), 0)), // again στο σχέδιο: δικό του σημείο επιστροφής (Αλάσκα)
       before = L.objs.slice(0, i),
       keys = before.map((q) => q.o.gives).filter(Boolean),
       at = i ? before[i - 1].pts[0] : L.d.spawn;
@@ -1289,8 +1290,8 @@ const LVL = (() => {
   // Η κάμερα δεν βγαίνει έξω από τους τοίχους: πλησιάζει τον παίκτη μέχρι να χωρέσει.
   L.cam = function (want) {
     const top = (L.here && L.here.h) || WH;
-    if (L.ride) return;
-    for (let q = 0; q < 12 && !(L.d.rooms.some((r) => inR(r, want.x, want.z - OZ, 0.25)) || doorAt(want.x, want.z - OZ, 0.8)); q++) {
+    if (L.ride || L.eye) return void (L.eye ? L.eye(want) : L.ride.cam && L.ride.cam(want)); // eye: κάδρο που το ορίζει η σκηνή
+    for (let q = 0; q < 12 && !(L.d.rooms.some((r) => inR(r, want.x, want.z - OZ, L.d.mechanic.type === "dark" ? 0.62 : 0.25)) || doorAt(want.x, want.z - OZ, 0.8)); q++) {
       want.x = PL.x + (want.x - PL.x) * 0.78;
       want.z = PL.z + (want.z - PL.z) * 0.78;
     }

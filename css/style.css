@@ -504,6 +504,7 @@ html.lvOut #mus,
 html.lvOut #hud,
 html.lvOut #gArrow,
 html.lvOut #lvChip,
+html.lvOut #lvMine,
 html.lvOut #lvIce {
   display: none !important;
 }
@@ -598,6 +599,169 @@ html.lvOut #lvIce {
 }
 #lvIce.teach s {
   display: flex;
+}
+/* Αλάσκα: το καναρίνι, η μπαταρία του φακού, και από κάτω η μικρή πινακίδα (js/31g3-alaska.js) */
+#lvMine {
+  display: none;
+  position: fixed;
+  z-index: 6;
+  left: 50%;
+  top: calc(54px + var(--sat));
+  transform: translateX(-50%);
+  pointer-events: none;
+  text-align: center;
+}
+#lvMine.on {
+  display: block;
+}
+#lvMine > div {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+}
+#lvMine b {
+  display: none;
+  position: relative;
+  width: 40px;
+  height: 40px;
+  box-sizing: border-box;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: rgba(12, 9, 4, 0.72);
+  border: 1.5px solid rgba(150, 140, 120, 0.5);
+  transition: border-color 0.4s, box-shadow 0.4s;
+}
+#lvMine.sing b,
+#lvMine.shy b,
+#lvMine.mute b {
+  display: flex;
+}
+#lvMine b .ic {
+  width: 25px;
+  height: 25px;
+  color: #ffce4a;
+  transition: transform 0.4s, color 0.4s;
+}
+#lvMine b i {
+  position: absolute;
+  right: -7px;
+  top: -7px;
+  opacity: 0;
+  transition: opacity 0.4s;
+}
+#lvMine b i .ic {
+  width: 17px;
+  height: 17px;
+  color: #ffe9a8;
+}
+#lvMine.sing b {
+  border-color: #ffce4a;
+  box-shadow: 0 0 13px rgba(255, 196, 60, 0.5);
+}
+#lvMine.sing b i {
+  opacity: 1;
+}
+#lvMine.shy b > .ic {
+  color: #b98f3e;
+  transform: scale(0.86);
+}
+#lvMine.mute b {
+  border: 2.5px solid #e2452c;
+}
+#lvMine.mute b > .ic {
+  color: #77706a;
+  transform: scale(0.72) rotate(38deg);
+}
+#lvMine div > u {
+  display: none;
+  position: relative;
+  width: 46px;
+  height: 17px;
+  box-sizing: border-box;
+  padding: 2px;
+  border: 1.5px solid rgba(240, 222, 180, 0.8);
+  border-radius: 4px;
+  background: rgba(12, 9, 4, 0.72);
+}
+#lvMine.lamp div > u {
+  display: block;
+}
+#lvMine div > u::after {
+  content: "";
+  position: absolute;
+  right: -5px;
+  top: 4px;
+  width: 3px;
+  height: 6px;
+  border-radius: 0 2px 2px 0;
+  background: rgba(240, 222, 180, 0.8);
+}
+#lvMine div > u s {
+  display: block;
+  height: 100%;
+  border-radius: 1.5px;
+  background: #f1d489;
+}
+#lvMine.low div > u {
+  border-color: #ff7a52;
+}
+#lvMine.low div > u s {
+  background: #ff6a3c;
+}
+#lvMine p {
+  display: flex;
+  justify-content: center;
+  gap: 14px;
+  margin: 9px 0 0;
+}
+#lvMine p s {
+  display: flex;
+  position: relative;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-width: 50px;
+  height: 50px;
+  padding: 0 9px;
+  box-sizing: border-box;
+  border-radius: 25px;
+  background: rgba(12, 9, 4, 0.74);
+  border: 1.5px solid rgba(240, 206, 130, 0.7);
+  text-decoration: none;
+}
+#lvMine p s.n {
+  border: 2.5px solid #ff6a3c;
+}
+#lvMine p s .ic {
+  width: 27px;
+  height: 27px;
+  color: #f6e2b2;
+}
+#lvMine p s.q > .ic {
+  color: #77706a;
+  transform: scale(0.8) rotate(38deg);
+}
+#lvMine p s u {
+  position: absolute;
+  right: -5px;
+  bottom: -5px;
+  width: 21px;
+  height: 21px;
+  border-radius: 50%;
+  background: #b8402a;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+#lvMine p s u.y {
+  background: #3f8a50;
+}
+#lvMine p s u .ic {
+  width: 13px;
+  height: 13px;
+  color: #fff;
 }
 /* αντίστροφη μέτρηση της βόμβας */
 #p8c {
