@@ -989,7 +989,7 @@
     const shell6 = (c, l) => {
       const L = l - 1,
         P = (y0, y1, z0, z1) => B(c, 0.1, y1 - y0, z1 - z0, M.body, -2.6, (y0 + y1) / 2, (z0 + z1) / 2);
-      P(-0.05, 0.94, -L / 2, L / 2);
+      P(-0.4, 0.94, -L / 2, L / 2);
       P(1.96, 2.45, -L / 2, L / 2);
       for (let i = 0; i <= 6; i++) {
         const z0 = i ? -5.4 + (i - 1) * 2.16 + 0.65 : -L / 2,
@@ -1029,6 +1029,18 @@
       c.position.set(x, 0, z);
       c.rotation.y = -a;
       q.add(c);
+      if (k === 5) {
+        // το φανάρι του ελεγκτή, σηκωμένο στο τελευταίο παράθυρο
+        const q6 = (SH.lamp6 = new THREE.Group());
+        cyl(q6, 0.05, 0.07, 0.04, M.iron, 0, 0.11, 0, 0, 0, 10);
+        cyl(q6, 0.055, 0.055, 0.15, M.bulb, 0, 0, 0, 0, 0, 10);
+        cyl(q6, 0.07, 0.07, 0.03, M.iron, 0, -0.09, 0, 0, 0, 10);
+        add(q6, new THREE.TorusGeometry(0.06, 0.008, 5, 12, PI), M.iron, 0, 0.14, 0, 0, PI / 2);
+        SH.lamp6G = glow(q6, -0.1, 0, 0, 1.1, 0xffb050, 0.7);
+        q6.position.set(-2.38, 1.2, 5.4 + 0.3);
+        dyn(q6);
+        c.add(q6);
+      }
       if (k === 5) SH.last = V(x, 1.4, z);
       x -= (Math.sin(a) * l) / 2;
       z += (Math.cos(a) * l) / 2;
@@ -1036,6 +1048,15 @@
     }
     q.visible = false;
     q.userData.dyn = true;
+    // τα πέντε πρώτα γίνονται ένα σχήμα· σκιές δεν χρειάζονται
+    const five = new THREE.Group();
+    q.children.slice(0, 5).forEach((c) => {
+      c.updateMatrix();
+      c.children.slice().forEach((o) => (o.applyMatrix4(c.matrix), five.add(o)));
+      q.remove(c);
+    });
+    q.add(five);
+    q.traverse((o) => (o.castShadow = false));
     q.children.forEach((c) => (SPEED.fuse(c), dyn(c)));
     g.add(q);
   };

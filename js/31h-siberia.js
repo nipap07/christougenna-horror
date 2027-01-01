@@ -216,7 +216,7 @@ FEAR.add(
     const MINE = { coach: "coach", corr: "hall", dining: "dining", corr2: "under", c1: "hall", c2: "hall", c3: "hall", c4: "hall", d1: "under", d2: "under", d3: "under", d4: "under" },
       mine = () => MINE[here()] || "";
     // ποια βαγόνια φαίνονται από κάθε χώρο
-    const VIEW = { van: ["van", "coach"], g1: ["van", "coach"], coach: ["coach", "van", "sleep"], g2: ["coach", "sleep"], g3: ["sleep", "dining"], dining: ["dining", "sleep", "galley"], step: ["dining", "sleep", "galley"], g4: ["dining", "galley"], galley: ["dining", "galley"], back: ["sleep", "coach"], front: ["sleep", "dining"] };
+    const VIEW = { van: ["van", "coach"], g1: ["van", "coach"], coach: ["coach", "van", "sleep"], g2: ["coach", "sleep"], g3: ["sleep", "dining"], dining: ["dining", "sleep", "galley"], step: ["dining"], g4: ["dining", "galley"], galley: ["dining", "galley"], back: ["sleep", "coach"], front: ["sleep", "dining"] };
     const crowd = (dt) => {
       const h = here(),
         a = area();
@@ -233,7 +233,7 @@ FEAR.add(
       if (a === "engine" && !LVL.outro) {
         const E = SH.eng;
         E.mail.visible = h === "mail" || h === "g5" || h === "tender";
-        E.tender.visible = h !== "left" && h !== "right" && h !== "nose";
+        E.tender.visible = !(G.cold > 0) && h !== "left" && h !== "right" && h !== "nose";
         E.loco.visible = h !== "mail";
       }
       W.inside(a === "under" || h === "mail" || h === "cab" || (a === "cars" && h !== "step"));
@@ -528,7 +528,7 @@ FEAR.add(
         if (ba.z > 250) ba.z -= OZ; // σε μονάδες του κόσμου
         SH.lan.position.set(ba.x, ba.y + 0.05, ba.z);
       }
-      if (G.cold > 0) return void (SH.lan.position.set(0, 1.5, -3.3), SH.lan.color.setHex(0xb4c8dc), (SH.lan.intensity = 5 * G.cold), (SIB.M().pane.emissiveIntensity = 0.5 - 0.45 * G.cold), (SIB.M().pane.opacity = 1 - 0.7 * G.cold));
+      if (G.cold > 0) return void (SH.lan.position.set(0, 1.5, -3.3), SH.lan.color.setHex(0xb4c8dc), (SH.lan.intensity = 7.5 * G.cold), (SIB.M().pane.emissiveIntensity = 0.5 - 0.45 * G.cold), (SIB.M().pane.opacity = 1 - 0.7 * G.cold));
       SH.lan.color.setHex(0xffb060);
       SH.lan.intensity = mix(SH.lan.intensity, v ? 1.5 : 0, Math.min(1, dt * 6));
     };
@@ -597,19 +597,20 @@ FEAR.add(
       // [τζάμι, πλάι, ύψος προσώπου, μέγεθος, γέρσιμο, καθυστέρηση, πόσο πίσω]. Οι τρεις μπροστά του γεμίζουν το τζάμι, την ίδια
       // στιγμή· οι άλλοι έρχονται λίγο μετά, από πιο μακριά και πιο αχνά
       PRESS = [[0, 0.04, 1.34, 1.95, 0.1, 0, 0], [1, 0.16, 1.5, 2.1, -0.2, 0.03, 0], [2, -0.14, 1.42, 2.0, 0.24, 0.06, 0], [3, 0.1, 1.5, 1.35, 0.16, 0.34, 0.12], [4, -0.08, 1.42, 1.3, -0.14, 0.44, 0.14], [5, -0.2, 1.5, 1.1, 0.1, 0.62, 0.35]];
+    const WHO = [4, 3, 2, 0, 7, 5]; // μπροστά όσοι δείχνουν καθαρά ότι δεν έχουν πρόσωπο
     const hv = new THREE.Vector3();
     const press = (t) => {
       PRESS.forEach(([w, u, y, k, tilt, lag, back], i) => {
-        const r = R[i],
+        const r = R[WHO[i]],
           [x, z, a] = GLASS[w];
         if (!r.show) {
           r.show = true;
           r.p = "";
           pose(r, "stand");
           r.b.look();
-          // πού πέφτει το πρόσωπο σε σχέση με τα πόδια, σκυμμένος μπροστά: από εκεί κρεμιέται όλο το σώμα
+          // πού πέφτει το πρόσωπο σε σχέση με τα πόδια, με το πρόσωπο ψηλά: από εκεί κρεμιέται όλο το σώμα
           r.g.position.set(0, 0, 0);
-          r.g.rotation.set(0.3, a, tilt, "YXZ");
+          r.g.rotation.set(0.1, a, tilt, "YXZ");
           r.g.scale.setScalar(k);
           r.g.updateMatrixWorld(true);
           let head = null;
@@ -814,6 +815,8 @@ FEAR.add(
       SH.win.forEach((w) => w.lit.material.color.setRGB(0, 0, 0));
       unpress();
       CON.show = false;
+      B.g.scale.setScalar(1);
+      SH.lamp6.visible = false;
       SH.head(1);
       SH.cone.material.opacity = 0.16;
       SH.lan.color.setHex(0xffb060);
@@ -1093,7 +1096,7 @@ FEAR.add(
       SH.head(1 - 0.94 * ss(4.6, 7.2, t));
       // γυρίζει και κοιτά πίσω, κατά μήκος του τρένου, ως το τελευταίο βαγόνι
       if (t > 7.4) {
-        if (!SH.tail.visible) (SH.tail.visible = true), (cam.far = 230), cam.updateProjectionMatrix(), (W.mv.visible = false), SH.tail.updateMatrixWorld(true);
+        if (!SH.tail.visible) (SH.tail.visible = true), (cam.far = 230), cam.updateProjectionMatrix(), (W.mv.visible = false), (SH.eng.mail.visible = SH.eng.tender.visible = false), SH.tail.updateMatrixWorld(true);
         const L = SH.last,
           y = Math.atan2(L.x - PL.x, L.z + OZ - PL.z);
         player.rotation.y += ad(player.rotation.y, y) * Math.min(1, dt * 2);
@@ -1116,11 +1119,12 @@ FEAR.add(
             r.b.look && r.b.look();
             w.c.updateMatrixWorld(true);
             lk.set(-2.2 - (n % 2) * 0.12, [0.02, -0.1, 0.08, -0.07, -0.02, -0.5][n], w.z + [0.1, -0.16, 0.05, 0.2, -0.08, -0.14][n]);
+            if (n === 5) (lk.x = -1.78), (lk.y = -0.16), r.g.scale.setScalar(0.88);
             w.c.localToWorld(lk);
             r.g.position.set(lk.x, lk.y, lk.z - OZ);
             r.g.visible = true;
           }
-          if (n === 5) (r.g.visible = true), B.lantern(u), B.tick(dt); // ο τελευταίος είναι εκείνος, με το φανάρι
+          if (n === 5) (r.g.visible = true), B.tick(dt), (SH.lamp6.visible = u > 0.02), SH.lamp6G.material.opacity = 0.75 * u; // ο τελευταίος είναι εκείνος, με το φανάρι
           // γυρίζουν όλοι μαζί, αργά και χωρίς ήχο, προς εσένα
           r.g.rotation.y = Math.atan2(A.px - r.g.position.x, A.pz - r.g.position.z) + PI * 0.9 * (1 - ss(18.1, 19.1, t)) * (n % 2 ? 1 : -1);
         });

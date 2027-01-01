@@ -714,10 +714,12 @@ const SIB = (() => {
   };
   // Μέσα στο τρένο το φεγγάρι δεν ρίχνει σκιές (μισές εντολές σχεδίασης): το χιόνι έξω φέγγει μόνο του, όσο χρειάζεται
   W.inside = (on) => {
+    // από μέσα η νύχτα έξω είναι πιο σκοτεινή (οι λάμπες του βαγονιού δεν φωτίζουν το χιόνι)
+    on ? (M.ground.color.setRGB(0.17, 0.21, 0.29), M.wSnow.color.setRGB(0.11, 0.14, 0.2)) : (M.ground.color.setRGB(0.62, 0.72, 0.9), M.wSnow.color.setRGB(0.4, 0.47, 0.57));
     if (W.in === on) return;
     W.in = on;
-    [M.ground, M.wSnow].forEach((m) => m.emissive.setHex(on ? 0x24344f : 0));
-    W.mv.children.forEach((o) => o.isInstancedMesh && (o.material.emissiveIntensity = on ? 0.42 : 0.2));
+    [M.ground, M.wSnow].forEach((m) => m.emissive.setHex(on ? 0x080f1b : 0));
+    W.mv.children.forEach((o) => o.isInstancedMesh && (o.material.emissiveIntensity = on ? 0.26 : 0.2));
   };
   W.tick = (dt, v) => {
     const d = v * dt;
