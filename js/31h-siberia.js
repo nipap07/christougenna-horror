@@ -247,7 +247,8 @@ FEAR.add(
       G.near = [];
       if (!L.length) return;
       const n = Math.min(3, 1 + (G.seen[c] || 0)),
-        C = [];
+        C = [],
+        far = (p, r) => hyp(p[0] - hx, p[1] - hz) * 4 + hyp(p[0] - r.x, p[1] - r.z); // πρώτα όσο πιο κοντά του, μετά από τη μεριά που έρχεται
       G.seen[c] = (G.seen[c] || 0) + 1;
       for (let k = 0; k < 16; k++)
         for (const d of [1.12, 1.3, 1.6]) {
@@ -261,7 +262,7 @@ FEAR.add(
         .sort((p, q) => hyp(p.x - hx, p.z - hz) - hyp(q.x - hx, q.z - hz))
         .slice(0, n)
         .forEach((r) => {
-          const P = C.filter((q) => G.near.every((e) => hyp(e.tx - q[0], e.tz - q[1]) > 0.75)).sort((p, q) => hyp(p[0] - r.x, p[1] - r.z) - hyp(q[0] - r.x, q[1] - r.z))[0];
+          const P = C.filter((q) => G.near.every((e) => hyp(e.tx - q[0], e.tz - q[1]) > 0.75)).sort((p, q) => far(p, r) - far(q, r))[0];
           if (!P) return;
           Object.assign(r, { x0: r.x, z0: r.z, tx: P[0], tz: P[1] });
           G.near.push(r);
