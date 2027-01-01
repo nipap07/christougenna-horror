@@ -119,7 +119,7 @@ T["priest"] = async () => {
   G = await start("archiereas"); G.ev("startPrison();PRI.free=true;PRI.hold=true;PRI.gp=0"); await G.run(1.2); G.ev("PL.set(0,0,-186);santa.visible=true;santa.position.set(0,0,-180);alarmStart()"); await G.run(0.3); tap(G); await G.run(0.05);
   const s = "[santa,...PRI.g.map((f)=>f.g),...PRI.st.map((q)=>q.f.g)].map((g)=>[g.position.x,g.position.z])", q0 = G.ev("JSON.stringify(" + s + ")"); await G.run(3); ok("φυλακή: φρουροί και Imposter παγωμένοι, δεν τον αρπάζουν", G.ev("JSON.stringify(" + s + ")") === q0 && G.ev("PL.z") === -186, G.ev("PL.z")); done(G);
   // πίστες
-  for (const [id, i, x, z] of [["lapland", 6, 0, 3], ["iceland", 4, 6, 10], ["greenland", 0, 0, 60]]) {
+  for (const [id, i, x, z] of [["lapland", 6, 0, 3], ["iceland", 4, 6, 10], ["greenland", 0, 0, 60], ["alaska", 5, -8, -8]]) {
     G = await level(id, "archiereas", i, x, z); G.ev("hurt=0.2;LVL.foes.forEach((f)=>{f.g.visible=true;f.g.position.set(PL.x+0.8,f.g.position.y,PL.z+0.4)})"); tap(G); await G.run(0.05);
     const q = "[hurt,LVL.noise>-1,FEAR.t,LVL.foes.map((f)=>[f.g.position.x,f.g.position.z])]", a1 = G.ev("JSON.stringify(" + q + ")"); await G.run(3.5); ok(id + ": τέρας, κρύο και κανόνες της πίστας παγωμένα, χωρίς χτύπημα", G.ev("POW.stop") && G.ev("JSON.stringify(" + q + ")") === a1, a1); await G.run(1); ok("  και ξαναρχίζουν", G.ev("FEAR.t") > JSON.parse(a1)[2] + 0.3, ""); done(G);
   }
