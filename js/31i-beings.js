@@ -149,7 +149,7 @@ const BEING = (() => {
   const HEADS = {};
   function blank(key, geo, eye) {
     if (HEADS[key]) return HEADS[key];
-    const P = geo.attributes.position, ix = geo.index.array, N = 40, UP = 12, LOW = 22, R = UP + LOW,
+    const P = geo.attributes.position, ix = geo.index.array, N = 34, UP = 9, LOW = 20, R = UP + LOW,
       C = V(0, eye[1] + 0.012, eye[2] - 0.088), y0 = eye[1] - 0.262, T = [];
     for (let i = 0; i < ix.length; i += 3) {
       const q = [0, 1, 2].map((k) => V(P.getX(ix[i + k]), P.getY(ix[i + k]), P.getZ(ix[i + k])));
@@ -201,6 +201,14 @@ const BEING = (() => {
     return (HEADS[key] = g);
   }
 
+  // Κάτω από φούστα ή μακρύ παλτό το παντελόνι πάνω από το ύψος y δεν φαίνεται ποτέ: τα τρίγωνά του φεύγουν (κομμάτι 1 στο cut, js/02g-tones.js)
+  const trouser = (geo, y) => {
+    const g = new THREE.BufferGeometry(), C = geo.attributes.cut, P = geo.attributes.position, I = geo.index.array, L = [];
+    for (const k in geo.attributes) g.setAttribute(k, geo.attributes[k]);
+    for (let i = 0; i < I.length; i += 3) if (Math.floor(C.getX(I[i]) / 8 + 0.01) !== 1 || Math.min(P.getY(I[i]), P.getY(I[i + 1]), P.getY(I[i + 2])) < y) L.push(I[i], I[i + 1], I[i + 2]);
+    g.setIndex(L);
+    return g;
+  };
   // ---- Σώμα ----
   const KEEP = {}; // χτισμένα σχήματα ανά είδος· μένουν όσο υπάρχει κάποιος που τα φορά
   const nil = { tick() {}, pose() {}, dispose() {} };
@@ -244,7 +252,7 @@ const BEING = (() => {
         bg.add(blank(D.b, skin, e), 0xffffff, 0.5, 0, (x, y, z) => { const a = ss(e[1] - 0.15, e[1] - 0.085, y), b = ss(e[1] - 0.19, e[1] - 0.24, y); return [[hd, a], [nk, (1 - a) * (1 - b)], [ch, (1 - a) * b]]; }, null, (x, y, z, c) => f(0, x, y, z, c));
       }
       D.hard && D.hard(bg, H);
-      M = KEEP[D.key] = { n: 0, T, geo: [on.all.geometry, bg.geo()], mat: [soft(D.look, on.all.material), hard(D.look)] };
+      M = KEEP[D.key] = { n: 0, T, geo: [D.hem ? trouser(on.all.geometry, D.hem) : on.all.geometry, bg.geo()], mat: [soft(D.look, on.all.material), hard(D.look)] };
       if (!D.smooth) {
         const q = new THREE.BufferGeometry(), A = skin.attributes, c = new THREE.Color(), col = new Float32Array(A.position.count * 3), f = D.skin(H);
         for (const k in A) q.setAttribute(k, A[k]);
@@ -977,7 +985,7 @@ const RIDER = (() => {
     { y: 0.74, x: 0.232 + 0.02 * wide, z: 0.2 + 0.03 * wide, c: -0.012, f: 0.035 },
     { y: BEING.mix(0.74, hem, 0.5), x: 0.242 + 0.045 * wide, z: 0.206 + 0.055 * wide, c: -0.014, f: 0.05 },
     { y: hem, x: 0.25 + 0.07 * wide, z: 0.212 + 0.08 * wide, c: -0.018, f: 0.06 },
-  ], { rows: 3, n: 52, k: [5, 9, 15], seed: 5 + wide, w: 11 }));
+  ], { rows: 2, n: 46, k: [5, 9, 15], seed: 5 + wide, w: 11 }));
   const onHead = (lo, hi) => (x, y) => { const k = ss(lo, hi, y); return [["Head", k], ["neck_01", (1 - k) * 0.4], ["spine_03", (1 - k) * 0.6]]; };
   const scarfGeo = () => once("scarf", () => CLOTH.drape([{ y: 1.6, x: 0.07, z: 0.074, c: -0.008 }, { y: 1.603, x: 0.088, z: 0.094, c: -0.006, f: 0.03 }, { y: 1.56, x: 0.1, z: 0.108, c: -0.006, f: 0.05 }, { y: 1.515, x: 0.104, z: 0.114, c: -0.008, f: 0.05 }, { y: 1.48, x: 0.118, z: 0.122, c: -0.012, f: 0.04 }], { rows: 3, n: 40, k: [3, 7, 12], seed: 2, w: 6 }));
   // γυριστός γιακάς παλτού
@@ -994,11 +1002,11 @@ const RIDER = (() => {
     { y: 1.605, x: 0.092, z: 0.115, c: -0.004, open: 0.5, f: 0.03 },
     { y: 1.585, x: 0.09, z: 0.114, c: -0.002, open: 0.05, f: 0.04 },
     { y: 1.56, x: 0.088, z: 0.108, c: 0, open: 0, f: 0.05 },
-  ].concat(shawl ? [{ y: 1.5, x: 0.18, z: 0.14, c: -0.01, f: 0.05 }, { y: 1.43, x: 0.262, z: 0.178, c: -0.014, f: 0.05 }, { y: 1.3, x: 0.3, z: 0.2, c: -0.014, f: 0.07 }, { y: 1.16, x: 0.312, z: 0.21, c: -0.012, f: 0.09 }] : [{ y: 1.52, x: 0.1, z: 0.112, c: -0.006, f: 0.05 }, { y: 1.49, x: 0.122, z: 0.126, c: -0.012, f: 0.05 }]), { rows: 3, n: 56, k: [5, 9, 14], seed: shawl ? 7 : 3, w: 9 }));
+  ].concat(shawl ? [{ y: 1.5, x: 0.18, z: 0.14, c: -0.01, f: 0.05 }, { y: 1.43, x: 0.262, z: 0.178, c: -0.014, f: 0.05 }, { y: 1.3, x: 0.3, z: 0.2, c: -0.014, f: 0.07 }, { y: 1.16, x: 0.312, z: 0.21, c: -0.012, f: 0.09 }] : [{ y: 1.52, x: 0.1, z: 0.112, c: -0.006, f: 0.05 }, { y: 1.49, x: 0.122, z: 0.126, c: -0.012, f: 0.05 }]), { rows: 2, n: 48, k: [5, 9, 14], seed: shawl ? 7 : 3, w: 9 }));
   const spec = (i) => {
     const w = WHO[i];
     return {
-      key: "rider" + i, kind: "rider", b: w.b, tall: w.tall, look: LOOK, poses: w.skirt ? ROBED : POSES, smooth: true,
+      key: "rider" + i, kind: "rider", b: w.b, tall: w.tall, look: LOOK, poses: w.skirt ? ROBED : POSES, smooth: true, hem: w.skirt ? w.skirt[1] + 0.16 : 0,
       wear: { style: w.st, coat: w.coat, pants: w.pants, boots: w.boots, fabric: { coat: "wool" } },
       hair: w.hair,
       hang: (H) => {
@@ -1070,7 +1078,7 @@ const RIDER = (() => {
     i = ((i | 0) % 8 + 8) % 8;
     const A = BEING.body(spec(i)) || BEING.stub(1.7);
     let sp = 0.9, t = 0, w = 0;
-    const part = WHO[i].skirt ? 0.5 : 1;
+    const part = !WHO[i].skirt ? 1 : WHO[i].b === "gynaika" ? 0.34 : 0.5;
     if (A.T) {
       A.all();
       const C = A.clip("Walk_Loop", /^(neck|Head|clavicle|upperarm|lowerarm|hand)/);
@@ -1098,7 +1106,7 @@ const CONDUCTOR = (() => {
     NAVY = 0x171b26, TALL = 2.25;
   const brass = (x, y, z, c) => c.multiplyScalar(0.5 + 0.8 * n3(x * 50, y * 50, z * 50));
   const spec = () => ({
-    key: "conductor", kind: "conductor", b: "geros", tall: TALL, wide: 0.86, look: LOOK, poses: POSES, tools: [["lamp", "hand_l"], ["punch", "hand_r"]],
+    key: "conductor", kind: "conductor", hem: 0.5, b: "geros", tall: TALL, wide: 0.86, look: LOOK, poses: POSES, tools: [["lamp", "hand_l"], ["punch", "hand_r"]],
     wear: { style: 5, coat: NAVY, pants: 0x0f1118, boots: 0x0b0a0a, fabric: { coat: "wool" } },
     hang: (H) => [
       { geo: CLOTH.drape([{ y: 1.085, x: 0.186, z: 0.164, c: -0.012, open: 0 }, { y: 1.02, x: 0.2, z: 0.18, c: -0.012, f: 0.01 }, { y: 0.9, x: 0.222, z: 0.204, c: -0.014, f: 0.025 }, { y: 0.7, x: 0.246, z: 0.232, c: -0.014, open: 0.05, f: 0.045 }, { y: 0.5, x: 0.272, z: 0.262, c: -0.016, open: 0.14, f: 0.06 }, { y: 0.27, x: 0.3, z: 0.296, c: -0.022, open: 0.24, f: 0.075 }], { rows: 4, n: 72, k: [5, 9, 15], seed: 11, w: 12 }), color: NAVY, w: BEING.legs(1.0, 0.8, 0.94, 0.8), fit: BEING.snug(H, 0.012) },
