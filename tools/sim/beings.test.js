@@ -28,6 +28,9 @@ const ok = (n, c, x) => { if (!c) fail++; console.log((c ? "PASS " : "FAIL ") + 
         a.dispose();if(a.g.parent)R.bad.push(k+' parent')}}
     const c=CANARY.make();R.cost.canary=count(c.g);for(const v of [1,.5,0]){c.mood(v);for(let t=0;t<3;t+=H)c.tick(H)}c.g.updateMatrixWorld(true);const bb=new THREE.Box3().setFromObject(c.g);R.silent=c.level;c.dispose();
     R.snd={};for(const k in SND9.MK){const q=SND9.make(k).a;let m=0,s=0,n=false;q.forEach(v=>{m=Math.max(m,Math.abs(v));s+=v*v;if(v!==v)n=true});R.snd[k]=[q.length/VOICE.SR,m,Math.sqrt(s/q.length),n]}
+    // ένταση στο ηχείο του κινητού: πάνω από 300 Hz, το πιο δυνατό εικοστό του δευτερολέπτου
+    const SR=VOICE.SR,lev=(a)=>{let y=Float64Array.from(a);const w=Math.tan(Math.PI*300/SR);for(const q of [.541,1.307]){const k=1/(1+w/q+w*w),b1=2*(w*w-1)*k,b2=(1-w/q+w*w)*k;let x1=0,x2=0,y1=0,y2=0;y=y.map(v=>{const o=k*(v-2*x1+x2)-b1*y1-b2*y2;x2=x1;x1=v;y2=y1;return y1=o})}const H=Math.round(SR*.05);let top=0;for(let i=0;i+H<=y.length;i+=H>>1){let e=0;for(let j=i;j<i+H;j++)e+=y[j]*y[j];top=Math.max(top,e/H)}return 10*Math.log10(top+1e-9)};
+    R.loud={};for(const k in SND9.MK)R.loud[k]=+lev(SND9.make(k).a).toFixed(1);
     return R`);
   ok("όλα τα ονόματα και οι στάσεις, τίποτα σπασμένο", !r.bad.length, r.bad.slice(0, 5).join("; "));
   ok("όποιος πατά, πατά στο πάτωμα", !r.low.length, r.low.slice(0, 6).join("; "));
@@ -41,6 +44,15 @@ const ok = (n, c, x) => { if (!c) fail++; console.log((c ? "PASS " : "FAIL ") + 
   ok("όλοι οι ήχοι", want.every((k) => r.snd[k]), want.filter((k) => !r.snd[k]).join());
   const off = Object.keys(r.snd).filter((k) => r.snd[k][3] || r.snd[k][1] > 0.9 || r.snd[k][1] < 0.08);
   ok("ούτε ψαλιδισμένοι ούτε άδειοι", !off.length, off.map((k) => k + " " + r.snd[k][1].toFixed(2)).join());
+  const warn = ["boots", "pick", "mesh", "whistle", "punch", "timber", "breathAll", "tunnelIn", "brake"], bed = ["chirp", "trill", "hop", "drip", "water", "cart", "lift", "wheels", "wind"];
+  ok("οι προειδοποιήσεις ακούγονται στο ηχείο του κινητού", warn.every((k) => r.loud[k] > -17 && r.loud[k] < -11), warn.map((k) => k + " " + r.loud[k]).join(", "));
+  ok("ό,τι υπάρχει γύρω μένει πιο σιγά", bed.every((k) => r.loud[k] < -15.5 && r.loud[k] > -24), bed.map((k) => k + " " + r.loud[k]).join(", "));
+  // συνεχόμενοι: ξεκινούν, σβήνουν στην παύση, σταματούν
+  const lp = J("if(!AC)initAudio();const s0=state;state='play';const l=SND9.loop('wheels');l.tick();const a=l.live;l.vol(.5).rate(1.2);const b=l.live;state='paused';for(let i=0;i<4;i++)l.tick();const c=l.live;state='play';l.tick();const d=l.live;l.stop();state=s0;return [a,b,c,d,l.live,SND9.on.length]");
+  ok("loop: σιωπηλό στην αρχή, παίζει, σωπαίνει στην παύση, σταματά", lp.join() === "false,true,false,true,false,0", lp.join());
+  // οθόνη της ήττας: καθένας έχει τη δική του, σε καθαρό αντίγραφο που φεύγει μαζί της· το σώμα του κόσμου δεν αγγίζεται
+  const lose = J("const R=[];for(const [f,p] of [[()=>MINER.make(2),'climb'],[()=>RIDER.make(4),'sit'],[()=>CONDUCTOR.make(),'run']]){const a=f();scene.add(a.g);a.pose(p);a.g.updateMatrixWorld(true);const h=a.bones.Head.quaternion.clone();const ok=CAUGHT.show(()=>{},a.g),two=BEING.live.length;let nan=false;if(ok){for(const t of [.5,1.5,3])CAUGHT.frame(t);CAUGHT.scene.traverse(o=>{if(o.isBone&&o.matrixWorld.elements.some(v=>v!==v))nan=true})}CAUGHT.stop();R.push([ok,CAUGHT.kind,two,BEING.live.length,nan,a.bones.Head.quaternion.angleTo(h)<1e-6&&a.name===p]);a.dispose()}return R");
+  ok("οθόνη της ήττας: miner, rider, conductor", lose.map((q) => q.join()).join(" ") === "true,miner,2,1,false,true true,rider,2,1,false,true true,conductor,2,1,false,true", lose.map((q) => q.join()).join(" "));
   ok("κανένα σφάλμα", !G.stats.errors.length, G.stats.errors[0]);
   console.log(fail ? fail + " FAIL" : "ALL PASS");
   process.exit(fail ? 1 : 0);

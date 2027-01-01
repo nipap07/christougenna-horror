@@ -61,7 +61,7 @@ const SND9 = (() => {
     lift: [2.4, (t, n, b) => {
       // βαρούλκο: γρανάζια που ανεβαίνουν δόντι δόντι, συρματόσχοινο που τεντώνει
       const p = (t / 0.3) % 1, u = p * 0.3, a = Math.floor(t / 0.3) % 2 ? 0.7 : 1;
-      return a * (b(n, 840, 1.3) * ex(u, 0.002, 0.022) * 1.5 + ringing(u, [[288, 0.6, 0.05], [655, 0.4, 0.045]])) + b(saw(t * 92.5) * 0.5, 420 + 90 * Math.sin(TAU * t / 1.2), 5) * (0.12 + 0.12 * Math.sin(TAU * t / 2.4) ** 2);
+      return a * (b(n, 840, 1.3) * ex(u, 0.002, 0.022) * 1.5 + ringing(u, [[288, 0.6, 0.05], [655, 0.4, 0.045]])) + b(saw(t * 92.5) * 0.5, 420 + 90 * Math.sin(TAU * t / 1.2), 5) * 0.34 * Math.max(0, Math.sin(TAU * t / 1.2)) ** 3;
     }, 1],
     mesh: [1.3, (t, n, b) => {
       // δάχτυλα που πιάνουν το συρματόπλεγμα και το τραντάζουν
@@ -99,24 +99,32 @@ const SND9 = (() => {
     breathAll: [2.5, (t, n, b) => b(n, 480 + 620 * Math.min(1, t / 1.7), 2.1) * Math.min(1, t / 1.5) ** 1.5 * (t < 1.78 ? 1 : Math.max(0, 1 - (t - 1.78) / 0.07)) * (0.82 + 0.18 * Math.sin(TAU * 11 * t))],
   };
   const SET = { alaska: ["chirp", "trill", "hop", "boots", "pick", "drip", "timber", "cart", "points", "water", "lampOn", "lift", "mesh", "bell"], siberia: ["wheels", "whistle", "tunnelIn", "tunnelOut", "punch", "doorSlide", "wind", "brake", "steamOut", "coal", "latch", "breathAll"] },
-    TRIM = {}, // πόσο κατεβαίνει όποιος ξεχωρίζει στο ηχείο του κινητού (tools/sim/beings.test.js τα μετρά)
+    // ντεσιμπέλ πάνω ή κάτω, ώστε στο ηχείο του κινητού (πάνω από 300 Hz, το πιο δυνατό εικοστό του δευτερολέπτου) οι προειδοποιήσεις να φτάνουν
+    // περίπου στο −14, οι πράξεις στο −15 και ό,τι απλώς υπάρχει γύρω κάτω από το −17 (μετρημένοι ένας ένας, tools/sim/beings.test.js)
+    TRIM = { bell: -6, steamOut: -6, drip: -9.5, lampOn: -0.5, pick: -1.2, mesh: -1.4, chirp: -5.3, water: -10, coal: -1, trill: -5, breathAll: -1.8, tunnelOut: -3.6, brake: -0.5, wind: -5.5, points: -1, timber: -0.7, latch: 0.2, doorSlide: -1, tunnelIn: 2.4, lift: -3, cart: -2.8, whistle: 1.6, hop: -4, punch: 3, wheels: 0.2, boots: 4.2 },
     id = (k) => "s9_" + k;
   const make = (k) => {
     if (VOICE.B[id(k)]) return VOICE.B[id(k)];
     const SR = VOICE.SR, [len, f, round] = MK[k], n = (len * SR) | 0, x = round ? (0.12 * SR) | 0 : 0, a = new Float32Array(n + x);
-    let u = 0, v = 0, s = 0, top = 0;
-    const b = (y, hz, q) => {
-      const g = 2 * Math.sin((Math.PI * Math.min(hz, SR / 7)) / SR);
-      u += g * v;
-      return (v += g * (y - u - v / q));
+    let s = 0, top = 0, q = 0;
+    // κάθε φίλτρο μέσα στην ίδια συνταγή έχει δική του μνήμη: το πρώτο που ζητιέται σε κάθε δείγμα, το δεύτερο, ...
+    const U = new Float64Array(12), W = new Float64Array(12), b = (y, hz, Q) => {
+      const j = q++, g = 2 * Math.sin((Math.PI * Math.min(hz, SR / 7)) / SR);
+      U[j] += g * W[j];
+      return (W[j] += g * (y - U[j] - W[j] / Q));
     };
-    for (let i = 0; i < n + x; i++) a[i] = f((i % n) / SR, Math.random() * 2 - 1, b);
+    for (let i = 0; i < n + x; i++) (q = 0), (a[i] = f((i % n) / SR, Math.random() * 2 - 1, b));
     // κύκλος: η ουρά λιώνει μέσα στην αρχή, χωρίς κλικ στην ένωση
     for (let i = 0; i < x; i++) a[i] = a[i] * (i / x) + a[n + i] * (1 - i / x);
     const o = a.subarray(0, n);
     for (let i = 0; i < n; i++) (s += o[i] * o[i]), (top = Math.max(top, Math.abs(o[i])));
-    const g = Math.min(0.15 / Math.sqrt(s / n), 0.85 / top) * (TRIM[k] || 1);
-    for (let i = 0; i < n; i++) o[i] *= g * (round ? 1 : Math.min(1, i / 30, (n - i) / 300));
+    const g = Math.min(0.15 / Math.sqrt(s / n), 0.85 / top) * 10 ** ((TRIM[k] || 0) / 20);
+    for (let i = 0; i < n; i++) {
+      let y = o[i] * g * (round ? 1 : Math.min(1, i / 30, (n - i) / 300));
+      const q = Math.abs(y);
+      if (q > 0.6) y = Math.sign(y) * (0.6 + 0.28 * Math.tanh((q - 0.6) / 0.28)); // λύγισμα, όχι κόψιμο
+      o[i] = y;
+    }
     return (VOICE.B[id(k)] = { a: o.slice(), buf: null });
   };
   const S = { MK, SET, make, on: [] };
