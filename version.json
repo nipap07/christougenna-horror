@@ -1,5 +1,5 @@
 {
- "v": "17d76ab75b0b",
+ "v": "adc8526e0b7b",
  "files": {
   "assets/fonts/barlow-condensed-600.woff2": "215a93c696f44203",
   "assets/fonts/fell-sc.woff2": "f0f85c4edd2c3dc6",
@@ -167,7 +167,7 @@
   "js/31g-alaska-look.js": "1c1ec6732301b0e8",
   "js/31g1-alaska-build.js": "52b6a29f85bc88b4",
   "js/31g2-alaska-rides.js": "ebc3ac05ddc81fca",
-  "js/31g3-alaska.js": "e7d362f14ea3bc44",
+  "js/31g3-alaska.js": "6e51eeb5e7f67556",
   "js/31i-beings.js": "cea444f5b570059f",
   "js/31i-sounds.js": "4c0fcebbfb686056",
   "js/32-rewards.js": "087721e2a3679180",
