@@ -56,6 +56,7 @@ async function rules() {
 async function runs() {
   const STEP = { 1: [[1.4, 51], [3.7, 50], [3.7, 30], [1.4, 29], [0, 31.5]], 3: [[1.4, 51], [3.7, 50], [3.7, 30], [1.4, 29]] }, UNDER = { 4: [[39.3, 86.2]] };
   for (const [who, o, max, pre] of [["τρέχει ίσια, δεν κρύβεται", { bold: true }, 9], ["αργεί 0,7 s και λοξοδρομεί", { late: 0.7, wob: 0.12 }, 2], ["απ' έξω και μέσα από τη δεύτερη κλινάμαξα", { way: Object.assign({}, STEP, UNDER) }, 2], ["LADY", {}, 2, "LADY9"], ["Butcher (90% πιο αργός)", {}, 4, "B9=1"]]) {
+    if (process.argv[3] && !who.includes(process.argv[3])) continue;
     const G = await open("siberia"); if (pre === "B9=1") G.ev("SG_FORM.set('chasapis');PLAYERS.cur().gl={}"); else if (pre) G.ev("HUMAN.swap(true)");
     let t = 0, lost = 0, hit = 0, a, left = 999;
     for (;;) { a = await play(G, o, 600, () => { const l = G.ev("SIB.state().left"); if (l !== undefined && l < left) left = l; }); t += a.t; hit += has(G, "hit"); if (a.won || a.state !== "over" || ++lost > 10) break; await G.run(2.6); G.click("#go"); for (let i = 0; i < 60 && !G.ev("LVL.on && state === 'play'"); i++) await G.run(0.1); }
