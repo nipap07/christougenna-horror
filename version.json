@@ -1,5 +1,5 @@
 {
- "v": "bd7a57726db8",
+ "v": "365184b49bcb",
  "files": {
   "assets/fonts/barlow-condensed-600.woff2": "215a93c696f44203",
   "assets/fonts/fell-sc.woff2": "f0f85c4edd2c3dc6",
@@ -164,10 +164,10 @@
   "js/31d-greenland-build.js": "df1e1e44a96b2662",
   "js/31e-greenland.js": "cab34ba92fe1922a",
   "js/31f-rarity.js": "8c70a5313d352e7a",
-  "js/31g-alaska-look.js": "cc3c5d5f0e4f6c05",
-  "js/31g1-alaska-build.js": "c1eaf37acad229f2",
-  "js/31g2-alaska-rides.js": "42e857f9e13e75d8",
-  "js/31g3-alaska.js": "2c25df288f1563c8",
+  "js/31g-alaska-look.js": "1c1ec6732301b0e8",
+  "js/31g1-alaska-build.js": "3079733161d54292",
+  "js/31g2-alaska-rides.js": "a3211781b866a1e1",
+  "js/31g3-alaska.js": "b5bd3052e98ef711",
   "js/31i-beings.js": "cea444f5b570059f",
   "js/31i-sounds.js": "4c0fcebbfb686056",
   "js/32-rewards.js": "087721e2a3679180",

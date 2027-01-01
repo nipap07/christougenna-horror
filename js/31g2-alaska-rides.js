@@ -80,6 +80,7 @@ MINE.rides = (() => {
       return [x, y, 0.14 - u * (LEN + 0.28), u * 2, v * 5]; // λίγο μακρύτερο: στη στροφή τα κομμάτια ανοίγουν
     }, M.rockR);
     const f = add(q, new THREE.PlaneGeometry(3.7, LEN).rotateX(-PI / 2), M.mud, 0, -0.03, -LEN / 2);
+    for (let i = 0, u = f.geometry.attributes.uv; i < u.count; i++) u.setX(i, u.getX(i) * 1.5);
     f.castShadow = false;
     [-1, 1].forEach((k) => log(q, V(k * 1.36, -0.05, -0.5), V(k * 1.26, 2.3, -0.5), 0.115));
     log(q, V(-1.5, 2.4, -0.5), V(1.5, 2.4, -0.5), 0.12);
@@ -95,6 +96,7 @@ MINE.rides = (() => {
     [-X, X].forEach((c) => MINE.wall(g, true, c, -CH, 0, -0.1, H));
     sheet(g, 18, 26, (u, v) => [-X + 2 * X * u, H - 0.3 + 0.5 * Math.sin(u * PI), -CH * v, u * 4, v * 6], M.ceil, 0.5);
     const f = add(g, new THREE.PlaneGeometry(2 * X, CH).rotateX(-PI / 2), M.mud, 0, -0.03, -CH / 2);
+    for (let i = 0, u = f.geometry.attributes.uv; i < u.count; i++) u.setXY(i, u.getX(i) * 5, u.getY(i) * 7);
     f.castShadow = false;
     // τοίχοι μπροστά και πίσω, με τα ανοίγματα
     [[0, [[-X, -1.45], [1.45, X]], [[-1.45, 1.45]]], [-CH, [[-X, -SIDE - 1.45], [-SIDE + 1.45, SIDE - 1.45], [SIDE + 1.45, X]], [[-SIDE - 1.45, -SIDE + 1.45], [SIDE - 1.45, SIDE + 1.45]]]].forEach(([z, full, top]) => {
@@ -421,7 +423,7 @@ MINE.rides = (() => {
           e.d += dt * 9; // τον φώτισε: μένει άγαλμα πάνω στις γραμμές και χάνεται πίσω
           if (e.d > 26) (e.end = true), F.log.push([+F.t.toFixed(2), "shaken"]);
         } else if (e.d < 1.35 && !POW.safe(f.g)) {
-          A.hitBy(f, A.S.cart.hit);
+          H.strike(f, A.S.cart.hit);
           e.end = true;
         }
       });
@@ -507,7 +509,7 @@ MINE.rides = (() => {
           if (s.c >= 1) {
             s.c = 1;
             s.wait = (s.wait || 0) + dt;
-            if (s.wait > 0.9 && !POW.safe(f.g)) A.hitBy(f, Q.hit), (s.wait = 0), (s.fall = 0.01);
+            if (s.wait > 0.9 && !POW.safe(f.g)) H.strike(f, Q.hit), (s.wait = 0), (s.fall = 0.01);
           }
         }
         near = Math.max(near, s.c);

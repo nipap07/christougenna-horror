@@ -165,6 +165,8 @@ FEAR.add(
       if (f.pn !== name) (f.pn = name), b.pose(name, fade === undefined ? 0.22 : fade);
       if (dt > 0) b.tick(dt);
     };
+    // το χτύπημα· αν ήταν το τελευταίο, η οθόνη της ήττας δείχνει το δικό του σώμα
+    const strike = (f, v) => (A.hitBy(f, v), hurt >= 0.999 && CAUGHT.by(P(f).g));
     // στήνει τον k στο (x, z). o: { sleep: περιμένει να πλησιάσεις ή να τον φωτίσεις, hold: δεν κουνιέται, pen: μέχρι πού φτάνει }
     const post = (k, x, z, ry, name, o) => {
       const f = foes()[k];
@@ -229,7 +231,7 @@ FEAR.add(
         }
       }
       if (r < Q.touch && f.un > Q.grace && jy < 1 && !f.cool && !f.pen && !POW.safe(f.g) && !LVL.ride) {
-        A.hitBy(f, Q.hit);
+        strike(f, Q.hit);
         f.rest = Q.rest;
         foes().forEach((q) => (q.cool = Math.max(q.cool || 0, 2.2))); // ποτέ δύο μαζί
       }
@@ -803,7 +805,7 @@ FEAR.add(
     };
 
     // ---- Διαδρομές ----
-    const H = { lit: inBeam, pose, snd: snd9, loop, charge, sign };
+    const H = { lit: inBeam, pose, strike, snd: snd9, loop, charge, sign };
     const quit = (R) => {
       sign("");
       if (R.loop) R.loop.stop();

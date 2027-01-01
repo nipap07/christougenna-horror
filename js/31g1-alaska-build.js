@@ -744,6 +744,7 @@
         r = d.rooms.find((q) => x > q.x0 && x < q.x1 && z > q.z0 && z < q.z1);
       if (PROP[s.kind]) PROP[s.kind](MINE.rooms[r.id] || L.area[r.area], s, i);
     });
+    for (const k in MINE.rooms) MINE.melt(MINE.rooms[k], "dyn"); // κάθε χώρος: ένα σχήμα ανά υλικό
     MINE.carb = d.carbide.map((q) => carbide(areaAt(q[0], q[1]), ...q));
     MINE.racks = d.racks.map((q, i) => station(areaAt(q[0], q[1]), ...q, !i));
     MINE.cells = d.cells.map((q) => battery(areaAt(q[0], q[1]), q[0], q[1]));

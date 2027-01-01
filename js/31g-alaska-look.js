@@ -361,7 +361,7 @@ const MINE = (() => {
     g.updateMatrixWorld(true);
     const inv = g.matrixWorld.clone().invert(),
       walk = (o) => {
-        if (keep.includes(o)) return;
+        if (keep.includes(o) || (keep[0] === "dyn" && o !== g && o.userData.dyn)) return;
         if (o.isMesh && !o.isInstancedMesh) {
           const k = o.material.uuid + (o.castShadow ? "s" : "");
           by.has(k) || by.set(k, { m: o.material, s: o.castShadow, L: [] });
@@ -384,6 +384,7 @@ const MINE = (() => {
       const o = add(g, q, m);
       o.castShadow = s;
       o.userData.dyn = true;
+      if (m !== M.rock && m !== M.ceil) o.userData.occ = false; // ξύλα και μικρά πράγματα δεν σπρώχνουν την κάμερα
     });
     return g;
   };
