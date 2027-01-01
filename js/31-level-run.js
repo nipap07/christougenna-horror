@@ -1289,7 +1289,7 @@ const LVL = (() => {
   L.cam = function (want) {
     const top = (L.here && L.here.h) || WH;
     if (L.ride) return void (L.ride.cam && L.ride.cam(want));
-    for (let q = 0; q < 12 && !(L.d.rooms.some((r) => inR(r, want.x, want.z - OZ, 0.25)) || doorAt(want.x, want.z - OZ, 0.8)); q++) {
+    for (let q = 0; q < 12 && !(L.d.rooms.some((r) => inR(r, want.x, want.z - OZ, L.d.mechanic.type === "dark" ? 0.62 : 0.25)) || doorAt(want.x, want.z - OZ, 0.8)); q++) {
       want.x = PL.x + (want.x - PL.x) * 0.78;
       want.z = PL.z + (want.z - PL.z) * 0.78;
     }

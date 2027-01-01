@@ -117,7 +117,7 @@
     },
     // η είσοδος: σανίδες καρφωμένες, και ανάμεσά τους χιόνι και γαλάζιο φως
     boards(g, s) {
-      const R = KIT.rnd(5),
+      const R = MINE.rnd(5),
         z = s.z0 + 0.3;
       for (let i = 0; i < 9; i++) B(g, 4.3, 0.24, 0.05, M.wood, (R() - 0.5) * 0.2, 0.2 + i * 0.33, z + R() * 0.05, 0, 0, (R() - 0.5) * 0.09);
       [-1.2, 1.1].forEach((x) => B(g, 0.22, 3.1, 0.06, M.beam, x, 1.5, z - 0.08, 0, 0, 0.04));
@@ -210,7 +210,7 @@
     },
     props(g, s, i) {
       const [x, z, w, d] = mid(s),
-        R = KIT.rnd(i + 3),
+        R = MINE.rnd(i + 3),
         long = d > w;
       for (let k = 0; k < 7; k++) {
         const o = ((k % 3) - 1) * 0.24,
@@ -239,7 +239,7 @@
       const q = at(g, x + w / 2 - 0.35, 1.0, z - 0.1, PI / 2);
       q.userData.dyn = true;
       const fly = wheel(q, 0.72, 0, 0, 0, 0, M.iron);
-      SPEED.fuse(fly);
+      MINE.melt(fly);
       MINE.fx.fly = fly;
       const v = wheel(g, 0.24, x - 0.05, 1.18, s.z0 - 0.06, 0, M.red);
       MINE.fx.valve = v;
@@ -291,7 +291,7 @@
     },
     shelf(g, s, i) {
       const [x, z, w, d] = mid(s),
-        R = KIT.rnd(i);
+        R = MINE.rnd(i);
       [-1, 1].forEach((a) => [-1, 1].forEach((b) => B(g, 0.07, 2, 0.07, M.beam, x + a * (w / 2 - 0.04), 1, z + b * (d / 2 - 0.04))));
       for (let y = 0; y < 4; y++) {
         B(g, w, 0.04, d, M.wood, x, 0.2 + y * 0.56, z);
@@ -339,7 +339,7 @@
         for (let i = 0; i < 6; i++) cyl(q, 0.05, 0.05, 1.5, M.rust, k * w * 0.315, 0, 0, (i * PI) / 6, 0, 6);
       });
       cyl(q, 0.09, 0.09, w * 0.86, M.rail, 0, 0, 0, 0, PI / 2, 12);
-      SPEED.fuse(q);
+      MINE.melt(q);
       MINE.fx.drum = q;
       rod(g, V(x, 2.0, z + 0.2), V(x - 2.6, 4.2, z + 2.8), 0.03, M.iron, 6);
       [0, 1, 2].forEach((i) => (rod(g, V(x - w * 0.2 + i * 0.3, 0.2, s.z1 - 0.1), V(x - w * 0.2 + i * 0.3, 1.25, s.z1 + 0.12 - i * 0.1), 0.02, M.rail, 6), add(g, new THREE.SphereGeometry(0.045, 8, 6), M.red, x - w * 0.2 + i * 0.3, 1.27, s.z1 + 0.12 - i * 0.1)));
@@ -362,7 +362,7 @@
       B(h, 2.0, 0.04, 0.04, M.dark, 0, 0.28, 0.06);
       [-0.85, 0, 0.85].forEach((k) => B(h, 0.03, 0.28, 0.025, M.copper, k, 0.14, 0.03));
       cyl(h, 0.022, 0.022, 0.3, M.red, 0, 0.36, 0.1, 0.6, 0, 8);
-      SPEED.fuse(h);
+      MINE.melt(h);
       MINE.fx.knife = h;
       [-1.2, -0.4, 0.4, 1.2].forEach((k) => cyl(g, 0.03, 0.03, 1.9, M.rust, x + k, 3.0, z - 0.03, 0, 0, 8));
     },
@@ -447,7 +447,7 @@
     B(q, 0.3, 0.2, 0.2, M.dark, 0, 0.16, 0);
     [-0.09, 0.09].forEach((k) => cyl(q, 0.022, 0.022, 0.05, M.brass, k, 0.28, 0, 0, 0, 8));
     quiet(B(q, 0.2, 0.05, 0.01, M.cell, 0, 0.17, 0.103));
-    SPEED.fuse(q);
+    MINE.melt(q);
     const b = KIT.badge("🔋", 0.55);
     b.material.depthTest = true;
     b.position.y = 0.95;
@@ -465,7 +465,7 @@
       l = r.z1 - r.z0,
       v = l >= w,
       n = Math.max(2, Math.round((v ? l : w) / 2.3)),
-      R = KIT.rnd(((r.x0 * 31 + r.z0 * 17) | 0) + 900),
+      R = MINE.rnd(((r.x0 * 31 + r.z0 * 17) | 0) + 900),
       W = v ? w : l,
       L = v ? l : w;
     for (let i = 0; i < n; i++) {
@@ -483,7 +483,7 @@
       l = r.z1 - r.z0,
       v = w <= l,
       n = Math.max(2, Math.round((v ? l : w) / 3.4)),
-      R = KIT.rnd(((r.x0 * 11 + r.z0 * 29) | 0) + 700);
+      R = MINE.rnd(((r.x0 * 11 + r.z0 * 29) | 0) + 700);
     for (let i = 0; i < n; i++) {
       const k = (v ? r.z0 : r.x0) + ((v ? l : w) * (i + 0.5)) / n,
         A = v ? V(r.x0 + 0.42, 0, k) : V(k, 0, r.z0 + 0.42),
@@ -494,7 +494,7 @@
   };
   // μπάζα στη βάση των τοίχων και πέτρες που ξεπροβάλλουν: καμία γυμνή γωνία ανάμεσα σε τοίχο και πάτωμα
   const rubble = (g, d, r) => {
-    const R = KIT.rnd(((r.x0 * 13 + r.z0 * 7) | 0) + 500),
+    const R = MINE.rnd(((r.x0 * 13 + r.z0 * 7) | 0) + 500),
       S = [[true, r.x0, 1, r.z0, r.z1], [true, r.x1, -1, r.z0, r.z1], [false, r.z0, 1, r.x0, r.x1], [false, r.z1, -1, r.x0, r.x1]];
     S.forEach(([v, c, n, a, b], i) => {
       for (let k = a + 0.5; k < b - 0.4; k += 0.8 + R() * 1.5) {
@@ -502,7 +502,7 @@
           z = v ? k : c + n * 0.2;
         if (near(d, x, z, 0.35)) continue;
         const l = 0.3 + R() * 0.5;
-        rocks(g, v ? x - 0.25 : x - l, v ? z - l : z - 0.25, v ? x + 0.3 : x + l, v ? z + l : z + 0.3, 0.16 + R() * 0.34, (k * 10 + i * 99) | 0);
+        rocks(g, v ? x - 0.25 : x - l, v ? z - l : z - 0.25, v ? x + 0.3 : x + l, v ? z + l : z + 0.3, 0.16 + R() * 0.34, k * 10 + i * 99, undefined, 4);
       }
     });
   };
@@ -528,7 +528,7 @@
     h.rotation.z = 0.55;
     cyl(h, 0.02, 0.026, 1.0, M.rail, 0, 0.5, 0, 0, 0, 8);
     add(h, new THREE.SphereGeometry(0.06, 10, 8), M.red, 0, 1.0, 0);
-    SPEED.fuse(h);
+    MINE.melt(h);
     return h;
   };
 
@@ -553,7 +553,7 @@
     gate.userData.dyn = true;
     for (let i = 0; i < 12; i++) B(gate, 0.03, h - 0.1, 0.03, M.iron, -s / 2 + (s * (i + 0.5)) / 12, h / 2, 0);
     [0.4, 1.3, 2.2].forEach((y) => B(gate, s, 0.05, 0.02, M.rust, 0, y, 0.02));
-    SPEED.fuse(gate);
+    MINE.melt(gate);
     return gate;
   };
   // πύργος πάνω από το πηγάδι, στο χιόνι
@@ -621,7 +621,7 @@
       F.lever = [lever(g, 12.6, -9.5, 0), lever(g, 1.4, -9.55, 0)];
       F.cart = cart(g, 4, -17.5, 0);
       F.cart.userData.dyn = true;
-      SPEED.fuse(F.cart);
+      MINE.melt(F.cart);
       // οι ζωντανοί είχαν ανάψει ένα κερί
       const c = at(g, 24.9, 0, 18.1);
       cyl(c, 0.035, 0.04, 0.12, M.canvas, 0, 0.06, 0, 0, 0, 10);
@@ -672,13 +672,13 @@
       F.car = at(g, -3, -6, -47.7);
       F.car.userData.dyn = true;
       F.carGate = MINE.liftCar(F.car);
-      SPEED.fuse(F.car);
+      MINE.melt(F.car, F.carGate);
       F.car.visible = false;
       F.gate = at(g, -3, 0, -45.86);
       F.gate.userData.dyn = true;
       for (let i = 0; i < 11; i++) B(F.gate, 0.035, 2.25, 0.035, M.iron, -1.15 + i * 0.23, 1.15, 0);
       [0.25, 1.15, 2.1].forEach((y) => B(F.gate, 2.4, 0.06, 0.03, M.rust, 0, y, 0.03));
-      SPEED.fuse(F.gate);
+      MINE.melt(F.gate);
       quiet(B(g, 3.3, 0.02, 3.3, M.black, -3, 0.012, -47.7));
       F.pit = g.children[g.children.length - 1];
       F.pit.userData.dyn = true;
@@ -691,8 +691,10 @@
       KIT.forest(g, b, 52, 64, (x, z) => Math.abs(x - 3) > 6 || z > -70);
       headframe(g);
       const c = at(g, 0, 0, -75.2, PI);
-      MINE.liftCar(c).scale.x = 0.14;
-      const R = KIT.rnd(8);
+      const up = MINE.liftCar(c);
+      up.scale.x = 0.14;
+      MINE.melt(c, up);
+      const R = MINE.rnd(8);
       for (let i = 0; i < 16; i++) {
         drift(g, (R() - 0.5) * 30, -72 - R() * 31, 0.8 + R() * 2, 0.12 + R() * 0.3, R() * 3);
         }
@@ -712,6 +714,7 @@
   MINE.build = (d, g, L) => {
     M = MINE.M();
     L.area = {};
+    MINE.rooms = {};
     ["adit", "gallery", "shaft", "top", "ride"].forEach((k) => {
       const q = (L.area[k] = new THREE.Group());
       q.name = "area-" + k;
@@ -720,15 +723,26 @@
       const R = d.rooms.filter((r) => r.area === k && !r.outside),
         D = d.doors.filter((o) => R.some((r) => r.id === o.a));
       if (R.length) {
-        MINE.shell(q, R, D);
+        // κάθε χώρος έχει δική του ομάδα: όσοι δεν φαίνονται από εκεί που στέκεσαι δεν ζωγραφίζονται (js/31g3-alaska.js)
+        R.forEach((r) => {
+          const o = (MINE.rooms[r.id] = new THREE.Group());
+          o.userData.zone = true;
+          q.add(o);
+        });
+        MINE.shell(q, R, D, (r) => MINE.rooms[r.id]);
         D.forEach((o) => o.b !== "barred" && arch(q, o));
-        R.forEach((r) => rubble(q, d, r));
-        R.forEach((r) => (Math.min(r.x1 - r.x0, r.z1 - r.z0) < 4.4 ? r.id !== "barred" && r.id !== "cage" && timbers(q, d, r) : chamber(q, d, r)));
+        R.forEach((r) => rubble(MINE.rooms[r.id], d, r));
+        R.forEach((r) => (Math.min(r.x1 - r.x0, r.z1 - r.z0) < 4.4 ? r.id !== "barred" && r.id !== "cage" && timbers(MINE.rooms[r.id], d, r) : chamber(MINE.rooms[r.id], d, r)));
       }
       if (AREA[k]) AREA[k](q, d);
     });
     const areaAt = (x, z) => L.area[(d.rooms.find((r) => x > r.x0 && x < r.x1 && z > r.z0 && z < r.z1) || {}).area];
-    d.solids.forEach((s, i) => PROP[s.kind] && PROP[s.kind](areaAt((s.x0 + s.x1) / 2, (s.z0 + s.z1) / 2), s, i));
+    d.solids.forEach((s, i) => {
+      const x = (s.x0 + s.x1) / 2,
+        z = (s.z0 + s.z1) / 2,
+        r = d.rooms.find((q) => x > q.x0 && x < q.x1 && z > q.z0 && z < q.z1);
+      if (PROP[s.kind]) PROP[s.kind](MINE.rooms[r.id] || L.area[r.area], s, i);
+    });
     MINE.carb = d.carbide.map((q) => carbide(areaAt(q[0], q[1]), ...q));
     MINE.racks = d.racks.map((q, i) => station(areaAt(q[0], q[1]), ...q, !i));
     MINE.cells = d.cells.map((q) => battery(areaAt(q[0], q[1]), q[0], q[1]));
@@ -741,7 +755,7 @@
       B(h, o.w - 0.2, 2.2, 0.08, M.rust, (o.w - 0.2) / 2, 1.14, 0);
       [0.3, 1.1, 1.95].forEach((y) => B(h, o.w - 0.24, 0.1, 0.13, M.iron, (o.w - 0.2) / 2, y, 0));
       [-1, 1].forEach((k) => wheel(h, 0.26, (o.w - 0.2) / 2, 1.35, k * 0.1, 0, M.red));
-      SPEED.fuse(h);
+      MINE.melt(h);
       leaf.position.set(o.x, 0, o.z);
       if (o.v) leaf.rotation.y = -PI / 2;
       leaf.traverse((q) => (q.userData.dyn = true));

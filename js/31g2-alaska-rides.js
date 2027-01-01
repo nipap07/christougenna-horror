@@ -67,7 +67,7 @@ MINE.rides = (() => {
   // ένα κομμάτι στοάς, από z = 0 ως −LEN
   const piece = () => {
     const q = new THREE.Group(),
-      K = KIT.rnd(77),
+      K = MINE.rnd(77),
       w = 1.62,
       h = 2.62;
     // προφίλ: αριστερό τοίχωμα, καμάρα, δεξί. Οι δύο άκρες ίδιες, για να κολλούν μεταξύ τους
@@ -154,7 +154,7 @@ MINE.rides = (() => {
       const q = new THREE.Group();
       q.userData.dyn = true;
       fork(q);
-      SPEED.fuse(q);
+      MINE.melt(q);
       TRACK.signs[n].forEach((c, i) => sign(q, i ? SIDE : -SIDE, c));
       q.userData.lamps = [-1, 1].map((k) => {
         const b = quiet(add(q, new THREE.SphereGeometry(0.1, 12, 8), M.signal, k * SIDE + 0.78, 3.72, -CH + 0.5));
@@ -173,7 +173,7 @@ MINE.rides = (() => {
       for (let i = 0; i < 6; i++) B(q, 0.2, 0.03, 0.9 + (i % 3) * 0.2, M.wood, -1.1 + i * 0.44, 2.0 - (i % 2) * 0.12, 0.1, 0.3 - i * 0.1, 0.1 * i, 0);
       cyl(q, 0.06, 0.06, 0.16, M.signal, 0.62, 1.34, 0.2, 0, 0, 10);
       [0.1, -0.1].forEach((y) => cyl(q, 0.08, 0.08, 0.03, M.iron, 0.62, 1.34 + y, 0.2, 0, 0, 10));
-      SPEED.fuse(q);
+      MINE.melt(q);
       glow(q, 0.62, 1.34, 0.3, 1.5, 0xff4a28, 0.8);
       q.traverse((o) => (o.userData.dyn = true));
       T.add(q);
@@ -182,7 +182,7 @@ MINE.rides = (() => {
     const k = (W.rack = new THREE.Group());
     for (let i = 0; i < 12; i++) B(k, 0.1, 0.17, 0.1, M.dark, -1.34, 0.9 + (i % 3) * 0.42, -0.9 + Math.floor(i / 3) * 0.6), cyl(k, 0.04, 0.04, 0.03, M.cell, -1.27, 1.03 + (i % 3) * 0.42, -0.9 + Math.floor(i / 3) * 0.6, 0, PI / 2, 10);
     for (let i = 0; i < 3; i++) B(k, 0.24, 0.04, 2.3, M.wood, -1.38, 0.79 + i * 0.42, 0);
-    SPEED.fuse(k);
+    MINE.melt(k);
     glow(k, -1.1, 1.5, 0, 2.2, 0xbfe6b0, 0.5);
     k.traverse((o) => (o.userData.dyn = true));
     T.add(k);
@@ -191,7 +191,7 @@ MINE.rides = (() => {
     // φανάρι στη μύτη του βαγονέτου
     cyl(W.cart, 0.07, 0.07, 0.14, M.brass, 0, 1.2, -0.84, 0, 0, 12);
     quiet(cyl(W.cart, 0.05, 0.05, 0.02, M.flame, 0, 1.2, -0.92, PI / 2, 0, 12));
-    SPEED.fuse(W.cart);
+    MINE.melt(W.cart);
     glow(W.cart, 0, 1.2, -1.0, 1.1, 0xffc070, 0.7);
     W.cartL = light(T, 0xffb870, 1.1, 8, 0, 1.5, -1.7);
     W.signL = light(T, 0xffc890, 0, 11, 0, 3.0, -4);
@@ -220,12 +220,11 @@ MINE.rides = (() => {
       [-1, 1].forEach((k) => B(q, 0.1, RH, 0.08, M.rail, k * (e - 0.36), y + RH / 2, 0));
       cyl(q, 0.06, 0.06, RH, M.rust, 1.7, y + RH / 2, -1.95, 0, 0, 8);
     }
-    SPEED.fuse(q);
+    MINE.melt(q);
     S.add(q);
     const c = (W.car = new THREE.Group());
     c.userData.dyn = true;
-    MINE.liftCar(c, 2.9);
-    SPEED.fuse(c);
+    MINE.melt(c, MINE.liftCar(c, 2.9));
     S.add(c);
     cyl(c, 0.07, 0.07, 0.12, M.brass, 0.9, 2.36, 0.9, 0, 0, 12);
     quiet(add(c, new THREE.SphereGeometry(0.05, 10, 8), M.flame, 0.9, 2.27, 0.9));

@@ -10,6 +10,8 @@ const MINE = (() => {
   let M = null,
     T = null;
 
+  // σταθερή «τύχη»· οι χώροι έχουν αρνητικές συντεταγμένες, και το KIT.rnd θέλει θετικό σπόρο
+  const seed0 = (s) => KIT.rnd((Math.abs(Math.round(s)) % 9973) + 1);
   // ---- Θόρυβος ----
   const hash = (i, j, k) => {
       let n = (i * 374761393 + j * 668265263 + k * 1274126177) | 0;
@@ -43,7 +45,7 @@ const MINE = (() => {
     const x = c.getContext("2d"),
       im = x.createImageData ? x.createImageData(S, S) : null;
     if (im && im.data && im.data.length) {
-      const R = KIT.rnd(seed),
+      const R = seed0(seed),
         oct = [3, 7, 15, 31, 64, 128].map((n) => [n, Float32Array.from({ length: n * n }, R)]),
         at = ([n, a], u, v) => {
           const x0 = u * n,
@@ -233,15 +235,15 @@ const MINE = (() => {
     o.geometry.computeVertexNormals();
   };
   // όλοι οι τοίχοι μιας ομάδας χώρων, με τα ανοίγματά τους. Δύο γείτονες μοιράζονται έναν τοίχο.
-  const shell = (g, rooms, doors) => {
+  const shell = (g, rooms, doors, own) => {
     const lines = {};
     rooms.forEach((r) => {
       [[true, r.x0, r.z0, r.z1], [true, r.x1, r.z0, r.z1], [false, r.z0, r.x0, r.x1], [false, r.z1, r.x0, r.x1]].forEach(([v, c, a, b]) => {
         const k = (v ? "v" : "h") + c;
         (lines[k] = lines[k] || { v, c, S: [] }).S.push([a, b, r.h]);
       });
-      lid(g, r);
-      ground(g, r);
+      lid(own(r), r);
+      ground(own(r), r);
     });
     Object.values(lines).forEach((l) => {
       const D = doors.filter((o) => o.v === l.v && Math.abs((l.v ? o.x : o.z) - l.c) < 0.01).map((o) => [(l.v ? o.z : o.x) - o.w / 2, (l.v ? o.z : o.x) + o.w / 2]),
@@ -304,7 +306,7 @@ const MINE = (() => {
     const l = Math.hypot(x1 - x0, z1 - z0),
       a = Math.atan2(x1 - x0, z1 - z0),
       q = new THREE.Group(),
-      R = KIT.rnd((x0 * 7 + z0 * 3) | 0);
+      R = seed0((x0 * 7 + z0 * 3) | 0);
     for (let s = 0.3; s < l; s += 0.68) quiet(B(q, 1.15 + R() * 0.12, 0.07, 0.18, M.beam, (R() - 0.5) * 0.06, -0.012, s, 0, (R() - 0.5) * 0.07));
     [-0.36, 0.36].forEach((x) => (B(q, 0.055, 0.075, l, M.rail, x, 0.055, l / 2), quiet(B(q, 0.12, 0.014, l, M.rail, x, 0.022, l / 2))));
     q.position.set(x0, 0, z0);
@@ -312,11 +314,11 @@ const MINE = (() => {
     g.add(q);
   };
   // σωρός από πέτρες μέσα σε ορθογώνιο
-  const rocks = (g, x0, z0, x1, z1, h, seed, m) => {
-    const R = KIT.rnd(seed * 13 + 7),
+  const rocks = (g, x0, z0, x1, z1, h, seed, m, few) => {
+    const R = seed0(seed * 13 + 7),
       w = x1 - x0,
       d = z1 - z0,
-      n = Math.max(7, Math.min(40, Math.round(w * d * h * 7)));
+      n = few || Math.max(7, Math.min(40, Math.round(w * d * h * 7)));
     for (let i = 0; i < n; i++) {
       const u = R() * 2 - 1,
         v = R() * 2 - 1,
@@ -331,8 +333,42 @@ const MINE = (() => {
         p.setXYZ(q, p.getX(q) * J[e][0], p.getY(q) * J[e][1], p.getZ(q) * J[e][2]);
       }
       geo.computeVertexNormals();
-      add(g, geo, m || M.stone, (x0 + x1) / 2 + u * (w / 2 - s * 0.6), Math.max(s * 0.35, h * c * R()), (z0 + z1) / 2 + v * (d / 2 - s * 0.6), R() * 3, R() * 6, R() * 3);
+      const o = add(g, geo, m || M.stone, (x0 + x1) / 2 + u * (w / 2 - s * 0.6), Math.max(s * 0.35, h * c * R()), (z0 + z1) / 2 + v * (d / 2 - s * 0.6), R() * 3, R() * 6, R() * 3);
+      if (few) o.castShadow = false;
     }
+  };
+  // Όλα τα σχήματα μιας ομάδας, όσο βαθιά κι αν είναι, γίνονται ένα ανά υλικό. Μένουν χωριστά τα παιδιά του keep (ό,τι κουνιέται μόνο του).
+  const melt = (g, ...keep) => {
+    const by = new Map(),
+      out = [];
+    g.updateMatrixWorld(true);
+    const inv = g.matrixWorld.clone().invert(),
+      walk = (o) => {
+        if (keep.includes(o)) return;
+        if (o.isMesh && !o.isInstancedMesh) {
+          const k = o.material.uuid + (o.castShadow ? "s" : "");
+          by.has(k) || by.set(k, { m: o.material, s: o.castShadow, L: [] });
+          const q = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
+          by.get(k).L.push(q.applyMatrix4(inv.clone().multiply(o.matrixWorld)));
+          out.push(o);
+        }
+        o.children.forEach(walk);
+      };
+    walk(g);
+    out.forEach((o) => o.parent.remove(o));
+    by.forEach(({ m, s, L }) => {
+      const q = new THREE.BufferGeometry();
+      [["position", 3], ["normal", 3], ["uv", 2]].forEach(([k, d]) => {
+        const a = new Float32Array(L.reduce((n, e) => n + e.attributes[k].array.length, 0));
+        let i = 0;
+        L.forEach((e) => (a.set(e.attributes[k].array, i), (i += e.attributes[k].array.length)));
+        q.setAttribute(k, new THREE.BufferAttribute(a, d));
+      });
+      const o = add(g, q, m);
+      o.castShadow = s;
+      o.userData.dyn = true;
+    });
+    return g;
   };
   const light = (g, c, k, d, x, y, z) => {
     const l = new THREE.PointLight(c, k, d, 1.6);
@@ -340,6 +376,6 @@ const MINE = (() => {
     g.add(l);
     return l;
   };
-  Object.assign(G, { M: materials, T: textures, noise, push, sheet, wall, lid, ground, shell, log, frame, lagging, rails, rocks, light, geoOf, PI });
+  Object.assign(G, { rnd: seed0, melt, M: materials, T: textures, noise, push, sheet, wall, lid, ground, shell, log, frame, lagging, rails, rocks, light, geoOf, PI });
   return G;
 })();

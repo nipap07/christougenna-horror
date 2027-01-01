@@ -325,7 +325,15 @@ FEAR.add(
     };
     const hv = new THREE.Vector3();
     const carry = (dt) => {
-      const g = bird.g;
+      const g = bird.g,
+        C = typeof CANARY !== "undefined" && CANARY.carry;
+      if (C) {
+        // στο χέρι ή στη ζώνη του, σε όποια μορφή κι αν φορά (js/31i-beings.js)
+        const want = G.has && !G.set;
+        if (want && CANARY.held !== bird) scene.add(g), g.scale.setScalar(1), CANARY.carry(bird);
+        else if (!want && CANARY.held === bird) CANARY.carry(), A.grp.add(g);
+        if (want) return void (g.visible = player.visible);
+      }
       if (!G.has) {
         g.visible = area() === "adit";
         g.position.set(fx().hook[0], fx().hook[1] + 0.12, fx().hook[2]);
@@ -474,6 +482,7 @@ FEAR.add(
         post(2, 14.2, -42.6, 0.6, "turn", { sleep: true });
       },
     };
+    const FAR = { landing: ["sump", "main"], pump: ["stable"], stable: ["pump"], west: ["pump"], mouth: ["drift"], drift: ["mouth"], lamps: ["hoist", "cage"], hoist: ["lamps", "cage"], siding: ["east", "west"], north: ["cage"], cage: ["north"] };
     const WHEN = { wind: 0, lamp: 1, bars: 1, frozen: 1, cage: 2, blind: 3, pool: 3, down: 3, drained: 4, timber: 4, knock: 4, freed: 5, points1: 6, points2: 6, cart: 7, hall: 7, power: 9, call: 10, ding: 10, shock: 10, drop: 10 };
     const CROWD = [[-3.7, -45.7], [-2.35, -45.75], [-3.0, -45.15], [-3.45, -46.4], [-2.55, -46.45]];
     const GATE = { x0: -4.3, x1: -1.7, z0: -46.25, z1: -45.7 };
@@ -639,6 +648,11 @@ FEAR.add(
       sign(G.sg > 0 ? G.sk : "");
       G.sg = Math.max(0, G.sg - dt);
       if ((G.ff = (G.ff || 0) - dt) <= 0) (G.ff = 0.2), A.flow();
+      // μόνο ο χώρος του, οι γείτονες, και ό,τι φαίνεται ίσια μέσα από δύο πόρτες
+      if (room() !== G.room && room()) {
+        G.room = room();
+        for (const k in MINE.rooms) MINE.rooms[k].visible = LVL.d.near[G.room].has(k) || (FAR[G.room] || []).includes(k);
+      }
       // κάθε περιοχή στήνει τους δικούς της μόλις μπεις
       if (a && a !== G.cast) (G.cast = a), CAST[a] ? CAST[a](i) : a === "top" && clearAll();
       foes().forEach((q) => q.act && !q.stage && miner(q, dt));
