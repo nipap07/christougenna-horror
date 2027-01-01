@@ -87,9 +87,9 @@ const MINE = (() => {
       const h = crag(n),
         q = seam(n),
         g = q * (n[4] > 0.62 ? 1 : 0), // λίγος χρυσός μέσα στη φλέβα
-        k = 34 + h * 104,
+        k = 10 + Math.pow(h, 1.35) * 190,
         w = n[0] * 14;
-      return [k * 1.02 + w * 0.6 + q * 78 + g * 64, k * 0.98 + w * 0.2 + q * 72 + g * 24, k * 0.95 - w * 0.4 + q * 62 - g * 60];
+      return [k * 1.02 + w * 0.6 + q * 84 + g * 90, k * 0.97 + w * 0.2 + q * 76 + g * 36, k * 0.93 - w * 0.4 + q * 64 - g * 80];
     });
     T.rockB = field(512, 11, (n) => {
       const h = crag(n) * 235 + seam(n) * 26;
@@ -121,10 +121,11 @@ const MINE = (() => {
     textures();
     M = {};
     const tx = (c, r, m, n, b, o) => std(c, r, m, Object.assign({ map: T[n], bumpMap: T[n + "B"] || T[n], bumpScale: b }, o || {}));
-    M.rock = tx(0xffffff, 0.94, 0, "rock", 0.09, { side: THREE.DoubleSide });
-    M.ceil = tx(0x9a948c, 0.96, 0, "rock", 0.09, { side: THREE.DoubleSide });
-    M.stone = tx(0xc8c2b8, 0.95, 0, "rock", 0.05, { flatShading: true });
-    M.mud = tx(0xffffff, 1, 0, "mud", 0.035, { roughnessMap: T.mudR });
+    M.rock = tx(0x7f7468, 0.92, 0, "rock", 0.24, { side: THREE.DoubleSide });
+    M.rockR = tx(0x6d6359, 0.95, 0, "rock", 0.06, { side: THREE.DoubleSide }); // περνά ξυστά από την κάμερα: πιο ήρεμο ανάγλυφο
+    M.ceil = tx(0x5f574e, 0.96, 0, "rock", 0.2, { side: THREE.DoubleSide });
+    M.stone = tx(0x7f756a, 0.95, 0, "rock", 0.12, { flatShading: true });
+    M.mud = tx(0xb0a08c, 1, 0, "mud", 0.035, { roughnessMap: T.mudR });
     M.iron = tx(0x8b8d92, 0.55, 0.55, "rust", 0.008);
     M.rust = tx(0xb08a70, 0.8, 0.25, "rust", 0.014);
     M.rail = tx(0x9c9fa6, 0.36, 0.8, "rust", 0.004);
@@ -190,7 +191,7 @@ const MINE = (() => {
     return add(g, geoOf(pos, uv, ix), m);
   };
   const TILE = 2.6,
-    K = 0.42,
+    K = 0.5,
     STEP = 0.62;
   // ένα κομμάτι τοίχου πάνω στην ευθεία c (v: x σταθερό), από a ως b, από y0 ως y1
   const wall = (g, v, c, a, b, y0, y1, m) => {

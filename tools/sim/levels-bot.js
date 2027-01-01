@@ -58,7 +58,7 @@ const BOT = `var BOT = (() => {
       const w = LVL.warm.filter((w) => w.on).sort((a, b) => h(a.w.x - px, a.w.z - pz) - h(b.w.x - px, b.w.z - pz))[0];
       if (w && (hurt > 0.5 || (B.warm && hurt > 0.12))) { B.warm = true; if (h(w.w.x - px, w.w.z - pz) < 1.9) return; g = { x: w.w.x, z: w.w.z }; id = "fire"; } else B.warm = false;
     }
-    if (LVL.d.links) { const q = LVL.via({ x: g.x, z: g.z + 400 }); if (q.ic === "🪜") (g = { x: q.x, z: q.z - 400 }), (id = "lad" + LVL.i); }
+    if (LVL.d.links) { const q = LVL.via({ x: g.x, z: g.z + 400 }); if (q.link) (g = { x: q.x, z: q.z - 400 }), (id = "lad" + LVL.i); }
     if (LVL.ride) return;
     if (B.goal.split("v")[0] !== id.split("v")[0] && id !== "fire" && B.goal !== "fire") B.wait = o.late || 0;
     B.t -= dt; B.n += dt;

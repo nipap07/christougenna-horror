@@ -16,7 +16,7 @@ MINE.rides = (() => {
     LEN = 2.6, // μήκος ενός κομματιού στοάς
     N = 24,
     BACK = 5,
-    CH = 16, // μήκος της διακλάδωσης
+    CH = 15.6, // μήκος της διακλάδωσης
     SIDE = 2.7,
     ss = (a, b, v) => {
       const k = clamp((v - a) / (b - a), 0, 1);
@@ -27,7 +27,7 @@ MINE.rides = (() => {
   const TRACK = {
     end: 236,
     v: 7.6,
-    forks: [64, 150],
+    forks: [62.4, 150.8], // πολλαπλάσια του LEN, για να μη μένει κενό
     beams: [{ s: 42, soft: true }, { s: 94, b: [0, -1] }, { s: 108, b: [0, -1] }, { s: 124, b: [0, -1] }, { s: 194, b: [1, -1] }, { s: 212, b: [1, -1] }],
     figs: [[22, 1], [33, -1], [84, 1, 0, 1], [100, -1, 0, 1], [117, 1, 0, 1], [90, 1, 0, -1], [136, -1], [143, 1], [172, -1, 1, 1], [186, 1, 1, 1], [200, -1, 1, 1], [186, 1, 1, -1], [204, -1, 1, -1]],
     runs: [{ s: 88, b: [0, 1] }, { s: 176, b: [1, 1] }], // αρχίζει να τρέχει πίσω από το βαγονέτο
@@ -78,7 +78,7 @@ MINE.rides = (() => {
         x = Math.cos(a) * (w + b) * (1 + 0.16 * Math.sin(a)),
         y = Math.pow(Math.max(0, Math.sin(a)), 0.42) * (h + b) - 0.06;
       return [x, y, -u * LEN, u, v * 3];
-    }, M.rock);
+    }, M.rockR);
     const f = add(q, new THREE.PlaneGeometry(3.7, LEN).rotateX(-PI / 2), M.mud, 0, -0.03, -LEN / 2);
     f.castShadow = false;
     [-1, 1].forEach((k) => log(q, V(k * 1.36, -0.05, -0.5), V(k * 1.26, 2.3, -0.5), 0.115));
@@ -236,6 +236,8 @@ MINE.rides = (() => {
     W.day.userData.dyn = true;
     W.dayL = light(S, 0xb8c4e0, 0, 16, 0, 5, 0);
     T.visible = S.visible = false;
+    W.inst.forEach((o) => o.material === M.rockR && (o.castShadow = false)); // το φως πέφτει σχεδόν παράλληλα: η σκιά της πέτρας πάνω στην ίδια έσκιζε την εικόνα
+    g.traverse((o) => (o.userData.occ = false)); // ο κόσμος κινείται: η κάμερα δεν πρέπει να τρομάζει από αυτόν (js/09b-camera-walls.js)
   };
   R.show = (k) => {
     if (!W) return;
@@ -282,7 +284,7 @@ MINE.rides = (() => {
         once("cart");
         H.snd("cart", 0.9, OX, OZ0);
         r.loop = H.loop("cart");
-        r.cam = (w) => (w.y = Math.min(w.y, 2.28), w.x = clamp(w.x, OX - 0.9, OX + 0.9));
+        r.cam = (w) => (w.y = Math.min(w.y, 2.08), w.x = clamp(w.x, OX - 0.9, OX + 0.9));
         cut(600);
       }
       const t = r.t,
@@ -363,7 +365,7 @@ MINE.rides = (() => {
       r.beams.forEach((e) => {
         const d = e.q.s - r.S;
         if (e.q.b && !r.b[e.q.b[0]] ? true : !mine(e.q, r.b)) return;
-        if (d < 46 && d > -12 && nb < 3) (W.beams[nb].visible = true), place(W.beams[nb++], e.q.s, lane(e.q.s, r.b), r);
+        if (d < 46 && d > -1.1 && nb < 3) (W.beams[nb].visible = true), place(W.beams[nb++], e.q.s, lane(e.q.s, r.b), r);
         if (d < r.v * 2.1 && d > -0.4) duck = true;
         if (d < r.v * 2.1 && !e.w) (e.w = true), H.snd("timber", 0.9, OX, OZ0 - 9, true);
         if (d < 0.2 && !e.ok) {
@@ -506,7 +508,7 @@ MINE.rides = (() => {
           }
         }
         near = Math.max(near, s.c);
-        f.g.position.set(OX + dx * 1.83, -2.3 + 2.3 * Math.min(1, s.c), OZ0 + dz * 1.83 + OZ);
+        f.g.position.set(OX + dx * 1.83, -1.75 + 1.75 * Math.min(1, s.c), OZ0 + dz * 1.83 + OZ);
         f.g.rotation.y = s.a + PI;
         f.g.visible = s.c > -2.2;
         H.pose(f, s.c > 0.94 && !on ? "reach" : "climb", on && !s.fall ? 0 : dt);

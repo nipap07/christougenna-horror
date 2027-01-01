@@ -1097,7 +1097,7 @@ const LVL = (() => {
       was = new Set([me]);
     while (Q.length) {
       const [a, first] = Q.shift();
-      if (a === to) return first ? { x: first.x, z: first.z + OZ, y: 0, ic: "🪜" } : p;
+      if (a === to) return first ? { x: first.x, z: first.z + OZ, y: 0, ic: first.ic || "🪜", link: true } : p;
       for (const l of L.d.links) {
         if (!isOpen(l)) continue;
         for (const [s, e] of [[l.a, l.b], [l.b, l.a]]) {

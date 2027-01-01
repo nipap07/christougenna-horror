@@ -32,7 +32,7 @@ MINE.body = (fg) => {
 FEAR.add(
   "alaska",
   {
-    torch: { k: [0.95, 2.7], angle: [0.4, 0.6], reach: [4.5, 15], full: 0.34, rack: 0.3, cell: 0.4 }, // [άδεια, γεμάτη]
+    torch: { k: [0.7, 1.9], angle: [0.4, 0.6], reach: [4.5, 15], full: 0.34, rack: 0.3, cell: 0.4 }, // [άδεια, γεμάτη]
     // step: μήκος βήματος, beat: δευτερόλεπτα ανάμεσα [μακριά, κοντά], grace: πόση ώρα αφώτιστος πριν μπορέσει να χτυπήσει
     miner: { step: 0.78, go: 0.26, beat: [0.46, 0.78], grace: 0.9, touch: 1.05, hit: 0.24, wake: 7.5, lose: 19, rest: 7 },
     bird: { sing: 9.5, hush: 3.2 },
@@ -41,7 +41,7 @@ FEAR.add(
     lift: { time: 36, v: 3.1, two: 9, three: 22, hold: 0.8, beat: 0.75, pull: 0.17, hit: 0.24, rest: [1.6, 3] },
     // το κλουβί: πότε φτάνει την πρώτη φορά, πόσο διαρκεί η αναμονή ως τη δεύτερη, πότε μπαίνει ο καθένας και από πού
     call: { come: 10.8, full: 12.8, hold: 1.0, wait: 40, in: [[1.5, -13.4, -39.5], [7, 7, -47.4], [12.5, 13.4, -39], [19, -13.4, -39.5], [26, 7, -47.4]], out: [3, 10, 18], burn: [21, 30, 35] },
-    air: { adit: [0.03, 0x0a0d12], gallery: [0.036, 0x0a0b0c], shaft: [0.026, 0x0a0a0b], ride: [0.04, 0x080706], top: [0.014, 0x8f7f92] },
+    air: { adit: [0.03, 0x0a0d12], gallery: [0.036, 0x0a0b0c], shaft: [0.026, 0x0a0a0b], ride: [0.04, 0x080706], top: [0.012, 0xffc4b4] },
     run: { way: { hall: [[-3, -47.7]], cage: [[-3, -47.7]] } },
   },
   (A) => {
@@ -119,7 +119,7 @@ FEAR.add(
     };
     // free: στις διαδρομές, χωρίς τοίχους. Η γωνία μετριέται από την κάμερα, από εκεί βγαίνει το φως
     const inBeam = (x, z, free, half) => {
-      if (!G.on) return false;
+      if (!G.on || !tOn) return false;
       const T = A.S.torch,
         b = Math.pow(G.bat, 0.7),
         dx = x - cam.position.x,
@@ -371,15 +371,16 @@ FEAR.add(
     const lamp = (dt) => {
       const T = A.S.torch,
         a = area();
-      if (G.on && a !== "top" && !G.calm) G.bat = Math.max(0, G.bat - (dt / LVL.d.mechanic.battery) * (G.w > 0 ? 1.25 : 1));
+      if (G.on && tOn && a !== "top" && !G.calm) G.bat = Math.max(0, G.bat - (dt / LVL.d.mechanic.battery) * (G.w > 0 ? 1.25 : 1));
       const rk = a !== "ride" && MINE.racks.find((q) => q.lamp.k > 0.5 && hyp(q.x - A.px, q.z - A.pz) < 1.9);
       if (rk && G.on && G.bat < 1) charge(dt * T.rack);
       else if (a !== "ride") G.chg = 0;
       if (G.bat < T.full * 0.75 && G.on && once("low")) (G.sg = 5), (G.sk = "battery");
       const b = Math.pow(G.bat, 0.7),
-        k = G.on && a !== "top" ? mix(T.k[0], T.k[1], b) : 0;
+        k = G.on && tOn && a !== "top" ? mix(T.k[0], T.k[1], b) : 0;
       torch.intensity = mix(torch.intensity, k, Math.min(1, dt * 7));
       torch.angle = mix(T.angle[0], T.angle[1], b);
+      bat = Math.max(0.16, G.bat); // το κουμπί LIGHT και η μπάρα κάτω από τη ζωή δείχνουν την ίδια μπαταρία (js/12-rooms-items.js)
       cone.visible = torch.intensity > 0.05 && POST.on;
     };
     const charge = (k) => {
@@ -427,7 +428,7 @@ FEAR.add(
       scene.fog.color.setHex(q[1]);
       amb.intensity = POST.on ? (top ? 0.42 : 0.055) : top ? 0.6 : 0.22;
       amb.color.setHex(top ? 0xa89cb4 : 0x6a6e78);
-      LVL.veil = top ? 0.72 : 1;
+      LVL.veil = top ? 0.35 : 1;
       LVL.lights = 1;
     };
     const NOISE = { adit: ["drip", "timber", "drip"], gallery: ["drip", "drip", "timber", "pick"], shaft: ["drip", "timber", "pick"] };
@@ -474,6 +475,7 @@ FEAR.add(
         M = MINE.M();
       G = { on: i > 0, has: i > 1, bat: i ? 0.9 : 1, m: 1, bt: 1.5, am: 4, ft: 0, w: 0, sg: 0, moon0: G.moon0 === undefined ? moon.color.getHex() : G.moon0, area: "" };
       Object.keys(WHEN).forEach((k) => i > WHEN[k] && A.done.add(k));
+      tOn = true;
       bindLamps();
       makeBird();
       A.grp.add(bird.g);
@@ -548,8 +550,8 @@ FEAR.add(
           f.gate.position.y = 2.3 * ss(Q.come + 0.5, Q.come + 1.3, w);
           f.carGate.scale.x = 1 - 0.86 * ss(Q.come + 0.9, Q.full - 0.2, w);
           // για μια στιγμή δεν βλέπεις τι έχει μέσα
-          torch.intensity = Math.min(torch.intensity, 2.7 * (1 - 0.93 * ss(Q.come + 0.5, Q.come + 1.2, w) * (1 - ss(Q.full - 0.04, Q.full, w))));
-          if (w >= Q.full) torch.intensity = 2.6;
+          torch.intensity = Math.min(torch.intensity, 1.9 * (1 - 0.93 * ss(Q.come + 0.5, Q.come + 1.2, w) * (1 - ss(Q.full - 0.04, Q.full, w))));
+          if (w >= Q.full) torch.intensity = 1.9;
         }
         if (hit(Q.come + 0.5)) play("gate", 0.5, -3, -46);
         if (hit(Q.full)) {
