@@ -78,7 +78,6 @@ const BOT = `(() => {
   for (const [name, id, next] of [["Lapland", "lapland", "iceland"], ["Iceland", "iceland", "greenland"], ["Greenland", "greenland", "alaska"], ["Alaska", "alaska", "siberia"], ["Siberia", "siberia", null]]) {
     const L = boot({ patch, store: G.store }), steps = [];
     await L.run(0.5);
-    if (need) L.ev(`(PLAYERS.cur().lv = PLAYERS.cur().lv || {})["${need}"] = { done: true, best: 1 }`); // η προηγούμενη έχει δικούς της ελέγχους
     ok(name + ": είναι ανοιχτή στον χάρτη", L.ev(`LV.state("${id}")`) === "open", L.ev(`LV.state("${id}")`));
     L.click("#bMap");
     const d = L.D.document.querySelectorAll(".lk").find((g) => g.dataset.n === name);
