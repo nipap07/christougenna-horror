@@ -8,12 +8,14 @@ const ok = (n, v, x) => { if (!v) bad++; console.log((v ? "PASS " : "FAIL ") + n
 const quiet = "pwT=musT=scareT=blackT=1e9;WATCH.on=false;WATCH.g.visible=false;WATCH.next=1e9;dr.t=1e9;";
 const calm = quiet + "st='out';tm=1e9;santa.visible=false;AW.forEach(HALL.free);AW.length=0;SUM.q=[];hurt=0;";
 const J = (G) => (G.J = (s) => JSON.parse(G.ev("JSON.stringify(" + s + ")")), G);
+// οι αριθμοί εδώ είναι του Level 5, το 100% (js/33b1-grow.js). GL=1 node tools/sim/powers.test.js πίστες2: οι πίστες με τον πιο αδύναμο
+const grown = (G) => G.ev(`PLAYERS.cur().gl=Object.fromEntries(Object.keys(SG_FORM.all).map((k)=>[k.replace(/2$/,""),${process.env.GL || 5}]))`);
 const start = async (form, store) => { // PLAYERS mercy: η χάρη του πρώτου πιασίματος έχει ήδη δοθεί, εδώ ελέγχονται οι κανόνες μετά από αυτήν (js/34c-first.js, first.test.js)
   const G = J(boot({ patch: [], store })); await G.run(0.5); G.click("#bMap"); G.click("#pole"); G.click(G.$("dCont") ? "#dCont" : "#dNew"); await G.run(0.5);
-  G.ev(`if (INT.on) endIntro();PLAYERS.cur().mercy=1;SHOCK.go=()=>-1;SG_FORM.set('${form}')`); // το τυχαίο ξάφνιασμα κλειδώνει το κουμπί για μια στιγμή, όπως πρέπει
+  G.ev(`if (INT.on) endIntro();PLAYERS.cur().mercy=1;SHOCK.go=()=>-1`); grown(G); G.ev(`SG_FORM.set('${form}')`); // το τυχαίο ξάφνιασμα κλειδώνει το κουμπί για μια στιγμή, όπως πρέπει
   await G.run(0.6); G.ev(calm + "lvl='down';jy=vy=0;PL.set(9,0,-6);camYaw=Math.PI;manualT=1e9"); await G.run(0.1); return G;
 };
-const level = async (id, form, i, x, z) => { const G = J(await open(id)); G.ev(`SG_FORM.set('${form}')`); if (i !== undefined) G.ev(`LVL.i=${i};LVL.objs.slice(0,${i}).forEach((q)=>{q.pts.forEach((p)=>p.got=true);q.o.gives&&LVL.keys.add(q.o.gives)})`); if (x !== undefined) G.ev(`PL.set(${x},0,${z}+400)`); await G.run(0.5); return G; };
+const level = async (id, form, i, x, z) => { const G = J(await open(id)); grown(G); G.ev(`SG_FORM.set('${form}')`); if (i !== undefined) G.ev(`LVL.i=${i};LVL.objs.slice(0,${i}).forEach((q)=>{q.pts.forEach((p)=>p.got=true);q.o.gives&&LVL.keys.add(q.o.gives)})`); if (x !== undefined) G.ev(`PL.set(${x},0,${z}+400)`); await G.run(0.5); return G; };
 const tap = (G) => G.$("bPw").dispatchEvent({ type: "pointerdown", pointerId: 9, pointerType: "touch", clientX: 0, clientY: 0, preventDefault() {} });
 const walk = (G, a) => G.ev(`camYaw=${a};manualT=1e9;STICK.on=true;STICK.x=0;STICK.y=1`), stand = (G) => G.ev("STICK.on=false;STICK.x=STICK.y=0;MOVE.k=0");
 const done = (G) => errs.push(...G.stats.errors);
