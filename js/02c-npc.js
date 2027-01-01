@@ -582,7 +582,7 @@ const NPC = { list: [], ready: false, on: !/[?&]oldnpc\b/.test(location.search) 
       // η ηρωίδα έχει στενότερους γοφούς: με την ποδιά του άντρα η φούστα φούσκωνε και κατάπινε τα χέρια της (Πέτρος, 31/12)
       const t = n.T.tall,
         girl = n.L.hero && n.T.lady ? new THREE.Matrix4().makeScale(t * 0.93, t, t * 1.03) : null;
-      hang(apronGeo(), c, onLegs(1.04, 0.8, 0.86), { fit: girl || snug(0.016), hips: n.L.hero ? 0 : n.T.lady ? 0.17 : 0.05 });
+      hang(apronGeo(), c, n.L.hero ? onLegs(1.04, 0.88, 0.94) : onLegs(1.04, 0.8, 0.86), { under: 1, fit: girl || snug(0.016), hips: n.L.hero ? 0 : n.T.lady ? 0.17 : 0.05 });
       hang(beltGeo(1.02), dark(c, 0.7), onWaist, { fit: snug(0.02) });
     }
     if (n.L.polo) hang(poloGeo(n), n.wear.coat, onNeck(n.J), { fit: new THREE.Matrix4(), raw: 1 }); // ψηλός πλεκτός γιακάς
@@ -646,7 +646,7 @@ const NPC = { list: [], ready: false, on: !/[?&]oldnpc\b/.test(location.search) 
       [-1, 1].forEach((d) => add(sp, C(0.021, 0.021, 0.012, 14), STEEL, d * 0.055, 1.452, 0.178).rotation.set(1.35, 0, 0));
       add(sp, Bx(0.1, 0.008, 0.006), STEEL, 0, 1.452, 0.184);
       // ρόμπα ως τη γάμπα, ανοιχτή μπροστά για να περπατά, και δερμάτινη ζώνη
-      hang(robeGeo(0.3, 0.2, 5), ROBE, onLegs(1.04, 0.76, 0.9), { k: 0.66 });
+      hang(robeGeo(0.3, 0.2, 5), ROBE, n.L.hero ? onLegs(1.04, 0.86, 0.95) : onLegs(1.04, 0.76, 0.9), { under: 1, k: 0.66 });
       hang(beltGeo(1), 0x1a0f0a, onWaist);
       add(pv, Bx(0.062, 0.05, 0.014), STEEL, 0, 1.07, 0.163);
       cuffs(RED, 0.095, { k: 1 });
@@ -671,7 +671,7 @@ const NPC = { list: [], ready: false, on: !/[?&]oldnpc\b/.test(location.search) 
       [-1, 1].forEach((d) => add(hd, S(0.011), EYE, d * 0.034, 1.695, 0.122, 1.25, 0.7, 0.4));
       halo(hd, 0x9fc4ff, 0.22, 0.3, 1.695);
       hang(mantleGeo(0.24), CL, onArms, { ref: armsDown });
-      hang(robeGeo(0.06, 0.16, 0), CL, onLegs(1.03, 0.7, 0.8));
+      hang(robeGeo(0.06, 0.16, 0), CL, n.L.hero ? onLegs(1.03, 0.86, 0.95) : onLegs(1.03, 0.7, 0.8), { under: 1 });
       cuffs(CL, 0.12);
       // μακριά νύχια στα δύο χέρια
       const NAIL = mat(0x4a3f33, 0.45, 0.1); // κέρατο, πιο ανοιχτό από το ύφασμα

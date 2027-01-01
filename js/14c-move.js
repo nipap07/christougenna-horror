@@ -196,7 +196,7 @@ const PASSCODE = (() => {
   };
   // Αν το κινητό δεν αφήνει το πρόχειρο, ο κωδικός φαίνεται σε κουτί για να αντιγραφεί ή να επικολληθεί με το χέρι.
   const byHand = (text) => {
-    box("<textarea spellcheck=\"false\" autocomplete=\"off\" autocapitalize=\"off\" maxlength=\"" + CODE + "\" aria-label=\"Code\"></textarea>" + (text ? "" : "<button class=\"mb gold\" aria-label=\"Done\">" + ic("check") + "</button>"), "hand");
+    box("<textarea spellcheck=\"false\" autocomplete=\"off\" autocapitalize=\"off\" maxlength=\"" + CODE + "\" aria-label=\"Code\"></textarea>" + (text ? "" : "<button class=\"mb gold\" aria-label=\"Done\">" + ic("paste") + "Load</button>"), "hand");
     const a = C.querySelector("textarea"),
       b = C.querySelector(".mb");
     if (text) (a.value = text), (a.readOnly = true), a.focus(), a.select();

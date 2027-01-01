@@ -107,11 +107,15 @@ const LV = (() => {
     if (logo) {
       let taps = [];
       logo.style.pointerEvents = "auto";
+      // πέντε γρήγορα πατήματα, και το πέμπτο μένει πατημένο δύο δευτερόλεπτα: κανείς δεν το βρίσκει κατά λάθος
+      let hold = 0;
       logo.addEventListener("pointerdown", () => {
         const t = performance.now();
         taps = taps.filter((x) => t - x < 2500).concat([t]);
-        if (taps.length >= 5) (taps = []), L.setTest(!L.test);
+        clearTimeout(hold);
+        if (taps.length >= 5) hold = setTimeout(() => ((taps = []), L.setTest(!L.test)), 2000);
       });
+      ["pointerup", "pointercancel", "pointerleave"].forEach((e) => logo.addEventListener(e, () => clearTimeout(hold)));
     }
     wm.querySelectorAll(".lk").forEach((g) => {
       g.onclick = () => {
