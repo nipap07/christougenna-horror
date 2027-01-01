@@ -965,6 +965,7 @@ const NPC = { list: [], ready: false, on: !/[?&]oldnpc\b/.test(location.search) 
   // Όλα τα σώματα μαζί, πίσω από την οθόνη φόρτωσης, για να μη φτιάχνονται την ώρα που παίζεις.
   NPC.clipOf = (n, k) => (n.clips || clips)[k];
   NPC.buildOne = build; // για το φωτογραφείο χαρακτήρων των δοκιμών
+  NPC.parts = { BODY, hairOf, skinOf, SEW, names: () => names }; // τα σώματα για τα πλάσματα των πιστών (js/31i-beings.js)
   NPC.buildAll = function () {
     if (!NPC.ready) return;
     NPCQ.forEach(NPC.one);

@@ -107,7 +107,8 @@ const LVL = (() => {
     late.visible = false;
     g.add(late);
     d.wet = d.rooms.some((r) => r.pads);
-    if (d.mechanic.type === "ice") {
+    const own = { ice: GREEN, timer: typeof SIB !== "undefined" && SIB }[d.mechanic.type]; // πίστες με δικό τους χτίσιμο
+    if (own) {
       // Η Γροιλανδία χτίζει μόνη της τους χώρους της (js/31d-greenland-build.js)· στόχοι, αστέρια, άνθρωποι και εχθρός είναι κοινά
       const roomAt = (x, z) => d.rooms.find((r) => inR(r, x, z, 0)),
         iron = M(0x30343a, 0.5);
@@ -117,7 +118,7 @@ const LVL = (() => {
       });
       L.doorM = [];
       L.lint = d.doors.filter((o) => o.v).map((o) => ["x", o.x, o.z - (o.w || 1.4) / 2 + OZ, o.z + (o.w || 1.4) / 2 + OZ, 2.05, 0]).concat(d.doors.filter((o) => !o.v).map((o) => ["z", o.z + OZ, o.x - (o.w || 1.4) / 2, o.x + (o.w || 1.4) / 2, 2.05, 0]));
-      GREEN.build(d, g, L);
+      own.build(d, g, L);
       late.visible = false;
       things(d, g, main, late, roomAt, iron);
       return zones(d, g, main);
@@ -590,7 +591,7 @@ const LVL = (() => {
       fg.position.set(e.x, 0, e.z + OZ);
       fg.visible = false;
       scene.add(fg);
-      const own = e.kind === "drowned" ? GREEN.body(fg) : undefined; // ο Πνιγμένος φέρνει δικό του σώμα (js/31e-greenland.js)
+      const own = e.kind === "drowned" ? GREEN.body(fg) : e.kind === "conductor" ? SIB.body(fg) : undefined; // ο Πνιγμένος φέρνει δικό του σώμα (js/31e-greenland.js)
       if (own) NPCQ.push(own);
       else if (own === undefined && typeof NPCQ !== "undefined") NPCQ.push(e.kind === "listener" && FEAR.has(d.id) ? { g: fg, nc: {}, k: 5 } : { g: fg, nc: {}, k: 0, shade: true });
       return { e, g: fg, pi: 0, chase: 0, cool: 0 };
@@ -1207,6 +1208,7 @@ const LVL = (() => {
       z: +at.z.toFixed(2),
       yaw: +camYaw.toFixed(3),
       pc: pct(L.objs.reduce((k, q) => k + q.pts.filter((p) => p.got).length, 0)),
+      ex: FEAR.extra ? FEAR.extra() : undefined, // κάτι δικό της (Σιβηρία: πόσος χρόνος μένει)
     });
   };
   // Έχασε: οι πόντοι μηδενίζονται, το κεφάλαιο μένει, όπως στον Πόλο. Ξαναρχίζει εκεί όπου τελείωσε το προηγούμενο.
@@ -1295,6 +1297,7 @@ const LVL = (() => {
     want.y = Math.min(want.y + 0.45 * (L.zoom || 0), top - 0.3 + 0.3 * (L.zoom || 0));
     // λίγο πιο κοντά και πιο ψηλά, όταν η πίστα θέλει να δείξει κάτι στα πόδια του
     if (L.zoom > 0.001) (want.x += (PL.x - want.x) * 0.22 * L.zoom), (want.z += (PL.z - want.z) * 0.22 * L.zoom);
+    if (FEAR.cam) FEAR.cam(want);
   };
 
   // ---- Οθόνη τέλους: εικόνες αντί για την ιστορία του Πόλου ----
@@ -1312,7 +1315,7 @@ const LVL = (() => {
     if (win) L.forget(lv.id);
     else top(), checkpoint();
     $("ov").classList.toggle("lost", !win);
-    $("ot").innerHTML = ICONS.html(win ? lv.goal[0] + " ✓" : hurt >= 0.999 && L.d.mechanic.type === "cold" && !CAUGHT.on ? "❄️" : "💀");
+    $("ot").innerHTML = ICONS.html(win ? lv.goal[0] + " ✓" : hurt >= 0.999 && L.d.mechanic.type === "cold" && !CAUGHT.on ? "❄️" : FEAR.lost || "💀");
     $("op").innerHTML = ICONS.html(
       "<span>★ " + score + "</span><span>" + (POW.marked(lv.id) ? "⚡🏆 " + (LV.rec(lv.id).pb || 0) : "🏆 " + LV.rec(lv.id).best) + "</span>" +
         (L.stars.length ? "<span>" + "⭐".repeat(got) + "☆".repeat(L.stars.length - got) + "</span>" : "") +
