@@ -170,7 +170,8 @@ function sharpTex(mat, name) {
 // Όποιο επίπεδο φαίνεται σχεδόν από το πλάι δεν ζωγραφίζεται, αλλιώς μοιάζει με κάθετη μουτζούρα.
 // files: εικόνες PNG με διαφάνεια.  list: [x, y, z, ύψος] για κάθε δέντρο.
 // hide: τα παλιά meshes (κώνοι) που κρύβονται μόλις φορτώσουν όλες οι εικόνες.
-function useTreeCards(parent, files, list, hide) {
+// tone: πόσο φως κρατούν (1 = όλο), για να μη λάμπουν περισσότερο από ένα σκούρο χιόνι.
+function useTreeCards(parent, files, list, hide, tone) {
   if (!MODELS.on) return;
   const L = new THREE.TextureLoader(),
     tex = [];
@@ -213,12 +214,13 @@ function useTreeCards(parent, files, list, hide) {
       g.setAttribute("face", new THREE.Float32BufferAttribute(F, 3));
       const mat = new THREE.MeshLambertMaterial({
         map: t,
+        color: new THREE.Color().setScalar(tone || 1),
         alphaTest: 0.45,
         side: THREE.DoubleSide,
         // Λίγο δικό του φως, ώστε ένα δέντρο μακριά από κάθε λάμπα να μη γίνεται κατάμαυρο.
         emissive: 0xffffff,
         emissiveMap: t,
-        emissiveIntensity: 0.2,
+        emissiveIntensity: 0.2 * (tone || 1),
       });
       mat.onBeforeCompile = (sh) => {
         sh.vertexShader = sh.vertexShader

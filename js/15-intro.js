@@ -155,24 +155,65 @@ const TRE = [],
   for (let i = 0; i < pa.count; i++) pa.setY(i, SNH(pa.getX(i), pa.getZ(i) + 100));
   gg.translate(0, 0, 100);
   gg.computeVertexNormals();
+  {
+    // ανεμοσούρια που τα δείχνει μόνο το χαμηλό φεγγάρι: αλλάζει η κάθετη, όχι το ύψος που πατά ο ήρωας
+    const na = gg.attributes.normal,
+      n = new THREE.Vector3();
+    for (let i = 0; i < na.count; i++) {
+      const x = pa.getX(i),
+        z = pa.getZ(i),
+        a = 0.3 * Math.cos(x * 0.75 + z * 0.42 + 1.6 * Math.sin(z * 0.19)) + 0.18 * Math.cos(z * 0.9 - x * 0.28 + 2 * Math.sin(x * 0.15));
+      n.fromBufferAttribute(na, i);
+      n.x += a;
+      n.z += a * 0.7;
+      n.normalize();
+      na.setXYZ(i, n.x, n.y, n.z);
+    }
+  }
   const snowM = new THREE.MeshStandardMaterial({
-    color: 0xffffff,
+    color: 0x6a6f78,
     map: t,
     bumpMap: t,
     bumpScale: 1.5,
     roughness: 0.85,
   });
-  useTex(snowM, "snow", 34, 34, [0.86, 0.96, 1.1]);
+  snowM.normalScale.set(1.7, 1.7);
+  // Σκούρο γαλαζόγκριζο στο φεγγάρι, ζεστό κοντά σε φως. Όσο δυνατό κι αν είναι το φως, το χιόνι δεν φτάνει ποτέ στο άσπρο.
+  snowM.onBeforeCompile = (sh) => {
+    sh.fragmentShader = sh.fragmentShader
+      .replace("#include <map_fragment>", "vec3 sc0=diffuseColor.rgb;\n#include <map_fragment>\ndiffuseColor.rgb=max(diffuseColor.rgb,sc0*.3);") // οι μαύρες γρατζουνιές της φωτογραφίας
+      .replace("gl_FragColor = vec4( outgoingLight, diffuseColor.a );", "float sl=max(outgoingLight.r,outgoingLight.g);outgoingLight*=mix(vec3(1.),vec3(1.16,.98,.66),smoothstep(.16,.6,sl))/(1.+1.1*sl);\ngl_FragColor = vec4( outgoingLight, diffuseColor.a );");
+  };
+  useTex(snowM, "snow", 34, 34, [0.35, 0.37, 0.41]);
   const g = new THREE.Mesh(gg, snowM);
   NP.add(g);
+  // Πατημασιά: σόλα και τακούνι βαθιά στο χιόνι, με μαλακό χείλος.
+  const fc = document.createElement("canvas");
+  fc.width = 64;
+  fc.height = 128;
+  {
+    const f = fc.getContext("2d"),
+      pad = (y, a, b, k, bl, col) => {
+        for (let i = bl; i >= 0; i--) {
+          f.fillStyle = `rgba(${col},${i ? 0.12 : k})`;
+          f.beginPath();
+          f.ellipse(32, y, a + i, b + i, 0, 0, 6.3);
+          f.fill();
+        }
+      };
+    pad(46, 15, 30, 0.9, 9, "9,14,30");
+    pad(100, 12, 14, 0.9, 8, "9,14,30");
+    f.fillStyle = "rgba(60,76,112,.55)"; // ίχνη από τη σόλα
+    for (let y = 26; y < 72; y += 9) f.fillRect(22, y, 20, 3);
+  }
+  const ft = new THREE.CanvasTexture(fc);
+  ft.encoding = THREE.sRGBEncoding;
+  const stepM = new THREE.MeshBasicMaterial({ map: ft, transparent: true, opacity: 0.95, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -60 }),
+    stepG = new THREE.PlaneGeometry(0.56, 0.52).rotateX(-Math.PI / 2).rotateY(Math.PI);
   {
     // οι παλιές πατημασιές προς τον λόφο
     const N = 62,
-      m = new THREE.InstancedMesh(
-        new THREE.CircleGeometry(0.17, 10).rotateX(-Math.PI / 2),
-        new THREE.MeshBasicMaterial({ color: 0x121c3a, transparent: true, opacity: 0.78, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -60 }),
-        N,
-      ),
+      m = new THREE.InstancedMesh(stepG, stepM.clone(), N),
       d = new THREE.Object3D();
     for (let i = 0; i < N; i++) {
       const t = i / (N - 1),
@@ -191,19 +232,8 @@ const TRE = [],
     NP.add(m);
   }
   for (let i = 0; i < 60; i++) {
-    const m = new THREE.Mesh(
-      new THREE.CircleGeometry(0.12, 10).rotateX(-Math.PI / 2),
-      new THREE.MeshBasicMaterial({
-        color: 0x8896b8,
-        transparent: true,
-        opacity: 0.55,
-        depthWrite: false,
-        polygonOffset: true,
-        polygonOffsetFactor: -6,
-        polygonOffsetUnits: -60,
-      }),
-    );
-    m.scale.set(1, 1, 1.8);
+    const m = new THREE.Mesh(stepG, stepM);
+    m.scale.set(0.7, 1, 1.4);
     m.visible = false;
     NP.add(m);
     FP.push(m);
@@ -255,7 +285,7 @@ const TRE = [],
     });
   }
   // Οι κώνοι αντικαθίστανται από χιονισμένα έλατα μόλις φορτώσουν οι εικόνες τους.
-  useTreeCards(NP, ["fir_1.webp", "fir_2.webp", "fir_3.webp"], FIRS, ims.concat(cp));
+  useTreeCards(NP, ["fir_1.webp", "fir_2.webp", "fir_3.webp"], FIRS, ims.concat(cp), 0.6);
   // Το σπίτι χτίζεται στο js/15a-house.js. Εδώ μένουν μόνο το κούφωμα και η πόρτα που ανοίγει.
   introHouse(NP, lcv);
   [75, 95, 112].forEach((z) =>
