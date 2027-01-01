@@ -426,8 +426,9 @@ FEAR.add(
         const x = X(q),
           z = Z(q),
           r = hyp(A.px - x, A.pz - z);
-        q.g.visible = !b.far || b.far();
-        F.mood = "near";
+        if (b.gone && b.gone()) return leave(), boss(dt);
+        q.g.visible = true;
+        if (r < 13 || b.rush) F.mood = "near";
         b.ck -= dt;
         b.stop = Math.max(0, b.stop - dt);
         if (!b.mute && b.ck <= 0 && !b.rush) {
@@ -452,6 +453,7 @@ FEAR.add(
             snd9("punch", 1, x, z, true);
             b.rush = 0;
             b.stop = 2.6;
+            b.blind = true; // μία φορά σε κάθε πέρασμα
             q.cool = 7;
             LVL.lock = 0.4;
             if (b.hitEnd) return void after(1.2, leave);
@@ -494,9 +496,9 @@ FEAR.add(
         if (B.lampAt) B.lampAt(ba);
         else ba.set(X(q) + Math.sin(q.g.rotation.y) * 0.5, 1.2, Z(q) + Math.cos(q.g.rotation.y) * 0.5);
         if (ba.z > 250) ba.z -= OZ; // σε μονάδες του κόσμου
-        FX.lan.position.set(ba.x, ba.y + 0.05, ba.z);
+        SH.lan.position.set(ba.x, ba.y + 0.05, ba.z);
       }
-      FX.lan.intensity = mix(FX.lan.intensity, v ? 1.5 : 0, Math.min(1, dt * 6));
+      SH.lan.intensity = mix(SH.lan.intensity, v ? 1.5 : 0, Math.min(1, dt * 6));
     };
 
     // ---- Κενά: ανάμεσα στις οροφές, και μια σχάρα που λείπει ----
@@ -562,8 +564,6 @@ FEAR.add(
       const M = SIB.M(),
         T = SIB.T();
       FX = { slam: [], sm: [] };
-      FX.lan = new THREE.PointLight(0xffb060, 0, 9, 1.6);
-      A.grp.add(FX.lan);
       // το κλειδί στα γόνατα του επιβάτη
       const k = (FX.key = new THREE.Group());
       SIB.add(k, new THREE.TorusGeometry(0.045, 0.011, 6, 14), M.brass, 0, 0, -0.08, PI / 2);
@@ -792,7 +792,7 @@ FEAR.add(
       // αλλαγή κεφαλαίου: ο χρόνος γεμίζει ξανά
       const ch = LVL.objs[i] ? LVL.objs[i].ch : 2;
       if (ch !== G.ch) (G.ch = ch), (G.full = G.left = A.d.mechanic.chapter[ch] * (1 + 0.25 * Math.min(2, F.fails)));
-      if (G.tun) F.mood = G.tun.ph === "dark" ? "off" : "near";
+      if (G.tun) F.mood = G.tun.ph === "dark" ? (G.tun.lesson ? "off" : "near") : G.tun.ph === "warn" && G.tun.t > 1 ? "near" : "calm";
       if (FX.key2) FX.key2.rotation.y = 0.35 * Math.sin(F.t * 1.3);
 
       // ---- 1. Τα βαγόνια
@@ -806,7 +806,7 @@ FEAR.add(
         if (h === "coach" && z < 88.5 && !busy() && once("coach")) begin();
         if (h === "corr" && once("glimpse")) {
           // στο βάθος του διαδρόμου, πίσω από το τζάμι, κάποιος πολύ ψηλός φεύγει
-          walkTo({ P: [[1.5, 53.4], [1.5, 50.8], [0, 49.4], [0, 29], [0, 20]], blind: true });
+          walkTo({ P: [[1.5, 53.4], [1.5, 51], [0, 51], [0, 49], [0, 29], [0, 21]], blind: true });
           G.nextT = Math.max(G.nextT, 16);
         }
       }
@@ -818,11 +818,11 @@ FEAR.add(
         if (i === 2 && once("lap")) r && (pose(r, "sitTurn", 0.3), stare(r, x, z, true)), (G.nextT = 2.2), G.b && leave();
       }
       if (i === 2 && parts(2) === 1) {
-        if (once("patrol")) walkTo({ P: [[1.5, 73.2], [1.5, 66], [1.5, 59.8, 1.5], [1.5, 51], [0, 49.4], [0, 29]] }), teach("boss", 6);
+        if (once("patrol")) walkTo({ P: [[1.5, 73.2], [1.5, 66], [1.5, 59.8, 1.5], [1.5, 51], [0, 51], [0, 49], [0, 29]], gone: () => Z(q) < 47.5 && !["g3", "dining", "step"].includes(h) && !["g3", "dining", "step"].includes(here()) }), teach("boss", 6);
       }
       if (i === 3) {
         // επιστροφή προς την κουζίνα: έρχεται από απέναντι, μέσα από την τραπεζαρία. Κρύψου, ή πήγαινε απ' έξω
-        if ((h === "g3" || h === "dining") && !G.tun && !G.b && once("table")) walkTo({ P: [[0, 28.6], [0, 41, 1.2], [0, 49.4], [1.5, 51], [1.5, 73]] });
+        if ((h === "g3" || h === "dining") && !G.tun && !G.b && once("table")) walkTo({ P: [[0, 29], [0, 41, 1.2], [0, 51], [1.5, 51], [1.5, 73]], gone: () => Z(q) > 53 && !["g3", "corr"].includes(here()) });
       }
       // ---- 2. Η οροφή
       if (i === 4) {
@@ -881,14 +881,14 @@ FEAR.add(
         FX.key2.visible = false;
         if (h === "tender" && once("stoke")) snd9("steamOut", 0.5, 0, -24);
         if (held(6) > 0.2 && (G.cl = (G.cl || 0) - dt) <= 0) (G.cl = 0.75), snd9("coal", 0.8, x, z - 0.6);
-        if (h === "tender" && z < -12 && !G.b && once("come")) walkTo({ P: [[0, 8], [0, -3], [0, -6.6], [1.5, -8.6], [1.5, -10.8], [-1.6, -11.4], [-1.6, -15], [0, -17], [0, -19]], sp: 0.95, hitEnd: false });
+        if (h === "tender" && z < -12 && !G.b && once("come")) walkTo({ P: [[0, 7.5], [0, -3], [0, -6.6], [1.5, -7.6], [1.5, -10.8], [-1.6, -11.4], [-1.6, -15], [0, -17], [0, -19]], sp: 0.95, hitEnd: false });
       }
       if (i >= 7 && i < 11) {
         if (h === "cab" && !G.shut && z < -21.2) shut(), once("cabin", () => snd9("latch", 1, 0, -20, true));
         if (G.shut) {
           // έξω από τη σιδερένια πόρτα: το φανάρι του στο φινιστρίνι, και χτυπά
           if (G.b) leave();
-          F.mood = "near";
+          F.mood = i > 8 ? "chase" : "near";
           if ((G.kn = (G.kn === undefined ? 3.5 : G.kn) - dt) <= 0) (G.kn = i > 8 ? 2.6 : 4.2), A.play("knock", 1, 0, -19.6, true), snd9("punch", 0.7, 0, -19.4);
         }
         const L = SH.lever;

@@ -1003,6 +1003,9 @@
     L.area = {};
     SH.doors = [];
     SH.smoke = [];
+    // το φως του φαναριού του ελεγκτή: μένει με την πίστα
+    SH.lan = light(g, 0xffb060, 0, 9, 0, 1.2, 60);
+    SH.lan.userData.dyn = true;
     SH.edgeM = new THREE.MeshStandardMaterial({ color: new THREE.Color(0xb88420).convertSRGBToLinear(), roughness: 0.8, emissive: 0x6a4408, emissiveIntensity: 0.7 });
     SH.flagM = new THREE.MeshStandardMaterial({ color: new THREE.Color(0x8a1c14).convertSRGBToLinear(), roughness: 1, side: THREE.DoubleSide });
     route();

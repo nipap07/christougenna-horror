@@ -12,7 +12,7 @@ const ORDER = {
 };
 const ROUTE = { lapland: { "σύντομος": [], "μακρύς": [[29, -15.5], [29, 6], [28.5, 12]] }, iceland: { "σύντομος": [[-3.4, 2], [6, 5]], "μακρύς": [[-3.4, 2], [13, 1], [21, 3], [21, 5.5], [15, 10]] }, greenland: { "σύντομος": [], "μακρύς": [[53.2, 44], [57, 51.4], [53.4, 58.4]] }, siberia: { "αριστερά": [[-2.75, -29], [-2.75, -61]], "δεξιά": [[2.75, -29], [2.75, -61]] } };
 const chaseAt = { lapland: [16, -15.5], iceland: [3, -12], greenland: [40, -4.5], siberia: [0, -25.2] };
-const NOLOCK = ["lane-gate", "gang", "hatch", "bridge-key", "hatch", "mail-hatch"]; // κλειδιά που δεν είναι πόρτες
+const NOLOCK = ["lane-gate", "gang", "hatch", "bridge-key", "out", "mail-hatch"]; // κλειδιά που δεν είναι πόρτες
 const log = (G) => JSON.parse(G.ev("JSON.stringify(FEAR.log)"));
 // Εικόνα της πίστας στον στόχο i, όπως τη γράφει το παιχνίδι (old: χωρίς τα καινούργια πεδία, πριν από αυτή την αλλαγή)
 const save = (G, id, i, old) => {

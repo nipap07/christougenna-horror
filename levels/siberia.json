@@ -155,8 +155,8 @@
     {"x0": 1.7, "x1": 3.8, "z0": -46.4, "z1": -45}
   ],
   "hazards": [
-    {"kind": "vent", "x": -2.75, "z": -38.5, "r": 0.8, "period": 3.6, "on": 1.2},
-    {"kind": "vent", "x": -2.75, "z": -50.5, "r": 0.8, "period": 3.6, "on": 1.2, "shift": 1.6}
+    {"kind": "vent", "x": -2.75, "z": -38.5, "r": 0.8, "period": 4.6, "on": 1.2},
+    {"kind": "vent", "x": -2.75, "z": -50.5, "r": 0.8, "period": 4.6, "on": 1.2, "shift": 2.3}
   ],
   "enemies": [
     {"kind": "conductor", "x": 0, "z": 32, "speed": 3.9, "from": "cars", "patrol": [[0, 32], [0, 48]]}
