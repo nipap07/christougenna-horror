@@ -422,7 +422,7 @@ FEAR.add(
       [torch, torch.target].forEach((o) => (o.updateMatrix(), o.updateMatrixWorld(true)));
       const on = torch.intensity / 2.6;
       fill.position.set(PL.x - fx_ * 0.9 + fz_ * 0.5, PL.y + 2.0, PL.z - OZ - fz_ * 0.9 - fx_ * 0.5);
-      fill.intensity = area() === "top" ? 0 : 1.15 + 0.3 * on;
+      fill.intensity = area() === "top" ? 0 : 1.5 + 0.3 * on;
       bounce.position.set(PL.x + fx_ * 2.6, PL.y + 1.5, PL.z - OZ + fz_ * 2.6);
       bounce.intensity = 1.05 * on;
     };

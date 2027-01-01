@@ -70,14 +70,14 @@ MINE.rides = (() => {
       K = MINE.rnd(77),
       w = 1.62,
       h = 2.62;
-    // προφίλ: αριστερό τοίχωμα, καμάρα, δεξί. Οι δύο άκρες ίδιες, για να κολλούν μεταξύ τους
+    // προφίλ: αριστερό τοίχωμα, καμάρα, δεξί. Οι δύο άκρες ίδιες και συμμετρικές: κάθε δεύτερο κομμάτι μπαίνει γυρισμένο ανάποδα
     sheet(q, 4, 14, (u, v) => {
       const a = PI * (1 - v),
         e = Math.sin(u * PI),
-        b = 0.24 * (MINE.noise(v * 9, 2, 5) - 0.5) + e * 0.3 * (MINE.noise(v * 7, u * 3, 9) - 0.5),
+        b = 0.24 * (MINE.noise(Math.abs(v - 0.5) * 18, 2, 5) - 0.5) + e * 0.3 * (MINE.noise(v * 7, u * 3, 9) - 0.5),
         x = Math.cos(a) * (w + b) * (1 + 0.16 * Math.sin(a)),
         y = Math.pow(Math.max(0, Math.sin(a)), 0.42) * (h + b) - 0.06;
-      return [x, y, -u * LEN, u * 2, v * 5];
+      return [x, y, 0.14 - u * (LEN + 0.28), u * 2, v * 5]; // λίγο μακρύτερο: στη στροφή τα κομμάτια ανοίγουν
     }, M.rockR);
     const f = add(q, new THREE.PlaneGeometry(3.7, LEN).rotateX(-PI / 2), M.mud, 0, -0.03, -LEN / 2);
     f.castShadow = false;
