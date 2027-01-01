@@ -202,63 +202,56 @@ const SIB = (() => {
       x.fillStyle = g;
       x.fillRect(0, 0, 8, 128);
     });
-    // λεία πρόσωπα πίσω από τζάμι: κεφάλι και ώμοι, χωρίς μάτια και στόμα (κάθε τετράγωνο άλλος άνθρωπος)
-    const bust = (face) => (x) => {
-      const R = KIT.rnd(91);
-      for (let i = 0; i < 4; i++) {
-        x.save();
-        x.translate(i * 128 + 64, 0);
-        const hat = i % 2,
-          hw = 23 + R() * 4,
-          hh = 31 + R() * 4,
-          cy = 66 + R() * 10;
-        x.fillStyle = "#07080a";
-        x.beginPath();
-        x.moveTo(-58, 160);
-        x.quadraticCurveTo(-54, 116, -20, 108);
-        x.lineTo(20, 108);
-        x.quadraticCurveTo(54, 116, 58, 160);
-        x.fill();
-        x.beginPath();
-        x.ellipse(0, cy - 2, hw + 4, hh + 5, 0, 0, 6.3);
-        x.fill();
-        if (face) {
-          const g = x.createRadialGradient(-6, cy - 8, 3, 0, cy, hh + 3);
-          g.addColorStop(0, "#cfc3ae");
-          g.addColorStop(0.55, "#a89a86");
-          g.addColorStop(1, "#40382f");
-          x.fillStyle = g;
-          x.beginPath();
-          x.ellipse(0, cy + 2, hw - 1, hh, 0, 0, 6.3);
-          x.fill();
-          // μόνο οι κόγχες, σαν να τις έλιωσε κάποιος με τον αντίχειρα. Από μακριά (face 2) ούτε αυτές
-          (face === 2 ? [] : [-9, 9]).forEach((e) => {
-            const q = x.createRadialGradient(e, cy - 3, 0, e, cy - 3, 9);
-            q.addColorStop(0, "rgba(30,24,20,.62)");
-            q.addColorStop(1, "rgba(30,24,20,0)");
-            x.fillStyle = q;
-            x.fillRect(e - 10, cy - 13, 20, 20);
+    // τζάμι που κάποιος ακούμπησε από έξω: αχνός από ανάσα, εκεί που πιέζει το δέρμα, και σερνάμενες παλάμες. Τέσσερις εκδοχές
+    T.press = [0, 1, 2, 3].map((n) =>
+      canvas(256, 256, (x) => {
+        const R = KIT.rnd(300 + n * 7),
+          dab = (px, py, rx, ry, a, o, c) => {
+            x.save();
+            x.translate(px, py);
+            x.rotate(a);
+            x.scale(rx, ry);
+            const g = x.createRadialGradient(0, 0, 0, 0, 0, 1);
+            g.addColorStop(0, "rgba(" + c + "," + o + ")");
+            g.addColorStop(0.5, "rgba(" + c + "," + o * 0.72 + ")");
+            g.addColorStop(1, "rgba(" + c + ",0)");
+            x.fillStyle = g;
+            x.beginPath();
+            x.arc(0, 0, 1, 0, 6.3);
+            x.fill();
+            x.restore();
+          },
+          FOG = "150,164,176",
+          SKIN = "142,150,150";
+        const fx = 92 + R() * 70,
+          fy = 84 + R() * 30;
+        for (let i = 0; i < 9; i++) dab(fx + (R() - 0.5) * 70, fy + 20 + (R() - 0.5) * 50, 26 + R() * 34, 20 + R() * 26, R() * 3, 0.13, FOG);
+        // μέτωπο και μάγουλο κολλημένα
+        dab(fx - 4, fy - 20, 17, 11, 0.1, 0.34, SKIN);
+        dab(fx + (n % 2 ? 15 : -15), fy + 8, 9, 14, 0.2, 0.26, SKIN);
+        const palm = (px, py, a, s, o, slide) => {
+          x.save();
+          x.translate(px, py);
+          x.rotate(a);
+          x.scale(s, s);
+          for (let k = 0; k < slide; k++) dab(0, 8 + k * 7, 15 - k * 0.6, 14, 0, 0.07, SKIN);
+          dab(-7, 9, 9, 13, 0.2, o, SKIN);
+          dab(9, 7, 8, 14, -0.2, o * 0.9, SKIN);
+          dab(1, -5, 16, 6, 0, o * 0.85, SKIN);
+          [[-15, -0.3], [-5, -0.1], [5, 0.07], [14, 0.25]].forEach(([q, t], f) => {
+            const L = [0.85, 1, 0.95, 0.78][f];
+            for (let k = 0; k < slide; k++) dab(q + Math.sin(t) * 30, -30 * L + k * 7, 3.4, 9, t, 0.08, SKIN);
+            [14, 24, 34].forEach((d, e) => dab(q + Math.sin(t) * d * L, -d * L - 3, e === 2 ? 4.8 : 3.7, e === 2 ? 5.6 : 5, t, o * (e === 2 ? 1.1 : 0.72), SKIN));
           });
-        }
-        x.fillStyle = "#07080a";
-        if (hat) (x.beginPath(), x.ellipse(0, cy - 22, hw + 11, 6, 0, 0, 6.3), x.fill(), x.fillRect(-hw, cy - 48, hw * 2, 26));
-        else (x.beginPath(), x.ellipse(0, cy - 24, hw + 2, 17, 0, PI, 0), x.fill());
-        x.restore();
-      }
-    };
-    T.back = canvas(512, 160, bust(false));
-    T.faces = canvas(512, 160, bust(1));
-    T.blank = canvas(512, 160, bust(2));
-    // παλάμη πάνω σε τζάμι
-    T.hand = canvas(128, 128, (x) => {
-      x.fillStyle = "#b9ac98";
-      x.beginPath();
-      x.ellipse(64, 84, 20, 23, 0, 0, 6.3);
-      x.fill();
-      x.strokeStyle = "#b9ac98";
-      x.lineCap = "round";
-      [[-15, -46, 9], [-5, -58, 9], [7, -57, 9], [18, -44, 8], [34, -4, 9]].forEach(([a, b, w]) => ((x.lineWidth = w), x.beginPath(), x.moveTo(64 + a * 0.75, 76), x.lineTo(64 + a * 1.25, 76 + b), x.stroke()));
-    });
+          dab(22, 0, 4.6, 8, 0.9, o * 0.8, SKIN);
+          x.restore();
+        };
+        palm(40 + R() * 26, 150 + R() * 40, -0.35 + R() * 0.3, 1.05 + R() * 0.25, 0.5, 9);
+        palm(196 + R() * 30, 118 + R() * 50, 0.1 + R() * 0.5, 0.9 + R() * 0.35, 0.42, n % 2 ? 3 : 12);
+        if (n > 1) palm(150 + R() * 40, 226, 0.6, 0.85, 0.3, 2);
+        // λίγδα και νερό που έτρεξε
+        for (let i = 0; i < 16; i++) { const q = R() * 256, t = R() * 190, g = x.createLinearGradient(0, t, 0, t + 60); g.addColorStop(0, "rgba(150,162,172,.16)"); g.addColorStop(1, "rgba(150,162,172,0)"); x.fillStyle = g; x.fillRect(q, t, 1 + R() * 2, 60); }
+      }));
     return T;
   };
 
@@ -286,8 +279,8 @@ const SIB = (() => {
       wood: std(0x4a2f1c, 0.55),
       dark: std(0x21140c, 0.6),
       floor: std(0x2b1c12, 0.8),
-      green: std(0x1d2f28, 0.5, 0.15), // λάκα στους τοίχους
-      cream: std(0x9a9a9a, 0.7),
+      green: std(0x15231f, 0.5, 0.15), // λάκα στους τοίχους
+      cream: std(0x62666a, 0.8),
       body: std(0x0c1a17, 0.6, 0.3), // το τρένο απ' έξω
       roofM: std(0x23282c, 0.7, 0.4),
       brass: K.brass,
@@ -297,13 +290,13 @@ const SIB = (() => {
       red: std(0x6a1712, 0.5, 0.2),
       plush: std(0x5a1a1c, 0.95),
       plushG: std(0x274a3a, 0.95),
-      linen: std(0xa39c8c, 0.95),
+      linen: std(0x77746c, 0.95),
       shade: new THREE.MeshBasicMaterial({ color: new THREE.Color(1.25, 0.3, 0.1), side: THREE.DoubleSide }), // καπέλο μικρής λάμπας
       china: std(0xcfc9ba, 0.3),
       steel: std(0x6d747c, 0.35, 0.85),
       sack: std(0x463a28, 1),
       paper: std(0xa89a78, 1),
-      runner: std(0xffffff, 0.98),
+      runner: std(0x9a9090, 0.98),
       curtain: std(0x3c1012, 1, 0, { side: THREE.DoubleSide }),
       coal: std(0xffffff, 0.42, 0.3, { flatShading: true }),
       snow: std(0xb4bfce, 1),
@@ -328,10 +321,10 @@ const SIB = (() => {
     M.bed.map = t.bed;
     M.stone.map = t.stone;
     t.bed.repeat.set(1, 1);
-    [M.plush, M.plushG].forEach((m) => ((m.map = t.plush), m.color.multiplyScalar(2.1)));
+    [M.plush, M.plushG].forEach((m) => ((m.map = t.plush), m.color.multiplyScalar(1.15)));
     if (typeof useTex === "function") {
       const use = (m, n, l, s) => (useTex(m, n, s || 1, s || 1, l), sharpTex(m, n));
-      use(M.wood, "floor", [0.46, 0.26, 0.165]);
+      use(M.wood, "floor", [0.33, 0.205, 0.15]);
       use(M.dark, "floor", [0.2, 0.125, 0.09]);
       use(M.floor, "floor", [0.3, 0.22, 0.17]);
       use(M.snow, "snow", [0.84, 0.94, 1.1], 0.26);
@@ -421,6 +414,43 @@ const SIB = (() => {
     o.scale.setScalar(s || 1);
     return o;
   };
+  // χιόνι που το στοίβαξε ο άνεμος: ακανόνιστο περίγραμμα, απότομη η μία πλαγιά, αυλάκια επάνω. Ακτίνα 1, ύψος ως 1
+  const SN = [];
+  const snowGeo = (S.snowGeo = (i) => {
+    if (!SN.length)
+      for (let n = 0; n < 5; n++) {
+        const R = KIT.rnd(140 + n),
+          A = 22,
+          K = 6,
+          ph = [R() * 6, R() * 6, R() * 6],
+          V2 = [],
+          pos = [],
+          uv = [];
+        for (let k = 0; k <= K; k++)
+          for (let a = 0; a < A; a++) {
+            const t = (a / A) * 2 * PI,
+              e = 1 + 0.26 * Math.sin(2 * t + ph[0]) + 0.17 * Math.sin(3 * t + ph[1]) + 0.1 * Math.sin(7 * t + ph[2]),
+              q = k / K,
+              x = Math.cos(t) * q * e,
+              z = Math.sin(t) * q * e * 0.7,
+              crest = 0.5 + 0.5 * Math.tanh((x + 0.25 + 0.3 * Math.sin(z * 4 + ph[1])) * 4),
+              y = k === K ? -0.06 : (1 - q * q) * (0.35 + 0.5 * crest) + 0.07 * Math.sin(x * 9 + z * 5 + ph[0]) * (1 - q) + (R() - 0.5) * 0.06 * (1 - q);
+            V2.push([x, y, z]);
+          }
+        const tri = (...I) => I.forEach((i) => (pos.push(...V2[i]), uv.push(V2[i][0] * 1.4, V2[i][2] * 1.4)));
+        for (let k = 0; k < K; k++) for (let a = 0; a < A; a++) { const b = (a + 1) % A, p = k * A + a, q = k * A + b; tri(p, q + A, p + A); k && tri(p, q, q + A); }
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+        geo.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
+        geo.computeVertexNormals();
+        // στρογγυλές κάθετες: μέσος όρος σε κάθε κοινή κορυφή
+        const N = geo.attributes.normal, H = new Map();
+        for (let j = 0; j < N.count; j++) { const key = pos[j * 3].toFixed(4) + pos[j * 3 + 2].toFixed(4), h = H.get(key) || H.set(key, [0, 0, 0]).get(key); h[0] += N.getX(j); h[1] += N.getY(j); h[2] += N.getZ(j); }
+        for (let j = 0; j < N.count; j++) { const h = H.get(pos[j * 3].toFixed(4) + pos[j * 3 + 2].toFixed(4)), l = Math.hypot(...h) || 1; N.setXYZ(j, h[0] / l, h[1] / l, h[2] / l); }
+        SN.push(geo);
+      }
+    return SN[Math.abs(i | 0) % 5];
+  });
   // σκάλα τοίχου
   const ladder = (g, x, z, ry, y0, y1) => {
     const q = new THREE.Group();
@@ -524,13 +554,13 @@ const SIB = (() => {
         B(P, 1.2, 0.1, 0.1, M.wDark, 5.4, 6.1, z);
         [-0.75, 0.75].forEach((e) => sagRope(P, V(5.4 + e, 6.72, z), V(5.4 + e, 6.72, z + 42), 0.9, 0.014, M.wDark, 6));
       }
-    const mound = new THREE.SphereGeometry(1, 10, 5, 0, 6.3, 0, 1.5);
+    const mound = snowGeo;
     for (let i = 0; i < 16; i++) {
       const x = (i % 2 ? 1 : -1) * (5.2 + R() * 12),
         z = R() * L,
         w = 1 + R() * 2.6,
         h = 0.3 + R() * 0.9;
-      for (let k = -2; k <= 1; k++) add(P, mound, M.wSnow, x, -0.1, z + k * L).scale.set(w, h, w * (1 + R() * 0.0));
+      for (let k = -2; k <= 1; k++) add(P, mound(i), M.wSnow, x, -0.04, z + k * L, 0, i * 1.9).scale.set(w * 1.5, h * 0.9, w * 1.1);
     }
     P.children.forEach((o) => (o.castShadow = false));
     SPEED.fuse(P);
@@ -634,7 +664,7 @@ const SIB = (() => {
       B(b, 320, 36, 3, M.rock, 0, -20, z + s * 1.2).castShadow = false;
     };
     cliff(0, 1);
-    for (let i = 0; i < 26; i++) { const m = add(b, new THREE.SphereGeometry(1, 9, 5, 0, 6.3, 0, 1.5), M.snow, -75 + i * 6 + R() * 4, -0.35, -60 - R() * 7); m.scale.set(3 + R() * 6, 0.5 + R() * 2.2, 2 + R() * 3); m.castShadow = false; } // η απέναντι άκρη δεν είναι ίσια γραμμή
+    for (let i = 0; i < 26; i++) { const m = add(b, snowGeo(i), M.snow, -75 + i * 6 + R() * 4, -0.15, -60 - R() * 7); m.scale.set(3 + R() * 6, 0.5 + R() * 2.2, 2 + R() * 3); m.castShadow = false; } // η απέναντι άκρη δεν είναι ίσια γραμμή
     cliff(-58, -1);
     add(b, new THREE.PlaneGeometry(320, 70).rotateX(-PI / 2), M.snow, 0, -0.06, -94).castShadow = false;
     add(b, new THREE.PlaneGeometry(110, 62).rotateX(-PI / 2), M.dim, 0, -34, -29).castShadow = false;

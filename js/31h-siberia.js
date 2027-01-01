@@ -15,8 +15,8 @@ FEAR.add(
     boss: { walk: 1.35, rush: 2.9, see: 7.5, hit: 0.24, click: 1.5 },
     hole: 0.22,
     sky: {
-      cars: { moon: 0.5, light: 1.3, fog: 0.018, amb: 0.2, veil: 1, col: 0x0b1220 },
-      under: { moon: 0.5, light: 1.3, fog: 0.018, amb: 0.2, veil: 1, col: 0x0b1220 },
+      cars: { moon: 0.7, light: 1.25, fog: 0.02, amb: 0.15, veil: 1, col: 0x0a1222 },
+      under: { moon: 0.8, light: 1.2, fog: 0.026, amb: 0.14, veil: 1, col: 0x0a1426 },
       roof: { moon: 1.25, light: 1.3, fog: 0.033, amb: 0.3, veil: 0.8, col: 0x33465f },
       engine: { moon: 0.9, light: 1.3, fog: 0.02, amb: 0.24, veil: 0.7, col: 0x22324a },
     },
@@ -232,7 +232,7 @@ FEAR.add(
       if (c) for (const k in c) c[k].visible = v.includes(k);
       R.forEach((r, i) => {
         const on = i > 7 ? a === "cars" && v.includes("sleep") : r.on && (a === "under" ? G.car === "under" : a === "cars" && v.includes(G.car));
-        if (r.g.visible !== on) r.g.visible = on;
+        if (!r.show && r.g.visible !== on) r.g.visible = on;
         if (r.live > 0) (r.live -= dt), on && r.b.tick(dt);
       });
     };
@@ -403,7 +403,7 @@ FEAR.add(
       if (k === G.lights) return;
       G.lights = k;
       dim((q) => q.r !== "mail", 1, f || 1);
-      dim((q) => q.r === "mail", G.slam ? 0.4 : 0.8, f || 1);
+      dim((q) => q.r === "mail", G.slam ? 0.85 : 1, f || 1);
     };
 
     // ---- Ο ελεγκτής ----
@@ -574,6 +574,32 @@ FEAR.add(
         m.move(m.a * m.a * (3 - 2 * m.a));
       });
 
+    // ---- Το ένα ξάφνιασμα: κολλημένοι απ' έξω, σε κάθε τζάμι ----
+    // [x, z, προς τα πού κοιτά το τζάμι μέσα] και για καθέναν: [παράθυρο, πλάι, ύψος, γέρσιμο, στάση]
+    const GLASS = [[-2.6, -2.6, PI / 2], [-2.6, -0.3, PI / 2], [2.6, -2.6, -PI / 2], [2.6, -0.3, -PI / 2], [2.6, 2.0, -PI / 2], [-1.65, -4, 0], [1.65, -4, 0]],
+      PRESS = [[5, 0.12, 0.02, 0.1, "lean"], [6, -0.2, -0.16, -0.16, "lean"], [0, 0.3, -0.06, 0.2, "stand"], [1, -0.1, 0.1, -0.08, "lean"], [2, -0.34, -0.2, 0.12, "lean"], [3, 0.14, 0.04, -0.22, "stand"], [4, 0.0, -0.1, 0.14, "lean"], [6, 0.52, 0.12, 0.3, "stand"]];
+    const press = (t) => {
+      PRESS.forEach(([w, u, y, tilt, p], i) => {
+        const r = R[i],
+          [x, z, a] = GLASS[w];
+        if (!r.show) {
+          r.show = true;
+          r.p = "";
+          pose(r, p);
+          r.b.look();
+        }
+        // έξω από το τζάμι, με το πρόσωπο σχεδόν πάνω του· χτυπά, μένει, και γλιστρά κάτω
+        const d = (p === "lean" ? 0.36 : 0.2) + 0.5 * (1 - Math.min(1, t / 0.08)),
+          dn = ss(1.5 + i * 0.07, 2.9 + i * 0.05, t);
+        r.g.position.set(x - Math.sin(a) * d + Math.cos(a) * u, y - 1.3 * dn * dn, z - Math.cos(a) * d - Math.sin(a) * u);
+        r.g.rotation.set(0, a, tilt * (1 - 0.4 * dn), "YXZ");
+        r.g.visible = t < 3;
+      });
+      FX.win.visible = true;
+      FX.pm.forEach((m, i) => (m.opacity = Math.min(1, t / 0.08) * (1 - 0.55 * ss(2, 5 + i, t)))); // τα σημάδια μένουν
+    };
+    const unpress = () => R.forEach((r) => r.show && ((r.show = false), r.g.rotation.set(0, 0, 0), (r.g.position.y = 0), (r.g.visible = false)));
+
     // ---- Ό,τι χτίζεται για αυτό το παιχνίδι ----
     const makeFX = () => {
       const M = SIB.M(),
@@ -595,33 +621,18 @@ FEAR.add(
       FX.key2.rotation.set(PI / 2, 0, 0.3);
       FX.key2.scale.setScalar(1.5);
       A.grp.add(FX.key2);
-      // πρόσωπα και παλάμες στα τζάμια του ταχυδρομείου: κρυμμένα ως τη μία στιγμή
-      const Z0 = [[-2.56, -2.6, PI / 2], [-2.56, -0.3, PI / 2], [2.56, -2.6, -PI / 2], [2.56, -0.3, -PI / 2], [2.56, 2.0, -PI / 2], [-1.65, -3.93, 0], [1.65, -3.93, 0]],
-        fm = new THREE.MeshBasicMaterial({ map: T.faces, transparent: true, depthWrite: false, color: new THREE.Color(0.9, 0.86, 0.8) }),
-        hm = new THREE.MeshBasicMaterial({ map: T.hand, transparent: true, depthWrite: false, color: new THREE.Color(1.0, 0.95, 0.86) });
+      // ταχυδρομείο: ό,τι αφήνουν στο τζάμι όσοι κολλούν πάνω του. Οι ίδιοι είναι οι αληθινοί επιβάτες (press)
       const S = (FX.win = new THREE.Group());
-      Z0.forEach(([x, z, n], i) => {
-        const g = new THREE.Group(),
-          bk = new THREE.Mesh(new THREE.PlaneGeometry(1.16, 1.06), new THREE.MeshBasicMaterial({ color: 0x010203 }));
-        g.add(bk);
-        [-0.28, 0.3].forEach((u, j) => {
-          const o = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.8), fm),
-            uv = o.geometry.attributes.uv;
-          for (let e = 0; e < 4; e++) uv.setX(e, (uv.getX(e) + ((i + j * 2) % 4)) / 4);
-          o.position.set(u, -0.08 + (j ? 0.06 : 0), 0.012 + j * 0.006);
-          o.renderOrder = 7;
-          g.add(o);
-        });
-        [[-0.44, 0.3, 0.4], [0.03, 0.34, -0.15], [0.46, 0.22, -0.5], [-0.1, -0.34, 0.2]].forEach(([a, b, r], j) => {
-          const o = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 0.3), hm);
-          o.position.set(a, b, 0.03 + j * 0.003);
-          o.rotation.z = r + (i % 2) * 0.25;
-          o.renderOrder = 8;
-          g.add(o);
-        });
-        g.position.set(x, 1.48, z);
-        g.rotation.y = n;
-        S.add(g);
+      FX.pm = T.press.map((map) => new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false, opacity: 0, color: 0xa9b4bc }));
+      GLASS.forEach(([x, z, a], i) => {
+        const o = new THREE.Mesh(new THREE.PlaneGeometry(1.14, 1.05), FX.pm[i % 4]);
+        o.position.set(x - Math.sin(a) * 0.035, 1.49, z - Math.cos(a) * 0.035);
+        o.position.x = x + Math.sin(a) * 0.035;
+        o.position.z = z + Math.cos(a) * 0.035;
+        o.rotation.y = a;
+        o.scale.x = i % 3 === 1 ? -1 : 1;
+        o.renderOrder = 7;
+        S.add(o);
       });
       S.visible = false;
       A.grp.add(S);
@@ -767,9 +778,12 @@ FEAR.add(
       W.rails.position.z = W.rails.scale.z = 0;
       W.rails.scale.z = 1;
       SH.tail.visible = false;
-      SH.win.forEach((w) => (w.lit.material.opacity = w.bk.material.opacity = w.fc.material.opacity = 0));
+      SH.win.forEach((w) => w.lit.material.color.setRGB(0, 0, 0));
+      unpress();
       SH.head(1);
       SH.cone.material.opacity = 0.16;
+      SH.lan.color.setHex(0xffb060);
+      SH.lan.distance = 9;
       ORDER.forEach((k) => i > WHEN[k] && A.done.add(k));
       // συνέχεια στη μέση: όσα έγιναν σε βαγόνι που έχει ήδη περάσει δεν ξαναγίνονται
       if (i === 1) [["lesson", 95], ["open", 95], ["coach", 88], ["glimpse", 70]].forEach(([k, z]) => PL.z - OZ < z && A.done.add(k));
@@ -881,15 +895,9 @@ FEAR.add(
       }
       if (i === 6 && G.quiet) G.qt += i === 6 ? dt : 0;
       if (G.slam) {
-        const t = (G.slam += dt),
-          k = Math.min(1, t / 0.09);
-        FX.win.visible = t < 2.6;
-        FX.win.children.forEach((g) => {
-          const s = 0.9 + 0.1 * k;
-          g.scale.set(s, s, 1);
-          // και μετά γλιστρούν προς τα κάτω, όλοι μαζί
-          g.position.y = 1.48 - 1.35 * ss(1.3, 2.6, t) ** 2;
-        });
+        const t = (G.slam += dt);
+        if (t < 3.1) press(t);
+        else if (!G.unp) (G.unp = true), (G.car = null), unpress();
         F.mood = "off";
         if (t > 3 && G.hk) (G.hk = false), (G.quiet = false), LVL.keys.add("engine-key"), snd9("latch", 0.9, 0, -4, true);
         if (t > 3) G.quiet = false;
@@ -1056,12 +1064,31 @@ FEAR.add(
         // ο φακός της κάμερας κλείνει αργά πάνω στο τελευταίο βαγόνι
         G.zm = Math.min(1, (G.zm || 0) + dt / 4.2);
         SH.win.forEach((w, n) => {
-          const u = ss(0, 0.9, t - 12.6 - n * 0.8);
-          if (u > 0 && u - 0.0001 < 1 && once("win" + n)) snd9("latch", 0.5 + n * 0.06, A.px - 6, A.pz + 8);
-          w.lit.material.opacity = u;
-          w.bk.material.opacity = u * (1 - ss(0, 0.25, t - 18.6));
-          w.fc.material.opacity = ss(0, 0.25, t - 18.6);
+          const u = ss(0, 1.1, t - 12.6 - n * 0.8),
+            r = R[n];
+          if (u > 0 && once("win" + n)) snd9("latch", 0.5 + n * 0.06, A.px - 6, A.pz + 8);
+          w.lit.material.color.setRGB(0.5 * u, 0.27 * u, 0.085 * u);
+          if (!r.show) {
+            // ο καθένας στο δικό του παράθυρο, με την πλάτη, σε άνισο ύψος
+            r.show = true;
+            r.p = "";
+            pose(r, "stand");
+            r.b.look();
+            w.c.updateMatrixWorld(true);
+            lk.set(-2.2 - (n % 2) * 0.12, [0.02, -0.1, 0.08, -0.07, -0.02, 0.05][n], w.z + [0.1, -0.16, 0.05, 0.2, -0.08, -0.14][n]);
+            w.c.localToWorld(lk);
+            r.g.position.set(lk.x, lk.y, lk.z - OZ);
+            r.g.visible = true;
+          }
+          // γυρίζουν όλοι μαζί, αργά και χωρίς ήχο, προς εσένα
+          r.g.rotation.y = Math.atan2(A.px - r.g.position.x, A.pz - r.g.position.z) + PI * 0.9 * (1 - ss(18.1, 19.1, t)) * (n % 2 ? 1 : -1);
         });
+        // και τότε μόνο, ένα ψυχρό φως απ' έξω δείχνει ότι δεν έχουν πρόσωπο
+        SH.win[0].c.localToWorld(lk.set(-7.5, 2.2, 0));
+        SH.lan.position.set(lk.x, lk.y, lk.z - OZ);
+        SH.lan.color.setHex(0x9db4d0);
+        SH.lan.distance = 22;
+        SH.lan.intensity = 2.6 * ss(18.3, 19.3, t);
         if (t > 18.6 && once("faces")) snd9("breathAll", 1);
       }
       if (t > 21.4) {
@@ -1076,7 +1103,7 @@ FEAR.add(
       // στο τέλος η κάμερα κοιτά ακριβώς το τελευταίο βαγόνι, και κλείνει το κάδρο
       if (F.on && LVL.on && LVL.id === "siberia" && LVL.outro && G.zm > 0) {
         const k = G.zm * G.zm * (3 - 2 * G.zm),
-          f = 70 * Math.pow(4.6 / 70, k);
+          f = 70 * Math.pow(3.9 / 70, k);
         cam.fov = f;
         lk.set(SH.last.x, SH.last.y, SH.last.z + OZ);
         G.cq = G.cq || new THREE.Quaternion();
@@ -1147,7 +1174,7 @@ FEAR.add(
         LVL.veil = 0;
         LVL.lights = 1;
         W.g && (W.g.visible = W.snow.visible = false);
-        (R || []).forEach((r) => (r.g.visible = false));
+        (R || []).forEach((r) => ((r.show = false), r.g.rotation.set(0, 0, 0), (r.g.position.y = 0), (r.g.visible = false)));
         B && (B.g.visible = false);
         SIB.cut.value = -1e5;
         $("fade").style.transition = "";

@@ -10,15 +10,19 @@
 
   // ---- Κοινά κομμάτια του βαγονιού ----
   // λάμπα οροφής: μπρούντζινη ροζέτα με γυάλινο καμπανάκι. Τη σβήνει και την ανάβει ο σκηνοθέτης (js/31b-scares.js, lampList)
+  // k 0: νεκρή. Από βαγόνι σε βαγόνι ανάβουν λιγότερες, πιο αχνά και πιο κρύα
   const lamp = (g, x, z, top, k, c) => {
     cyl(g, 0.16, 0.2, 0.05, M.brass, x, top - 0.02, z, 0, 0, 14);
     cyl(g, 0.02, 0.02, 0.14, M.brass, x, top - 0.1, z, 0, 0, 6);
-    const b = quiet(add(g, new THREE.SphereGeometry(0.1, 12, 8), KIT.mats().bulb, x, top - 0.22, z));
+    const b = quiet(add(g, new THREE.SphereGeometry(0.1, 12, 8), k ? KIT.mats().bulb : M.bulbOff, x, top - 0.22, z));
     b.scale.y = 0.8;
     cyl(g, 0.115, 0.07, 0.07, M.brass, x, top - 0.16, z, 0, 0, 12);
-    glow(g, x, top - 0.24, z, 1.2, 0xffa850, 0.5);
-    return light(g, c || 0xffb469, k || 1, 10, x, top - 0.42, z);
+    if (!k) return null;
+    glow(g, x, top - 0.24, z, 1.1, c || 0xffa850, 0.2 + 0.28 * k);
+    return light(g, c || 0xffb469, k, 10, x, top - 0.42, z);
   };
+  // η νύχτα που μπαίνει από τα παράθυρα: γαλάζιο, χαμηλά. Σβήνει κι αυτή στη σήραγγα
+  const night = (g, x, z, k) => light(g, 0x5c86d0, k || 0.55, 6.5, x, 1.45, z);
   // πάνω από κάθε πόρτα: η διαδρομή ως τη γέφυρα (λαμπάκια που σβήνουν ένα ένα) και το σήμα της σήραγγας
   const board = (g, x, y, z, ry) => {
     const q = new THREE.Group();
@@ -122,8 +126,13 @@
       if (o.bare) return;
       // κουρτίνες: πτυχές από μισούς κυλίνδρους, άλλες ανοιχτές, άλλες μισόκλειστες
       rod(g, V(x + inn * 0.15, hi + 0.03, w - W / 2 - 0.12), V(x + inn * 0.15, hi + 0.03, w + W / 2 + 0.12), 0.012, M.brass, 5);
-      const R = KIT.rnd(i * 13 + z0 * 7 + s);
+      const R = KIT.rnd(i * 13 + z0 * 7 + s),
+        worn = o.worn || 0;
+      // χιόνι που μπήκε από τις χαραμάδες
+      if (worn > 2 && R() < worn * 0.2) add(g, SIB.snowGeo(i), M.snow, x + inn * 0.16, -0.01, w + (R() - 0.5) * 0.5, 0, PI / 2).scale.set(0.55 + R() * 0.3, 0.14 + R() * 0.1, 0.3);
+      if (worn > 1 && R() < worn * 0.14) B(g, 0.03, 0.14, W * 0.9, M.wood, x + inn * 0.14, 0.5 + R() * 0.2, w, 0.25 + R() * 0.3); // πηχάκι που ξεκόλλησε
       [-1, 1].forEach((e) => {
+        if (R() < worn * 0.17) return; // κουρτίνα που λείπει
         const n = 3 + ((R() * 3) | 0);
         for (let k = 0; k < n; k++) cyl(g, 0.026 + R() * 0.012, 0.036 + R() * 0.016, hi - lo + 0.08, M.curtain, x + inn * 0.15, (lo + hi) / 2 - 0.03, w + e * (W / 2 + 0.06 - k * 0.062), 0, 0, 5, true);
       });
@@ -435,8 +444,8 @@
       add(g, geo, M.coal);
       const lump = new THREE.DodecahedronGeometry(0.13, 0);
       for (let k = 0; k < 26; k++) add(g, lump, M.coal, s.x0 + R() * w, 0.05, R() < 0.5 ? s.z0 - R() * 0.16 : s.z1 + R() * 0.16, R() * 3, R() * 3, 0).scale.setScalar(0.4 + R() * 0.8);
-      const sn = add(g, new THREE.SphereGeometry(1, 12, 6, 0, 6.3, 0, 1.4), M.snow, (s.x0 + s.x1) / 2, s.h - 0.16, (s.z0 + s.z1) / 2);
-      sn.scale.set(w * 0.28, 0.24, d * 0.3);
+      const sn = add(g, SIB.snowGeo(i), M.snow, (s.x0 + s.x1) / 2, s.h - 0.16, (s.z0 + s.z1) / 2);
+      sn.scale.set(w * 0.36, 0.24, d * 0.42);
     },
     firebox(g, s) {
       const z = s.z1,
@@ -482,7 +491,7 @@
         add(g, new THREE.SphereGeometry(0.3, 16, 8, 0, 6.3, 0, 1.6), M.iron, x, 0.32, z).scale.y = 0.6;
         cyl(g, 0.31, 0.31, 0.05, M.rust, x, 0.32, z, 0, 0, 16);
       }
-      add(g, new THREE.SphereGeometry(0.42, 10, 5, 0, 6.3, 0, 1.5), M.snow, x + 0.1, -0.02, z + 0.25).scale.set(1, 0.3, 1.2);
+      add(g, SIB.snowGeo(i), M.snow, x + 0.05, -0.01, z + 0.35, 0, PI / 2).scale.set(0.62, 0.16, 0.45);
     },
     skylight(g, s) {
       // φεγγίτης: από κάτω φως, και κάποιοι που κάθονται ακίνητοι
@@ -561,8 +570,9 @@
       end(q, -2.6, 2.6, 110, 0, 1.2, -1, { bare: true, plain: true });
       B(q, 1.2, 2.1, 0.08, M.dark, 0, 1.05, 110);
       ceil(q, 0, 2.6, 96, 110);
-      lamp(q, 0, 100.2, 2.95, 1.05);
-      lamp(q, 0, 106.4, 2.95, 0.5);
+      lamp(q, 0, 100.2, 2.95, 0.85);
+      lamp(q, 0, 106.4, 2.95, 0.42);
+      night(q, 2.1, 98.6, 0.4);
       // δίχτυ και σχοινιά στον τοίχο, ρόδες σκόνης στο πάτωμα
       for (let i = 0; i < 9; i++) rod(q, V(-2.5, 1.05 + i * 0.11, 100.6), V(-2.5, 1.05 + i * 0.11, 102.4), 0.007, M.sack, 3), i < 9 && rod(q, V(-2.5, 1.0, 100.7 + i * 0.2), V(-2.5, 1.95, 100.7 + i * 0.2), 0.007, M.sack, 3);
       bag(q, 2.1, 0, 98.9, 0.7, 0.5, 0.42, M.dark, 1.4);
@@ -574,12 +584,14 @@
       const CW = swept(7, 75.1, 93.3).map((_, i) => 77.7 + 2.6 * i).slice(0, 6).concat([75.1]).sort((a, b) => a - b);
       bellows(q, -1.2, 1.2, 94, 96);
       floor(q, -2.6, 2.6, 74, 94, 0, 1.25);
-      side(q, -2.6, -1, 74, 94, CW, { rack: true });
-      side(q, 2.6, 1, 74, 94, CW, { rack: true });
+      side(q, -2.6, -1, 74, 94, CW, { rack: true, worn: 1 });
+      side(q, 2.6, 1, 74, 94, CW, { rack: true, worn: 1 });
       end(q, -2.6, 2.6, 94, 0, 1.4, -1, { bare: true, see: true });
       end(q, -2.6, 2.6, 74, 0, 1.4, 1);
       ceil(q, 0, 2.6, 74, 94);
-      [77.7, 84.2, 92.4].forEach((z) => lamp(q, 0, z, 2.95, 1.05));
+      [[77.7, 0.42], [84.2, 0], [92.4, 0.8]].forEach(([z, k]) => lamp(q, 0, z, 2.95, k, 0xf2b070));
+      night(q, -2.1, 85.5);
+      night(q, 2.1, 80.3);
       auto("coach", "g1", "coach", -1);
       auto("coach", "coach", "g2", -1);
       bellows(q, -1.2, 2.6, 72, 74);
@@ -594,12 +606,14 @@
       const DW = [0, 1, 2, 3, 4].map((i) => 33 + 3.4 * i);
       bellows(q, -1.2, 2.6, 50, 52, 2.6);
       floor(q, -2.6, 2.6, 30, 50, 0, 1.3);
-      side(q, -2.6, -1, 30, 50, DW, { ww: 1.7 });
-      side(q, 2.6, 1, 30, 50, DW, { ww: 1.7 });
+      side(q, -2.6, -1, 30, 50, DW, { ww: 1.7, worn: 3 });
+      side(q, 2.6, 1, 30, 50, DW, { ww: 1.7, worn: 3 });
       end(q, -2.6, 2.6, 50, 0, 1.4, -1);
       end(q, -2.6, 2.6, 30, 0, 1.4, 1);
       ceil(q, 0, 2.6, 30, 50, true);
-      [34.6, 40, 45.4].forEach((z) => lamp(q, 0, z, 2.95, 1.05, 0xffaa5c));
+      [[34.6, 0.5], [40, 0], [45.4, 0.55]].forEach(([z, k]) => lamp(q, 0, z, 2.95, k, 0xd8b48a));
+      night(q, -2.1, 40);
+      night(q, 2.1, 36.4, 0.45);
       auto("dining", "g3", "dining", -1);
       auto("dining", "dining", "g4", -1);
       bellows(q, -1.2, 2.6, 28, 30, 2.6);
@@ -615,8 +629,9 @@
       B(q, 1.3, 2.1, 0.12, M.dark, 1.7, 1.05, 18.03);
       [0.5, 1.2].forEach((y) => B(q, 1.5, 0.1, 0.07, M.iron, 1.7, y + 0.2, 18.11)); // η μπροστινή πόρτα είναι αμπαρωμένη
       ceil(q, 0, 2.6, 18, 28);
-      lamp(q, 0, 25, 2.95, 1);
-      lamp(q, 0.9, 20.6, 2.95, 0.85);
+      lamp(q, 0, 25, 2.95, 0);
+      lamp(q, 0.9, 20.6, 2.95, 0.6, 0xb8c0bc);
+      night(q, 2.1, 23.6, 0.6);
       auto("galley", "g4", "galley", -1);
       ladder(q, 0, 19, PI, 0, 2.86);
       B(q, 1.0, 0.06, 1.0, M.iron, 0, 2.8, 18.75);
@@ -639,8 +654,9 @@
         [-1, 1].forEach((s) => rod(g, V(40 + s * 1.95, 0.21, p.z0 + 0.3), V(40 + s * 1.95, 0.21, p.z1 - 0.3), 0.018, M.iron, 5));
         for (let k = 0; k < 15; k++) {
           const s = R() < 0.5 ? -1 : 1,
-            m = add(g, new THREE.SphereGeometry(1, 10, 5, 0, 6.3, 0, 1.5), M.snow, 40 + s * (0.9 + R() * 1.0), -0.03, p.z0 + 0.8 + R() * (p.z1 - p.z0 - 1.6));
-          m.scale.set(0.35 + R() * 0.5, 0.05 + R() * 0.1, 0.6 + R() * 1.2);
+            m = add(g, SIB.snowGeo(k + n), M.snow, 40 + s * (1.15 + R() * 0.75), -0.012, p.z0 + 0.8 + R() * (p.z1 - p.z0 - 1.6));
+          m.rotation.y = PI / 2 + (R() - 0.5) * 0.5;
+          m.scale.set(0.5 + R() * 1.1, 0.07 + R() * 0.1, 0.35 + R() * 0.4);
           m.castShadow = false;
         }
         // κίτρινη άκρη πριν από κάθε κενό: εδώ πηδάς
@@ -684,8 +700,8 @@
     const z1 = z0 + 20,
       px = cx + 0.4;
     floor(g, cx - 2.6, cx + 2.6, z0, z1, cx + 1.5, 1.0);
-    side(g, cx + 2.6, 1, z0, z1, swept(8, z0, z1));
-    side(g, cx - 2.6, -1, z0, z1, [0, 1, 2, 3].map((k) => z0 + 2.5 + 5 * k));
+    side(g, cx + 2.6, 1, z0, z1, swept(8, z0, z1), { worn: blind ? 4 : 2 });
+    side(g, cx - 2.6, -1, z0, z1, [0, 1, 2, 3].map((k) => z0 + 2.5 + 5 * k), { worn: blind ? 4 : 2 });
     if (blind) [z0, z1].forEach((z) => (B(g, 5.2, 2.95, 0.1, M.wood, cx, 1.47, z), B(g, 5.2, 0.95, 0.14, M.green, cx, 0.47, z)));
     else end(g, cx - 2.6, cx + 2.6, z1, cx + 1.5, 1.4, -1, { bare: true }), end(g, cx - 2.6, cx + 2.6, z0, cx + 1.5, 1.4, 1, { bare: true });
     if (blind) board(g, cx + 1.5, 2.5, z0 + 0.09, 0), board(g, cx + 1.5, 2.5, z1 - 0.09, PI);
@@ -712,9 +728,11 @@
     });
     seg(a, z1);
     rod(g, V(cx + 2.48, 1.02, z0 + 0.4), V(cx + 2.48, 1.02, z1 - 0.4), 0.018, M.brass, 6);
-    [z0 + 3.4, z0 + 10, z0 + 16.6].forEach((z) => lamp(g, cx + 1.5, z, 2.78, 0.85));
+    (blind ? [[3.4, 0.4], [10, 0], [16.6, 0]] : [[3.4, 0.5], [10, 0], [16.6, 0.5]]).forEach(([z, k]) => lamp(g, cx + 1.5, z0 + z, 2.78, k, blind ? 0xa4b6c4 : 0xe0b27c));
+    [5, 14].forEach((z) => night(g, cx + 2.1, z0 + z, blind ? 0.75 : 0.5));
     for (let k = 0; k < 4; k++) {
-      lamp(g, cx - 1.2, z0 + 2.5 + 5 * k, 2.88, 0.55, 0xffa050);
+      lamp(g, cx - 1.2, z0 + 2.5 + 5 * k, 2.88, blind ? (k === 1 ? 0.3 : 0) : k % 2 ? 0.34 : 0.26, blind ? 0xa4b6c4 : 0xe0a870);
+      if (blind) night(g, cx - 2.1, z0 + 2.5 + 5 * k, 0.45);
       // τραπεζάκι κάτω από το παράθυρο
       B(g, 0.5, 0.035, 0.7, M.wood, cx - 2.3, 0.78, z0 + 2.5 + 5 * k);
       rod(g, V(cx - 2.1, 0.0, z0 + 2.5 + 5 * k), V(cx - 2.1, 0.77, z0 + 2.5 + 5 * k), 0.02, M.brass, 6);
@@ -749,7 +767,7 @@
     B(g, 0.05, 0.4, 20, M.body, 2.68, 2.22, 40);
     [0.9, 2.05].forEach((y) => B(g, 0.02, 0.025, 20, M.brass, 2.715, y, 40));
     const R = KIT.rnd(18);
-    for (let i = 0; i < 9; i++) add(g, new THREE.SphereGeometry(1, 8, 5, 0, 6.3, 0, 1.5), M.snow, 4.3 + R() * 0.2, -0.02, 29 + i * 2.6).scale.set(0.24, 0.1, 0.5 + R() * 0.6);
+    for (let i = 0; i < 9; i++) add(g, SIB.snowGeo(i), M.snow, 4.35 + R() * 0.1, -0.01, 29 + i * 2.6, 0, PI / 2).scale.set(0.5 + R() * 0.6, 0.11, 0.22);
   };
 
   // ---- Ταχυδρομείο, τέντερ, μηχανή ----
@@ -762,8 +780,10 @@
     end(g, -2.6, 2.6, -4, 0, 1.4, 1, { bare: true, see: true });
     B(g, 5.2, 2.95, 0.1, M.wood, 0, 1.47, 10);
     ceil(g, 0, 2.6, -4, 10);
-    lamp(g, 0, 7.4, 2.95, 0.8);
-    lamp(g, 0, 0.6, 2.95, 0.95);
+    lamp(g, 0, 7.4, 2.95, 0);
+    lamp(g, 0, 0.6, 2.95, 0.6, 0x9fb2c2);
+    night(g, 2.1, 7.4, 0.6);
+    night(g, -2.1, -1.4, 0.5);
     ladder(g, 0, 8.8, 0, 0, 2.9);
     glow(g, 0, 2.75, 9, 1, 0x9ab4d8, 0.35);
     // το κλειδί κρέμεται σε γάντζο από την οροφή, πάνω από τον διάδρομο
@@ -943,37 +963,55 @@
       z = 11,
       a = 0;
     SH.win = [];
+    const wallT = canvas(128, 96, (x, w, h) => {
+      const g = x.createRadialGradient(w * 0.5, h * 0.3, 4, w * 0.5, h * 0.45, 74);
+      g.addColorStop(0, "#fff");
+      g.addColorStop(0.5, "#9a9a9a");
+      g.addColorStop(1, "#2a2a2a");
+      x.fillStyle = g;
+      x.fillRect(0, 0, w, h);
+    });
+    SH.frostM = new THREE.MeshBasicMaterial({ map: SIB.T().pane, color: 0x232a33, transparent: true, depthWrite: false, fog: false });
+    // πλευρά με έξι ανοίγματα, δάπεδο, οροφή, και χωρίσματα ανάμεσα
+    const shell6 = (c, l) => {
+      const L = l - 1,
+        P = (y0, y1, z0, z1) => B(c, 0.1, y1 - y0, z1 - z0, M.body, -2.6, (y0 + y1) / 2, (z0 + z1) / 2);
+      P(-0.05, 0.94, -L / 2, L / 2);
+      P(1.96, 2.45, -L / 2, L / 2);
+      for (let i = 0; i <= 6; i++) {
+        const z0 = i ? -5.4 + (i - 1) * 2.16 + 0.65 : -L / 2,
+          z1 = i < 6 ? -5.4 + i * 2.16 - 0.65 : L / 2;
+        P(0.94, 1.96, z0, z1);
+        quiet(B(c, 1.25, 2.4, 0.06, M.dim, -1.95, 1.2, (z0 + z1) / 2));
+      }
+      B(c, 3.9, 2.5, L, M.body, 0.65, 1.2, 0);
+      B(c, 1.3, 0.1, L, M.body, -1.95, 2.42, 0);
+    };
     SH.blindM = new THREE.MeshBasicMaterial({ color: 0x020407, fog: false });
     for (let k = 0; k < 6; k++) {
       const c = new THREE.Group(),
         l = 15;
       x -= (Math.sin(a) * l) / 2;
       z += (Math.cos(a) * l) / 2;
-      B(c, 5.2, 2.5, l - 1, M.body, 0, 1.2, 0);
+      if (k < 5) B(c, 5.2, 2.5, l - 1, M.body, 0, 1.2, 0);
+      else shell6(c, l);
       B(c, 5.0, 0.5, l - 1, M.roofM, 0, 2.65, 0);
       B(c, 4.2, 0.3, l - 1.1, M.snow, 0, 2.98, 0);
       B(c, 3, 0.9, l - 2.5, M.black, 0, -0.5, 0);
       B(c, 5.24, 0.05, l - 1, M.brass, 0, 0.72, 0);
       for (let i = 0; i < 6; i++) {
         const wz = -5.4 + i * 2.16;
-        quiet(B(c, 5.26, 1.02, 1.3, SH.blindM, 0, 1.45, wz));
-        if (k < 5) continue;
-        // το φως, η πλάτη κάποιου, και το πρόσωπο που θα γυρίσει. Ξεκινούν σβηστά
-        const u = new THREE.Group(),
-          pl = (m, o) => quiet(add(u, new THREE.PlaneGeometry(1.24, 0.96), m, 0, 0, o)),
-          uv = (o) => { const t = o.geometry.attributes.uv; for (let e = 0; e < 4; e++) t.setX(e, (t.getX(e) + (i % 4)) / 4); return o; },
-          m = (map) => new THREE.MeshBasicMaterial({ map, transparent: true, opacity: 0, depthWrite: false, fog: false });
-        const lit = pl(new THREE.MeshBasicMaterial({ color: new THREE.Color(0.62, 0.3, 0.085), transparent: true, opacity: 0, fog: false }), 0),
-          bk = uv(pl(m(SIB.T().back), 0.015)),
-          fc = uv(pl(m(SIB.T().blank), 0.03));
-        [bk, fc].forEach((o) => ((o.renderOrder = 6), o.scale.set(0.92, 1.05, 1)));
-        lit.renderOrder = 5;
-        u.position.set(-2.66, 1.45, wz);
-        u.rotation.y = -PI / 2;
-        dyn(u);
-        u.userData.dyn = true;
-        c.add(u);
-        SH.win.push({ lit, bk, fc });
+        if (k < 5) {
+          quiet(B(c, 5.26, 1.02, 1.3, SH.blindM, 0, 1.45, wz));
+          continue;
+        }
+        // κάθε παράθυρο δικό του κουπέ: πίσω τοίχος που φέγγει αχνά, και πάχνη στο τζάμι
+        const lit = quiet(add(c, new THREE.PlaneGeometry(2.0, 1.5), new THREE.MeshBasicMaterial({ map: wallT, color: 0x000000, fog: false }), -1.45, 1.5, wz, 0, -PI / 2)),
+          fr = quiet(add(c, new THREE.PlaneGeometry(1.32, 1.04), SH.frostM, -2.66, 1.45, wz, 0, -PI / 2));
+        fr.renderOrder = 6;
+        if (i % 2) fr.scale.x = -1;
+        lit.userData.dyn = fr.userData.dyn = true;
+        SH.win.push({ lit, c, z: wz });
       }
       c.position.set(x, 0, z);
       c.rotation.y = -a;
