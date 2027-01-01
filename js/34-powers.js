@@ -13,7 +13,7 @@
 // Ο υπόλοιπος κώδικας ρωτά μόνο:
 //   POW.wd(dt)      ο χρόνος του κόσμου: 0 όσο ο Priest τον έχει σταματήσει
 //   POW.safe(g)     αυτός ο εχθρός δεν μπορεί να αγγίξει τώρα τον παίκτη (χρόνος, φωτιά ανάμεσά τους, διαταγή, άλμα)
-//   POW.caught()    τον έπιασαν: true αν ο Butcher άντεξε      POW.hp(v)  πόση ζωή κόβει ένα χτύπημα v (0-1 των 100)
+//   POW.caught()    τον έπιασαν: true αν άντεξε      POW.hp(v)  πόση ζωή κόβει ένα χτύπημα v (0-1 των 100)
 //   POW.mercy(g)    το πρώτο πιάσιμο που θα τον σκότωνε: true αν τον έσωσε ο Θάνατος (μία φορά για κάθε παίκτη, στο σπίτι του Πόλου)
 //   POW.hold        true όσο κρατά εκείνη η σκηνή: ο παίκτης δεν κινείται   POW.left()  πόσο μένει ακόμη ο φύλακας
 //   POW.heal(v)     πόση ζωή δίνει πίσω ένα v                   POW.life   η ζωή του: 100, Butcher 200, Mythic Butcher 250
@@ -53,7 +53,8 @@ const POW = (() => {
   let E = {};
   const OZ = 400,
     hyp = Math.hypot,
-    S = { N, M, eff, life: 100, form: "", key: "", on: 0, cd: 0, cdMax: 1, stop: false, order: 0, grace: 0, wound: 0, stag: 0, fast: false, two: false, air: false, oil: [], burn: 0, flee: 0, gone: false, scared: false, hid: [], log: [], mer: 0, mt: 0, hold: false };
+    TOUCH = 0.9, // πόσο από τα 100 κόβει το άγγιγμα ενός τέρατος
+    S = { N, M, eff, lv: 0, quick: 1, life: 100, form: "", key: "", on: 0, cd: 0, cdMax: 1, stop: false, order: 0, grace: 0, wound: 0, stag: 0, fast: false, two: false, air: false, oil: [], burn: 0, flee: 0, gone: false, scared: false, hid: [], log: [], mer: 0, mt: 0, hold: false };
   const house = () => !INT.on && !PRI.on,
     yard = () => INT.on && !LVL.on;
 
@@ -182,21 +183,23 @@ const POW = (() => {
   S.wd = (dt) => (S.stop ? 0 : S.hold ? dt * pace(S.mt) : dt);
 
   // ==== BUTCHER ====
-  S.hp = (v) => (S.two ? (v * E.hurt * 100) / E.life : v);
+  S.hp = (v) => (v * (E.hurt || 1) * 100) / S.life;
   S.heal = (v) => (v * 100) / S.life;
-  // Τον έπιασαν: είναι χτύπημα 100. Αν του μένει ζωή μένει όρθιος· οι κακοί σαστίζουν για λίγο και μπορεί να φύγει.
+  // Τον έπιασαν: το άγγιγμα κόβει 90 από τη ζωή, σε όλους και πάντα, ακόμη και όταν τον σώζει ο Θάνατος (απόφαση του Πέτρου, 1/1/2027·
+  // πριν έκοβε 100, και μόνο ο Butcher άντεχε). Αν του μένει ζωή μένει όρθιος· οι κακοί σαστίζουν για λίγο και μπορεί να φύγει.
   S.caught = (g) => {
     if (S.scared) return true; // ο Θάνατος είναι ήδη εδώ
-    if (!S.two || hurt + S.hp(1) > 0.9999) return S.mercy(g);
-    hurt += S.hp(1);
-    S.grace = E.grace;
+    if (S.mercy(g)) return true;
+    if (hurt + S.hp(TOUCH) > 0.9999) return false;
+    hurt += S.hp(TOUCH);
+    S.grace = N.chasapis.grace;
     hud();
     snd(210, 0.5, "sawtooth", 0.4, -130);
     snd(58, 0.7, "triangle", 0.7, -25);
     noise(0.25, 0.3);
     return true;
   };
-  S.pace = () => (S.fast ? E.k : S.two ? E.slow : 1);
+  S.pace = () => (S.fast ? E.k : S.two ? E.slow : 1) * S.quick;
 
   // ==== GENERAL: η διαταγή ====
   // Ποιον κυνηγούν τώρα τα τέρατα του σπιτιού: τον αληθινό, ή την πόρτα απ' όπου έφυγε.
@@ -673,7 +676,7 @@ const POW = (() => {
     scareT = Math.max(scareT, 20);
     blackT = Math.max(blackT, 14);
     dr.t = Math.max(dr.t, 14);
-    hurt = Math.min(hurt, 0.5);
+    hurt = Math.max(Math.min(hurt, 0.9), Math.min(0.9, hurt + S.hp(TOUCH))); // το άγγιγμα κόβει, αλλά αυτή τη φορά μένει πάντα κάτι
     seen = 0;
     S.scared = true;
     S.gone = false;
@@ -1200,20 +1203,23 @@ const POW = (() => {
     }
     const k = hero(),
       form = window.SG_FORM ? SG_FORM.now() : "";
-    if (form !== S.form) {
+    if (form !== S.form || GROW.of(form) !== S.lv) {
       // άλλαξε εμφάνιση στη μέση: η δύναμη που έτρεχε κόβεται, και η αναμονή της συνεχίζει να μετρά, όποιον κι αν φορέσει
       const was = S.key && (S.on > 0 || S.jump) ? E.cd : 0;
       clear();
       if (was) rest(was);
       S.form = form;
       S.key = k;
-      E = eff(form);
+      S.lv = GROW.of(form);
+      S.quick = GROW.pace(form);
+      E = GROW.lift(form, eff(form));
       S.two = k === "chasapis";
       S.life = E.life || 100;
       if (k === "shade" && body() && DEATH.load) DEATH.load(); // το σώμα του κατεβαίνει μόνο για όποιον το χρειάζεται
       hvLast = -1;
     }
     mercyTick(dt);
+    if (S.grace > 0) S.grace -= dt;
     if (k !== "shade" && (DH.on || late.length)) deathTick(dt), smokeTick(dt), lateTick();
     if (!k) return (S.cd = Math.max(0, S.cd - dt)), void (bKey && paint());
     if (AMB.on || yard()) {
@@ -1224,7 +1230,6 @@ const POW = (() => {
     if (S.on > 0 && (S.on -= dt) <= 0) end();
     else if (S.on <= 0 && S.cd > 0 && !S.jump) S.cd = Math.max(0, S.cd - dt);
     if (S.order > 0) S.order = Math.max(0, S.order - dt);
-    if (S.grace > 0) S.grace -= dt;
     if (S.stag > 0) S.stag -= dt;
     if (S.shot) fling(dt);
     if (k === "shade") {

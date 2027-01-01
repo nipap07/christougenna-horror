@@ -84,6 +84,7 @@ const PASSCODE = (() => {
       lv: map(PLACE, obj({ best: PTS, last: PTS, games: int(0, 1e6), done: bool, stars: int(0, 20), pc: num(0, 100), md: int(0, 7), tm: num(0, 1e6), pb: PTS, pstars: int(0, 20), pmd: int(0, 7), ptm: num(0, 1e6) }), 12),
       run: map(PLACE, obj({ t: num(0, 1e7), old: bool, h: bool, s: bool, pw: bool }, ["t"]), 12),
       mercy: int(0, 1), way: int(0, 1), // η χάρη του Θανάτου και ο δείκτης διαφυγής δόθηκαν (js/34c-first.js)
+      gx: map(ID, PTS, 30), gl: map(ID, int(1, 7), 30), // αναβάθμιση των παικτών (js/33b1-grow.js)
       won: list(WORD, 30), esc: list(WORD, 30), fav: WORD, skin: map(ID, WORD, 30),
       road: obj({
         v: int(0, 99), pts: PTS, seen: PTS, from: PTS,

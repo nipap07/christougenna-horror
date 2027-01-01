@@ -2478,6 +2478,157 @@ button .lkI .ic {
   width: 44px;
   height: 44px;
 }
+/* αναβάθμιση: πινακάκι δεξιά, και ο ήρωας ανάμεσα (js/33b1-grow.js) */
+#hCv {
+  transition: transform 0.35s ease;
+}
+#home.gwO #hCv {
+  transform: translateX(calc(-50% - 20 * var(--vw))) scale(0.86);
+  transform-origin: 50% 100%;
+}
+.gw {
+  position: fixed;
+  top: 50%;
+  right: calc(18px + var(--sar));
+  display: flex;
+  flex-direction: column;
+  gap: calc(2.6 * var(--vh));
+  width: calc(24 * var(--vw));
+  min-width: 200px;
+  max-width: 250px;
+  padding: calc(4 * var(--vh)) 16px;
+  transform: translateY(-50%);
+  background: linear-gradient(180deg, rgba(34, 14, 16, 0.94), rgba(9, 6, 9, 0.94));
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.6);
+}
+.gwT {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.gwT em {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 46px;
+  height: 46px;
+  font: 400 1.8rem / 1 var(--title);
+  color: #1b0d08;
+  background: linear-gradient(180deg, var(--gold-hi), #b98a35);
+  border-radius: 50%;
+  box-shadow: 0 0 0 3px rgba(0, 0, 0, 0.6), 0 0 0 4px var(--gold);
+}
+.gwT span {
+  display: flex;
+  flex: 1;
+  gap: 3px;
+}
+.gwT span i {
+  flex: 1;
+  height: 12px;
+  background: rgba(255, 240, 210, 0.12);
+  transform: skewX(-14deg);
+}
+.gwT span i.on {
+  background: linear-gradient(180deg, var(--gold-hi), #b98a35);
+}
+.gw ul {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.gw li {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 34px;
+  padding: 0 10px;
+  font-size: 1.1rem;
+  color: var(--ink);
+  background: rgba(0, 0, 0, 0.38);
+  border-radius: 5px;
+}
+.gw li .ic {
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  color: #cfe6f2;
+}
+.gw li b {
+  margin-left: auto;
+  font-weight: 600;
+}
+.gw li .i-next {
+  width: 11px;
+  height: 11px;
+  color: var(--dim);
+}
+.gw li u {
+  min-width: 46px;
+  text-align: right;
+  text-decoration: none;
+  color: var(--gold-hi);
+}
+.gwB {
+  position: relative;
+  height: 24px;
+  overflow: hidden;
+  background: rgba(0, 0, 0, 0.55);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.gwB s {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, #a8651f, #6b3a10);
+  transform: scaleX(var(--x));
+  transform-origin: left;
+}
+.gwB span {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 0.92rem;
+  color: var(--ink);
+}
+.gwB .ic {
+  width: 13px;
+  height: 13px;
+  margin: 0;
+  color: var(--gold-hi);
+}
+.gw .gwU {
+  width: 100%;
+  min-height: 48px;
+}
+.gw .gwU:disabled {
+  opacity: 0.45;
+}
+.gw.go .gwU {
+  color: #1b0d08;
+  background: linear-gradient(180deg, var(--gold-hi), #b98a35);
+  border-color: var(--gold-hi);
+  box-shadow: 0 0 22px rgba(240, 190, 90, 0.45);
+}
+.gw.go .gwU .ic {
+  color: inherit;
+}
+.gw.new .gwT em {
+  animation: gwN 0.5s ease-out;
+}
+@keyframes gwN {
+  40% {
+    transform: scale(1.35);
+  }
+}
 /* οι εμφανίσεις του */
 .hK > .hN {
   margin: auto 0 12px;

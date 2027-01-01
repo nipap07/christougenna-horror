@@ -23,7 +23,7 @@ const PHONES = [[568, 320, 0], [667, 375, 0], [736, 414, 0], [812, 375, 62], [84
     var BUILT=(q)=>{for(let i=0;i<40&&!q.done;i++)NPC.one(q);return q.done};
     var FACE=()=>CAUGHT.scene.children.filter((o)=>o.type==='Group').length;
     var OV=()=>$('ov').style.display==='flex'`);
-  const house = "TK.s=14;lvl='down';climb=cPipe=falling=false;cPipe=false;jy=vy=0;hurt=0;PL.set(9,0,-12);WATCH.next=1e9;WATCH.on=false;WATCH.g.visible=false;";
+  const house = "TK.s=14;lvl='down';climb=cPipe=falling=false;cPipe=false;jy=vy=0;hurt=.5;PL.set(9,0,-12);WATCH.next=1e9;WATCH.on=false;WATCH.g.visible=false;";
   // περιμένει ώσπου να φανούν τα κουμπιά· σε πόση ώρα
   const wait = async () => { const t0 = G.clock.now; for (let i = 0; i < 300 && !G.ev("OV()"); i++) G.frame(); return (G.clock.now - t0) / 1000; };
   const retry = async () => { G.click("#go"); G.frame(); const r = G.J("[state,CAUGHT.on,FACE(),document.documentElement.classList.contains('caught'),scene.children.length,OV()]"); return r; };
