@@ -187,7 +187,6 @@ FEAR.add(
       if (r.p !== "sit" && r.p !== "sitTurn") (r.ry = r.g.rotation.y = a), r.b.look && r.b.look();
       else stare(r, A.px, A.pz);
     };
-    const SEATS = (c) => (c === "hall" ? HALL : SIB.SEAT[c]);
     // φέρνει τους οκτώ στο βαγόνι c, όπως τους είχε αφήσει
     const board = (c) => {
       if (G.car === c) return;
@@ -205,22 +204,31 @@ FEAR.add(
         if (K && s[5] !== undefined) stare(r, s[5], s[6]);
         else r.lx = undefined;
       }
+      eight = R.slice(0, 8).filter((r) => r.on);
+      hall = R.slice(8);
     };
-    const group = (c) => (c === "hall" ? R.slice(8) : G.car === c ? R.slice(0, 8).filter((r) => r.on) : []);
+    // όσοι είναι στο βαγόνι c· η λίστα φτιάχνεται μόνο όταν αλλάζουν βαγόνι
+    const NONE = [];
+    let eight = NONE,
+      hall = NONE;
+    const group = (c) => (c === "hall" ? hall : c && G.car === c ? eight : NONE);
     // σε ποιο βαγόνι με επιβάτες βρίσκεται ο παίκτης
-    const mine = () => ({ coach: "coach", corr: "hall", dining: "dining", corr2: "under" })[here()] || (/^c\d/.test(here()) ? "hall" : /^d\d/.test(here()) ? "under" : "");
+    const MINE = { coach: "coach", corr: "hall", dining: "dining", corr2: "under", c1: "hall", c2: "hall", c3: "hall", c4: "hall", d1: "under", d2: "under", d3: "under", d4: "under" },
+      mine = () => MINE[here()] || "";
+    // ποια βαγόνια φαίνονται από κάθε χώρο
+    const VIEW = { van: ["van", "coach"], g1: ["van", "coach"], coach: ["coach", "van", "sleep"], g2: ["coach", "sleep"], g3: ["sleep", "dining"], dining: ["dining", "sleep", "galley"], step: ["dining", "sleep", "galley"], g4: ["dining", "galley"], galley: ["dining", "galley"], back: ["sleep", "coach"], front: ["sleep", "dining"] };
     const crowd = (dt) => {
       const h = here(),
         a = area();
       if (a === "under") board("under");
       else if (a === "cars") {
-        if (["van", "g1", "coach"].includes(h)) board("coach");
-        else if (["g3", "dining", "step", "g4", "galley"].includes(h)) board("dining");
+        if (h === "van" || h === "g1" || h === "coach") board("coach");
+        else if (h === "g3" || h === "dining" || h === "step" || h === "g4" || h === "galley") board("dining");
         else if (h === "corr" && A.pz < 57) board("dining");
         else if (h === "corr" && A.pz > 67) board("coach");
       }
       const c = SH.car,
-        v = a !== "cars" ? [] : h === "van" || h === "g1" ? ["van", "coach"] : h === "coach" ? ["coach", "van", "sleep"] : h === "g2" ? ["coach", "sleep"] : h === "g3" ? ["sleep", "dining"] : h === "dining" || h === "step" ? ["dining", "sleep", "galley"] : h === "g4" || h === "galley" ? ["dining", "galley"] : ["sleep", A.pz > 62 ? "coach" : "dining"];
+        v = a !== "cars" ? NONE : VIEW[h] || (A.pz > 62 ? VIEW.back : VIEW.front);
       if (c) for (const k in c) c[k].visible = v.includes(k);
       R.forEach((r, i) => {
         const on = i > 7 ? a === "cars" && v.includes("sleep") : r.on && (a === "under" ? G.car === "under" : a === "cars" && v.includes(G.car));
@@ -380,6 +388,7 @@ FEAR.add(
     // το πρώτο μάθημα: πίσω από τα τζάμια, εκεί που δεν σε φτάνουν
     const lesson = (k) => {
       const L = group("coach");
+      if (L.length < 8) return;
       if (k === 1) L.slice(3).forEach((r) => (pose(r, "sitTurn"), stare(r, A.px, A.pz)));
       if (k === 2) place(L[1], 1.1, 91.2, 0, "stand"), place(L[2], -1.0, 91.0, 0, "stand");
       // κολλημένοι στα τζάμια, δεξιά και αριστερά από την πόρτα, κι ένας πίσω στον διάδρομο
@@ -738,6 +747,7 @@ FEAR.add(
     // ==== Η ΠΙΣΤΑ ====
     const ORDER = ["depart", "lesson", "open", "coach", "glimpse", "lap", "patrol", "table", "roof", "behind", "hush", "shock", "stoke", "come", "cabin", "steam", "b1", "b2", "run"],
       WHEN = { depart: 0, lesson: 1, open: 1, coach: 1, glimpse: 1, lap: 2, patrol: 2, table: 3, roof: 4, behind: 5, hush: 5, shock: 5, stoke: 6, come: 6, cabin: 7, steam: 8, b1: 9, b2: 10 };
+    const LEVER = ["throttle", "brake1", "brake2", "stop"]; // στόχοι 7 έως 10
     const init = (i) => {
       const s = F.from,
         ch = (LVL.objs[i] || LVL.objs[LVL.objs.length - 1]).ch;
@@ -761,8 +771,10 @@ FEAR.add(
       SH.head(1);
       SH.cone.material.opacity = 0.16;
       ORDER.forEach((k) => i > WHEN[k] && A.done.add(k));
-      const L = SH.lever;
-      [["throttle", 7], ["brake1", 8], ["brake2", 9], ["stop", 10]].forEach(([k, n]) => (L[k].rotation.x = i > n ? 0.75 : -0.55));
+      // συνέχεια στη μέση: όσα έγιναν σε βαγόνι που έχει ήδη περάσει δεν ξαναγίνονται
+      if (i === 1) [["lesson", 95], ["open", 95], ["coach", 88], ["glimpse", 70]].forEach(([k, z]) => PL.z - OZ < z && A.done.add(k));
+      LVL.folk.forEach((g, k) => (g.position.set(A.d.people[k].x, 0, A.d.people[k].z + OZ), (g.rotation.y = A.d.people[k].ry)));
+      LEVER.forEach((k, e) => (SH.lever[k].rotation.x = i > e + 7 ? 0.75 : -0.55));
       SH.fire.scale.setScalar(1);
       FX.key.visible = i < 2;
       FX.key2.visible = i < 6;
@@ -898,8 +910,9 @@ FEAR.add(
           if ((G.kn = (G.kn === undefined ? 3.5 : G.kn) - dt) <= 0) (G.kn = i > 8 ? 2.6 : 4.2), A.play("knock", 1, 0, -19.6, true), snd9("punch", 0.7, 0, -19.4);
         }
         const L = SH.lever;
-        [["throttle", 7], ["brake1", 8], ["brake2", 9], ["stop", 10]].forEach(([k, n]) => {
-          const to = i > n ? 0.75 : i === n ? mix(-0.55, 0.75, ss(0, LVL.objs[n].o.hold, held(n))) : -0.55;
+        LEVER.forEach((k, e) => {
+          const n = e + 7,
+            to = i > n ? 0.75 : i === n ? mix(-0.55, 0.75, ss(0, LVL.objs[n].o.hold, held(n))) : -0.55;
           L[k].rotation.x = mix(L[k].rotation.x, to, Math.min(1, dt * 9));
         });
         if (i === 8 && once("steam")) snd9("steamOut", 1, 0, -27);
@@ -1003,8 +1016,8 @@ FEAR.add(
         snd9("brake", 1, 0, -66);
         if (!q.g.visible || Z(q) < -58) put(q, -2.75, -58);
         G.zx = X(q);
-        if (!LVL.folk[0].visible) LVL.folk.forEach((g, i) => (g.position.set(5.2 + i * 0.9, -2.45, -60.5 - i * 0.5 + OZ), (g.rotation.y = -1.9 + i * 0.2)));
-        for (const m of LVL.doorM) m.a = m.a; // καμία πόρτα δεν κινείται πια
+        // οι δύο που σώθηκαν: κάτω στο χιόνι, δίπλα στη μηχανή
+        LVL.folk.forEach((g, i) => ((g.visible = true), g.position.set(-6.6 - i * 0.9, -2.45, -60.6 - i * 0.6 + OZ), (g.rotation.y = 2.2 + i * 0.25)));
       }
       F.mood = "off";
       INT.mv = false;

@@ -45,7 +45,7 @@ async function rules() {
   G = await at(4, 40, 96, { ex: 6 }); await G.run(3); const l = G.ev("SIB.state().left"); ok("χρόνος: συνεχίζει από όσο έμεινε", l < 4 && l > 2, l.toFixed(1));
   await G.run(8); ok("χρόνος: τελειώνει ➜ χάνει", G.ev("state") === "over" && has(G, "late") === 1, G.ev("state"));
   G.click("#go"); for (let i = 0; i < 60 && !G.ev("LVL.on && state === 'play'"); i++) await G.run(0.1); await G.run(0.5);
-  ok("χρόνος: ξανά από την αρχή του κεφαλαίου, με γεμάτο χρόνο", G.ev("LVL.i") === 4 && G.ev("SIB.state().left") > 270, G.ev("LVL.i") + ", " + G.ev("SIB.state().left").toFixed(0));
+  ok("χρόνος: ξανά από την αρχή του κεφαλαίου, με γεμάτο χρόνο", G.ev("LVL.i") === 4 && G.ev("SIB.state().left") > 225, G.ev("LVL.i") + ", " + G.ev("SIB.state().left").toFixed(0));
   { const g = await open("siberia"), stuck = []; let n = 0, s = 7; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
     for (const [id, x0, z0, x1, z1] of JSON.parse(g.ev("JSON.stringify(LVL.d.rooms.map((r)=>[r.id,r.x0,r.z0,r.x1,r.z1]))"))) for (let k = 0; k < 16; k++) {
       const x = x0 + rnd() * (x1 - x0), z = z0 + rnd() * (z1 - z0); if (!g.ev(`LVL.body(${x},${z})`)) continue; n++; let best = 0;

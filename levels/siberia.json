@@ -4,7 +4,7 @@
   "order": 5,
   "requires": "alaska",
   "goal": {"icon": "🚂", "title": "Σταμάτα το τρένο", "objective": "stop"},
-  "mechanic": {"type": "timer", "limit": 900, "chapter": [420, 270, 210], "warn": 4, "dark": 5},
+  "mechanic": {"type": "timer", "limit": 900, "chapter": [380, 230, 180], "warn": 4, "dark": 5},
   "bounds": {"x0": -6, "z0": -70, "x1": 74, "z1": 112},
   "nav": {"x0": -4, "z0": -70, "x1": 4, "z1": 11},
   "rooms": [
