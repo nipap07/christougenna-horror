@@ -40,12 +40,12 @@ const BEING = (() => {
   // Σκόνη ή χιόνι σε ό,τι κοιτά ψηλά, και μια λεπτή ακμή φωτός για να ξεχωρίζει η σιλουέτα στο σκοτάδι. Σε ένα σημείο για όλα.
   // Η βρομιά υπολογίζεται στη θέση πάνω στο σώμα (στάση Τ), άρα κινείται μαζί του και δεν θέλει υφή. grey: πόσο χάνει το χρώμα του (νεκρό δέρμα)
   const coat = (m, key, o, before, grey) => {
-    const u = { uRimB: { value: V(...o.rim) }, uDust: { value: new THREE.Vector4(...o.dust) }, uGrey: { value: new THREE.Vector4(...(grey || [1, 1, 1, 0])) }, uGrime: { value: o.grime == null ? 1 : o.grime } };
+    const u = { uRimB: { value: V(...o.rim) }, uDust: { value: new THREE.Vector4(...o.dust) }, uGrey: { value: new THREE.Vector4(...(grey || [1, 1, 1, 0])) }, uGrime: { value: o.grime == null ? 1 : o.grime }, uVein: { value: o.vein || 0 }, uTop: { value: o.top || 0 } }; // top: η πάχνη μόνο στους ώμους και στο κεφάλι, όχι σε ό,τι τυχαίνει να κοιτά ψηλά (ποδιά, πήχης)
     m.onBeforeCompile = (s, r) => {
       before && before(s, r);
       Object.assign(s.uniforms, u);
       s.vertexShader = "varying vec3 vOb;\n" + s.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\nvOb = position;");
-      s.fragmentShader = ("varying vec3 vOb;uniform vec3 uRimB;uniform vec4 uDust,uGrey;uniform float uGrime;\n" +
+      s.fragmentShader = ("varying vec3 vOb;uniform vec3 uRimB;uniform vec4 uDust,uGrey;uniform float uGrime,uVein,uTop;\n" +
         "float nB(vec3 p){vec3 i=floor(p),f=p-i;f=f*f*(3.-2.*f);vec4 h=fract(sin(vec4(0.,57.,113.,170.)+dot(i,vec3(1.,57.,113.)))*43758.5),g=fract(sin(vec4(1.,58.,114.,171.)+dot(i,vec3(1.,57.,113.)))*43758.5);vec4 m=mix(h,g,f.x);return mix(mix(m.x,m.y,f.y),mix(m.z,m.w,f.y),f.z);}\n" +
         s.fragmentShader)
         // Δύο αντίθετες κατευθύνσεις (χείλη, ραφές) μηδενίζονται σε ένα σημείο ανάμεσά τους, το σημείο βγαίνει «μη αριθμός» και η λάμψη το απλώνει σε
@@ -54,9 +54,14 @@ const BEING = (() => {
         .replace("#include <tonemapping_fragment>", "gl_FragColor.rgb = min(max(gl_FragColor.rgb, vec3(0.)), vec3(40.));\n#include <tonemapping_fragment>")
         .replace("#include <emissivemap_fragment>", `#include <emissivemap_fragment>
           float upB=(vec4(normal,0.)*viewMatrix).y,n1=nB(vOb*23.),n2=nB(vOb*vec3(150.,95.,150.));
+          // νεκρό, κέρινο δέρμα: αχνές φλέβες που φαίνονται από μέσα, μόνο όπου η τραχύτητα είναι αυτή του δέρματος (0,52)
+          float skB=uVein*step(abs(roughnessFactor-.52),.004);
+          if(skB>0.){vec3 q=vOb*vec3(34.,24.,34.)+2.2*n1;float a=1.-abs(2.*nB(q)-1.),b=1.-abs(2.*nB(q*2.1+7.)-1.);
+            diffuseColor.rgb*=mix(vec3(1.),vec3(.52,.62,.74),skB*(smoothstep(.86,1.,a)*.75+smoothstep(.9,1.,b)*.35)*smoothstep(.35,.7,nB(vOb*13.+3.)));
+            diffuseColor.rgb*=mix(1.,.86+.28*nB(vOb*60.),skB);}
           diffuseColor.rgb=mix(diffuseColor.rgb,dot(diffuseColor.rgb,vec3(.3,.59,.11))*uGrey.rgb,uGrey.a);
           diffuseColor.rgb*=mix(1.,.62+.5*n1+.34*(n2-.5),uGrime);
-          diffuseColor.rgb=mix(diffuseColor.rgb,uDust.rgb*(.55+.9*n2),uDust.a*smoothstep(.1,.95,upB)*smoothstep(.15,.7,n1*.65+n2*.5));
+          diffuseColor.rgb=mix(diffuseColor.rgb,uDust.rgb*(.55+.9*n2),uDust.a*(1.-.9*skB)*mix(1.,smoothstep(1.18,1.36,vOb.y)*smoothstep(.44,.24,abs(vOb.x)),uTop)*smoothstep(.1,.95,upB)*smoothstep(.15,.7,n1*.65+n2*.5));
           totalEmissiveRadiance+=uRimB*pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),3.2)*smoothstep(-.4,.9,upB);`);
     };
     m.customProgramCacheKey = () => "being-" + key;
@@ -149,7 +154,7 @@ const BEING = (() => {
   const HEADS = {};
   function blank(key, geo, eye) {
     if (HEADS[key]) return HEADS[key];
-    const P = geo.attributes.position, ix = geo.index.array, N = 34, UP = 9, LOW = 20, R = UP + LOW,
+    const P = geo.attributes.position, ix = geo.index.array, N = 38, UP = 9, LOW = 27, R = UP + LOW,
       C = V(0, eye[1] + 0.012, eye[2] - 0.088), y0 = eye[1] - 0.262, T = [];
     for (let i = 0; i < ix.length; i += 3) {
       const q = [0, 1, 2].map((k) => V(P.getX(ix[i + k]), P.getY(ix[i + k]), P.getZ(ix[i + k])));
@@ -187,7 +192,8 @@ const BEING = (() => {
       if (j >= UP) r[k] *= (1 - 0.2 * ss(eye[1] - 0.1, eye[1] - 0.128, y) * ss(-0.1, 0.6, cs)) * (1 - 0.3 * ss(eye[1] - 0.16, eye[1] - 0.215, y) * ss(-0.6, 0.3, cs));
       const v = from[k].clone().addScaledVector(dirs[k], r[k]), fr = v.z > C.z ? 1 : 0,
         dip = (s) => Math.exp(-(((v.x - s * 0.031) / 0.018) ** 2) - ((v.y - eye[1]) / 0.014) ** 2);
-      v.z += fr * (0.007 * Math.exp(-((v.x / 0.012) ** 2)) * ss(eye[1] + 0.015, eye[1] - 0.03, v.y) * ss(eye[1] - 0.066, eye[1] - 0.042, v.y) - 0.006 * (dip(1) + dip(-1)) + 0.005 * Math.exp(-((v.x / 0.03) ** 2) - ((v.y - eye[1] + 0.098) / 0.02) ** 2));
+      v.z += fr * (0.007 * Math.exp(-((v.x / 0.012) ** 2)) * ss(eye[1] + 0.015, eye[1] - 0.03, v.y) * ss(eye[1] - 0.066, eye[1] - 0.042, v.y) - 0.006 * (dip(1) + dip(-1)) + 0.005 * Math.exp(-((v.x / 0.03) ** 2) - ((v.y - eye[1] + 0.098) / 0.02) ** 2)
+        + Math.exp(-((v.x / 0.023) ** 4)) * (0.004 * Math.exp(-(((v.y - eye[1] + 0.071) / 0.014) ** 2)) - 0.008 * Math.exp(-(((v.y - eye[1] + 0.071) / 0.0075) ** 2))));
       pos.push(v.x, v.y, v.z);
       if (j < R - 1) { const a = k, b = j * N + ((i + 1) % N); idx.push(a, a + N, b, b, a + N, b + N); }
     }
@@ -202,10 +208,14 @@ const BEING = (() => {
   }
 
   // Κάτω από φούστα ή μακρύ παλτό το παντελόνι πάνω από το ύψος y δεν φαίνεται ποτέ: τα τρίγωνά του φεύγουν (κομμάτι 1 στο cut, js/02g-tones.js)
-  const trouser = (geo, y) => {
+  // και τα κρεμαστά (κομμάτι 3) περνούν από τους μηρούς στα δικά τους κόκαλα (flap)
+  const trouser = (geo, y, leg, flap) => {
     const g = new THREE.BufferGeometry(), C = geo.attributes.cut, P = geo.attributes.position, I = geo.index.array, L = [];
     for (const k in geo.attributes) g.setAttribute(k, geo.attributes[k]);
     for (let i = 0; i < I.length; i += 3) if (Math.floor(C.getX(I[i]) / 8 + 0.01) !== 1 || Math.min(P.getY(I[i]), P.getY(I[i + 1]), P.getY(I[i + 2])) < y) L.push(I[i], I[i + 1], I[i + 2]);
+    const S4 = geo.attributes.skinIndex.clone();
+    for (let i = 0; i < S4.count; i++) if (Math.floor(C.getX(i) / 8 + 0.01) === 3) for (let j = 0; j < 4; j++) { const k = leg.indexOf(S4.array[i * 4 + j]); if (k >= 0) S4.array[i * 4 + j] = flap[k]; }
+    g.setAttribute("skinIndex", S4);
     g.setIndex(L);
     return g;
   };
@@ -227,8 +237,15 @@ const BEING = (() => {
       return b;
     });
     K.inv = sk0.boneInverses;
+    // παλτό και φούστα έχουν δικό τους κόκαλο πάνω σε κάθε μηρό: όταν κάθεται, πλακώνει το ύφασμα πάνω στο πόδι αντί να φουσκώνει
+    const flaps = D.hem ? ["thigh_l", "thigh_r"].map((n) => {
+      const b = (B["flap" + n.slice(5)] = new THREE.Bone());
+      b.name = "flap" + n.slice(5);
+      B[n].add(b);
+      return b;
+    }) : [];
     // τα εργαλεία χτίζονται γύρω από το (0, 0, 0) και τα πηγαίνει εκεί το δικό τους κόκαλο
-    const sk = new THREE.Skeleton(sk0.bones.concat(more), sk0.boneInverses.concat(more.map(() => new THREE.Matrix4())));
+    const sk = new THREE.Skeleton(sk0.bones.concat(more, flaps), sk0.boneInverses.concat(more.map(() => new THREE.Matrix4()), flaps.map((b) => sk0.boneInverses[names.indexOf(b.parent.name)])));
     const H = { B, D, K, sk, id: (n) => sk.bones.findIndex((b) => b.name === n), hat: K.hat, x: K.x };
     let M = KEEP[D.key];
     if (!M) {
@@ -249,10 +266,10 @@ const BEING = (() => {
         for (const k in skin.attributes) q.setAttribute(k, skin.attributes[k]);
         q.setIndex(L);
         bg.skin(q, f);
-        bg.add(blank(D.b, skin, e), 0xffffff, 0.5, 0, (x, y, z) => { const a = ss(e[1] - 0.15, e[1] - 0.085, y), b = ss(e[1] - 0.19, e[1] - 0.24, y); return [[hd, a], [nk, (1 - a) * (1 - b)], [ch, (1 - a) * b]]; }, null, (x, y, z, c) => f(0, x, y, z, c));
+        bg.add(blank(D.b, skin, e), 0xffffff, 0.52, 0, (x, y, z) => { const a = ss(e[1] - 0.15, e[1] - 0.085, y), b = ss(e[1] - 0.19, e[1] - 0.24, y); return [[hd, a], [nk, (1 - a) * (1 - b)], [ch, (1 - a) * b]]; }, null, (x, y, z, c) => f(0, x, y, z, c));
       }
       D.hard && D.hard(bg, H);
-      M = KEEP[D.key] = { n: 0, T, geo: [D.hem ? trouser(on.all.geometry, D.hem) : on.all.geometry, bg.geo()], mat: [soft(D.look, on.all.material), hard(D.look)] };
+      M = KEEP[D.key] = { n: 0, T, geo: [D.hem ? trouser(on.all.geometry, D.hem, [H.id("thigh_l"), H.id("thigh_r")], [H.id("flap_l"), H.id("flap_r")]) : on.all.geometry, bg.geo()], mat: [soft(D.look, on.all.material), hard(D.look)] };
       if (!D.smooth) {
         const q = new THREE.BufferGeometry(), A = skin.attributes, c = new THREE.Color(), col = new Float32Array(A.position.count * 3), f = D.skin(H);
         for (const k in A) q.setAttribute(k, A[k]);
@@ -441,11 +458,11 @@ const BEING = (() => {
       }
       B.Head.quaternion.multiply(q1.setFromAxisAngle(X1, -br * 1.2));
     };
-    const tool = (s) => s.tool.forEach((q) => {
+    const tool = (s) => (B.flap_l && [B.flap_l, B.flap_r].forEach((b) => b.scale.set(1, 1, s.P.flat || 1)), s.tool.forEach((q) => {
       q.b.parent !== q.up && q.up.add(q.b);
       q.b.position.copy(q.p);
       q.b.scale.setScalar(q.s);
-    });
+    }));
     A.pose = (n, secs) => {
       const s = A.get(n);
       if (!s) return A;
@@ -966,13 +983,13 @@ const CANARY = (() => {
 // Λεία πρόσωπα: ούτε μάτια ούτε στόμα. Παλιά χειμωνιάτικα ρούχα, ο καθένας με δική του σιλουέτα.
 const RIDER = (() => {
   const { V, ss, n3, M4, cyl, ball, box, lathe, lin } = BEING,
-    LOOK = { name: "rider", rim: [0.022, 0.028, 0.038], dust: [0.16, 0.17, 0.19, 0], grime: 0.32, fade: [0.96, 1, 1.03, 0.3] };
+    LOOK = { name: "rider", rim: [0.022, 0.028, 0.038], dust: [0.2, 0.22, 0.25, 0.6], top: 1, grime: 0.6, vein: 1, fade: [0.93, 1, 1.07, 0.58] };
   const WHO = [
-    { b: "neos", tall: 1.75, coat: 0x33363b, pants: 0x23252a, boots: 0x14110f, st: 5, hat: "cap", c: 0x3a352d, scarf: 0x5a2f28, skin: [0.62, 0.5, 0.42] },
-    { b: "gynaika", tall: 1.63, coat: 0x3a2430, pants: 0x241a20, boots: 0x15100f, st: 5, hat: "kerchief", c: 0x6b2c2a, skirt: [0x2b2024, 0.34], skin: [0.66, 0.54, 0.47] },
+    { b: "neos", tall: 1.75, coat: 0x33363b, pants: 0x23252a, boots: 0x14110f, st: 5, hat: "cap", c: 0x3a352d, scarf: 0x4a302b, skin: [0.62, 0.5, 0.42] },
+    { b: "gynaika", tall: 1.63, coat: 0x3a2430, pants: 0x241a20, boots: 0x15100f, st: 5, hat: "kerchief", c: 0x54302e, skirt: [0x2b2024, 0.34], skin: [0.66, 0.54, 0.47] },
     { b: "geros", tall: 1.7, coat: 0x2d2a26, pants: 0x1f1d1b, boots: 0x12100e, st: 5, hat: "fur", c: 0x3b322a, skirt: [0x2d2a26, 0.52], skin: [0.58, 0.48, 0.42] },
     { b: "neos", tall: 1.79, coat: 0x434436, pants: 0x35372c, boots: 0x0f0d0c, st: 5, hat: "army", c: 0x3c3d30, skirt: [0x434436, 0.46], belt: 0x2a1a10, skin: [0.6, 0.49, 0.42] },
-    { b: "gynaika", tall: 1.66, coat: 0x46503f, pants: 0x241f1c, boots: 0x1a1210, st: 6, hat: "", hair: { c: 0x3a2418, st: "ponytail01" }, skirt: [0x2c2f38, 0.36], skin: [0.68, 0.56, 0.49] },
+    { b: "gynaika", tall: 1.66, coat: 0x46503f, pants: 0x241f1c, boots: 0x1a1210, st: 6, hat: "", hair: { c: 0x35302d, st: "ponytail01" }, skirt: [0x2c2f38, 0.36], skin: [0.68, 0.56, 0.49] },
     { b: "geros", tall: 1.76, coat: 0x23262e, pants: 0x1c1d22, boots: 0x0e0c0c, st: 5, hat: "fedora", c: 0x1d1e22, scarf: 0x6a675c, skirt: [0x23262e, 0.55], skin: [0.62, 0.52, 0.45] },
     { b: "gynaika", tall: 1.56, coat: 0x2a2620, pants: 0x1d1a18, boots: 0x12100e, st: 5, hat: "shawl", c: 0x4a4650, skirt: [0x201d1f, 0.3], skin: [0.6, 0.52, 0.47] },
     { b: "neos", tall: 1.83, coat: 0x4a3a26, pants: 0x2a2d33, boots: 0x1b1410, st: 4, hat: "beanie", c: 0x2b3a44, skin: [0.57, 0.45, 0.37] },
@@ -1025,9 +1042,11 @@ const RIDER = (() => {
           const far = Math.abs(x) > 0.3 ? 1 : 0, ax = Math.abs(x), fr = z > e[2] - 0.06 ? 1 - far : 0,
             s = Math.exp(-(((ax - 0.031) / 0.019) ** 2) - ((y - e[1]) / 0.015) ** 2) * fr, ch = Math.exp(-(((ax - 0.045) / 0.02) ** 2) - ((y - e[1] + 0.045) / 0.022) ** 2) * fr,
             neck = ss(e[1] - 0.105, e[1] - 0.16, y) * (1 - far);
-          c.setRGB(...w.skin).convertSRGBToLinear().multiplyScalar(0.74 * (1 - 0.42 * s) * (1 - 0.5 * neck) * (1 + 0.1 * (n3(x * 30, y * 30, z * 30) - 0.5)));
-          c.r *= 1 + 0.12 * ch + 0.08 * far;
-          return 0.56;
+          // κρύο γκριζόλευκο, λίγο διαφορετικό στον καθένα· σκιές σαν κλειστά βλέφαρα και ένα στόμα πατημένο κάτω από το δέρμα
+          const g = (w.skin[0] + w.skin[1] + w.skin[2]) / 3, lid = Math.exp(-(((ax - 0.031) / 0.021) ** 2) - ((y - e[1] + 0.002) / 0.013) ** 2) * fr,
+            mouth = Math.exp(-((x / 0.021) ** 4) - ((y - e[1] + 0.071) / 0.0085) ** 2) * fr;
+          c.setRGB(g * 1.05, g * 1.08, g * 1.09).convertSRGBToLinear().multiplyScalar(0.66 * (1 - 0.3 * s) * (1 - 0.62 * lid) * (1 - 0.34 * ch) * (1 - 0.62 * mouth) * (1 - 0.55 * neck) * (1 - 0.15 * far));
+          return 0.52;
         };
       },
       hard: (B, H) => {
@@ -1065,15 +1084,15 @@ const RIDER = (() => {
     FEET = { fl: { p: [0.12, 0.095, 0.36], k: [0.1, 0.4, 1] }, fr: { p: [-0.12, 0.095, 0.36], k: [-0.1, 0.4, 1] } },
     // k: πόσο πιο ψηλά ακουμπούν τα χέρια, πάνω από φούστα ή παλτό
     poses = (k) => ({
-      sit: Object.assign({ hip: [0, -0.405, -0.02], hr: [-0.06, 0, 0], sp: [0.1, 0, 0], hd: [0.16, 0, 0] }, LAP(0.105, 0.69 + k, 0.3 - k * 0.6), FEET),
+      sit: Object.assign({ flat: k ? 0.54 : 1, hip: [0, -0.405, -0.02], hr: [-0.06, 0, 0], sp: [0.1, 0, 0], hd: [0.16, 0, 0] }, LAP(0.105, 0.69 + k, 0.3 - k * 0.6), FEET),
       // το κεφάλι γυρισμένο εκεί που δεν γυρίζει άνθρωπος που κάθεται ήσυχος
-      sitTurn: Object.assign({ hip: [0, -0.405, -0.02], hr: [-0.06, 0, 0], sp: [0.06, 0.3, 0], hd: [0.02, 1.15, 0.16] }, LAP(0.105, 0.69 + k, 0.3 - k * 0.6), FEET),
+      sitTurn: Object.assign({ flat: k ? 0.54 : 1, hip: [0, -0.405, -0.02], hr: [-0.06, 0, 0], sp: [0.06, 0.3, 0], hd: [0.02, 1.15, 0.16] }, LAP(0.105, 0.69 + k, 0.3 - k * 0.6), FEET),
       stand: { sp: [0.04, 0, 0], hd: [0.1, 0, 0], r: { p: [-0.28, 0.8, 0.05], d: [0.02, -1, 0.06], t: [0.1, 0, 1], c: 0.3 }, l: { p: [0.28, 0.8, 0.05], d: [-0.02, -1, 0.06], t: [-0.1, 0, 1], c: 0.3 } },
       lean: { hip: [0, -0.03, -0.05], sp: [0.55, 0, 0.1], hd: [0.06, 0, 0.3], r: { p: [-0.27, 0.74, 0.3], d: [0, -1, 0.2], t: [0.2, 0, 1], c: 0.3 }, l: { p: [0.3, 0.72, 0.26], d: [0, -1, 0.2], t: [-0.2, 0, 1], c: 0.3 }, fl: { p: [0.11, 0.095, 0.08] }, fr: { p: [-0.11, 0.095, -0.1] } },
       reach: { hip: [0, -0.03, 0.04], sp: [0.26, 0.12, 0], hd: [0.04, 0, -0.16], r: { p: [-0.13, 1.38, 0.82], d: [0.08, 0.12, 1], t: [0.8, 0.6, 0], c: 0.14, e: [-0.4, -1, 0] }, l: { p: [0.18, 1.24, 0.72], d: [-0.1, 0.1, 1], t: [-0.7, 0.7, 0], c: 0.2, e: [0.8, -0.7, 0] }, fl: { p: [0.11, 0.095, 0.16] }, fr: { p: [-0.11, 0.11, -0.2], t: 0.3 } },
       walk: { sp: [0.06, 0, 0], hd: [0.08, 0, 0], r: { p: [-0.28, 0.8, 0.02], d: [0.02, -1, 0.06], t: [0.1, 0, 1], c: 0.3 }, l: { p: [0.28, 0.8, 0.06], d: [-0.02, -1, 0.06], t: [-0.1, 0, 1], c: 0.3 }, fl: { p: [0.1, 0.1, k ? 0.06 : 0.22], t: k ? 0 : -0.1 }, fr: { p: [-0.1, k ? 0.1 : 0.13, k ? -0.06 : -0.22], t: k ? 0.1 : 0.5 } },
     }),
-    POSES = poses(0), ROBED = poses(0.05);
+    POSES = poses(0), ROBED = poses(0.018);
   const make = (i) => {
     i = ((i | 0) % 8 + 8) % 8;
     const A = BEING.body(spec(i)) || BEING.stub(1.7);
@@ -1102,7 +1121,7 @@ const RIDER = (() => {
 // 2,25 μ. Παλτό ως τη γάμπα, πηλήκιο που του κρύβει τα μάτια, φανάρι στο αριστερό, διατρητικό στο δεξί.
 const CONDUCTOR = (() => {
   const { V, ss, n3, M4, cyl, ball, box, lathe, lin } = BEING,
-    LOOK = { name: "conductor", rim: [0.03, 0.036, 0.05], dust: [0.26, 0.29, 0.34, 0.35], grey: [0.95, 1, 1.05, 0.72], fade: [0.95, 1, 1.06, 0.45] },
+    LOOK = { name: "conductor", rim: [0.03, 0.036, 0.05], dust: [0.26, 0.29, 0.34, 0.35], grey: [0.9, 1, 1.08, 0.94], fade: [0.95, 1, 1.06, 0.45] },
     NAVY = 0x171b26, TALL = 2.25;
   const brass = (x, y, z, c) => c.multiplyScalar(0.5 + 0.8 * n3(x * 50, y * 50, z * 50));
   const spec = () => ({
@@ -1120,8 +1139,9 @@ const CONDUCTOR = (() => {
       const e = H.eye, glove = lin(0x14110f);
       return (k, x, y, z, c) => {
         if (Math.abs(x) > 0.5 * H.t) return c.copy(glove).multiplyScalar(0.6 + 0.8 * n3(x * 45, y * 45, z * 45)), 0.6;
-        const dark = ss(e[1] - 0.03, e[1] - 0.008, y);
-        c.setRGB(0.52, 0.54, 0.55).multiplyScalar((1 - 0.97 * dark) * (0.85 + 0.3 * n3(x * 40, y * 40, z * 40)));
+        // η σκιά του γείσου φτάνει ως τη μύτη· κάτω από το σαγόνι ξανασκοτεινιάζει μέσα στον γιακά
+        const dark = ss(e[1] - 0.064, e[1] - 0.03, y), under = ss(e[1] - 0.108, e[1] - 0.14, y), lip = Math.exp(-((x / 0.026) ** 4) - ((y - e[1] + 0.068) / 0.006) ** 2);
+        c.setRGB(0.25, 0.28, 0.3).multiplyScalar((1 - 0.985 * dark) * (1 - 0.86 * under) * (1 - 0.35 * lip) * (0.85 + 0.3 * n3(x * 40, y * 40, z * 40)));
         return 0.7;
       };
     },
