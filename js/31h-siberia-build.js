@@ -1093,6 +1093,15 @@
       const r = d.rooms.find((q) => (s.x0 + s.x1) / 2 > q.x0 && (s.x0 + s.x1) / 2 < q.x1 && (s.z0 + s.z1) / 2 > q.z0 && (s.z0 + s.z1) / 2 < q.z1);
       if (r && PROP[s.kind]) PROP[s.kind](r.area === "cars" ? SH.car[CAR[r.id] || "sleep"] : r.area === "engine" ? SH.eng[r.id === "mail" || r.id === "tender" ? r.id : "loco"] : L.area[r.area], s, i);
     });
+    // το μέσα της καμπίνας χωριστά: από το τέντερ δεν φαίνεται όσο η σιδερένια πόρτα είναι κλειστή
+    const cabin = Object.assign((SH.eng.cabin = new THREE.Group()), { userData: { zone: true } }),
+      bx = new THREE.Box3(),
+      z0 = (L.area.engine.add(cabin), L.area.engine.updateWorldMatrix(true, true), SH.eng.loco.getWorldPosition(new THREE.Vector3()).z);
+    SH.eng.loco.children.slice().forEach((o) => {
+      if (o.isLight) bx.min.copy(o.position), bx.max.copy(o.position), (bx.min.z += z0), (bx.max.z += z0);
+      else bx.setFromObject(o);
+      if (bx.min.z > z0 - 28.2 && bx.max.z < z0 - 19.95) cabin.add(o);
+    });
     // τα τζάμια είναι διάφανα και δεν τα ενώνει το js/40-speed.js: ένα σχήμα για κάθε βαγόνι
     Object.values(SH.car).concat(Object.values(SH.eng), L.area.under, L.area.roof).forEach((q) => {
       SPEED.fuse(q, (o) => o.material !== M.pane);

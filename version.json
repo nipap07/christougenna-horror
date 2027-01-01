@@ -1,5 +1,5 @@
 {
- "v": "7cfefcb001f7",
+ "v": "634015f18e25",
  "files": {
   "assets/fonts/barlow-condensed-600.woff2": "215a93c696f44203",
   "assets/fonts/fell-sc.woff2": "f0f85c4edd2c3dc6",
@@ -164,9 +164,9 @@
   "js/31d-greenland-build.js": "df1e1e44a96b2662",
   "js/31e-greenland.js": "cab34ba92fe1922a",
   "js/31f-rarity.js": "8c70a5313d352e7a",
-  "js/31h-siberia-build.js": "349ea4297b903818",
+  "js/31h-siberia-build.js": "4ab795d50726d678",
   "js/31h-siberia-look.js": "98f3d94b530f70b8",
-  "js/31h-siberia.js": "e6e8019a5441fe36",
+  "js/31h-siberia.js": "2c6eae4620f2e48b",
   "js/31i-beings.js": "9c5a40e6e4e97140",
   "js/31i-sounds.js": "4c0fcebbfb686056",
   "js/32-rewards.js": "77604d8782481dec",

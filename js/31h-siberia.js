@@ -230,15 +230,16 @@ FEAR.add(
       const c = SH.car,
         v = a !== "cars" ? NONE : VIEW[h] || (A.pz > 62 ? VIEW.back : VIEW.front);
       if (c) for (const k in c) c[k].visible = v.includes(k);
-      if (a === "engine" && !LVL.outro) {
-        const E = SH.eng;
-        E.mail.visible = h === "mail" || h === "g5" || h === "tender";
-        E.tender.visible = !(G.cold > 0) && h !== "left" && h !== "right" && h !== "nose";
-        E.loco.visible = h !== "mail";
-      }
-      W.inside(a === "under" || h === "mail" || h === "cab" || (a === "cars" && h !== "step"));
       const sx = Math.sin(camYaw),
         sz = Math.cos(camYaw);
+      if (a === "engine" && !LVL.outro) {
+        const E = SH.eng;
+        E.mail.visible = h === "mail" || ((h === "g5" || h === "tender") && sz > -0.72); // πίσω του ή μπροστά του, ποτέ και τα δύο μαζί
+        E.tender.visible = !(G.cold > 0) && h !== "left" && h !== "right" && h !== "nose";
+        E.loco.visible = h !== "mail" && !((h === "g5" || h === "tender") && sz > 0.72);
+        E.cabin.visible = E.loco.visible && h !== "nose" && ((h !== "g5" && h !== "tender") || Math.abs(SH.cabDoor.rotation.y) > 0.004);
+      }
+      W.inside(a === "under" || h === "mail" || h === "cab" || (a === "cars" && h !== "step"));
       R.forEach((r, i) => {
         // μόνο όποιος φαίνεται: στο βαγόνι του, ως 13 μέτρα, και όχι πίσω από την κάμερα
         let on = i > 7 ? a === "cars" && v.includes("sleep") : r.on && (a === "under" ? G.car === "under" : a === "cars" && v.includes(G.car));
