@@ -3,7 +3,7 @@
 // Χώροι (area): cars (τα πρώτα βαγόνια), roof (οι οροφές), under (η δεύτερη κλινάμαξα), engine (ταχυδρομείο, τέντερ, μηχανή).
 // Στα cars κάθε βαγόνι είναι δική του ομάδα (SIB.ship.car) και ζωγραφίζονται μόνο όσα φαίνονται από εκεί που στέκεσαι.
 (() => {
-  const { add, B, cyl, rod, V, sagRope, glow, quiet, light, dyn, sweep, ladder, sign, canvas } = SIB,
+  const { add, B, cyl, rod, V, sagRope, glow, quiet, light, dyn, sweep, sack, ladder, sign, canvas } = SIB,
     PI = Math.PI,
     SH = SIB.ship;
   let M = null;
@@ -75,7 +75,7 @@
     B(q, w, 0.15, 0.06, mat, 0, h - 0.075, 0);
     B(q, w, glass ? 0.78 : 1.0, 0.06, mat, 0, glass ? 0.39 : 0.5, 0);
     if (!glass) B(q, w, 0.3, 0.06, mat, 0, 1.78, 0);
-    const p = quiet(add(q, new THREE.PlaneGeometry(w - 0.24, glass ? 1.14 : 0.62), M.pane, 0, glass ? 1.34 : 1.32, 0));
+    const p = quiet(add(q, new THREE.PlaneGeometry(w - 0.24, glass ? 1.14 : 0.62), glass ? M.clear : M.pane, 0, glass ? 1.34 : 1.32, 0));
     p.renderOrder = 2;
     [-1, 1].forEach((s) => B(q, 0.03, 0.26, 0.05, M.brass, w / 2 - 0.1, 1.05, s * 0.045));
     SPEED.fuse(q);
@@ -261,15 +261,15 @@
         B(g, w - 0.06, 0.13, 0.45, M.plushG, x, 0.42, z + e * 0.28);
         cyl(g, 0.065, 0.065, w - 0.06, M.plushG, x, 0.42, z + e * 0.49, 0, PI / 2, 8);
         B(g, w - 0.06, 0.3, 0.4, M.dark, x, 0.2, z + e * 0.24);
-        B(g, w - 0.08, 0.72, 0.09, M.plushG, x, 0.86, z + e * 0.085, e * 0.07);
-        for (let k = 0; k < 3; k++) cyl(g, 0.04, 0.04, w - 0.1, M.plushG, x, 0.68 + k * 0.22, z + e * 0.13, 0, PI / 2, 7);
+        B(g, w - 0.08, 0.5, 0.09, M.plushG, x, 0.75, z + e * 0.085, e * 0.07);
+        for (let k = 0; k < 2; k++) cyl(g, 0.04, 0.04, w - 0.1, M.plushG, x, 0.66 + k * 0.22, z + e * 0.13, 0, PI / 2, 7);
       });
-      B(g, w, 0.07, 0.17, M.wood, x, 1.27, z);
-      B(g, 0.06, 1.24, 0.2, M.wood, a, 0.62, z);
+      B(g, w, 0.06, 0.17, M.wood, x, 1.02, z);
+      B(g, 0.06, 1.0, 0.2, M.wood, a, 0.5, z);
       B(g, 0.06, 0.62, 0.98, M.wood, a, 0.31, z);
       B(g, 0.07, 0.05, 1.0, M.dark, a, 0.64, z);
-      cyl(g, 0.022, 0.022, 0.2, M.brass, a + (s.x0 < 0 ? 0.05 : -0.05), 1.12, z, 0, 0, 6);
-      [-1, 1].forEach((e) => quiet(B(g, 0.34, 0.22, 0.012, M.linen, x + e * 0.35, 1.13, z + 0.135, 0.07)));
+      cyl(g, 0.022, 0.022, 0.2, M.brass, a + (s.x0 < 0 ? 0.05 : -0.05), 0.9, z, 0, 0, 6);
+      [-1, 1].forEach((e) => quiet(B(g, 0.34, 0.2, 0.012, M.linen, x + e * 0.35, 0.9, z + 0.135, 0.07)));
     },
     bunk(g, s, i) {
       const x = (s.x0 + s.x1) / 2,
@@ -385,13 +385,7 @@
       B(g, w, 2.0, 0.03, M.wood, x, 1.1, s.z1);
     },
     sacks(g, s) {
-      const R = KIT.rnd(7),
-        geo = new THREE.SphereGeometry(0.42, 14, 10);
-      [[0.35, 0.34, 0.5], [0.85, 0.36, 1.3], [0.4, 0.34, 2.1], [0.9, 0.3, 2.6], [0.55, 0.86, 0.9], [0.65, 0.84, 1.85]].forEach((p) => {
-        const m = add(g, geo, M.sack, s.x0 + p[0], p[1], s.z0 + p[2], (R() - 0.5) * 0.5, R() * 3, (R() - 0.5) * 0.5);
-        m.scale.set(1, 0.82 + R() * 0.2, 1.1);
-        cyl(g, 0.05, 0.12, 0.16, M.sack, s.x0 + p[0] + 0.08, p[1] + 0.38, s.z0 + p[2], 0.3, 0.2, 8);
-      });
+      [[0.35, 0.3, 0.5], [0.85, 0.32, 1.3], [0.4, 0.3, 2.1], [0.9, 0.28, 2.6], [0.55, 0.82, 0.9], [0.65, 0.8, 1.85]].forEach((p, i) => sack(g, s.x0 + p[0], p[1], s.z0 + p[2], 1.08, i * 1.7, ((i % 3) - 1) * 0.28));
     },
     maildesk(g, s) {
       const x = (s.x0 + s.x1) / 2,
@@ -408,8 +402,8 @@
       const R = KIT.rnd(i * 11 + 2),
         w = s.x1 - s.x0,
         d = s.z1 - s.z0,
-        nx = 12,
-        nz = 12,
+        nx = 20,
+        nz = 20,
         pos = [],
         uv = [],
         H = [];
@@ -419,12 +413,12 @@
             v = (b / nz) * 2 - 1,
             wl = (s.x0 < -2.5 && u < 0) || (s.x1 > 2.5 && u > 0) ? 0 : Math.abs(u) ** 2.4,
             k = Math.max(0, 1 - Math.max(wl, Math.abs(v) ** 2.4));
-          H.push([s.x0 + (w * a) / nx + (R() - 0.5) * 0.07, s.h * k ** 0.6 + (k > 0.05 ? (R() - 0.5) * 0.2 : -0.02), s.z0 + (d * b) / nz + (R() - 0.5) * 0.07]);
+          H.push([s.x0 + (w * a) / nx + (R() - 0.5) * 0.07, s.h * k ** 0.6 + (k > 0.05 ? (R() - 0.5) * 0.17 : -0.02), s.z0 + (d * b) / nz + (R() - 0.5) * 0.07]);
         }
       for (let b = 0; b < nz; b++)
         for (let a = 0; a < nx; a++) {
           const q = b * (nx + 1) + a;
-          [q, q + nx + 1, q + 1, q + 1, q + nx + 1, q + nx + 2].forEach((e) => (pos.push(...H[e]), uv.push(H[e][0] * 1.1, H[e][2] * 1.1 + H[e][1])));
+          [q, q + nx + 1, q + 1, q + 1, q + nx + 1, q + nx + 2].forEach((e) => (pos.push(...H[e]), uv.push(H[e][0] * 0.9 + H[e][1] * 0.6, H[e][2] * 0.9 + H[e][1] * 0.7)));
         }
       const geo = new THREE.BufferGeometry();
       geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
@@ -771,9 +765,7 @@
     add(g, new THREE.TorusGeometry(0.06, 0.012, 6, 14), M.brass, 0.2, 1.7, 0.1);
     [[-1.7, 3.6], [-1.9, 5.4], [1.9, 7.4], [1.9, 1.4], [-1.3, 7.6]].forEach(([x, z]) => {
       rod(g, V(x, 2.85, z), V(x, 2.2, z), 0.012, M.iron, 4);
-      const s = add(g, new THREE.SphereGeometry(0.3, 12, 9), M.sack, x, 1.72, z);
-      s.scale.set(0.8, 1.5, 0.8);
-      cyl(g, 0.05, 0.15, 0.2, M.sack, x, 2.16, z, 0, 0, 8);
+      sack(g, x, 1.84, z, 0.72, x * 3 + z, 0);
     });
     const mk = slide(g, Object.assign(D("mail", "g5"), { dir: -1 }), M.wood, true);
     L.doorM.push({ o: mk.o, leaf: mk.q.parent, lock: lockIcon(g, 0, 1.5, -3.86), a: 0, stay: true, move: (a) => mk.move(a * a * (3 - 2 * a)) });
@@ -1011,7 +1003,7 @@
     for (const k in AREA) {
       const q = (L.area[k] = new THREE.Group());
       q.name = "area-" + k;
-      q.userData.zone = true;
+      q.userData.zone = k !== "cars"; // τα βαγόνια του είναι μόνα τους ζώνες
       g.add(q);
       AREA[k](q, d, L);
     }

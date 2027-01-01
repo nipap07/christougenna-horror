@@ -4809,3 +4809,147 @@ html.caught .rdE .t {
   white-space: pre;
   pointer-events: none;
 }
+/* Σιβηρία: η σήραγγα που έρχεται (κύκλος που αδειάζει, πράσινος όταν είσαι ασφαλής), οι εικόνες του κανόνα, και η διαδρομή */
+#lvTun,
+#lvRoute {
+  display: none;
+  position: fixed;
+  z-index: 6;
+  left: 50%;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+#lvTun {
+  top: calc(70px + var(--sat));
+}
+#lvTun.on,
+#lvTun.teach {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+#lvTun i {
+  display: none;
+  position: absolute;
+  left: 0;
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+  background: conic-gradient(#ffc060 var(--k, 0deg), rgba(255, 192, 96, 0.16) 0);
+  -webkit-mask: radial-gradient(circle, transparent 24px, #000 25px);
+  mask: radial-gradient(circle, transparent 24px, #000 25px);
+}
+#lvTun b {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+  background: rgba(12, 9, 5, 0.72);
+}
+#lvTun.on i {
+  display: block;
+}
+#lvTun.on b {
+  display: flex;
+}
+#lvTun b .ic {
+  width: 30px;
+  height: 30px;
+  color: #ffdca0;
+}
+#lvTun.bad i {
+  background: conic-gradient(#ff6a4a var(--k, 0deg), rgba(255, 120, 90, 0.18) 0);
+}
+#lvTun.bad b .ic {
+  color: #ffb39c;
+}
+#lvTun.safe i {
+  background: conic-gradient(#7fd08b var(--k, 0deg), rgba(127, 208, 139, 0.2) 0);
+}
+#lvTun.safe b .ic {
+  color: #c4f2c9;
+}
+#lvTun s {
+  display: none;
+  position: relative;
+  align-items: center;
+  justify-content: center;
+  width: 50px;
+  height: 50px;
+  border-radius: 50%;
+  background: rgba(12, 9, 5, 0.72);
+  border: 1.5px solid rgba(255, 106, 74, 0.75);
+  text-decoration: none;
+}
+#lvTun.teach s {
+  display: flex;
+}
+#lvTun s.y {
+  border-color: rgba(127, 201, 139, 0.85);
+}
+#lvTun s > .ic {
+  width: 25px;
+  height: 25px;
+  color: #f1dfb4;
+}
+#lvTun s u {
+  position: absolute;
+  right: -5px;
+  bottom: -5px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #b8402a;
+}
+#lvTun s.y u {
+  background: #3f8a50;
+}
+#lvTun s u .ic {
+  width: 12px;
+  height: 12px;
+  color: #fff;
+}
+#lvRoute {
+  top: calc(52px + var(--sat));
+  align-items: center;
+  gap: 5px;
+  padding: 2px 8px;
+  border-radius: 9px;
+  background: rgba(8, 6, 4, 0.5);
+}
+#lvRoute.on {
+  display: flex;
+}
+#lvRoute b {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: rgba(255, 220, 160, 0.18);
+}
+#lvRoute b.on {
+  background: #ffc873;
+  box-shadow: 0 0 5px #ff9c3a;
+}
+#lvRoute .ic {
+  width: 15px;
+  height: 15px;
+  margin-left: 2px;
+  color: #c9a86a;
+}
+#lvRoute.bad b.on {
+  background: #ff7a50;
+  box-shadow: 0 0 5px #ff4a20;
+}
+#lvRoute.bad .ic {
+  color: #ff8a64;
+}
+html.lvOut #lvTun,
+html.lvOut #lvRoute {
+  display: none !important;
+}

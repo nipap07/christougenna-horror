@@ -268,18 +268,18 @@ const SIB = (() => {
       brass: K.brass,
       iron: std(0x2c3036, 0.5, 0.7),
       black: std(0x0b0c0e, 0.55, 0.5),
-      rust: K.rust,
+      rust: std(0x33211a, 0.65, 0.5),
       red: std(0x6a1712, 0.5, 0.2),
       plush: std(0x5a1a1c, 0.95),
       plushG: std(0x274a3a, 0.95),
       linen: std(0xa39c8c, 0.95),
       china: std(0xcfc9ba, 0.3),
       steel: std(0x6d747c, 0.35, 0.85),
-      sack: std(0x6a5a3e, 1),
+      sack: std(0x463a28, 1),
       paper: std(0xa89a78, 1),
       runner: std(0xffffff, 0.98),
       curtain: std(0x3c1012, 1, 0, { side: THREE.DoubleSide }),
-      coal: std(0xffffff, 0.45, 0.25),
+      coal: std(0xffffff, 0.42, 0.3, { flatShading: true }),
       snow: std(0xb4bfce, 1),
       ground: std(0x9aa6b6, 1),
       bed: std(0xffffff, 1),
@@ -288,6 +288,7 @@ const SIB = (() => {
       dial: std(0xffffff, 0.5, 0, { map: t.dial, emissive: 0xffffff, emissiveMap: t.dial, emissiveIntensity: 0.16 }),
       // τζάμι: πάχνη, και πίσω της περνά ο κόσμος
       pane: new THREE.MeshStandardMaterial({ map: t.pane, transparent: true, depthWrite: false, roughness: 0.25, metalness: 0, side: THREE.DoubleSide, emissive: 0x1a2430, emissiveIntensity: 0.5 }),
+      clear: new THREE.MeshStandardMaterial({ color: 0x8fa4b8, transparent: true, opacity: 0.1, depthWrite: false, roughness: 0.15, side: THREE.DoubleSide }), // τζάμι πόρτας: βλέπεις μέσα από αυτό
       lit: new THREE.MeshBasicMaterial({ color: new THREE.Color(1.35, 0.78, 0.34) }), // φωτισμένο παράθυρο, από μακριά
       dim: new THREE.MeshBasicMaterial({ color: 0x0c1016 }),
       bulb: new THREE.MeshBasicMaterial({ color: new THREE.Color(2.4, 1.5, 0.66), fog: false }),
@@ -303,13 +304,13 @@ const SIB = (() => {
     [M.plush, M.plushG].forEach((m) => ((m.map = t.plush), m.color.multiplyScalar(2.1)));
     if (typeof useTex === "function") {
       const use = (m, n, l, s) => (useTex(m, n, s || 1, s || 1, l), sharpTex(m, n));
-      use(M.wood, "floor", [0.95, 0.56, 0.34]);
-      use(M.dark, "floor", [0.42, 0.25, 0.17]);
-      use(M.floor, "floor", [0.5, 0.36, 0.27]);
+      use(M.wood, "floor", [0.46, 0.26, 0.165]);
+      use(M.dark, "floor", [0.2, 0.125, 0.09]);
+      use(M.floor, "floor", [0.3, 0.22, 0.17]);
       use(M.snow, "snow", [0.84, 0.94, 1.1], 0.26);
       use(M.ground, "snow", [0.62, 0.72, 0.9], 1);
-      useTex(M.iron, "pipe", 1, 1, 0.42);
-      useTex(M.black, "pipe", 1, 1, 0.17);
+      useTex(M.iron, "pipe", 1, 1, [0.3, 0.35, 0.42]);
+      useTex(M.black, "pipe", 1, 1, [0.12, 0.145, 0.18]);
       useTex(M.roofM, "pipe", 1, 1, [0.3, 0.34, 0.38]);
     }
     cutZ(M.ground);
@@ -344,8 +345,8 @@ const SIB = (() => {
         const za = z0 + ((z1 - z0) * k) / n,
           zb = z0 + ((z1 - z0) * (k + 1)) / n,
           q = [[a, za, u], [b, za, u1], [b, zb, u1], [a, zb, u]];
-        (s > 0 ? [0, 2, 1, 0, 3, 2] : [0, 1, 2, 0, 2, 3]).forEach((e) => (pos.push(q[e][0][0], q[e][0][1], q[e][1]), nor.push(nx, ny, 0), uv.push(q[e][1] / (tile || 2), q[e][2])));
-        void za;
+        (s > 0 ? [0, 1, 2, 0, 2, 3] : [0, 2, 1, 0, 3, 2]).forEach((e) => (pos.push(q[e][0][0], q[e][0][1], q[e][1]), nor.push(nx, ny, 0), uv.push(q[e][1] / (tile || 2), q[e][2])));
+        
       }
       u = u1;
     }
@@ -354,6 +355,30 @@ const SIB = (() => {
     geo.setAttribute("normal", new THREE.Float32BufferAttribute(nor, 3));
     geo.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
     return add(g, geo, m);
+  };
+  // σάκος από λινάτσα: ζάρες, βουλιαγμένη κοιλιά, δεμένος λαιμός
+  const SK = [];
+  const sack = (g, x, y, z, s, ry, tilt) => {
+    if (!SK.length)
+      for (let n = 0; n < 3; n++) {
+        const geo = new THREE.SphereGeometry(0.4, 18, 14),
+          p = geo.attributes.position;
+        for (let i = 0; i < p.count; i++) {
+          const a = p.getX(i),
+            b = p.getY(i),
+            c = p.getZ(i),
+            an = Math.atan2(c, a),
+            k = (b + 0.4) / 0.8,
+            w = 1 + 0.07 * Math.sin(an * 7 + n * 2 + b * 9) * k + 0.05 * Math.sin(an * 3 + n) + 0.05 * Math.sin(b * 22 + an * 2),
+            q = (k < 0.5 ? 1.08 : 1.08 - 0.75 * ((k - 0.5) * 2) ** 2.2) * w;
+          p.setXYZ(i, a * q * (1 + 0.16 * n), Math.max(-0.3, b * 1.05 + (k > 0.9 ? 0.12 : 0)), c * q);
+        }
+        geo.computeVertexNormals();
+        SK.push(geo);
+      }
+    const o = add(g, SK[Math.abs(Math.round(x * 7 + z * 5)) % 3], M.sack, x, y, z, tilt || 0, ry || 0, (tilt || 0) * 0.6);
+    o.scale.setScalar(s || 1);
+    return o;
   };
   // σκάλα τοίχου
   const ladder = (g, x, z, ry, y0, y1) => {
@@ -440,7 +465,7 @@ const SIB = (() => {
     const list = [];
     for (let i = 0; i < 46; i++) {
       const s = i % 2 ? 1 : -1,
-        x = s * (7.5 + R() * R() * 30),
+        x = s * (10.5 + R() * R() * 32),
         z = R() * L,
         h = 6.5 + R() * 6;
       for (let k = -2; k <= 1; k++) list.push([x, -0.3, z + k * L, h]);
@@ -519,7 +544,7 @@ const SIB = (() => {
     gorge(g);
     g.traverse((o) => (o.userData.dyn = true));
     // χιόνι που έρχεται καταπάνω: ένα σχήμα, όλη η κίνηση στην κάρτα γραφικών
-    const n = 1000,
+    const n = 2200,
       ps = new Float32Array(n * 3);
     for (let i = 0; i < n * 3; i++) ps[i] = R();
     const pg = new THREE.BufferGeometry();
@@ -533,8 +558,8 @@ const SIB = (() => {
         void main(){vec3 B=vec3(22.,10.,34.);vec3 p=mod(position*B+off*(.75+.5*fract(position.x*37.)),B)-B*.5+c;
         float i=step(in0.x,p.x)*step(p.x,in0.y)*step(in0.z,p.z)*step(p.z,in0.w);
         vec4 q=viewMatrix*vec4(p,1.);gl_Position=projectionMatrix*q;float d=-q.z;
-        a=(1.-i)*smoothstep(.6,2.4,d)*smoothstep(17.,7.,d)*step(fract(position.z*91.),k);gl_PointSize=px*(.035+.05*fract(position.y*53.))/max(.5,d);}`,
-      fragmentShader: `varying float a;void main(){vec2 p=gl_PointCoord-.5;float o=exp(-dot(p,p)*22.);if(a*o<.01)discard;gl_FragColor=vec4(vec3(.6,.7,.84)*.7,o*a*.7);}`,
+        a=(1.-i)*smoothstep(.6,2.4,d)*smoothstep(17.,7.,d)*step(fract(position.z*91.),k);gl_PointSize=px*(.03+.055*fract(position.y*53.))*(1.+.5*k)/max(.5,d);}`,
+      fragmentShader: `varying float a;void main(){vec2 p=gl_PointCoord-.5;float o=exp(-dot(p,p)*22.);if(a*o<.01)discard;gl_FragColor=vec4(vec3(.6,.7,.84)*.8,o*a*.85);}`,
     }));
     W.snow.frustumCulled = false;
     W.snow.renderOrder = 5;
@@ -666,6 +691,6 @@ const SIB = (() => {
   S.rider = (i) => (typeof RIDER !== "undefined" ? RIDER.make(i) : dummy(1.62 + (i % 4) * 0.06, 0.24));
   S.boss = () => (typeof CONDUCTOR !== "undefined" ? CONDUCTOR.make() : dummy(2.25, 0.3));
 
-  Object.assign(S, { T: textures, M: materials, add, B, cyl, rod, V, sagRope, glow, quiet, std, lin, light, dyn, sweep, ladder, sign, canvas, tunnelArt, bridgeArt, cutZ });
+  Object.assign(S, { T: textures, M: materials, add, B, cyl, rod, V, sagRope, glow, quiet, std, lin, light, dyn, sweep, sack, ladder, sign, canvas, tunnelArt, bridgeArt, cutZ });
   return S;
 })();

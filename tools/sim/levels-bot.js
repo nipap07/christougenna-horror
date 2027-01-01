@@ -66,6 +66,22 @@ const BOT = `var BOT = (() => {
     if (o.quiet && LVL.d.mechanic.type === "noise" && (cur || (typeof FEAR !== "undefined" && FEAR.hush)) && near && !(typeof FEAR !== "undefined" && FEAR.deaf(px, pz))) keys.KeyC = true;
     camYaw = Math.atan2(to[0] - px, to[1] - pz) + (o.wob ? Math.sin(B.n * 3.1) * Math.sqrt(o.wob) * 1.95 : 0);
     keys.KeyW = true;
+    if (LVL.d.mechanic.type === "timer") {
+      // Σιβηρία: σκυφτός έξω όταν έρχεται σήραγγα, άλμα πάνω από τα κενά, και κρύβεται από τον ελεγκτή (o.bold: όχι)
+      const G = SIB.state(), T = G.tun, out = LVL.here && (LVL.here.id === "step" || LVL.here.area === "roof"), f = LVL.foes[0], cell = LVL.here && /^[cd]\d$/.test(LVL.here.id);
+      if (out && T && !o.bold && ((T.ph === "warn" && T.t > 3.2) || T.ph === "dark")) keys.KeyC = true;
+      const sx = Math.sin(camYaw), sz = Math.cos(camYaw), H = LVL.d.holes.find((h) => { const x = px + sx * 0.55, z = pz + sz * 0.55; return x > h.x0 && x < h.x1 && z > h.z0 && z < h.z1 && !(pz > h.z0 && pz < h.z1); });
+      if (H && jy === 0 && !o.bold) vy = 7.2, jy = 0.001;
+      if (H || jy > 0) keys.KeyC = false;
+      if (G.b && !o.bold && cur && f.g.visible && !G.b.blind && !G.b.mute && LVL.here.area !== "engine") {
+        const fx = f.g.position.x, fz = f.g.position.z - 400, r = h(fx - px, fz - pz);
+        if (cell) { if (r < 9 && (h(px - LVL.here.x0 - 1.6, 0) < 0.5 || B.hid)) { B.hid = true; keys.KeyW = false; } else if (r < 9) keys.KeyW = true; else B.hid = false; }
+        else if (r < 9.5) {
+          const S = LVL.d.hides.filter((q) => LVL.body(q.x, q.z)).sort((a, b) => h(a.x - px, a.z - pz) - h(b.x - px, b.z - pz))[0];
+          if (S && h(S.x - px, S.z - pz) < 7) { const E = field(S.x, S.z, false); let c = E.at(px, pz), t2 = [S.x, S.z]; for (let k = 0; k < 6 && E.D[c] > 0; k++) { let m = c; for (const e of [c - 1, c + 1, c - E.W, c + E.W]) if (E.D[e] >= 0 && E.D[e] < E.D[m]) m = e; if (m === c) break; c = m; if (k > 0 && !line(E, px, pz, E.X(c), E.Z(c))) break; t2 = [E.X(c), E.Z(c)]; } camYaw = Math.atan2(t2[0] - px, t2[1] - pz); if (h(S.x - px, S.z - pz) < 0.6) keys.KeyW = false, keys.KeyC = true; }
+        }
+      }
+    }
     if (o.ice === "thumb") {
       const e = FEAR.log.filter((q) => q[1] === "warn" || q[1] === "found" || q[1] === "spare").pop(), a = e ? FEAR.t - e[0] : 99;
       STICK.y = a > 0.8 && a < 4.3 ? 0.55 + 0.08 * Math.sin(B.n * 5.3) + 0.03 * Math.sin(B.n * 13) : 1 - 0.04 * Math.abs(Math.sin(B.n * 7));
@@ -73,7 +89,7 @@ const BOT = `var BOT = (() => {
   };
   return B;
 })();`;
-const names = { lapland: "Lapland", iceland: "Iceland", greenland: "Greenland" };
+const names = { lapland: "Lapland", iceland: "Iceland", greenland: "Greenland", siberia: "Siberia" };
 async function open(id, store) {
   store = store || new Map();
   store.set("sg_test", "1"); // όλες οι πίστες ανοιχτές
