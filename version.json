@@ -1,5 +1,5 @@
 {
- "v": "178d227e8ff5",
+ "v": "17d76ab75b0b",
  "files": {
   "assets/fonts/barlow-condensed-600.woff2": "215a93c696f44203",
   "assets/fonts/fell-sc.woff2": "f0f85c4edd2c3dc6",
@@ -137,7 +137,7 @@
   "js/12f-doors.js": "199cc349f17fcd4d",
   "js/12g-workshop-zones.js": "3f15df9438186369",
   "js/13-tasks.js": "e0607ee1f4ce0372",
-  "js/13b-guide.js": "c51e02b5bb9acd3b",
+  "js/13b-guide.js": "2a201868f8493d9d",
   "js/13c-noletters.js": "ab550d0078093b99",
   "js/14-home-menu.js": "47c9d928708a76a6",
   "js/14b-players.js": "b6102eeae8b2ce97",
@@ -165,9 +165,9 @@
   "js/31e-greenland.js": "cab34ba92fe1922a",
   "js/31f-rarity.js": "8c70a5313d352e7a",
   "js/31g-alaska-look.js": "1c1ec6732301b0e8",
-  "js/31g1-alaska-build.js": "3079733161d54292",
+  "js/31g1-alaska-build.js": "52b6a29f85bc88b4",
   "js/31g2-alaska-rides.js": "ebc3ac05ddc81fca",
-  "js/31g3-alaska.js": "22d100aeb13ff67e",
+  "js/31g3-alaska.js": "e7d362f14ea3bc44",
   "js/31i-beings.js": "cea444f5b570059f",
   "js/31i-sounds.js": "4c0fcebbfb686056",
   "js/32-rewards.js": "087721e2a3679180",

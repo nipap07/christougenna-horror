@@ -43,7 +43,7 @@ const BOT = `var BOT = (() => {
         return;
       }
       keys.KeyA = keys.KeyD = false;
-      const PX = LVL.i === 10 && LVL.block.length && MINE.racks[3].lamp.to ? [1.4, -28.9] : [-1.4, -43.6]; // στην αναμονή: στο φως, όσο υπάρχει
+      const PX = LVL.i === 10 && LVL.block.length && !o.gate && MINE.racks[3].lamp.to ? [1.4, -28.9] : [-1.4, -43.6]; // στην αναμονή: στο φως, όσο υπάρχει
       const wait = cur && ((cur.o.hold && h(g.x - px, g.z - pz) < 0.8) || (cur.o.id === "lift" && LVL.block.length));
       if (wait && !(cur.o.id === "lift" && h(px - PX[0], pz - PX[1]) > 1.2)) {
         const f = LVL.foes.filter((f) => f.act && !f.stage && f.g.visible && f.un > 0.15).map((f) => [h(f.g.position.x - px, f.g.position.z - 400 - pz), f]).filter((q) => q[0] < 13).sort((a, b) => a[0] - b[0])[0];

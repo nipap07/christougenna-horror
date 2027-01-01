@@ -46,7 +46,7 @@ FEAR.add(
     cart: { hit: 0.24, beam: 0.22, run: 1.95 },
     lift: { time: 36, v: 3.1, two: 9, three: 22, hold: 0.8, beat: 0.75, pull: 0.17, hit: 0.24, rest: [1.6, 3] },
     // το κλουβί: πότε φτάνει την πρώτη φορά, πόσο διαρκεί η αναμονή ως τη δεύτερη, πότε μπαίνει ο καθένας και από πού
-    call: { come: 10.8, full: 12.8, hold: 1.0, wait: 40, in: [[1.5, -13.4, -39.5], [7, 7, -47.4], [12.5, 13.4, -39], [21, -13.4, -39.5], [31, 7, -47.4]], out: [3, 10, 18], burn: [21, 30, 35] },
+    call: { come: 10.8, full: 12.8, hold: 1.0, wait: 30, in: [[1.5, -13.4, -39.5], [8, 7, -47.4], [14, 13.4, -39], [21, -13.4, -39.5]], out: [3, 9, 15], burn: [12, 19, 30.5], dark: 6 }, // dark: πόση ώρα στο σκοτάδι ώσπου το βέλος να δείξει το ράφι
     air: { adit: [0.03, 0x0a0d12], gallery: [0.036, 0x0a0b0c], shaft: [0.026, 0x0a0a0b], ride: [0.04, 0x080706], top: [0.012, 0xffc4b4] },
     run: { way: { hall: [[-3, -47.7]], cage: [[-3, -47.7]] } },
   },
@@ -107,7 +107,8 @@ FEAR.add(
     // ---- Τι φωτίζεται ----
     // ευθεία χωρίς τοίχο ή ψηλό εμπόδιο· από χώρο σε χώρο μόνο μέσα από πόρτα
     const at = (x, z) => LVL.d.rooms.find((r) => x >= r.x0 && x <= r.x1 && z >= r.z0 && z <= r.z1);
-    const sight = (ax, az, bx, bz) => {
+    // bare: μόνο οι τοίχοι μετρούν, όχι τα εμπόδια (για ό,τι ζωγραφίζεται)
+    const sight = (ax, az, bx, bz, bare) => {
       const n = Math.ceil(hyp(bx - ax, bz - az) / 0.3);
       let was = at(ax, az);
       for (let i = 1; i <= n; i++) {
@@ -116,12 +117,56 @@ FEAR.add(
           r = at(x, z);
         if (!r) return false;
         if (r !== was) {
-          if (!LVL.d.doors.some((o) => (!o.locked || LVL.open.has(o.locked)) && hyp(x - o.x, z - o.z) < o.w / 2 + 0.25)) return false;
+          if (!LVL.d.doors.some((o) => (!o.locked || LVL.open.has(o.locked)) && hyp(x - o.x, z - o.z) < o.w / 2 + (bare ? 0.6 : 0.25))) return false;
           was = r;
         }
-        for (const s of LVL.d.solids) if (!s.off && s.h > 1.5 && s.kind !== "bars" && x > s.x0 && x < s.x1 && z > s.z0 && z < s.z1) return false;
+        if (!bare) for (const s of LVL.d.solids) if (!s.off && s.h > 1.5 && s.kind !== "bars" && x > s.x0 && x < s.x1 && z > s.z0 && z < s.z1) return false;
       }
       return true;
+    };
+    // Φαίνεται το σημείο από τα μάτια του ή από την κάμερα; Με περιθώριο δεξιά και αριστερά, ώστε τίποτα να μη σκάει μπροστά του.
+    const shows = (x, z, m) => {
+      const cx = cam.position.x,
+        cz = cam.position.z - OZ,
+        a = Math.atan2(x - A.px, z - A.pz),
+        ox = Math.cos(a) * m,
+        oz = -Math.sin(a) * m;
+      for (const k of [0, 1, -1]) if (sight(A.px, A.pz, x + ox * k, z + oz * k, true) || (at(cx, cz) && sight(cx, cz, x + ox * k, z + oz * k, true))) return true;
+      return false;
+    };
+    // Ποιοι χώροι ζωγραφίζονται: ο δικός του, και όσοι φαίνονται μέσα από πόρτες που βλέπει. Ό,τι είναι πίσω από πέτρα μένει έξω.
+    const portals = () => {
+      const V = new Set([room()]),
+        c = at(cam.position.x, cam.position.z - OZ);
+      if (c) V.add(c.id);
+      for (let more = true; more; ) {
+        more = false;
+        for (const o of LVL.d.doors) {
+          if (V.has(o.a) === V.has(o.b) || (o.locked && !LVL.open.has(o.locked))) continue;
+          const w = o.w / 2 - 0.1,
+            e = (k) => [o.v ? o.x : o.x + w * k, o.v ? o.z + w * k : o.z];
+          if (hyp(o.x - A.px, o.z - A.pz) < 2.6 || [0, 1, -1].some((k) => shows(...e(k), 0))) V.add(o.a), V.add(o.b), (more = true);
+        }
+      }
+      G.vis = V;
+    };
+    // και από αυτούς, όσοι πέφτουν μέσα στο κάδρο (με περιθώριο για γρήγορη στροφή)
+    const wedge = (x, z) => {
+      const dx = x - cam.position.x,
+        dz = z - cam.position.z + OZ;
+      return dx * dx + dz * dz < 9 || Math.abs(ad(camYaw, Math.atan2(dx, dz))) < 1.35;
+    };
+    const frameRooms = () => {
+      for (const r of LVL.d.rooms) {
+        const g = MINE.rooms[r.id];
+        if (!g) continue;
+        let on = G.vis.has(r.id);
+        if (on && r !== LVL.here) {
+          on = false;
+          for (let i = 0; i < 9 && !on; i++) on = wedge(r.x0 + ((r.x1 - r.x0) * (i % 3)) / 2, r.z0 + ((r.z1 - r.z0) * ((i / 3) | 0)) / 2);
+        }
+        g.visible = on;
+      }
     };
     // free: στις διαδρομές, χωρίς τοίχους. Η γωνία μετριέται από τον παίκτη
     const inBeam = (x, z, free, half) => {
@@ -176,6 +221,7 @@ FEAR.add(
       Object.assign(f, { act: true, sleep: false, hold: false, pen: null, stage: false, un: 0, bt: U(0.2, 0.6), mv: 0, sd: k & 1, rest: 0, cool: 0, lit: 0, back: null }, o || {});
       f.pn = name || "stand";
       P(f).g.visible = true;
+      f.vis = true;
       P(f).lamp(k === 1 ? 0.2 : k === 3 ? 0.1 : 0); // σε δύο μένει μια στάλα ζωής στη λάμπα
       P(f).pose(f.pn);
       P(f).tick(0.05);
@@ -189,8 +235,8 @@ FEAR.add(
         z = Z(f),
         r = hyp(A.px - x, A.pz - z);
       f.cool = Math.max(0, (f.cool || 0) - dt);
-      const me = at(x, z);
-      P(f).g.visible = r < 21 && (!me || !MINE.rooms[me.id] || MINE.rooms[me.id].visible); // μακριά ή πίσω από δύο στροφές δεν ζωγραφίζεται
+      if ((f.vt = (f.vt || 0) - dt) <= 0) (f.vt = 0.1), (f.vis = r < 21 && (r < 4 || shows(x, z, 0.8)));
+      P(f).g.visible = f.vis !== false && wedge(x, z); // μακριά ή πίσω από πέτρα δεν ζωγραφίζεται
       if (f.rest > 0) {
         // χτύπησε: τον κατάπιε το σκοτάδι, και ξαναβγαίνει από αλλού
         f.g.visible = false;
@@ -223,6 +269,13 @@ FEAR.add(
         f.bt -= dt;
         P(f).tick(dt * 0.6);
         if (f.bt <= 0 && f.un > (G.w > 0 ? 1.05 : 0.65)) {
+          if (f.edge && pool(A.px, A.pz)) {
+            // στέκεται στην άκρη του φωτός και απλώνει το χέρι: δεν περνά
+            f.edge = false;
+            f.bt = U(1.6, 2.6);
+            pose(f, f.pn === "reach" ? "lean" : "reach", 0, 0.5);
+            return;
+          }
           f.mv = Q.go;
           f.bt = mix(Q.beat[1], Q.beat[0], ss(2.5, 9, r)) * U(0.9, 1.12) * (F.fails > 1 ? 1.15 : 1) * (G.w > 0 ? 1.25 : 1); // στην αναμονή έρχονται πολλοί: ο καθένας πιο αργός
           f.sd = !f.sd;
@@ -230,7 +283,7 @@ FEAR.add(
           snd9("boots", clamp(1.15 - r * 0.035, 0.45, 1), x, z, r < 10);
         }
       }
-      if (r < Q.touch && f.un > Q.grace && jy < 1 && !f.cool && !f.pen && !POW.safe(f.g) && !LVL.ride) {
+      if (r < Q.touch && f.un > Q.grace && !pool(A.px, A.pz) && jy < 1 && !f.cool && !f.pen && !POW.safe(f.g) && !LVL.ride) {
         strike(f, Q.hit);
         f.rest = Q.rest;
         foes().forEach((q) => (q.cool = Math.max(q.cool || 0, 2.2))); // ποτέ δύο μαζί
@@ -249,7 +302,7 @@ FEAR.add(
       }
       A.go(f, A.px, A.pz, l / dt, dt, F.info().PF);
       // στην άκρη του φωτός σταματά: δεν μπαίνει ποτέ μέσα σε λίμνη
-      if (pool(X(f), Z(f))) put(f, x, z);
+      if (pool(X(f), Z(f))) put(f, x, z), (f.edge = true);
       // ούτε μέσα σε άλλον
       for (const q of foes()) if (q !== f && q.act && q.g.visible && hyp(X(q) - X(f), Z(q) - Z(f)) < 0.75 && hyp(X(q) - A.px, Z(q) - A.pz) < hyp(x - A.px, z - A.pz)) return void put(f, x, z);
     };
@@ -281,6 +334,7 @@ FEAR.add(
     const SIGN = {
       light: "<s>" + ICONS.html("🔦") + ICONS.html("👷") + "<u class=\"y\">" + ICONS.html("✓") + "</u></s><s>" + ICONS.html("👣") + ICONS.html("👷") + "<u>" + ICONS.html("✕") + "</u></s>",
       bird: "<s>" + ICONS.html("🐤♪") + "<u class=\"y\">" + ICONS.html("✓") + "</u></s><s class=\"q\">" + ICONS.html("🐤") + "<u>" + ICONS.html("👷") + "</u></s>",
+      safe: "<s>" + ICONS.html("💡🛡") + "<u class=\"y\">" + ICONS.html("✓") + "</u></s>",
       battery: "<s>" + ICONS.html("🔋") + "<u>" + ICONS.html("⬇") + "</u></s>",
       duck: "<s class=\"n\">" + ICONS.html("🧎") + "</s>",
       back: "<s class=\"n\">" + ICONS.html("↩") + ICONS.html("🔦") + "</s>",
@@ -517,9 +571,9 @@ FEAR.add(
         post(2, 14.2, -42.6, 0.6, "turn", { sleep: true });
       },
     };
-    const FAR = { landing: ["sump", "main"], pump: ["stable"], stable: ["pump"], west: ["pump"], mouth: ["drift"], drift: ["mouth"], lamps: ["hoist", "cage"], hoist: ["lamps", "cage"], siding: ["east", "west"], north: ["cage"], cage: ["north"] };
     const WHEN = { wind: 0, lamp: 1, bars: 1, frozen: 1, cage: 2, blind: 3, pool: 3, down: 3, drained: 4, timber: 4, knock: 4, freed: 5, points1: 6, points2: 6, cart: 7, hall: 7, power: 9, call: 10, ding: 10, shock: 10, drop: 10 };
     const CROWD = [[-3.7, -45.45], [-2.3, -45.5], [-3.0, -44.85], [-3.45, -46.2], [-2.55, -46.25]];
+    const RACK = { x: 1.4, z: -28.9 };
     const GATE = { x0: -4.3, x1: -1.7, z0: -46.25, z1: -45.7 };
     const init = (i) => {
       const f0 = fx(),
@@ -577,6 +631,7 @@ FEAR.add(
       // η προειδοποίηση στην άκρη της οθόνης: στενή, σαν κρύα ανάσα, όχι γαλάζιο φως
       A.side.forEach((q, r) => ((q.css = q.css || q.e.style.cssText), (q.e.style.width = "11%"), (q.e.style.background = "radial-gradient(ellipse 100% 62% at " + (r ? "100%" : "0%") + " 50%,rgba(196,192,184,.34),rgba(120,116,110,.14) 45%,transparent 76%)")));
       LVL.slow = 1;
+      LVL.refuge = null;
       night(99);
     };
 
@@ -592,7 +647,7 @@ FEAR.add(
         green = (k) => ((f.bulb.material = k ? M.cell : M.signal), f.bulbG.material.color.setHex(k ? 0x60ff90 : 0xff5030)),
         T1 = Q.full + Q.hold, // έφυγε
         T2 = T1 + 2.2; // αρχίζει η αναμονή
-      LVL.objs[10].pts[0].mk.visible = w > T2; // στη σιωπή καμία ένδειξη πάνω στη θύρα
+      LVL.objs[10].pts[0].mk.visible = w > T2 && !LVL.refuge; // στη σιωπή καμία ένδειξη πάνω στη θύρα
       f.cord.rotation.x = 0.5 * Math.exp(-w * 2) * Math.sin(w * 9);
       if (w < T1) {
         G.hush = G.calm = true;
@@ -686,6 +741,10 @@ FEAR.add(
       }
       f.gate.position.y = 2.3 * ss(Q.wait + 0.1, Q.wait + 1, t);
       f.carGate.scale.x = 1 - 0.86 * ss(Q.wait + 0.1, Q.wait + 1, t);
+      // πολλή ώρα στο σκοτάδι: το βέλος δείχνει το ράφι, ώσπου να σταθεί στο φως του
+      G.dk = pool(A.px, A.pz) ? 0 : (G.dk || 0) + dt;
+      LVL.refuge = t < Q.wait && G.dk > Q.dark ? RACK : null;
+      if (LVL.refuge || t < 4) (G.sg = 0.3), (G.sk = "safe");
       if (now(Q.wait)) {
         snd9("bell", 0.9, -3, -45, true);
         play("gate", 0.7, -3, -46);
@@ -708,11 +767,8 @@ FEAR.add(
       sign(G.sg > 0 ? G.sk : "");
       G.sg = Math.max(0, G.sg - dt);
       if ((G.ff = (G.ff || 0) - dt) <= 0) (G.ff = 0.2), A.flow();
-      // μόνο ο χώρος του, οι γείτονες, και ό,τι φαίνεται ίσια μέσα από δύο πόρτες
-      if (room() !== G.room && room()) {
-        G.room = room();
-        for (const k in MINE.rooms) MINE.rooms[k].visible = LVL.d.near[G.room].has(k) || (FAR[G.room] || []).includes(k);
-      }
+      if (room() && ((G.vt = (G.vt || 0) - dt) <= 0 || room() !== G.room)) (G.vt = 0.1), (G.room = room()), portals();
+      if (G.vis && area() !== "top") frameRooms();
       // κάθε περιοχή στήνει τους δικούς της μόλις μπεις
       if (a && a !== G.cast) (G.cast = a), CAST[a] ? CAST[a](i) : a === "top" && clearAll();
       foes().forEach((q) => q.act && !q.stage && miner(q, dt));
@@ -782,13 +838,18 @@ FEAR.add(
       if (G.lv) for (const k in G.lv) if (G.lv[k] < 1) G.lv[k] === 0 && snd9("points", 1, LVL.objs[5].pts[k].x, LVL.objs[5].pts[k].z), (G.lv[k] = Math.min(1, G.lv[k] + dt * 2.2)), (f.lever[k].rotation.z = mix(0.55, -0.55, ss(0, 1, G.lv[k])));
       f.cart.visible = i < 7;
       // οι δύο ζωντανοί: στον στάβλο, και στο τέλος δίπλα στο φορτηγό
-      if (a === "gallery" && i < 5) folkAt([[24.8, 19.4], [23.2, 20.2]], [-2.4, 3]);
+      if (a === "gallery" && i < 5 && MINE.rooms.stable.visible) folkAt([[24.8, 19.4], [23.2, 20.2]], [-2.4, 3]);
       else if (a === "top") folkAt([[6.4, -92.2], [5.4, -94.6]], [-1.9, -1.4]);
       else folkAt(null);
 
       // ---- 3. Ο θάλαμος
       if (a === "shaft") {
         if (once("hall")) (G.am = 7), snd9("drip", 0.8, 3, -38);
+        // το ράφι με τις λάμπες είναι το ασφαλές φως: το δείχνει μόλις μπει, και ξανά την πρώτη φορά που σταθεί εκεί
+        if (i < 10 && T > 1.2 && once("safe1")) (G.sg = 7), (G.sk = "safe"), (G.rf = 4.5);
+        if (i < 10 && hyp(x - 1.4, z + 28.2) < 2.4 && once("safe2")) (G.sg = 4), (G.sk = "safe");
+        G.rf = Math.max(0, (G.rf || 0) - dt);
+        if (i < 10) LVL.refuge = G.rf > 0 && hyp(x - 1.4, z + 28.2) > 2.4 ? RACK : null;
         if (i === 8 && h > 0) f.knife.rotation.x = 0.9 * (1 - 0.35 * Math.min(1, h / 3));
         if (i === 9 && once("power")) {
           play("knife", 1, 17, -34.6);
@@ -820,6 +881,7 @@ FEAR.add(
       crouchAmt = 0;
     };
     const ride = (R, dt) => {
+      LVL.refuge = null;
       const wd = POW.wd(dt),
         up = R.kind === "lift";
       climb = false;
@@ -944,7 +1006,7 @@ FEAR.add(
         torch.angle = 0.6;
         cone.visible = false;
         LVL.veil = LVL.zoom = 0;
-        LVL.eye = LVL.look = null;
+        LVL.eye = LVL.look = LVL.refuge = null;
         fx().cageL && (fx().cageL.intensity = 0);
         torch.shadow.camera.near = 0.5;
         if (T0) {
