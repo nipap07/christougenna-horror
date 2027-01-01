@@ -36,15 +36,21 @@ const BEING = (() => {
 
   // ---- Υλικά ----
   // Σκόνη ή χιόνι σε ό,τι κοιτά ψηλά, και μια λεπτή ακμή φωτός για να ξεχωρίζει η σιλουέτα στο σκοτάδι. Σε ένα σημείο για όλα.
-  const coat = (m, key, o, before) => {
-    const u = { uRimB: { value: V(...o.rim) }, uDust: { value: new THREE.Vector4(...o.dust) } };
+  // Η βρομιά υπολογίζεται στη θέση πάνω στο σώμα (στάση Τ), άρα κινείται μαζί του και δεν θέλει υφή. grey: πόσο χάνει το χρώμα του (νεκρό δέρμα)
+  const coat = (m, key, o, before, grey) => {
+    const u = { uRimB: { value: V(...o.rim) }, uDust: { value: new THREE.Vector4(...o.dust) }, uGrey: { value: new THREE.Vector4(...(grey || [1, 1, 1, 0])) } };
     m.onBeforeCompile = (s, r) => {
       before && before(s, r);
       Object.assign(s.uniforms, u);
-      s.fragmentShader = ("uniform vec3 uRimB;uniform vec4 uDust;\n" + s.fragmentShader)
+      s.vertexShader = "varying vec3 vOb;\n" + s.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\nvOb = position;");
+      s.fragmentShader = ("varying vec3 vOb;uniform vec3 uRimB;uniform vec4 uDust,uGrey;\n" +
+        "float nB(vec3 p){vec3 i=floor(p),f=p-i;f=f*f*(3.-2.*f);vec4 h=fract(sin(vec4(0.,57.,113.,170.)+dot(i,vec3(1.,57.,113.)))*43758.5),g=fract(sin(vec4(1.,58.,114.,171.)+dot(i,vec3(1.,57.,113.)))*43758.5);vec4 m=mix(h,g,f.x);return mix(mix(m.x,m.y,f.y),mix(m.z,m.w,f.y),f.z);}\n" +
+        s.fragmentShader)
         .replace("#include <emissivemap_fragment>", `#include <emissivemap_fragment>
-          float upB=(vec4(normal,0.)*viewMatrix).y;
-          diffuseColor.rgb=mix(diffuseColor.rgb,uDust.rgb,uDust.a*smoothstep(.25,.95,upB));
+          float upB=(vec4(normal,0.)*viewMatrix).y,n1=nB(vOb*23.),n2=nB(vOb*vec3(150.,95.,150.));
+          diffuseColor.rgb=mix(diffuseColor.rgb,dot(diffuseColor.rgb,vec3(.3,.59,.11))*uGrey.rgb,uGrey.a);
+          diffuseColor.rgb*=.62+.5*n1+.34*(n2-.5);
+          diffuseColor.rgb=mix(diffuseColor.rgb,uDust.rgb*(.55+.9*n2),uDust.a*smoothstep(.1,.95,upB)*smoothstep(.15,.7,n1*.65+n2*.5));
           totalEmissiveRadiance+=uRimB*pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),3.2)*smoothstep(-.4,.9,upB);`);
     };
     m.customProgramCacheKey = () => "being-" + key;
@@ -61,8 +67,8 @@ const BEING = (() => {
         .replace("#include <metalnessmap_fragment>", "float metalnessFactor = vPbr.y;");
     }));
   const soft = (o, src) =>
-    (MATS["s" + o.name] = MATS["s" + o.name] || coat(src.clone(), "soft-" + src.customProgramCacheKey(), o, (s, r) => src.onBeforeCompile.call(src, s, r)));
-  const face = (o, tex) => (MATS["f" + o.name + tex.uuid] = MATS["f" + o.name + tex.uuid] || coat(new THREE.MeshStandardMaterial({ map: tex, vertexColors: true, skinning: true, roughness: 0.72 }), "face", o));
+    (MATS["s" + o.name] = MATS["s" + o.name] || coat(src.clone(), "soft-" + src.customProgramCacheKey(), o, (s, r) => src.onBeforeCompile.call(src, s, r), o.fade));
+  const face = (o, tex) => (MATS["f" + o.name + tex.uuid] = MATS["f" + o.name + tex.uuid] || coat(new THREE.MeshStandardMaterial({ map: tex, vertexColors: true, skinning: true, roughness: 0.72 }), "face", o, null, o.grey));
 
   // ---- Σκληρά κομμάτια: μία λίστα που γίνεται ένα σχήμα ----
   const M4 = (x, y, z, rx, ry, rz, s) => new THREE.Matrix4().compose(V(x || 0, y || 0, z || 0), Q().setFromEuler(new THREE.Euler(rx || 0, ry || 0, rz || 0)), typeof s === "object" ? V(...s) : V(s || 1, s || 1, s || 1));
@@ -96,13 +102,13 @@ const BEING = (() => {
         return B;
       },
       // ήδη δεμένο σχήμα (δέρμα): μόνο οι κορυφές που χρησιμοποιεί. paint(i, x, y, z, c) ➜ τραχύτητα
-      skin(geo, paint) {
+      skin(geo, paint, dz) {
         const a = geo.attributes, to = new Map();
         for (let q = 0; q < geo.index.count; q++) {
           const i = geo.index.getX(q);
           if (!to.has(i)) {
             to.set(i, P.length / 3);
-            P.push(a.position.getX(i), a.position.getY(i), a.position.getZ(i));
+            P.push(a.position.getX(i), a.position.getY(i), a.position.getZ(i) + (dz || 0));
             N.push(a.normal.getX(i), a.normal.getY(i), a.normal.getZ(i));
             const r = paint(i, a.position.getX(i), a.position.getY(i), a.position.getZ(i), c);
             C.push(c.r, c.g, c.b);
@@ -351,7 +357,7 @@ const BEING = (() => {
         z.addScaledVector(y, -z.dot(y)).normalize();
         const Wq = Q().setFromRotationMatrix(new THREE.Matrix4().makeBasis(V().crossVectors(y, z), y, z)),
           wr = c.clone().addScaledVector(y, -0.085 * t), cl = B["clavicle_" + sd];
-        if (q.on) wr.addScaledVector(V().crossVectors(y, z), -sgn * -0.026 * t); // ο άξονας περνά μέσα από τη χούφτα
+        if (q.on) wr.addScaledVector(V().crossVectors(y, z), -sgn * 0.026 * t); // ο άξονας περνά μέσα από τη χούφτα
         up.getWorldPosition(v1);
         const L = wr.distanceTo(v1), r = sat((L - 0.4 * t) / (0.3 * t)) * 0.3 + (wr.y > v1.y ? 0.12 : 0);
         if (r > 0) aim(cl, up, v1.clone().lerp(wr, r * 0.4));
@@ -513,13 +519,13 @@ const BEING = (() => {
 // Πέτρινη σκόνη στους ώμους και στο κράνος, σβηστή λάμπα, μάτια χωρίς κόρη. Το βουνό τους πήρε όρθιους: καμία πληγή πάνω τους.
 const MINER = (() => {
   const { V, ss, n3, M4, cyl, ball, box, lathe, lin } = BEING,
-    LOOK = { name: "miner", rim: [0.02, 0.028, 0.04], dust: [0.2, 0.19, 0.175, 0.55] };
+    LOOK = { name: "miner", rim: [0.02, 0.028, 0.04], dust: [0.085, 0.08, 0.072, 0.8], grey: [0.92, 1.0, 1.06, 0.8], fade: [0.95, 1, 1.02, 0.45] };
   const WHO = [
-    { b: "geros", tall: 1.78, coat: 0x3a352c, pants: 0x2b2a28, mask: 0x4a3a2c, hat: 0x3b3a36, tool: 0, st: 5 },
-    { b: "neos", tall: 1.82, coat: 0x2b3138, pants: 0x26231f, mask: 0, hat: 0x57482c, tool: 0, st: 5 },
-    { b: "geros", tall: 1.7, coat: 0x40342a, pants: 0x2a2c2e, mask: 0, hat: 0x2b2a28, tool: 1, st: 5 },
-    { b: "neos", tall: 1.88, coat: 0x31352c, pants: 0x231f1b, mask: 0x31383c, hat: 0x45423a, tool: 0, st: 5 },
-    { b: "geros", tall: 1.75, coat: 0x2c2826, pants: 0x31302c, mask: 0x5a5348, hat: 0x4f3d26, tool: 0, st: 5 },
+    { b: "geros", tall: 1.78, coat: 0x3a352c, pants: 0x2b2a28, mask: 0x4a3a2c, hat: 0x3b3a36, tool: 0, st: 5, vest: 0x1f1a15, tail: 0.86 },
+    { b: "neos", tall: 1.82, coat: 0x2b3138, pants: 0x26231f, mask: 0, hat: 0x57482c, tool: 0, st: 5, bib: 0x23272c },
+    { b: "geros", tall: 1.7, coat: 0x40342a, pants: 0x2a2c2e, mask: 0, hat: 0x2b2a28, tool: 1, st: 5, tail: 0.72 },
+    { b: "neos", tall: 1.88, coat: 0x31352c, pants: 0x231f1b, mask: 0x31383c, hat: 0x45423a, tool: 0, st: 5, bib: 0x2b241b },
+    { b: "geros", tall: 1.75, coat: 0x2c2826, pants: 0x31302c, mask: 0x5a5348, hat: 0x4f3d26, tool: 0, st: 5, vest: 0x2e2117, tail: 0.8 },
   ];
   // Η αξίνα: ξύλο κατά μήκος του z, το κεφάλι της στο +z· το (0, 0, 0) είναι εκεί που πιάνει το δεξί χέρι
   const pick = (B, id) => {
@@ -560,23 +566,25 @@ const MINER = (() => {
   const spec = (i) => {
     const w = WHO[i];
     return {
-      key: "miner" + i, b: w.b, tall: w.tall, look: LOOK, poses: POSES, tools: [["tool", "hand_r"]],
-      wear: { style: w.st, coat: w.coat, pants: w.pants, boots: 0x1b1612, fabric: { coat: "wool" } },
+      key: "miner" + i, b: w.b, tall: w.tall, look: LOOK, poses: w.tool ? SPADE : POSES, tools: [["tool", "hand_r"]],
+      wear: Object.assign({ style: w.st, coat: w.coat, pants: w.pants, boots: 0x1b1612, fabric: { coat: "wool" } }, w.vest ? { vest: w.vest, trim: 0x120e0b } : null, w.bib ? { bib: w.bib } : null),
       hang: (H) => {
         const L = [{ geo: BELT(), color: 0x17110c, w: () => [["pelvis", 0.6], ["spine_01", 0.4]], fit: BEING.snug(H, 0.012) }];
+        // η άκρη του παλτού κάτω από τη ζώνη, φαρδιά και σκισμένη· ή η ποδιά της φόρμας
+        if (w.tail) L.push({ geo: TAIL(w.tail), color: w.coat, w: BEING.legs(1.0, 0.8, 0.8, 0), fit: BEING.snug(H, 0.014) });
         // μαντίλι στον λαιμό· σε μερικούς ανεβασμένο ως τη μύτη, για τη σκόνη
         L.push({ geo: w.mask ? MASK() : SCARF(), color: w.mask || 0x3c2a26, w: (x, y) => { const k = ss(1.5, 1.57, y); return [["Head", k], ["neck_01", (1 - k) * 0.5], ["spine_03", (1 - k) * 0.5]]; }, fit: H.hat });
         return L;
       },
       // νεκρό δέρμα: κρύο και γκρίζο, με κάρβουνο στις κόγχες και στα μάγουλα· τα χέρια σε δερμάτινα γάντια
       skin: (H) => {
-        const e = H.eye, glove = lin(0x3a2a1c), t = H.t;
+        const e = H.eye, glove = lin(0x4a3a2c), t = H.t;
         return (q, x, y, z, c) => {
-          if (Math.abs(x) > 0.5 * t) return c.copy(glove).multiplyScalar(0.55 + 0.9 * n3(x * 45, y * 45, z * 45)), 0.8;
+          if (Math.abs(x) > 0.5 * t) return c.copy(glove), 0.8;
           const d = Math.min(Math.hypot((x - 0.032) / 0.03, (y - e[1] - 0.002) / 0.021), Math.hypot((x + 0.032) / 0.03, (y - e[1] - 0.002) / 0.021)),
             eye = z > e[2] - 0.05 ? ss(1.5, 0.5, d) : 0, soot = ss(0.42, 0.72, n3(x * 28 + i * 7, y * 22, z * 28) * 0.7 + n3(x * 90, y * 90, z * 90) * 0.3),
             brow = z > e[2] - 0.03 ? ss(0.008, 0.003, Math.abs(y - e[1] - 0.021 + Math.abs(Math.abs(x) - 0.03) * 0.16)) * ss(0.058, 0.048, Math.abs(x)) * ss(0.008, 0.014, Math.abs(x)) : 0;
-          c.setRGB(0.36, 0.4, 0.44).multiplyScalar((1 - 0.86 * eye) * (1 - 0.6 * soot) * (1 - 0.7 * brow));
+          c.setRGB(0.5, 0.5, 0.5).multiplyScalar((1 - 0.86 * eye) * (1 - 0.6 * soot) * (1 - 0.7 * brow) * (1 - 0.85 * ss(e[1] - 0.15, e[1] - 0.18, y)));
           return 0.7;
         };
       },
@@ -586,8 +594,8 @@ const MINER = (() => {
         for (let k = 0; k < P.count; k++) {
           const x = P.getX(k), y = P.getY(k), z = P.getZ(k), ax = Math.abs(x);
           if (y < e[1] - 0.13 || ax > 0.1) continue;
-          const c = Math.exp(-(((ax - 0.05) / 0.02) ** 2) - ((y - e[1] + 0.058) / 0.026) ** 2 - ((z - e[2] + 0.03) / 0.035) ** 2), s = Math.exp(-(((ax - 0.032) / 0.016) ** 2) - ((y - e[1]) / 0.014) ** 2) * (z > e[2] - 0.03 ? 1 : 0);
-          P.setXYZ(k, x - Math.sign(x) * c * 0.011, y, z - c * 0.008 - s * 0.003);
+          const c = Math.exp(-(((ax - 0.05) / 0.02) ** 2) - ((y - e[1] + 0.058) / 0.026) ** 2 - ((z - e[2] + 0.03) / 0.035) ** 2);
+          P.setXYZ(k, x - Math.sign(x) * c * 0.011, y, z - c * 0.008);
         }
         g.computeVertexNormals();
         return g;
@@ -596,7 +604,7 @@ const MINER = (() => {
         const hd = H.id("Head"), pv = H.id("pelvis"), sp = H.id("spine_03"), e = H.eye;
         // μάτια χωρίς κόρη, θαμπά σαν γάλα
         const ge = H.K.geo.eyes;
-        B.skin(ge, (k, x, y, z, c) => (c.setRGB(0.2, 0.215, 0.215).multiplyScalar(ss(e[2] - 0.03, e[2] - 0.004, z) * 0.8 + 0.2), 0.22));
+        B.skin(ge, (k, x, y, z, c) => (c.setRGB(0.1, 0.108, 0.1).multiplyScalar(0.35 + 0.65 * ss(0.011, 0.005, Math.hypot(Math.abs(x) - 0.0315, y - e[1])) - 0.35 * ss(0.0035, 0.002, Math.hypot(Math.abs(x) - 0.0315, y - e[1]))), 0.16), -0.0035);
         B.base = H.hat;
         // κράνος: σκληρό δέρμα με φαρδύ γείσο γύρω γύρω, ραβδώσεις στην κορυφή, βάση για τη λάμπα
         const worn = (x, y, z, c) => c.multiplyScalar(0.55 + 0.75 * n3(x * 34, y * 34, z * 34));
@@ -618,25 +626,28 @@ const MINER = (() => {
       },
     };
   };
+  const TL = {}, TAIL = (y) => TL[y] || (TL[y] = CLOTH.drape([{ y: 1.075, x: 0.19, z: 0.166, c: -0.012, open: 0.02 }, { y: 1.01, x: 0.212, z: 0.19, c: -0.012, open: 0.05, f: 0.02 }, { y: BEING.mix(1.01, y, 0.5), x: 0.232, z: 0.212, c: -0.014, open: 0.12, f: 0.045 }, { y, x: 0.252, z: 0.232, c: -0.018, open: 0.2, f: 0.07 }], { rows: 3, n: 52, k: [5, 9, 15], seed: 21, rag: 0.05, w: 11 }));
   let g1 = null, g2 = null, g3 = null;
   const BELT = () => g1 || (g1 = CLOTH.drape([{ y: 1.095, x: 0.19, z: 0.166, c: -0.012 }, { y: 1.07, x: 0.196, z: 0.172, c: -0.012 }, { y: 1.045, x: 0.196, z: 0.173, c: -0.012 }], { rows: 1, n: 40 })),
     // στα μέτρα των καπέλων: κορυφή 1,81, μάτια 1,695
     MASK = () => g2 || (g2 = CLOTH.drape([{ y: 1.668, x: 0.083, z: 0.108, c: 0.008 }, { y: 1.64, x: 0.087, z: 0.115, c: 0.008, f: 0.01 }, { y: 1.585, x: 0.083, z: 0.108, c: 0.004, f: 0.03 }, { y: 1.53, x: 0.09, z: 0.1, c: -0.004, f: 0.05 }, { y: 1.485, x: 0.118, z: 0.118, c: -0.01, f: 0.05 }], { rows: 3, n: 44, k: [5, 9, 15], seed: 3, w: 5 })),
     SCARF = () => g3 || (g3 = CLOTH.drape([{ y: 1.575, x: 0.074, z: 0.078, c: -0.012, f: 0.03 }, { y: 1.57, x: 0.086, z: 0.092, c: -0.01, f: 0.05 }, { y: 1.535, x: 0.1, z: 0.108, c: -0.008, f: 0.06 }, { y: 1.49, x: 0.116, z: 0.122, c: -0.01, f: 0.05 }], { rows: 3, n: 40, k: [4, 7, 12], seed: 8, w: 5 }));
   // r: το χέρι με την αξίνα. Η λαβή βγαίνει από τη μεριά του αντίχειρα (+z του χεριού)
+  // up: πόσο απέχει το χέρι από το συνηθισμένο πιάσιμο όταν στηρίζεται στο εργαλείο σαν σε μπαστούνι, με το σίδερο στο πάτωμα
   const GRIP = ["hand_r", -0.03, 0.083, 0.005, 0, 0, 0],
-    POSES = {
+    poses = (up) => { const CANE = ["hand_r", -0.03, 0.083, -up, Math.PI, 0, 0]; return {
       // όρθιος, η αξίνα κρέμεται δίπλα του
-      stand: { hd: [0.16, 0, 0.05], sp: [0.1, 0, 0], r: { p: [-0.3, 0.83, 0.1], d: [0.05, -1, 0.1], t: [0.05, 0.12, 1], c: 1 }, l: { p: [0.29, 0.8, 0.04], d: [-0.02, -1, 0.06], t: [-0.1, 0, 1], c: 0.45 }, at: { tool: GRIP } },
-      lean: { hip: [0, -0.05, -0.05], sp: [0.5, 0.1, -0.1], hd: [-0.05, 0, -0.34], r: { p: [-0.36, 0.72, 0.28], d: [0, -1, 0.3], t: [0.1, 0.3, 1], c: 1 }, l: { p: [0.3, 0.72, 0.26], d: [0, -1, 0.25], t: [-0.3, 0.1, 1], c: 0.3 }, fl: { p: [0.13, 0.095, 0.12] }, fr: { p: [-0.13, 0.095, -0.16] }, at: { tool: GRIP } },
-      reach: { hip: [0, -0.04, 0.05], sp: [0.28, 0.2, 0], hd: [0.02, 0, 0.16], r: { p: [-0.34, 0.86, -0.02], d: [0, -1, 0], t: [0.1, 0, 1], c: 1 }, l: { p: [0.14, 1.42, 0.66], d: [-0.12, 0.12, 1], t: [-0.55, 0.8, 0], c: 0.14, e: [0.8, -0.7, 0] }, fl: { p: [0.12, 0.095, 0.2] }, fr: { p: [-0.13, 0.11, -0.3], t: 0.35 }, at: { tool: GRIP } },
+      stand: { hd: [0.16, 0, 0.05], sp: [0.1, 0, 0], r: { p: [-0.34, 0.85, 0.2], d: [0.25, -0.1, 1], t: [0, 1, 0.1], c: 1, e: [-1, -0.2, -0.6] }, l: { p: [0.29, 0.8, 0.04], d: [-0.02, -1, 0.06], t: [-0.1, 0, 1], c: 0.45 }, at: { tool: CANE } },
+      lean: { hip: [0, -0.05, -0.05], sp: [0.5, 0.1, -0.1], hd: [-0.05, 0, -0.34], r: { p: [-0.38, 0.85, 0.42], d: [0.2, -0.2, 1], t: [0, 1, 0.14], c: 1, e: [-1, 0.1, -0.5] }, l: { p: [0.3, 0.72, 0.26], d: [0, -1, 0.25], t: [-0.3, 0.1, 1], c: 0.3 }, fl: { p: [0.13, 0.095, 0.12] }, fr: { p: [-0.13, 0.095, -0.16] }, at: { tool: CANE } },
+      reach: { hip: [0, -0.04, 0.05], sp: [0.28, 0.2, 0], hd: [0.02, 0, 0.16], r: { p: [-0.34, 0.86, -0.02], d: [0, -1, 0], t: [0.1, 0, 1], c: 1 }, l: { p: [0.16, 1.4, 0.82], d: [-0.06, 0.2, 1], t: [-0.8, 0.6, 0], c: 0.12, e: [0.5, -1, 0] }, fl: { p: [0.12, 0.095, 0.2] }, fr: { p: [-0.13, 0.11, -0.3], t: 0.35 }, at: { tool: GRIP } },
       // βήματα: η αξίνα με τα δύο χέρια μπροστά στο στήθος
-      step1: { hip: [0.02, -0.05, 0], sp: [0.2, -0.16, 0.04], hd: [0.08, 0, -0.12], r: { p: [-0.2, 1.22, 0.3], d: [0.55, 0.1, 0.8], t: [0.25, 0.9, 0.1], c: 1, e: [-0.9, -0.5, -0.2] }, l: { on: ["tool", 0, 0, -0.38], d: [-0.9, 0.35, 0], t: [0, 0, 1], c: 1, e: [0.9, -0.5, -0.2] }, fl: { p: [0.1, 0.1, 0.3], t: -0.16 }, fr: { p: [-0.11, 0.15, -0.3], t: 0.6 }, at: { tool: GRIP } },
-      step2: { hip: [-0.02, -0.05, 0], sp: [0.24, 0.16, -0.06], hd: [0.04, 0, 0.2], r: { p: [-0.24, 1.5, 0.24], d: [0.5, 0.2, 0.8], t: [0.3, 0.9, -0.2], c: 1, e: [-1, -0.3, -0.1] }, l: { on: ["tool", 0, 0, -0.38], d: [-0.9, 0.35, 0], t: [0, 0, 1], c: 1, e: [0.9, -0.5, -0.2] }, fr: { p: [-0.1, 0.1, 0.3], t: -0.16 }, fl: { p: [0.11, 0.15, -0.3], t: 0.6 }, at: { tool: GRIP } },
+      step1: { hip: [0.02, -0.05, 0], sp: [0.2, -0.16, 0.04], hd: [0.08, 0, -0.12], r: { p: [-0.15, 1.24, 0.3], d: [0.7, 0.3, 0.7], t: [-0.5, 0.85, 0.05], c: 1, e: [-0.9, -0.5, -0.2] }, l: { on: ["tool", 0, 0, -0.34], d: [-0.7, 0.7, 0], t: [0, 0, 1], c: 1, e: [0.9, -0.5, -0.2] }, fl: { p: [0.1, 0.1, 0.3], t: -0.16 }, fr: { p: [-0.11, 0.15, -0.3], t: 0.6 }, at: { tool: GRIP } },
+      step2: { hip: [-0.02, -0.05, 0], sp: [0.24, 0.16, -0.06], hd: [0.04, 0, 0.2], r: { p: [-0.22, 1.42, 0.26], d: [0.7, 0.3, 0.7], t: [-0.6, 0.75, -0.2], c: 1, e: [-1, -0.3, -0.1] }, l: { on: ["tool", 0, 0, -0.34], d: [-0.7, 0.7, 0], t: [0, 0, 1], c: 1, e: [0.9, -0.5, -0.2] }, fr: { p: [-0.1, 0.1, 0.3], t: -0.16 }, fl: { p: [0.11, 0.15, -0.3], t: 0.6 }, at: { tool: GRIP } },
       // στο πλέγμα του ανελκυστήρα: χέρια ψηλά, δάχτυλα μέσα στο σύρμα, η αξίνα στην πλάτη
-      climb: { hip: [0, 0.1, 0.04], sp: [-0.1, 0, 0.08], hd: [-0.18, 0, 0.24], r: { p: [-0.2, 1.98, 0.335], d: [0.1, 0.8, 0.5], t: [0.9, -0.1, 0], c: 0.55, e: [-0.9, -0.4, 0] }, l: { p: [0.23, 1.6, 0.335], d: [-0.05, 0.8, 0.5], t: [-0.9, 0, 0], c: 0.55, e: [0.9, -0.5, 0] }, fl: { p: [0.15, 0.62, 0.24], t: 0.25, k: [0.55, 0.2, 1] }, fr: { p: [-0.13, 0.2, 0.2], t: 0.55, k: [-0.4, 0, 1] }, at: { tool: ["spine_03", 0.06, 0.02, -0.2, 1.4, 0.5, 0] } },
-      turn: { sp: [0.1, 0.5, 0.06], hr: [0, 0.2, 0], hd: [0.06, 1.05, 0.14], r: { p: [-0.26, 0.84, 0.16], d: [0.1, -1, 0.1], t: [0.2, 0.1, 1], c: 1 }, l: { p: [0.3, 0.84, -0.08], d: [0, -1, 0.05], t: [-0.1, 0, 1], c: 0.35 }, at: { tool: GRIP } },
-    };
+      climb: { hip: [0.02, 0.02, 0.04], sp: [-0.06, 0, 0.1], hd: [-0.1, 0, 0.3], r: { p: [-0.24, 1.92, 0.335], d: [0.1, 0.8, 0.5], t: [0.9, -0.1, 0], c: 0.6, e: [-0.9, -0.5, 0.1] }, l: { p: [0.27, 1.68, 0.335], d: [-0.05, 0.8, 0.5], t: [-0.9, 0, 0], c: 0.6, e: [0.9, -0.7, 0.1] }, fl: { p: [0.17, 0.4, 0.2], t: 0.1, k: [0.7, 0.2, 1] }, fr: { p: [-0.14, 0.1, 0.16], t: 0.5, k: [-0.5, 0, 1] }, at: { tool: ["spine_03", 0.1, -0.1, -0.21, 1.5, 0.42, 0] } },
+      turn: { sp: [0.1, 0.5, 0.06], hr: [0, 0.2, 0], hd: [0.06, 1.05, 0.14], r: { p: [-0.32, 0.85, 0.3], d: [0.45, -0.1, 1], t: [0, 1, 0.1], c: 1, e: [-1, -0.2, -0.6] }, l: { p: [0.3, 0.84, -0.08], d: [0, -1, 0.05], t: [-0.1, 0, 1], c: 0.35 }, at: { tool: CANE } },
+    }; },
+    POSES = poses(0.5), SPADE = poses(0.24);
   const make = (i) => {
     i = ((i | 0) % 5 + 5) % 5;
     const A = BEING.body(spec(i)) || BEING.stub(1.8), gl = BEING.glow(0xffc070, 0.34);
@@ -953,7 +964,7 @@ const RIDER = (() => {
 // 2,25 μ. Παλτό ως τη γάμπα, πηλήκιο που του κρύβει τα μάτια, φανάρι στο αριστερό, διατρητικό στο δεξί.
 const CONDUCTOR = (() => {
   const { V, ss, n3, M4, cyl, ball, box, lathe, lin } = BEING,
-    LOOK = { name: "conductor", rim: [0.03, 0.036, 0.05], dust: [0.3, 0.33, 0.38, 0.3] },
+    LOOK = { name: "conductor", rim: [0.03, 0.036, 0.05], dust: [0.26, 0.29, 0.34, 0.35], grey: [0.95, 1, 1.05, 0.72] },
     NAVY = 0x171b26, TALL = 2.25;
   const brass = (x, y, z, c) => c.multiplyScalar(0.5 + 0.8 * n3(x * 50, y * 50, z * 50));
   const spec = () => ({
