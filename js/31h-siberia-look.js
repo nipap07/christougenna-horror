@@ -246,8 +246,8 @@ const SIB = (() => {
           dab(22, 0, 4.6, 8, 0.9, o * 0.8, SKIN);
           x.restore();
         };
-        palm(40 + R() * 26, 150 + R() * 40, -0.35 + R() * 0.3, 1.05 + R() * 0.25, 0.5, 9);
-        palm(196 + R() * 30, 118 + R() * 50, 0.1 + R() * 0.5, 0.9 + R() * 0.35, 0.42, n % 2 ? 3 : 12);
+        palm(44 + R() * 22, 160 + R() * 34, -0.35 + R() * 0.3, 1.3 + R() * 0.25, 0.8, 9);
+        palm(204 + R() * 22, 128 + R() * 44, 0.1 + R() * 0.5, 1.2 + R() * 0.3, 0.72, n % 2 ? 3 : 12);
         if (n > 1) palm(150 + R() * 40, 226, 0.6, 0.85, 0.3, 2);
         // λίγδα και νερό που έτρεξε
         for (let i = 0; i < 16; i++) { const q = R() * 256, t = R() * 190, g = x.createLinearGradient(0, t, 0, t + 60); g.addColorStop(0, "rgba(150,162,172,.16)"); g.addColorStop(1, "rgba(150,162,172,0)"); x.fillStyle = g; x.fillRect(q, t, 1 + R() * 2, 60); }
@@ -555,7 +555,7 @@ const SIB = (() => {
         [-0.75, 0.75].forEach((e) => sagRope(P, V(5.4 + e, 6.72, z), V(5.4 + e, 6.72, z + 42), 0.9, 0.014, M.wDark, 6));
       }
     const mound = snowGeo;
-    for (let i = 0; i < 16; i++) {
+    for (let i = 0; i < 9; i++) {
       const x = (i % 2 ? 1 : -1) * (5.2 + R() * 12),
         z = R() * L,
         w = 1 + R() * 2.6,
@@ -711,6 +711,13 @@ const SIB = (() => {
   W.put = (o, at) => {
     o.visible = at !== null;
     if (o.visible) o.position.z = at - W.z;
+  };
+  // Μέσα στο τρένο το φεγγάρι δεν ρίχνει σκιές (μισές εντολές σχεδίασης): το χιόνι έξω φέγγει μόνο του, όσο χρειάζεται
+  W.inside = (on) => {
+    if (W.in === on) return;
+    W.in = on;
+    [M.ground, M.wSnow].forEach((m) => m.emissive.setHex(on ? 0x24344f : 0));
+    W.mv.children.forEach((o) => o.isInstancedMesh && (o.material.emissiveIntensity = on ? 0.42 : 0.2));
   };
   W.tick = (dt, v) => {
     const d = v * dt;

@@ -71,15 +71,15 @@
     SH.route(12);
   };
   // συρόμενη πόρτα με τζάμι· ανοίγει μόνη της όταν πλησιάζεις (js/31h-siberia.js)
-  const slide = (g, o, mat, glass) => {
+  const slide = (g, o, mat, glass, big) => {
     const q = new THREE.Group(),
       w = (o.w || 1.4) - 0.1,
       h = 2.06;
     [-1, 1].forEach((s) => B(q, 0.13, h, 0.06, mat, s * (w / 2 - 0.065), h / 2, 0));
     B(q, w, 0.15, 0.06, mat, 0, h - 0.075, 0);
-    B(q, w, glass ? 0.78 : 1.0, 0.06, mat, 0, glass ? 0.39 : 0.5, 0);
+    B(q, w, big ? 0.34 : glass ? 0.78 : 1.0, 0.06, mat, 0, big ? 0.17 : glass ? 0.39 : 0.5, 0);
     if (!glass) B(q, w, 0.3, 0.06, mat, 0, 1.78, 0);
-    const p = quiet(add(q, new THREE.PlaneGeometry(w - 0.24, glass ? 1.14 : 0.62), glass ? M.clear : M.pane, 0, glass ? 1.34 : 1.32, 0));
+    const p = quiet(add(q, new THREE.PlaneGeometry(w - 0.24, big ? 1.58 : glass ? 1.14 : 0.62), glass ? M.clear : M.pane, 0, big ? 1.13 : glass ? 1.34 : 1.32, 0));
     p.renderOrder = 2;
     [-1, 1].forEach((s) => B(q, 0.03, 0.26, 0.05, M.brass, w / 2 - 0.1, 1.05, s * 0.045));
     SPEED.fuse(q);
@@ -164,16 +164,19 @@
       b = dx + w / 2,
       put = (p, q) => {
         if (q - p < 0.03) return;
-        const see = o && o.see && q - p > 1.2; // παράθυρο προς το διπλανό βαγόνι
-        B(g, q - p, 0.95, 0.1, M.green, (p + q) / 2, 0.475, z);
+        const see = o && o.see && q - p > 1.2; // μεγάλο παράθυρο προς το διπλανό βαγόνι: από το μισό μέτρο ως ψηλά
         if (see) {
           const c = (p + q) / 2,
-            w = 1.1;
-          B(g, q - p, 0.9, 0.1, M.wood, c, 2.5, z);
-          [-1, 1].forEach((e) => (B(g, (q - p - w) / 2, 1.1, 0.1, M.wood, c + e * (w / 2 + (q - p - w) / 4), 1.5, z), B(g, 0.055, 1.1, 0.16, M.dark, c + e * (w / 2), 1.5, z)));
-          [0.97, 2.03].forEach((y) => B(g, w, 0.05, 0.16, M.dark, c, y, z));
-          quiet(add(g, new THREE.PlaneGeometry(w, 1.06), M.clear, c, 1.5, z)).renderOrder = 2;
-        } else B(g, q - p, 1.95, 0.1, M.wood, (p + q) / 2, 1.925, z);
+            w = 1.5;
+          B(g, q - p, 0.5, 0.1, M.green, c, 0.25, z);
+          B(g, q - p, 0.65, 0.1, M.wood, c, 2.62, z);
+          [-1, 1].forEach((e) => (B(g, (q - p - w) / 2, 1.8, 0.1, M.wood, c + e * (w / 2 + (q - p - w) / 4), 1.4, z), B(g, 0.055, 1.8, 0.16, M.dark, c + e * (w / 2), 1.4, z)));
+          [0.5, 2.3].forEach((y) => B(g, w, 0.05, 0.16, M.dark, c, y, z));
+          quiet(add(g, new THREE.PlaneGeometry(w, 1.8), M.clear, c, 1.4, z)).renderOrder = 2;
+          return;
+        }
+        B(g, q - p, 0.95, 0.1, M.green, (p + q) / 2, 0.475, z);
+        B(g, q - p, 1.95, 0.1, M.wood, (p + q) / 2, 1.925, z);
         B(g, q - p, 0.05, 0.16, M.wood, (p + q) / 2, 0.94, z);
         B(g, q - p, 0.16, 0.15, M.dark, (p + q) / 2, 0.08, z);
         if (q - p > 0.8 && !(o && o.bare)) {
@@ -592,7 +595,7 @@
       [[77.7, 0.42], [84.2, 0], [92.4, 0.8]].forEach(([z, k]) => lamp(q, 0, z, 2.95, k, 0xf2b070));
       night(q, -2.1, 85.5);
       night(q, 2.1, 80.3);
-      auto("coach", "g1", "coach", -1);
+      SH.doors.push(slide(q, Object.assign(D("g1", "coach"), { dir: -1 }), M.wood, true, true));
       auto("coach", "coach", "g2", -1);
       bellows(q, -1.2, 2.6, 72, 74);
       // κλινάμαξα
@@ -771,7 +774,15 @@
   };
 
   // ---- Ταχυδρομείο, τέντερ, μηχανή ----
-  const engine = (g, d, L) => {
+  const engine = (root, d, L) => {
+    // τρία κομμάτια, για να ζωγραφίζεται μόνο όποιο φαίνεται (crowd, js/31h-siberia.js)
+    SH.eng = {};
+    ["mail", "tender", "loco"].forEach((k) => {
+      const q = (SH.eng[k] = new THREE.Group());
+      q.userData.zone = true;
+      root.add(q);
+    });
+    let g = SH.eng.mail;
     const D = (a, b) => d.doors.find((o) => o.a === a && o.b === b),
       R = KIT.rnd(12);
     floor(g, -2.6, 2.6, -4, 10);
@@ -787,15 +798,16 @@
     ladder(g, 0, 8.8, 0, 0, 2.9);
     glow(g, 0, 2.75, 9, 1, 0x9ab4d8, 0.35);
     // το κλειδί κρέμεται σε γάντζο από την οροφή, πάνω από τον διάδρομο
-    rod(g, V(0.2, 2.9, -1.6), V(0.2, 1.75, -1.6), 0.01, M.iron, 4);
-    add(g, new THREE.TorusGeometry(0.06, 0.012, 6, 14), M.brass, 0.2, 1.7, -1.6);
-    const mk = slide(g, Object.assign(D("mail", "g5"), { dir: -1 }), M.wood, true);
+    rod(g, V(0.1, 2.9, -2.5), V(0.1, 1.75, -2.5), 0.01, M.iron, 4);
+    add(g, new THREE.TorusGeometry(0.06, 0.012, 6, 14), M.brass, 0.1, 1.7, -2.5);
+    const mk = slide(g, Object.assign(D("mail", "g5"), { dir: -1 }), M.wood, true, true);
     L.doorM.push({ o: mk.o, leaf: mk.q.parent, lock: lockIcon(g, 0, 1.5, -3.86), a: 0, stay: true, move: (a) => mk.move(a * a * (3 - 2 * a)) });
     // πίσω όψη του ταχυδρομείου προς τα έξω, πλατφόρμα
     B(g, 5.3, 0.9, 0.06, M.body, 0, 2.55, -4.09);
-    [-1.65, 1.65].forEach((x) => B(g, 1.95, 0.92, 0.06, M.body, x, 0.46, -4.09));
+    [-1.65, 1.65].forEach((x) => B(g, 1.95, 0.48, 0.06, M.body, x, 0.24, -4.09));
     for (let z = -5.95; z < -4; z += 0.2) quiet(B(g, 2.4, 0.03, 0.07, M.iron, 0, -0.02, z));
     [-1.2, 1.2].forEach((x) => (rod(g, V(x, 1, -6), V(x, 1, -4.1), 0.022, M.iron, 6), rod(g, V(x, 0.5, -6), V(x, 0.5, -4.1), 0.016, M.iron, 6), cyl(g, 0.024, 0.024, 1, M.iron, x, 0.5, -5, 0, 0, 6)));
+    g = SH.eng.tender;
     // τέντερ: σιδερένια σκάφη με πριτσίνια
     B(g, 5.2, 0.1, 14, M.iron, 0, -0.05, -13);
     [-1, 1].forEach((s) => {
@@ -806,6 +818,7 @@
     });
     lanternPost(g, 2.4, -7);
     lanternPost(g, -2.4, -15.3);
+    g = SH.eng.loco;
     // ---- καμπίνα ----
     B(g, 7.6, 0.1, 8, M.floor, 0, -0.05, -24);
     for (let z = -27.6; z < -20; z += 0.5) quiet(B(g, 7.5, 0.02, 0.03, M.iron, 0, 0.005, z));
@@ -1050,17 +1063,17 @@
     for (const k in AREA) {
       const q = (L.area[k] = new THREE.Group());
       q.name = "area-" + k;
-      q.userData.zone = k !== "cars"; // τα βαγόνια του είναι μόνα τους ζώνες
+      q.userData.zone = k !== "cars" && k !== "engine"; // τα βαγόνια του είναι μόνα τους ζώνες
       g.add(q);
       AREA[k](q, d, L);
     }
     const CAR = { van: "van", coach: "coach", corr: "sleep", dining: "dining", galley: "galley" };
     d.solids.forEach((s, i) => {
       const r = d.rooms.find((q) => (s.x0 + s.x1) / 2 > q.x0 && (s.x0 + s.x1) / 2 < q.x1 && (s.z0 + s.z1) / 2 > q.z0 && (s.z0 + s.z1) / 2 < q.z1);
-      if (r && PROP[s.kind]) PROP[s.kind](r.area === "cars" ? SH.car[CAR[r.id] || "sleep"] : L.area[r.area], s, i);
+      if (r && PROP[s.kind]) PROP[s.kind](r.area === "cars" ? SH.car[CAR[r.id] || "sleep"] : r.area === "engine" ? SH.eng[r.id === "mail" || r.id === "tender" ? r.id : "loco"] : L.area[r.area], s, i);
     });
     // τα τζάμια είναι διάφανα και δεν τα ενώνει το js/40-speed.js: ένα σχήμα για κάθε βαγόνι
-    Object.values(SH.car).concat(L.area.under, L.area.roof, L.area.engine).forEach((q) => {
+    Object.values(SH.car).concat(Object.values(SH.eng), L.area.under, L.area.roof).forEach((q) => {
       SPEED.fuse(q, (o) => o.material !== M.pane);
       q.children.forEach((o) => o.material === M.pane && ((o.renderOrder = 1), (o.castShadow = false), (o.userData.dyn = true)));
     });
@@ -1070,7 +1083,7 @@
     L.doorM.forEach((m) => m.move(0));
     // η πόρτα της σκευοφόρου: από το τζάμι της βλέπεις το πρώτο μάθημα
     const o = d.doors.find((q) => q.locked === "van"),
-      v = slide(SH.car.van, Object.assign(o, { dir: -1 }), M.wood, true);
+      v = slide(SH.car.van, Object.assign(o, { dir: -1 }), M.wood, true, true);
     L.doorM.push({ o, leaf: v.q.parent, lock: new THREE.Group(), a: 0, stay: true, move: (a) => v.move(a * a * (3 - 2 * a)) });
     SIB.world.build(g);
   };
