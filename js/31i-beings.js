@@ -1,0 +1,1086 @@
+// Τα πλάσματα της Αλάσκας και της Σιβηρίας: οι νεκροί μεταλλωρύχοι, το καναρίνι, οι επιβάτες, ο ελεγκτής. Μόνο σώμα και στάσεις·
+// πότε έρχονται και τι κάνουν το λέει η πίστα (js/31g-alaska-*.js, js/31h-siberia-*.js). Χτίζονται μόνο όταν ζητηθούν.
+//
+//   MINER.make(i)     i 0-4 · stand lean reach step1 step2 climb turn · look(x, z) · lamp(0..1)
+//   CANARY.make()     mood(v): 1 κελαηδά, 0.5 ανήσυχο, 0 σιωπή (κρύβει το κεφάλι) · g: η αρχή του είναι ο κρίκος του κλουβιού
+//   RIDER.make(i)     i 0-7 · sit sitTurn stand lean reach walk · look(x, z)
+//   CONDUCTOR.make()  walk listen punch run reach · walk(μ/δ) · lantern(0..1) · lampAt(v): πού είναι το φανάρι, για όποιο φως έχει η πίστα
+//
+// Όλα: { g, pose(όνομα, δευτ.), tick(dt), dispose() }. Το g πατά στο πάτωμα (y 0) και κοιτά στο +z. Χωρίς δευτερόλεπτα η στάση μπαίνει αμέσως,
+// και όποιος δεν παίρνει tick είναι άγαλμα. look(): πάλι ευθεία. Στο sit το κάθισμα είναι 0,45 ψηλά και η πλάτη του στο z −0,27.
+// Στο climb το πλέγμα είναι στο z +0,36.
+//
+// Σώματα: οι τέσσερις άνθρωποι του folk_c.glb (js/02c-npc.js), ρούχα από το CLOTH, όλα τα άλλα με κώδικα. Κάθε σώμα είναι δύο ή τρία
+// σχήματα: ύφασμα, δέρμα, και τα σκληρά κομμάτια (κράνος, αξίνα, κουμπιά) μαζί. Κανένα φως δικό τους.
+const BEING = (() => {
+  const S = {},
+    V = (x, y, z) => new THREE.Vector3(x, y, z),
+    Q = () => new THREE.Quaternion(),
+    sat = (v) => Math.max(0, Math.min(1, v)),
+    mix = (a, b, k) => a + (b - a) * k,
+    ss = (a, b, v) => ((v = sat((v - a) / (b - a))), v * v * (3 - 2 * v)),
+    lin = (c) => new THREE.Color(c).convertSRGBToLinear(),
+    h3 = (x, y, z) => {
+      const s = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453;
+      return s - Math.floor(s);
+    },
+    n3 = (x, y, z) => {
+      const i = Math.floor(x), j = Math.floor(y), k = Math.floor(z),
+        f = (t) => t * t * (3 - 2 * t),
+        u = f(x - i), v = f(y - j), w = f(z - k),
+        L = (q) => mix(mix(h3(i, j, k + q), h3(i + 1, j, k + q), u), mix(h3(i, j + 1, k + q), h3(i + 1, j + 1, k + q), u), v);
+      return mix(L(0), L(1), w);
+    };
+  S._q = Q();
+  Object.assign(S, { V, Q, sat, mix, ss, lin, h3, n3 });
+
+  // ---- Υλικά ----
+  // Σκόνη ή χιόνι σε ό,τι κοιτά ψηλά, και μια λεπτή ακμή φωτός για να ξεχωρίζει η σιλουέτα στο σκοτάδι. Σε ένα σημείο για όλα.
+  const coat = (m, key, o, before) => {
+    const u = { uRimB: { value: V(...o.rim) }, uDust: { value: new THREE.Vector4(...o.dust) } };
+    m.onBeforeCompile = (s, r) => {
+      before && before(s, r);
+      Object.assign(s.uniforms, u);
+      s.fragmentShader = ("uniform vec3 uRimB;uniform vec4 uDust;\n" + s.fragmentShader)
+        .replace("#include <emissivemap_fragment>", `#include <emissivemap_fragment>
+          float upB=(vec4(normal,0.)*viewMatrix).y;
+          diffuseColor.rgb=mix(diffuseColor.rgb,uDust.rgb,uDust.a*smoothstep(.25,.95,upB));
+          totalEmissiveRadiance+=uRimB*pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),3.2)*smoothstep(-.4,.9,upB);`);
+    };
+    m.customProgramCacheKey = () => "being-" + key;
+    return m;
+  };
+  const MATS = {};
+  // σκληρά κομμάτια και λείο δέρμα: χρώμα, τραχύτητα και μέταλλο σε κάθε κορυφή
+  const hard = (o) =>
+    (MATS["h" + o.name] = MATS["h" + o.name] || coat(new THREE.MeshStandardMaterial({ vertexColors: true, skinning: true, side: THREE.DoubleSide }), "hard", o, (sh) => {
+      sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nattribute vec2 pbr;\nvarying vec2 vPbr;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvPbr = pbr;");
+      sh.fragmentShader = sh.fragmentShader
+        .replace("#include <common>", "#include <common>\nvarying vec2 vPbr;")
+        .replace("#include <roughnessmap_fragment>", "float roughnessFactor = vPbr.x;")
+        .replace("#include <metalnessmap_fragment>", "float metalnessFactor = vPbr.y;");
+    }));
+  const soft = (o, src) =>
+    (MATS["s" + o.name] = MATS["s" + o.name] || coat(src.clone(), "soft-" + src.customProgramCacheKey(), o, (s, r) => src.onBeforeCompile.call(src, s, r)));
+  const face = (o, tex) => (MATS["f" + o.name + tex.uuid] = MATS["f" + o.name + tex.uuid] || coat(new THREE.MeshStandardMaterial({ map: tex, vertexColors: true, skinning: true, roughness: 0.72 }), "face", o));
+
+  // ---- Σκληρά κομμάτια: μία λίστα που γίνεται ένα σχήμα ----
+  const M4 = (x, y, z, rx, ry, rz, s) => new THREE.Matrix4().compose(V(x || 0, y || 0, z || 0), Q().setFromEuler(new THREE.Euler(rx || 0, ry || 0, rz || 0)), typeof s === "object" ? V(...s) : V(s || 1, s || 1, s || 1));
+  S.M4 = M4;
+  // bone: αριθμός κοκάλου, ή f(x, y, z) ➜ [[κόκαλο, βάρος]...]. tint(x, y, z, c): αλλάζει το χρώμα στο σημείο
+  function bag() {
+    const P = [], N = [], C = [], R = [], SI = [], SW = [], IX = [],
+      v = V(), n3m = new THREE.Matrix3(), c = new THREE.Color();
+    const B = {
+      base: null, // πολλαπλασιάζει κάθε θέση (π.χ. ο πίνακας των καπέλων)
+      add(geo, color, rough, metal, bone, m, tint) {
+        const a = geo.attributes, at = P.length / 3, M = new THREE.Matrix4();
+        if (B.base) M.copy(B.base);
+        if (m) M.multiply(m);
+        n3m.getNormalMatrix(M);
+        const col = lin(color);
+        for (let i = 0; i < a.position.count; i++) {
+          v.fromBufferAttribute(a.position, i).applyMatrix4(M);
+          P.push(v.x, v.y, v.z);
+          c.copy(col);
+          tint && tint(v.x, v.y, v.z, c);
+          C.push(c.r, c.g, c.b);
+          R.push(rough, metal);
+          const W = typeof bone === "function" ? bone(v.x, v.y, v.z) : [[bone, 1]];
+          for (let j = 0; j < 4; j++) SI.push(W[j] ? W[j][0] : 0), SW.push(W[j] ? W[j][1] : 0);
+          v.fromBufferAttribute(a.normal, i).applyMatrix3(n3m).normalize();
+          N.push(v.x, v.y, v.z);
+        }
+        if (geo.index) for (let i = 0; i < geo.index.count; i++) IX.push(geo.index.getX(i) + at);
+        else for (let i = 0; i < a.position.count; i++) IX.push(i + at);
+        return B;
+      },
+      // ήδη δεμένο σχήμα (δέρμα): μόνο οι κορυφές που χρησιμοποιεί. paint(i, x, y, z, c) ➜ τραχύτητα
+      skin(geo, paint) {
+        const a = geo.attributes, to = new Map();
+        for (let q = 0; q < geo.index.count; q++) {
+          const i = geo.index.getX(q);
+          if (!to.has(i)) {
+            to.set(i, P.length / 3);
+            P.push(a.position.getX(i), a.position.getY(i), a.position.getZ(i));
+            N.push(a.normal.getX(i), a.normal.getY(i), a.normal.getZ(i));
+            const r = paint(i, a.position.getX(i), a.position.getY(i), a.position.getZ(i), c);
+            C.push(c.r, c.g, c.b);
+            R.push(r, 0);
+            for (let j = 0; j < 4; j++) SI.push(a.skinIndex.array[i * 4 + j]), SW.push(a.skinWeight.array[i * 4 + j]);
+          }
+          IX.push(to.get(i));
+        }
+        return B;
+      },
+      geo() {
+        const g = new THREE.BufferGeometry();
+        [["position", P, 3], ["normal", N, 3], ["color", C, 3], ["pbr", R, 2], ["skinWeight", SW, 4]].forEach(([k, a, n]) => g.setAttribute(k, new THREE.Float32BufferAttribute(a, n)));
+        g.setAttribute("skinIndex", new THREE.Uint16BufferAttribute(SI, 4));
+        g.setIndex(IX);
+        return g;
+      },
+    };
+    return B;
+  }
+  S.bag = bag;
+  const cyl = (a, b, h, n, open) => new THREE.CylinderGeometry(a, b, h, n || 12, 1, !!open),
+    ball = (r, a, b) => new THREE.SphereGeometry(r, a || 14, b || 10),
+    box = (x, y, z) => new THREE.BoxGeometry(x, y, z),
+    lathe = (p, n) => new THREE.LatheGeometry(p.slice().reverse().map((q) => new THREE.Vector2(...q)), n || 26);
+  Object.assign(S, { cyl, ball, box, lathe });
+
+  // ---- Το πρόσωπο ----
+  const weld = (g) => {
+    const P = g.attributes.position, id = new Map(), at = new Int32Array(P.count);
+    for (let i = 0; i < P.count; i++) {
+      const k = Math.round(P.getX(i) * 2e4) + "," + Math.round(P.getY(i) * 2e4) + "," + Math.round(P.getZ(i) * 2e4);
+      if (!id.has(k)) id.set(k, id.size);
+      at[i] = id.get(k);
+    }
+    return { at, n: id.size };
+  };
+  // Λείο πρόσωπο: ό,τι έχει το πρόσωπο λιώνει σε μια συνεχόμενη επιφάνεια. Μένει μια υποψία από κόγχες και μύτη, σαν ύφασμα τεντωμένο πάνω του.
+  // eye: [x, y, z] ανάμεσα στα μάτια
+  function blank(geo, eye) {
+    const g = new THREE.BufferGeometry();
+    for (const k in geo.attributes) g.setAttribute(k, geo.attributes[k]);
+    g.setIndex(geo.index);
+    const P = (g.attributes.position = geo.attributes.position.clone()),
+      N = (g.attributes.normal = geo.attributes.normal.clone()),
+      { at, n } = weld(geo),
+      p = new Float32Array(n * 3), m = new Float32Array(n), nb = Array.from({ length: n }, () => new Set()),
+      ix = geo.index.array,
+      cy = eye[1] - 0.028, cz = eye[2] - 0.085;
+    for (let i = 0; i < P.count; i++) {
+      const j = at[i], x = P.getX(i), y = P.getY(i), z = P.getZ(i);
+      (p[j * 3] = x), (p[j * 3 + 1] = y), (p[j * 3 + 2] = z);
+      const u = Math.hypot(x / 0.07, (y - cy) / 0.108);
+      m[j] = ss(1.12, 0.72, u) * ss(cz + 0.012, cz + 0.045, z);
+    }
+    for (let i = 0; i < ix.length; i += 3) for (let k = 0; k < 3; k++) {
+      const a = at[ix[i + k]], b = at[ix[i + ((k + 1) % 3)]];
+      if (a !== b) nb[a].add(b), nb[b].add(a);
+    }
+    const act = [];
+    for (let j = 0; j < n; j++) if (m[j] > 0) act.push([j, [...nb[j]]]);
+    for (let r = 0; r < 160; r++)
+      for (const [j, L] of act) {
+        let x = 0, y = 0, z = 0;
+        for (const q of L) (x += p[q * 3]), (y += p[q * 3 + 1]), (z += p[q * 3 + 2]);
+        const k = 0.9 * Math.min(1, m[j] * 3);
+        p[j * 3] = mix(p[j * 3], x / L.length, k);
+        p[j * 3 + 1] = mix(p[j * 3 + 1], y / L.length, k);
+        p[j * 3 + 2] = mix(p[j * 3 + 2], z / L.length, k);
+      }
+    // η καμπύλη του προσώπου ξαναφουσκώνει, με κόγχες και ράχη μύτης λίγων χιλιοστών
+    for (const [j] of act) {
+      const x = p[j * 3], y = p[j * 3 + 1], dy = (y - cy) / 0.118, dx = x / 0.078,
+        r = Math.sqrt(Math.max(0, 1 - Math.min(1, dx * dx + dy * dy))),
+        dip = (s) => Math.exp(-(((x - s * 0.031) / 0.017) ** 2) - ((y - eye[1]) / 0.012) ** 2),
+        nose = Math.exp(-((x / 0.0095) ** 2)) * ss(eye[1] + 0.012, eye[1] - 0.03, y) * ss(eye[1] - 0.062, eye[1] - 0.04, y),
+        jaw = ss(eye[1] - 0.05, eye[1] - 0.1, y) * 0.006,
+        z = cz + 0.004 + 0.088 * Math.pow(r, 0.62) - 0.0075 * (dip(1) + dip(-1)) + 0.0085 * nose - jaw;
+      p[j * 3 + 2] = mix(p[j * 3 + 2], Math.max(z, p[j * 3 + 2] * 0.35 + z * 0.65), ss(0, 0.6, m[j]));
+    }
+    const nn = new Float32Array(n * 3), a = V(), b = V(), c = V();
+    for (let i = 0; i < ix.length; i += 3) {
+      const [i0, i1, i2] = [at[ix[i]], at[ix[i + 1]], at[ix[i + 2]]];
+      a.fromArray(p, i0 * 3); b.fromArray(p, i1 * 3).sub(a); c.fromArray(p, i2 * 3).sub(a); b.cross(c);
+      for (const q of [i0, i1, i2]) (nn[q * 3] += b.x), (nn[q * 3 + 1] += b.y), (nn[q * 3 + 2] += b.z);
+    }
+    for (let i = 0; i < P.count; i++) {
+      const j = at[i];
+      if (!m[j]) continue;
+      P.setXYZ(i, p[j * 3], p[j * 3 + 1], p[j * 3 + 2]);
+      a.fromArray(nn, j * 3).normalize();
+      N.setXYZ(i, a.x, a.y, a.z);
+    }
+    return g;
+  }
+
+  // ---- Σώμα ----
+  const KEEP = {}; // χτισμένα σχήματα ανά είδος· μένουν όσο υπάρχει κάποιος που τα φορά
+  const nil = { tick() {}, pose() {}, dispose() {} };
+  // D: { key, b: ποιος άνθρωπος, tall, wide, wear, look: υλικό, smooth: χωρίς πρόσωπο, hang(H) ➜ κρεμαστά, hard(B, H), skin(H) ➜ paint, tools: [[όνομα, κόκαλο]...] }
+  S.body = (D) => {
+    const X = NPC.parts, K = X && X.BODY[D.b], g = new THREE.Group();
+    g.userData.dyn = true;
+    if (!NPC.ready || !K) return null;
+    const root = K.root.clone(true), B = {};
+    root.traverse((o) => o.isBone && (B[o.name] = o));
+    root.updateMatrixWorld(true);
+    const names = X.names(), sk0 = new THREE.Skeleton(names.map((k) => B[k]), K.inv), more = (D.tools || []).map(([n, up]) => {
+      const b = (B[n] = new THREE.Bone());
+      b.name = n;
+      B[up].add(b);
+      return b;
+    });
+    K.inv = sk0.boneInverses;
+    // τα εργαλεία χτίζονται γύρω από το (0, 0, 0) και τα πηγαίνει εκεί το δικό τους κόκαλο
+    const sk = new THREE.Skeleton(sk0.bones.concat(more), sk0.boneInverses.concat(more.map(() => new THREE.Matrix4())));
+    const H = { B, D, K, sk, id: (n) => sk.bones.findIndex((b) => b.name === n), hat: K.hat, x: K.x };
+    let M = KEEP[D.key];
+    if (!M) {
+      const tmp = new THREE.Group(), raw = new THREE.SkinnedMesh(K.geo.body, hard(D.look));
+      tmp.add(raw);
+      raw.bind(sk0, new THREE.Matrix4());
+      const T = (H.T = CLOTH.tailor(raw, ...X.SEW(D.b)));
+      H.J = T.J;
+      H.t = T.tall;
+      H.eye = K.x.eye;
+      const on = CLOTH.put(raw, T, D.wear, false, D.hang ? D.hang(H) : []),
+        bg = bag();
+      let skin = raw.geometry;
+      if (D.smooth) bg.skin(blank(skin, K.x.eye), D.skin(H));
+      D.hard && D.hard(bg, H);
+      M = KEEP[D.key] = { n: 0, T, geo: [on.all.geometry, bg.geo()], mat: [soft(D.look, on.all.material), hard(D.look)] };
+      if (!D.smooth) {
+        const q = new THREE.BufferGeometry(), A = skin.attributes, c = new THREE.Color(), col = new Float32Array(A.position.count * 3), f = D.skin(H);
+        for (const k in A) q.setAttribute(k, A[k]);
+        for (let i = 0; i < A.position.count; i++) f(i, A.position.getX(i), A.position.getY(i), A.position.getZ(i), c), c.toArray(col, i * 3);
+        q.setAttribute("color", new THREE.BufferAttribute(col, 3));
+        q.setIndex(skin.index);
+        M.geo.push(D.shape ? D.shape(q, H) : q);
+        M.mat.push(face(D.look, K.tex));
+      }
+      if (D.hair) M.geo.push(D.hair.trim ? CLOTH.trimHair(K.hair[D.hair.st], ...K.trim(...D.hair.trim)) : K.hair[D.hair.st]), M.mat.push(X.hairOf(D.hair.c, D.hair.st));
+    }
+    M.n++;
+    const wrap = new THREE.Group(), v = D.tall / (1.81 * M.T.tall), w = v * (D.wide || 1);
+    wrap.scale.set(w, v, w);
+    wrap.add(root);
+    g.add(wrap);
+    M.geo.forEach((q, i) => {
+      const o = new THREE.SkinnedMesh(q, M.mat[i]);
+      o.frustumCulled = false;
+      o.castShadow = false;
+      root.add(o);
+      o.bind(sk, new THREE.Matrix4());
+    });
+    const A = rigged(g, wrap, root, B, sk, M.T, D, K);
+    A.dispose = () => {
+      if (A.gone) return;
+      A.gone = true;
+      g.parent && g.parent.remove(g);
+      sk.dispose ? sk.dispose() : sk.boneTexture && sk.boneTexture.dispose();
+      if (--M.n <= 0) M.geo.forEach((q) => q.dispose()), delete KEEP[D.key];
+    };
+    return A;
+  };
+
+  // ---- Στάσεις ----
+  // Κάθε στάση λύνεται μία φορά ανά σώμα και μένει ως στροφές. Μέτρα ενός ανθρώπου 1,81, από το πάτωμα· x: το αριστερό του χέρι είναι στο +x.
+  //   hip [x, y, z] μετατόπιση λεκάνης, hr στροφή της, sp κορμού, hd κεφαλιού (ως προς τον κόσμο), όλα [μπρος, στροφή, πλάι] σε ακτίνια
+  //   r, l: { p παλάμη, d δάχτυλα, t αντίχειρας, e προς τα πού ο αγκώνας, c πόσο κλειστή }· fr, fl: { p αστράγαλος, y στροφή, t μύτη κάτω, k γόνατο }
+  //   at: { εργαλείο: [κόκαλο, x, y, z, rx, ry, rz] }· χωρίς αυτό το εργαλείο κρύβεται
+  const E = new THREE.Euler(), q1 = Q(), q2 = Q(), q3 = Q(), v1 = V(), v2 = V(), v3 = V(), m1 = new THREE.Matrix4();
+  const turn = (b, R) => {
+    b.parent.getWorldQuaternion(q2);
+    b.quaternion.premultiply(q2).premultiply(R).premultiply(q2.invert());
+    b.updateMatrixWorld(true);
+  };
+  const facing = (b, W) => {
+    b.parent.getWorldQuaternion(q2);
+    b.quaternion.copy(q2.invert().multiply(W));
+    b.updateMatrixWorld(true);
+  };
+  const aim = (b, c, to) => {
+    b.getWorldPosition(v1);
+    c.getWorldPosition(v2).sub(v1).normalize();
+    v3.copy(to).sub(v1).normalize();
+    turn(b, q1.setFromUnitVectors(v2, v3));
+  };
+  // δύο κόκαλα ως το σημείο T, με τον αγκώνα ή το γόνατο προς το o
+  const reach2 = (up, lo, end, T, o) => {
+    const O = up.getWorldPosition(V()), k = lo.getWorldPosition(V()), a = k.distanceTo(O), b = end.getWorldPosition(V()).distanceTo(k),
+      D = T.clone().sub(O), d = Math.min(D.length(), (a + b) * 0.992);
+    D.normalize();
+    const x = (a * a - b * b + d * d) / (2 * d), h = Math.sqrt(Math.max(0, a * a - x * x));
+    o.addScaledVector(D, -o.dot(D)).normalize();
+    aim(up, lo, O.clone().addScaledVector(D, x).addScaledVector(o, h));
+    aim(lo, end, O.clone().addScaledVector(D, d));
+  };
+  function rigged(g, wrap, root, B, sk, T, D, K) {
+    const list = Object.values(B), base = list.map((b) => b.quaternion.clone()), p0 = B.pelvis.position.clone(), t = T.tall, J = T.J,
+      bind = (n) => Q().setFromRotationMatrix(m1.copy(sk.boneInverses[sk.bones.indexOf(B[n])]).invert()),
+      b0 = {}, N = {}, tools = (D.tools || []).map((q) => q[0]),
+      A = { g, wrap, bones: B, T, name: "", D };
+    ["Head", "neck_01", "foot_l", "foot_r"].forEach((n) => (b0[n] = bind(n)));
+    const solve = (P) => {
+      const was = root.parent;
+      list.forEach((b, i) => b.quaternion.copy(base[i]));
+      // λύνεται έξω από τον κόσμο, στα μέτρα του σώματος
+      was.remove(root);
+      root.updateMatrixWorld(true);
+      const pel = B.pelvis, h = P.hip || [0, 0, 0];
+      pel.position.copy(p0);
+      pel.getWorldPosition(v1).add(v2.set(h[0] * t, h[1] * t, h[2] * t));
+      pel.position.copy(pel.parent.worldToLocal(v1));
+      pel.updateMatrixWorld(true);
+      if (P.hr) turn(pel, q3.setFromEuler(E.set(...P.hr, "YXZ")).clone());
+      const s = P.sp || [0, 0, 0];
+      ["spine_01", "spine_02", "spine_03"].forEach((n) => turn(B[n], q3.setFromEuler(E.set(s[0] / 3, s[1] / 3, s[2] / 3, "YXZ")).clone()));
+      const W = Q().setFromEuler(E.set(...(P.hd || [0, 0, 0]), "YXZ"));
+      facing(B.neck_01, B.neck_01.getWorldQuaternion(Q()).slerp(W.clone().multiply(b0.neck_01), 0.5));
+      facing(B.Head, W.clone().multiply(b0.Head));
+      // εργαλεία που τα ακολουθεί χέρι μπαίνουν μετά το χέρι που τα κρατά
+      const put = (n) => {
+        const q = P.at && P.at[n], b = B[n];
+        b.userData.on = !!q;
+        if (!q) return b.scale.setScalar(1e-4);
+        b.scale.setScalar(1);
+        if (b.parent !== B[q[0]]) B[q[0]].add(b);
+        b.position.set(q[1], q[2], q[3]);
+        b.quaternion.setFromEuler(E.set(q[4] || 0, q[5] || 0, q[6] || 0, "XYZ"));
+        b.updateMatrixWorld(true);
+      };
+      const hand = (sd, q) => {
+        if (!q) return;
+        const sgn = sd === "r" ? -1 : 1, up = B["upperarm_" + sd], lo = B["lowerarm_" + sd], ha = B["hand_" + sd];
+        let y, z, c;
+        if (q.on) {
+          // πιάνει ένα εργαλείο σε σημείο του άξονά του: on [εργαλείο, x, y, z], d, t στους άξονες του εργαλείου
+          const o = B[q.on[0]];
+          c = o.localToWorld(V(q.on[1], q.on[2], q.on[3]));
+          const R = o.getWorldQuaternion(Q());
+          y = V(...q.d).applyQuaternion(R);
+          z = V(...q.t).applyQuaternion(R);
+        } else (c = V(...q.p).multiplyScalar(t)), (y = V(...q.d)), (z = V(...q.t));
+        y.normalize();
+        z.addScaledVector(y, -z.dot(y)).normalize();
+        const Wq = Q().setFromRotationMatrix(new THREE.Matrix4().makeBasis(V().crossVectors(y, z), y, z)),
+          wr = c.clone().addScaledVector(y, -0.085 * t), cl = B["clavicle_" + sd];
+        if (q.on) wr.addScaledVector(V().crossVectors(y, z), -sgn * -0.026 * t); // ο άξονας περνά μέσα από τη χούφτα
+        up.getWorldPosition(v1);
+        const L = wr.distanceTo(v1), r = sat((L - 0.4 * t) / (0.3 * t)) * 0.3 + (wr.y > v1.y ? 0.12 : 0);
+        if (r > 0) aim(cl, up, v1.clone().lerp(wr, r * 0.4));
+        reach2(up, lo, ha, wr, q.e ? V(...q.e) : V(sgn * 0.7, -0.7, -0.35));
+        // το μισό στρίψιμο της παλάμης το παίρνει ο πήχης
+        const n = ha.getWorldPosition(V()).sub(lo.getWorldPosition(V())).normalize(), R = Wq.clone().multiply(ha.getWorldQuaternion(Q()).invert());
+        let a = 2 * Math.atan2(n.dot(v1.set(R.x, R.y, R.z)), R.w);
+        while (a > Math.PI) a -= 2 * Math.PI;
+        while (a < -Math.PI) a += 2 * Math.PI;
+        turn(lo, Q().setFromAxisAngle(n, a * 0.5));
+        facing(ha, Wq);
+        // δάχτυλα: γέρνουν προς την παλάμη, το μικρό περισσότερο
+        const k = q.c == null ? 0.25 : q.c;
+        ["index", "middle", "ring", "pinky"].forEach((f, j) => {
+          const a = k * (1 + 0.07 * j * (1 - k));
+          [[1, 1.25], [2, 1.5], [3, 1.0]].forEach(([i, w]) => B[f + "_0" + i + "_" + sd].quaternion.multiply(q1.setFromAxisAngle(v1.set(1, 0, 0), a * w)));
+        });
+        [[1, 0.25], [2, 0.55], [3, 0.7]].forEach(([i, w]) => B["thumb_0" + i + "_" + sd].quaternion.multiply(q1.setFromAxisAngle(v1.set(1, 0, 0), k * w)));
+        ha.updateMatrixWorld(true);
+      };
+      const foot = (sd, q) => {
+        q = q || {};
+        const j = J["foot_" + sd], p = q.p ? V(...q.p).multiplyScalar(t) : j.clone(), sgn = sd === "r" ? -1 : 1;
+        reach2(B["thigh_" + sd], B["calf_" + sd], B["foot_" + sd], p, q.k ? V(...q.k) : V(sgn * 0.12, 0, 1));
+        facing(B["foot_" + sd], Q().setFromEuler(E.set(q.t || 0, q.y == null ? sgn * 0.14 : q.y, 0, "YXZ")).multiply(b0["foot_" + sd]));
+      };
+      foot("l", P.fl);
+      foot("r", P.fr);
+      const first = P.lead || "r";
+      // πρώτα όσα δεν κρέμονται από το χέρι που οδηγεί, μετά αυτό, μετά όσα κρατά, μετά το άλλο χέρι
+      tools.forEach((n) => (P.at && P.at[n] && P.at[n][0] === "hand_" + first) || put(n));
+      hand(first, P[first]);
+      tools.forEach(put);
+      hand(first === "r" ? "l" : "r", P[first === "r" ? "l" : "r"]);
+      tools.forEach(put);
+      was.add(root);
+      return { q: list.map((b) => b.quaternion.clone()), p: pel.position.clone(), P, tool: tools.map((n) => ({ b: B[n], up: B[n].parent, p: B[n].position.clone(), s: B[n].scale.x })) };
+    };
+    A.get = (n) => N[n] || (D.poses[n] ? (N[n] = solve(D.poses[n])) : null);
+    A.all = () => Object.keys(D.poses).forEach(A.get); // μία φορά, πίσω από τη φόρτωση
+    const cur = list.map((b) => b.quaternion.clone()), from = cur.map((q) => q.clone()), pc = p0.clone(), pf = p0.clone();
+    let to = null, k = 1, rate = 0, yaw = 0, yawTo = 0, T0 = h3(D.tall, D.key.length, 3) * 40, live = 0;
+    const iH = list.indexOf(B.Head), iN = list.indexOf(B.neck_01), i3 = list.indexOf(B.spine_03), i2 = list.indexOf(B.spine_02), X1 = V(1, 0, 0), Y1 = V(0, 1, 0);
+    // Η στάση στα κόκαλα, με το βλέμμα και μια ανάσα από πάνω
+    const lay = () => {
+      for (let i = 0; i < list.length; i++) list[i].quaternion.copy(cur[i]);
+      B.pelvis.position.copy(pc);
+      const br = Math.sin(T0 * 1.25) * 0.012 * live;
+      B.spine_02.quaternion.multiply(q1.setFromAxisAngle(X1, br));
+      if (yaw) {
+        // ο κορμός παίρνει λίγο από τη στροφή, ο λαιμός και το κεφάλι τα υπόλοιπα
+        B.spine_03.quaternion.multiply(q1.setFromAxisAngle(Y1, yaw * 0.16));
+        B.neck_01.quaternion.multiply(q1.setFromAxisAngle(Y1, yaw * 0.34));
+        B.Head.quaternion.multiply(q1.setFromAxisAngle(Y1, yaw * 0.5));
+      }
+      B.Head.quaternion.multiply(q1.setFromAxisAngle(X1, -br * 1.2));
+    };
+    const tool = (s) => s.tool.forEach((q) => {
+      q.b.parent !== q.up && q.up.add(q.b);
+      q.b.position.copy(q.p);
+      q.b.scale.setScalar(q.s);
+    });
+    A.pose = (n, secs) => {
+      const s = A.get(n);
+      if (!s) return A;
+      A.name = n;
+      to = s;
+      tool(s);
+      if (secs > 0) {
+        from.forEach((q, i) => q.copy(cur[i]));
+        pf.copy(pc);
+        k = 0;
+        rate = 1 / secs;
+      } else {
+        cur.forEach((q, i) => q.copy(s.q[i]));
+        pc.copy(s.p);
+        k = 1;
+        yaw = yawTo;
+        lay();
+      }
+      return A;
+    };
+    // Στρέφει το κεφάλι προς το σημείο (x, z), στις ίδιες μονάδες με το g.position, ως 80 μοίρες· με ease γυρίζει σιγά μέσα στο tick
+    A.look = (x, z, ease) => {
+      if (x === undefined) yawTo = 0;
+      else {
+        const a = Math.atan2(x - g.position.x, z - g.position.z) - g.rotation.y - ((to && to.P.hd && to.P.hd[1]) || 0);
+        yawTo = Math.max(-1.4, Math.min(1.4, Math.atan2(Math.sin(a), Math.cos(a))));
+      }
+      if (!ease) (yaw = yawTo), to && lay();
+      return A;
+    };
+    A.tick = (dt) => {
+      if (!to || !(dt > 0)) return A;
+      T0 += dt;
+      live = Math.min(1, live + dt);
+      if (k < 1) {
+        k = Math.min(1, k + dt * rate);
+        const u = k * k * (3 - 2 * k);
+        for (let i = 0; i < cur.length; i++) cur[i].copy(from[i]).slerp(to.q[i], u);
+        pc.copy(pf).lerp(to.p, u);
+      }
+      yaw += (yawTo - yaw) * Math.min(1, dt * 5);
+      if (A.over) A.over(dt, cur, pc, list);
+      lay();
+      return A;
+    };
+    // Έτοιμη κίνηση (περπάτημα, τρέξιμο) διαβασμένη κατευθείαν, χωρίς μίκτη: γράφει μόνο στα κόκαλα που λέει το skip
+    A.clip = (name, skip) => {
+      const c = K.clips[name], L = [];
+      c.tracks.forEach((q) => {
+        const [n, what] = q.name.split("."), i = list.indexOf(B[n]);
+        if (i < 0 || (skip && skip.test(n)) || /_0[1-3]|leaf/.test(n)) return;
+        L.push([what === "position" ? -1 : i, q.createInterpolant(new Float32Array(what === "position" ? 3 : 4))]);
+      });
+      return { len: c.duration, at: (time, w, cur, pc) => {
+        for (const [i, I] of L) {
+          const r = I.evaluate(time % c.duration);
+          if (i < 0) pc.lerp(v1.fromArray(r), w);
+          else cur[i].slerp(q1.fromArray(r), w);
+        }
+      } };
+    };
+    return A;
+  }
+  // Αν τα σώματα δεν ήρθαν ποτέ, η πίστα συνεχίζει με μια σκούρα μορφή
+  S.stub = (tall) => {
+    const g = new THREE.Group(), m = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.26, tall * 0.86, 12), new THREE.MeshStandardMaterial({ color: 0x07080a, roughness: 1 })), h = new THREE.Mesh(ball(0.12), m.material);
+    m.position.y = tall * 0.43;
+    h.position.y = tall * 0.92;
+    g.userData.dyn = true;
+    g.add(m, h);
+    const A = Object.assign({}, nil, { g, bones: {}, name: "", look: () => A, pose: (n) => ((A.name = n), A), tick: () => A, dispose: () => { g.parent && g.parent.remove(g); m.geometry.dispose(); h.geometry.dispose(); m.material.dispose(); } });
+    return A;
+  };
+  // Λάμψη που ανάβει και σβήνει χωρίς πραγματικό φως
+  S.glow = (c, size) => {
+    const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: GLOW, color: c, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
+    m.scale.setScalar(size);
+    m.visible = false;
+    m.set = (v) => ((m.visible = v > 0.01), (m.material.opacity = v));
+    return m;
+  };
+  // ---- Κρεμαστά ρούχα ----
+  // βάρη για φούστα ή παλτό: ψηλά η λεκάνη, χαμηλά οι μηροί και οι γάμπες
+  S.legs = (top, low, k, calf) => (x, y) => {
+    const w = ss(top, low, y) * k, s = ss(-0.09, 0.09, x), c = ss(0.56, 0.4, y) * (calf == null ? 0.5 : calf);
+    return [["thigh_l", w * s * (1 - c)], ["calf_l", w * s * c], ["thigh_r", w * (1 - s) * (1 - c)], ["calf_r", w * (1 - s) * c], ["pelvis", 1 - w]];
+  };
+  // ό,τι δένεται στη μέση, στην περίμετρο του σώματος (σχέδιο: μισό πλάτος 0,194, πίσω −0,184, μπροστά 0,16)
+  S.snug = (H, more) => {
+    const [x, b, f] = H.T.girth(H.T.coat, 1.07 * H.t), k = (f + more - b + 0.008) / 0.344;
+    return new THREE.Matrix4().makeScale((x + more * 0.6) / 0.194, H.t, k).setPosition(0, 0, f + more - 0.16 * k);
+  };
+  return S;
+})();
+
+// ---- Οι νεκροί μεταλλωρύχοι ----
+// Πέτρινη σκόνη στους ώμους και στο κράνος, σβηστή λάμπα, μάτια χωρίς κόρη. Το βουνό τους πήρε όρθιους: καμία πληγή πάνω τους.
+const MINER = (() => {
+  const { V, ss, n3, M4, cyl, ball, box, lathe, lin } = BEING,
+    LOOK = { name: "miner", rim: [0.02, 0.028, 0.04], dust: [0.2, 0.19, 0.175, 0.55] };
+  const WHO = [
+    { b: "geros", tall: 1.78, coat: 0x3a352c, pants: 0x2b2a28, mask: 0x4a3a2c, hat: 0x3b3a36, tool: 0, st: 5 },
+    { b: "neos", tall: 1.82, coat: 0x2b3138, pants: 0x26231f, mask: 0, hat: 0x57482c, tool: 0, st: 5 },
+    { b: "geros", tall: 1.7, coat: 0x40342a, pants: 0x2a2c2e, mask: 0, hat: 0x2b2a28, tool: 1, st: 5 },
+    { b: "neos", tall: 1.88, coat: 0x31352c, pants: 0x231f1b, mask: 0x31383c, hat: 0x45423a, tool: 0, st: 5 },
+    { b: "geros", tall: 1.75, coat: 0x2c2826, pants: 0x31302c, mask: 0x5a5348, hat: 0x4f3d26, tool: 0, st: 5 },
+  ];
+  // Η αξίνα: ξύλο κατά μήκος του z, το κεφάλι της στο +z· το (0, 0, 0) είναι εκεί που πιάνει το δεξί χέρι
+  const pick = (B, id) => {
+    const wood = (x, y, z, c) => c.multiplyScalar(0.7 + 0.6 * n3(x * 90, y * 90, z * 7)),
+      iron = (x, y, z, c) => c.multiplyScalar(0.55 + 0.9 * n3(x * 40, y * 40, z * 40));
+    B.add(cyl(0.0165, 0.0185, 0.86, 9), 0x6a4a2c, 0.8, 0, id, M4(0, 0, -0.07, Math.PI / 2, 0, 0, [0.85, 1, 1.15]), wood);
+    B.add(cyl(0.022, 0.0165, 0.09, 9), 0x6a4a2c, 0.8, 0, id, M4(0, 0, 0.32, Math.PI / 2, 0, 0, [0.85, 1, 1.15]), wood);
+    // κυρτό σίδερο: μύτη από τη μία, στενή λεπίδα από την άλλη
+    const N = 12, g = new THREE.BufferGeometry(), P = [], I = [];
+    for (let i = 0; i <= N; i++) {
+      const u = (i / N) * 2 - 1, y = u * 0.29, z = 0.36 - 0.062 * u * u, k = 1 - Math.abs(u),
+        w = u < 0 ? 0.0035 + 0.02 * k ** 0.7 : 0.021 + 0.004 * (1 - k), h = u < 0 ? 0.0035 + 0.021 * k ** 0.8 : 0.003 + 0.021 * k ** 0.8;
+      for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) P.push(a * w, y, z + b * h);
+    }
+    for (let i = 0; i < N; i++) for (let j = 0; j < 4; j++) {
+      const a = i * 4 + j, b = i * 4 + ((j + 1) % 4);
+      I.push(a, a + 4, b, b, a + 4, b + 4);
+    }
+    I.push(0, 1, 2, 0, 2, 3, N * 4, N * 4 + 2, N * 4 + 1, N * 4, N * 4 + 3, N * 4 + 2);
+    g.setAttribute("position", new THREE.Float32BufferAttribute(P, 3));
+    g.setIndex(I);
+    const f = g.toNonIndexed();
+    f.computeVertexNormals();
+    B.add(f, 0x4a4541, 0.55, 0.75, id, null, iron);
+    B.add(box(0.05, 0.062, 0.05), 0x45403b, 0.6, 0.7, id, M4(0, 0, 0.355), iron);
+  };
+  const shovel = (B, id) => {
+    const wood = (x, y, z, c) => c.multiplyScalar(0.7 + 0.6 * n3(x * 90, y * 90, z * 7));
+    B.add(cyl(0.0165, 0.0165, 0.95, 9), 0x64482e, 0.8, 0, id, M4(0, 0, -0.1, Math.PI / 2), wood);
+    const s = new THREE.Shape();
+    s.moveTo(-0.11, 0); s.lineTo(0.11, 0); s.quadraticCurveTo(0.125, 0.17, 0, 0.29); s.quadraticCurveTo(-0.125, 0.17, -0.11, 0);
+    const g = new THREE.ExtrudeGeometry(s, { depth: 0.005, bevelEnabled: false, curveSegments: 6 }), p = g.attributes.position;
+    for (let i = 0; i < p.count; i++) p.setZ(i, p.getZ(i) + 2.2 * p.getX(i) ** 2);
+    g.computeVertexNormals();
+    B.add(g, 0x4b4845, 0.5, 0.8, id, M4(0, 0.01, 0.34, Math.PI / 2), (x, y, z, c) => c.multiplyScalar(0.5 + n3(x * 30, y * 30, z * 30)));
+    B.add(cyl(0.022, 0.018, 0.1, 9), 0x4b4845, 0.5, 0.8, id, M4(0, 0, 0.35, Math.PI / 2));
+  };
+  const spec = (i) => {
+    const w = WHO[i];
+    return {
+      key: "miner" + i, b: w.b, tall: w.tall, look: LOOK, poses: POSES, tools: [["tool", "hand_r"]],
+      wear: { style: w.st, coat: w.coat, pants: w.pants, boots: 0x1b1612, fabric: { coat: "wool" } },
+      hang: (H) => {
+        const L = [{ geo: BELT(), color: 0x17110c, w: () => [["pelvis", 0.6], ["spine_01", 0.4]], fit: BEING.snug(H, 0.012) }];
+        // μαντίλι στον λαιμό· σε μερικούς ανεβασμένο ως τη μύτη, για τη σκόνη
+        L.push({ geo: w.mask ? MASK() : SCARF(), color: w.mask || 0x3c2a26, w: (x, y) => { const k = ss(1.5, 1.57, y); return [["Head", k], ["neck_01", (1 - k) * 0.5], ["spine_03", (1 - k) * 0.5]]; }, fit: H.hat });
+        return L;
+      },
+      // νεκρό δέρμα: κρύο και γκρίζο, με κάρβουνο στις κόγχες και στα μάγουλα· τα χέρια σε δερμάτινα γάντια
+      skin: (H) => {
+        const e = H.eye, glove = lin(0x3a2a1c), t = H.t;
+        return (q, x, y, z, c) => {
+          if (Math.abs(x) > 0.5 * t) return c.copy(glove).multiplyScalar(0.55 + 0.9 * n3(x * 45, y * 45, z * 45)), 0.8;
+          const d = Math.min(Math.hypot((x - 0.032) / 0.03, (y - e[1] - 0.002) / 0.021), Math.hypot((x + 0.032) / 0.03, (y - e[1] - 0.002) / 0.021)),
+            eye = z > e[2] - 0.05 ? ss(1.5, 0.5, d) : 0, soot = ss(0.42, 0.72, n3(x * 28 + i * 7, y * 22, z * 28) * 0.7 + n3(x * 90, y * 90, z * 90) * 0.3),
+            brow = z > e[2] - 0.03 ? ss(0.008, 0.003, Math.abs(y - e[1] - 0.021 + Math.abs(Math.abs(x) - 0.03) * 0.16)) * ss(0.058, 0.048, Math.abs(x)) * ss(0.008, 0.014, Math.abs(x)) : 0;
+          c.setRGB(0.36, 0.4, 0.44).multiplyScalar((1 - 0.86 * eye) * (1 - 0.6 * soot) * (1 - 0.7 * brow));
+          return 0.7;
+        };
+      },
+      // βουλιαγμένα μάγουλα και κρόταφοι
+      shape: (g, H) => {
+        const P = (g.attributes.position = g.attributes.position.clone()), e = H.eye;
+        for (let k = 0; k < P.count; k++) {
+          const x = P.getX(k), y = P.getY(k), z = P.getZ(k), ax = Math.abs(x);
+          if (y < e[1] - 0.13 || ax > 0.1) continue;
+          const c = Math.exp(-(((ax - 0.05) / 0.02) ** 2) - ((y - e[1] + 0.058) / 0.026) ** 2 - ((z - e[2] + 0.03) / 0.035) ** 2), s = Math.exp(-(((ax - 0.032) / 0.016) ** 2) - ((y - e[1]) / 0.014) ** 2) * (z > e[2] - 0.03 ? 1 : 0);
+          P.setXYZ(k, x - Math.sign(x) * c * 0.011, y, z - c * 0.008 - s * 0.003);
+        }
+        g.computeVertexNormals();
+        return g;
+      },
+      hard: (B, H) => {
+        const hd = H.id("Head"), pv = H.id("pelvis"), sp = H.id("spine_03"), e = H.eye;
+        // μάτια χωρίς κόρη, θαμπά σαν γάλα
+        const ge = H.K.geo.eyes;
+        B.skin(ge, (k, x, y, z, c) => (c.setRGB(0.2, 0.215, 0.215).multiplyScalar(ss(e[2] - 0.03, e[2] - 0.004, z) * 0.8 + 0.2), 0.22));
+        B.base = H.hat;
+        // κράνος: σκληρό δέρμα με φαρδύ γείσο γύρω γύρω, ραβδώσεις στην κορυφή, βάση για τη λάμπα
+        const worn = (x, y, z, c) => c.multiplyScalar(0.55 + 0.75 * n3(x * 34, y * 34, z * 34));
+        B.add(lathe([[0, 0.122], [0.04, 0.119], [0.078, 0.102], [0.102, 0.07], [0.112, 0.03], [0.114, 0], [0.13, -0.008], [0.146, -0.016], [0.147, -0.02], [0.13, -0.014], [0.11, -0.006], [0.106, 0.02]], 30), w.hat, 0.6, 0.06, hd, M4(0, 1.765, -0.006, 0.07, 0, 0, [1, 1, 1.16]), worn);
+        [-1, 0, 1].forEach((s) => B.add(new THREE.TorusGeometry(0.112, 0.006, 6, 20, Math.PI), w.hat, 0.55, 0.06, hd, M4(s * 0.036, 1.768, -0.006, 0.07, Math.PI / 2, 0, [1.13, 1.05 - Math.abs(s) * 0.07, 1]), worn));
+        B.add(box(0.05, 0.05, 0.012), 0x2a2622, 0.5, 0.6, hd, M4(0, 1.812, 0.122, -0.12));
+        // λάμπα καρβιδίου: ορείχαλκος, ανακλαστήρας, σβηστό μπεκ
+        const br = (x, y, z, c) => c.multiplyScalar(0.45 + 0.8 * n3(x * 50, y * 50, z * 50));
+        B.add(cyl(0.019, 0.022, 0.05, 12), 0x8a6a34, 0.42, 0.85, hd, M4(0, 1.79, 0.145), br);
+        B.add(cyl(0.015, 0.019, 0.022, 12), 0x8a6a34, 0.42, 0.85, hd, M4(0, 1.826, 0.145), br);
+        B.add(lathe([[0.008, 0], [0.02, 0.005], [0.034, 0.018], [0.037, 0.022], [0.035, 0.022], [0.019, 0.008], [0.006, 0.003]], 18), 0x9a8a68, 0.3, 0.9, hd, M4(0, 1.832, 0.158, Math.PI / 2), br);
+        B.add(cyl(0.004, 0.006, 0.02, 7), 0x1a1512, 0.7, 0.2, hd, M4(0, 1.832, 0.166, Math.PI / 2));
+        B.base = null;
+        // αγκράφα και παγούρι στη ζώνη
+        const f = H.T.girth(H.T.coat, 1.07 * H.t);
+        B.add(box(0.05, 0.042, 0.008), 0x6a5a3c, 0.45, 0.8, pv, M4(0, 1.07 * H.t, f[2] + 0.021), br);
+        B.add(cyl(0.036, 0.036, 0.085, 14), 0x54504a, 0.5, 0.6, pv, M4(-f[0] * 0.62, 1.0 * H.t, f[1] * 0.75 - 0.03), worn);
+        (w.tool ? shovel : pick)(B, H.id("tool"));
+      },
+    };
+  };
+  let g1 = null, g2 = null, g3 = null;
+  const BELT = () => g1 || (g1 = CLOTH.drape([{ y: 1.095, x: 0.19, z: 0.166, c: -0.012 }, { y: 1.07, x: 0.196, z: 0.172, c: -0.012 }, { y: 1.045, x: 0.196, z: 0.173, c: -0.012 }], { rows: 1, n: 40 })),
+    // στα μέτρα των καπέλων: κορυφή 1,81, μάτια 1,695
+    MASK = () => g2 || (g2 = CLOTH.drape([{ y: 1.668, x: 0.083, z: 0.108, c: 0.008 }, { y: 1.64, x: 0.087, z: 0.115, c: 0.008, f: 0.01 }, { y: 1.585, x: 0.083, z: 0.108, c: 0.004, f: 0.03 }, { y: 1.53, x: 0.09, z: 0.1, c: -0.004, f: 0.05 }, { y: 1.485, x: 0.118, z: 0.118, c: -0.01, f: 0.05 }], { rows: 3, n: 44, k: [5, 9, 15], seed: 3, w: 5 })),
+    SCARF = () => g3 || (g3 = CLOTH.drape([{ y: 1.575, x: 0.074, z: 0.078, c: -0.012, f: 0.03 }, { y: 1.57, x: 0.086, z: 0.092, c: -0.01, f: 0.05 }, { y: 1.535, x: 0.1, z: 0.108, c: -0.008, f: 0.06 }, { y: 1.49, x: 0.116, z: 0.122, c: -0.01, f: 0.05 }], { rows: 3, n: 40, k: [4, 7, 12], seed: 8, w: 5 }));
+  // r: το χέρι με την αξίνα. Η λαβή βγαίνει από τη μεριά του αντίχειρα (+z του χεριού)
+  const GRIP = ["hand_r", -0.03, 0.083, 0.005, 0, 0, 0],
+    POSES = {
+      // όρθιος, η αξίνα κρέμεται δίπλα του
+      stand: { hd: [0.16, 0, 0.05], sp: [0.1, 0, 0], r: { p: [-0.3, 0.83, 0.1], d: [0.05, -1, 0.1], t: [0.05, 0.12, 1], c: 1 }, l: { p: [0.29, 0.8, 0.04], d: [-0.02, -1, 0.06], t: [-0.1, 0, 1], c: 0.45 }, at: { tool: GRIP } },
+      lean: { hip: [0, -0.05, -0.05], sp: [0.5, 0.1, -0.1], hd: [-0.05, 0, -0.34], r: { p: [-0.36, 0.72, 0.28], d: [0, -1, 0.3], t: [0.1, 0.3, 1], c: 1 }, l: { p: [0.3, 0.72, 0.26], d: [0, -1, 0.25], t: [-0.3, 0.1, 1], c: 0.3 }, fl: { p: [0.13, 0.095, 0.12] }, fr: { p: [-0.13, 0.095, -0.16] }, at: { tool: GRIP } },
+      reach: { hip: [0, -0.04, 0.05], sp: [0.28, 0.2, 0], hd: [0.02, 0, 0.16], r: { p: [-0.34, 0.86, -0.02], d: [0, -1, 0], t: [0.1, 0, 1], c: 1 }, l: { p: [0.14, 1.42, 0.66], d: [-0.12, 0.12, 1], t: [-0.55, 0.8, 0], c: 0.14, e: [0.8, -0.7, 0] }, fl: { p: [0.12, 0.095, 0.2] }, fr: { p: [-0.13, 0.11, -0.3], t: 0.35 }, at: { tool: GRIP } },
+      // βήματα: η αξίνα με τα δύο χέρια μπροστά στο στήθος
+      step1: { hip: [0.02, -0.05, 0], sp: [0.2, -0.16, 0.04], hd: [0.08, 0, -0.12], r: { p: [-0.2, 1.22, 0.3], d: [0.55, 0.1, 0.8], t: [0.25, 0.9, 0.1], c: 1, e: [-0.9, -0.5, -0.2] }, l: { on: ["tool", 0, 0, -0.38], d: [-0.9, 0.35, 0], t: [0, 0, 1], c: 1, e: [0.9, -0.5, -0.2] }, fl: { p: [0.1, 0.1, 0.3], t: -0.16 }, fr: { p: [-0.11, 0.15, -0.3], t: 0.6 }, at: { tool: GRIP } },
+      step2: { hip: [-0.02, -0.05, 0], sp: [0.24, 0.16, -0.06], hd: [0.04, 0, 0.2], r: { p: [-0.24, 1.5, 0.24], d: [0.5, 0.2, 0.8], t: [0.3, 0.9, -0.2], c: 1, e: [-1, -0.3, -0.1] }, l: { on: ["tool", 0, 0, -0.38], d: [-0.9, 0.35, 0], t: [0, 0, 1], c: 1, e: [0.9, -0.5, -0.2] }, fr: { p: [-0.1, 0.1, 0.3], t: -0.16 }, fl: { p: [0.11, 0.15, -0.3], t: 0.6 }, at: { tool: GRIP } },
+      // στο πλέγμα του ανελκυστήρα: χέρια ψηλά, δάχτυλα μέσα στο σύρμα, η αξίνα στην πλάτη
+      climb: { hip: [0, 0.1, 0.04], sp: [-0.1, 0, 0.08], hd: [-0.18, 0, 0.24], r: { p: [-0.2, 1.98, 0.335], d: [0.1, 0.8, 0.5], t: [0.9, -0.1, 0], c: 0.55, e: [-0.9, -0.4, 0] }, l: { p: [0.23, 1.6, 0.335], d: [-0.05, 0.8, 0.5], t: [-0.9, 0, 0], c: 0.55, e: [0.9, -0.5, 0] }, fl: { p: [0.15, 0.62, 0.24], t: 0.25, k: [0.55, 0.2, 1] }, fr: { p: [-0.13, 0.2, 0.2], t: 0.55, k: [-0.4, 0, 1] }, at: { tool: ["spine_03", 0.06, 0.02, -0.2, 1.4, 0.5, 0] } },
+      turn: { sp: [0.1, 0.5, 0.06], hr: [0, 0.2, 0], hd: [0.06, 1.05, 0.14], r: { p: [-0.26, 0.84, 0.16], d: [0.1, -1, 0.1], t: [0.2, 0.1, 1], c: 1 }, l: { p: [0.3, 0.84, -0.08], d: [0, -1, 0.05], t: [-0.1, 0, 1], c: 0.35 }, at: { tool: GRIP } },
+    };
+  const make = (i) => {
+    i = ((i | 0) % 5 + 5) % 5;
+    const A = BEING.body(spec(i)) || BEING.stub(1.8), gl = BEING.glow(0xffc070, 0.34);
+    if (A.T) {
+      A.all();
+      // η λάμπα: μια λάμψη πάνω στο κράνος, μόνο αν την ανάψει η πίστα
+      const hd = A.bones.Head, t = NPC.parts.BODY[WHO[i].b];
+      gl.position.set(0, 1.832, 0.175).applyMatrix4(t.hat);
+      const inv = A.wrap.children[0].children.find((o) => o.isSkinnedMesh).skeleton;
+      gl.position.applyMatrix4(inv.boneInverses[inv.bones.indexOf(hd)]);
+      hd.add(gl);
+    } else (gl.position.set(0, 1.75, 0.15), A.g.add(gl));
+    A.lamp = (v) => (gl.set(v), A);
+    A.pose("stand");
+    return A;
+  };
+  return { make, N: 5 };
+})();
+
+// ---- Το καναρίνι ----
+// Κλουβί 13 × 21 εκατοστά. Το g είναι ο κρίκος: κρεμιέται από χέρι, ζώνη ή καρφί και μένει όρθιο. Το πουλί είναι ένα σχήμα με τέσσερα κόκαλα.
+const CANARY = (() => {
+  const { V, ss, n3, M4, cyl, ball, lathe } = BEING;
+  const TAU = Math.PI * 2;
+  const cage = () => {
+    const B = BEING.bag(), br = (x, y, z, c) => c.multiplyScalar(0.5 + 0.8 * n3(x * 60, y * 60, z * 60)), BR = [0xb08a3e, 0.34, 0.9, 0],
+      put = (g, m) => B.add(g, ...BR, m, br), N = 16, R = 0.062;
+    // η αρχή είναι ο κρίκος· το πάτωμα στο −0,215
+    put(new THREE.TorusGeometry(0.011, 0.0018, 6, 16), M4(0, -0.008, 0));
+    put(lathe([[0, 0.006], [0.006, 0.004], [0.009, 0], [0.004, -0.004]], 10), M4(0, -0.024, 0));
+    const pts = [[0.005, -0.026], [0.03, -0.034], [0.05, -0.052], [0.06, -0.078], [R, -0.1], [R, -0.2]];
+    for (let i = 0; i < N; i++) {
+      const a = (i / N) * TAU, c = new THREE.CatmullRomCurve3(pts.map(([r, y]) => V(Math.cos(a) * r, y, Math.sin(a) * r)));
+      put(new THREE.TubeGeometry(c, 9, 0.00105, 4), null);
+    }
+    [-0.1, -0.15, -0.198].forEach((y) => put(new THREE.TorusGeometry(R, 0.0016, 5, 30), M4(0, y, 0, Math.PI / 2)));
+    put(lathe([[0.066, -0.196], [0.068, -0.2], [0.068, -0.213], [0.06, -0.217], [0, -0.217]], 30), null);
+    put(lathe([[0, -0.2], [0.062, -0.2], [0.066, -0.196]], 30), null);
+    B.add(cyl(0.0024, 0.0024, 0.122, 7), 0x6a4a2c, 0.8, 0, 0, M4(0, -0.158, 0, 0, 0, Math.PI / 2)); // κουρνιά
+    B.add(lathe([[0.012, 0.011], [0.0125, 0.011], [0.0105, 0], [0, 0]], 12), 0xb9b4a6, 0.4, 0, 0, M4(0.036, -0.1985, 0.03)); // σπόροι
+    return B.geo();
+  };
+  // Το πουλί: 11 εκατοστά, κοιτά στο +z, με αρχή τα πόδια του πάνω στην κουρνιά. Φτερά σαν κεραμίδια πάνω σε λείο σώμα.
+  const bird = () => {
+    const B = BEING.bag(), Y = 0xf0b416, P = { body: V(0, 0.026, 0), head: V(0, 0.05, 0.021) };
+    const feather = (() => {
+      const g = new THREE.BufferGeometry();
+      g.setAttribute("position", new THREE.Float32BufferAttribute([0, 0, 0, -0.5, 0.05, 0.45, 0.5, 0.05, 0.45, 0, 0.1, 0.5, -0.28, 0.02, 0.85, 0.28, 0.02, 0.85, 0, 0, 1], 3));
+      g.setIndex([0, 1, 3, 0, 3, 2, 1, 4, 3, 3, 5, 2, 4, 6, 3, 3, 6, 5]);
+      g.computeVertexNormals();
+      return g;
+    })();
+    const tone = (x, y, z, c) => { // πλάτη πιο πράσινη και σκούρα, στήθος πιο ανοιχτό
+      const k = ss(0.018, 0.045, y - z * 0.5);
+      c.r *= 1 - 0.3 * k; c.g *= 1.02 - 0.24 * k; c.b *= 1 + 0.8 * k;
+      c.multiplyScalar(0.72 + 0.5 * n3(x * 260, y * 260, z * 260));
+    };
+    // σώμα και κεφάλι: ελλειψοειδή· πάνω τους στρώσεις από φτερά που δείχνουν πίσω
+    const coat = (C, r, bone, rows, size, tilt) => {
+      B.add(ball(1, 14, 10), Y, 0.85, 0, bone, M4(C.x, C.y, C.z, tilt, 0, 0, r), tone);
+      const T = M4(C.x, C.y, C.z, tilt);
+      for (let j = 0; j < rows; j++) {
+        const u = (j + 0.7) / rows, z = 1 - 1.9 * u, q = Math.sqrt(Math.max(0, 1 - z * z)), n = Math.max(6, Math.round(13 * q));
+        for (let i = 0; i < n; i++) {
+          const a = ((i + (j % 2) * 0.5) / n) * TAU, p = V(Math.cos(a) * q * r[0], Math.sin(a) * q * r[1], z * r[2]),
+            nn = V(p.x / r[0] ** 2, p.y / r[1] ** 2, p.z / r[2] ** 2).normalize(), d = V(0, 0, -1).addScaledVector(nn, nn.z).normalize();
+          if (!(d.lengthSq() > 0.5)) continue;
+          const X = V().crossVectors(nn, d).normalize();
+          B.add(feather, Y, 0.8, 0, bone, T.clone().multiply(new THREE.Matrix4().makeBasis(X.multiplyScalar(size), nn.clone().multiplyScalar(size * 0.9), d.multiplyScalar(size * 1.5)).setPosition(p.multiplyScalar(0.985))), tone);
+        }
+      }
+    };
+    coat(P.body, [0.0165, 0.0175, 0.028], 1, 9, 0.0105, -0.62);
+    coat(P.head, [0.0118, 0.0118, 0.0128], 2, 6, 0.0065, 0);
+    // ράμφος, μάτια
+    B.add(new THREE.ConeGeometry(0.0042, 0.0095, 8), 0xd8a58a, 0.45, 0, 2, M4(0, 0.0488, 0.0365, Math.PI / 2 + 0.12, 0, 0, [0.9, 1, 1]));
+    [-1, 1].forEach((s) => (B.add(ball(0.0023, 9, 7), 0x050505, 0.08, 0, 2, M4(s * 0.0098, 0.0525, 0.027)), B.add(ball(0.0029, 9, 7), 0x7a6420, 0.7, 0, 2, M4(s * 0.0091, 0.0525, 0.0268, 0, 0, 0, [0.7, 1, 1]))));
+    // φτερούγες: μακριά φτερά σε βεντάλια, δεμένα στον ώμο
+    [-1, 1].forEach((s) => {
+      for (let j = 0; j < 9; j++) B.add(feather, j > 5 ? 0xa88a2a : Y, 0.75, 0, s > 0 ? 3 : 4, M4(s * (0.0158 - j * 0.0006), 0.039 - j * 0.0024, 0.008 - j * 0.002, -0.55 - j * 0.02, Math.PI - s * 0.1, s * 1.15, [0.0085, 0.012, 0.024 + j * 0.0024]), (x, y, z, c) => c.multiplyScalar(0.55 + 0.06 * j));
+    });
+    // ουρά
+    for (let j = -2; j <= 2; j++) B.add(feather, 0xb8942a, 0.75, 0, 1, M4(j * 0.0022, 0.0125 - Math.abs(j) * 0.0006, -0.019, 0.62, Math.PI + j * 0.07, 0, [0.0075, 0.01, 0.041]), (x, y, z, c) => c.multiplyScalar(0.7));
+    // πόδια
+    [-1, 1].forEach((s) => {
+      B.add(cyl(0.0009, 0.0011, 0.014, 5), 0xb98a78, 0.6, 0, 0, M4(s * 0.006, 0.006, 0.001));
+      [-0.25, 0.05, 0.35].forEach((a) => B.add(cyl(0.0006, 0.0009, 0.0085, 4), 0xb98a78, 0.6, 0, 0, M4(s * 0.006 + a * 0.008, 0.0002, 0.0035, Math.PI / 2 + 0.3, a * 0.6, 0)));
+    });
+    return { geo: B.geo(), P };
+  };
+  const make = () => {
+    const g = new THREE.Group(), look = { name: "bird", rim: [0.05, 0.035, 0.01], dust: [0, 0, 0, 0] };
+    g.userData.dyn = true;
+    const mk = () => {
+        const m = new THREE.MeshStandardMaterial({ vertexColors: true, skinning: true, side: THREE.DoubleSide });
+        m.onBeforeCompile = (sh) => {
+          sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nattribute vec2 pbr;\nvarying vec2 vPbr;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvPbr = pbr;");
+          sh.fragmentShader = sh.fragmentShader
+            .replace("#include <common>", "#include <common>\nvarying vec2 vPbr;")
+            .replace("#include <roughnessmap_fragment>", "float roughnessFactor = vPbr.x;")
+            .replace("#include <metalnessmap_fragment>", "float metalnessFactor = vPbr.y;")
+            // ζεστό φέγγος μέσα από τα ίδια του τα χρώματα
+            .replace("#include <emissivemap_fragment>", "totalEmissiveRadiance = diffuseColor.rgb * emissive;");
+        };
+        m.customProgramCacheKey = () => "canary";
+        return m;
+      },
+      G = bird(), cg = cage(), bm = mk(), cm = mk(), bones = [0, 1, 2, 3, 4].map(() => new THREE.Bone()),
+      PV = [V(0, 0, 0), V(0, 0.018, 0), V(0, 0.042, 0.016), V(0.014, 0.038, 0.01), V(-0.014, 0.038, 0.01)];
+    bones.forEach((b, i) => b.position.copy(PV[i]));
+    bones[0].add(bones[1]);
+    bones[1].position.sub(PV[0]);
+    [2, 3, 4].forEach((i) => (bones[1].add(bones[i]), bones[i].position.sub(PV[1])));
+    const sk = new THREE.Skeleton(bones, PV.map((p) => new THREE.Matrix4().makeTranslation(-p.x, -p.y, -p.z))),
+      mesh = new THREE.SkinnedMesh(G.geo, bm), perch = new THREE.Group(), r0 = new THREE.Bone(),
+      cs = new THREE.SkinnedMesh(cg, cm);
+    perch.position.set(0, -0.1555, 0);
+    perch.add(bones[0], mesh);
+    mesh.bind(sk, new THREE.Matrix4());
+    cs.add(r0);
+    cs.bind(new THREE.Skeleton([r0], [new THREE.Matrix4()]), new THREE.Matrix4());
+    mesh.frustumCulled = cs.frustumCulled = false;
+    const halo = BEING.glow(0xffc255, 0.3);
+    halo.position.set(0, -0.13, 0);
+    g.add(cs, perch, halo);
+    let want = 1, k = 1, t = Math.random() * 20, hop = 0, hopT = 0.6, side = 0, sideTo = 0, yaw = 0.5, yawTo = 0.5, sing = 0, flap = 0;
+    const B0 = bones[1].position.clone(), set = () => {
+      const fear = 1 - ss(0.25, 0.75, k), calm = ss(0.55, 0.95, k), h = Math.sin(Math.PI * Math.min(1, hop)), still = ss(0.3, 0.05, k);
+      // φοβισμένο: φουσκώνει, χαμηλώνει, γυρίζει πλάτη και χώνει το κεφάλι κάτω από τη φτερούγα
+      perch.position.set(side, -0.1555 + 0.018 * h, 0);
+      perch.rotation.y = yaw;
+      bones[1].position.set(B0.x, B0.y - 0.006 * fear, B0.z);
+      bones[1].rotation.set(0.1 * fear + 0.05 * Math.sin(t * 2.2) * calm - 0.2 * sing, 0, 0);
+      const b = 1 + 0.13 * fear + 0.012 * Math.sin(t * (3 + 4 * fear * (1 - still)));
+      bones[1].scale.set(b, 1, b);
+      const tw = fear < 0.5 ? 0.5 * Math.sin(Math.floor(t * 1.7) * 2.4) : 0;
+      bones[2].rotation.set(-0.35 * sing + 0.75 * still, tw * (1 - still) + 2.15 * still, 0.5 * still);
+      bones[2].position.y = PV[2].y - PV[1].y - 0.006 * still;
+      const w = flap > 0 ? Math.abs(Math.sin(t * 34)) * flap : 0;
+      bones[3].rotation.set(0, 0, 1.1 * w + 0.1 * fear);
+      bones[4].rotation.set(0, 0, -1.1 * w - 0.1 * fear);
+      bm.emissive.setRGB(0.5, 0.42, 0.28).multiplyScalar(0.06 + 0.9 * calm);
+      cm.emissive.setRGB(0.3, 0.22, 0.1).multiplyScalar(0.5 * calm);
+      halo.set(0.3 * calm);
+    };
+    const A = {
+      g,
+      get level() { return k; },
+      // now: αμέσως, αλλιώς αλλάζει μέσα στο tick
+      mood(v, now) {
+        want = BEING.sat(v);
+        if (now) (k = want), set();
+        return A;
+      },
+      tick(dt) {
+        t += dt;
+        k += (want - k) * Math.min(1, dt * (want < k ? 5 : 1.6));
+        sing = ss(0.7, 1, k) * (0.5 + 0.5 * Math.sin(t * 1.3)) * (0.6 + 0.4 * Math.sin(t * 27));
+        if (k > 0.25 && (hopT -= dt) < 0) {
+          hopT = k > 0.7 ? 0.9 + Math.random() * 1.8 : 0.35 + Math.random() * 0.5; // ανήσυχο: πηδά συχνά, από άκρη σε άκρη
+          hop = 0.001;
+          sideTo = (Math.random() - 0.5) * 0.05;
+          yawTo = (Math.random() - 0.5) * 2.4 + (Math.random() < 0.3 ? Math.PI : 0);
+          flap = k > 0.7 ? 0.5 : 1;
+        }
+        if (k < 0.2) (sideTo = 0), (yawTo = 2.6);
+        hop = hop > 0 && hop < 1 ? hop + dt * 4.5 : 0;
+        flap = Math.max(0, flap - dt * 3);
+        side += (sideTo - side) * Math.min(1, dt * 9);
+        yaw += (yawTo - yaw) * Math.min(1, dt * (k < 0.2 ? 3 : 10));
+        set();
+        return A;
+      },
+      dispose() {
+        g.parent && g.parent.remove(g);
+        [G.geo, cg, bm, cm, halo.material].forEach((q) => q.dispose());
+        [sk, cs.skeleton].forEach((q) => (q.dispose ? q.dispose() : q.boneTexture && q.boneTexture.dispose()));
+      },
+    };
+    set();
+    return A;
+  };
+  return { make };
+})();
+
+// ---- Οι επιβάτες ----
+// Λεία πρόσωπα: ούτε μάτια ούτε στόμα. Παλιά χειμωνιάτικα ρούχα, ο καθένας με δική του σιλουέτα.
+const RIDER = (() => {
+  const { V, ss, n3, M4, cyl, ball, box, lathe, lin } = BEING,
+    LOOK = { name: "rider", rim: [0.022, 0.028, 0.038], dust: [0.16, 0.17, 0.19, 0.16] };
+  const WHO = [
+    { b: "neos", tall: 1.75, coat: 0x33363b, pants: 0x23252a, boots: 0x14110f, st: 5, hat: "cap", c: 0x3a352d, scarf: 0x5a2f28, skin: [0.62, 0.5, 0.42] },
+    { b: "gynaika", tall: 1.63, coat: 0x3a2430, pants: 0x241a20, boots: 0x15100f, st: 5, hat: "kerchief", c: 0x6b2c2a, skirt: [0x2b2024, 0.34], skin: [0.66, 0.54, 0.47] },
+    { b: "geros", tall: 1.7, coat: 0x2d2a26, pants: 0x1f1d1b, boots: 0x12100e, st: 5, hat: "fur", c: 0x3b322a, skirt: [0x2d2a26, 0.52], skin: [0.58, 0.48, 0.42] },
+    { b: "neos", tall: 1.79, coat: 0x434436, pants: 0x35372c, boots: 0x0f0d0c, st: 5, hat: "army", c: 0x3c3d30, skirt: [0x434436, 0.46], belt: 0x2a1a10, skin: [0.6, 0.49, 0.42] },
+    { b: "gynaika", tall: 1.66, coat: 0x46503f, pants: 0x241f1c, boots: 0x1a1210, st: 6, hat: "", hair: { c: 0x3a2418, st: "ponytail01" }, skirt: [0x2c2f38, 0.36], skin: [0.68, 0.56, 0.49] },
+    { b: "geros", tall: 1.76, coat: 0x23262e, pants: 0x1c1d22, boots: 0x0e0c0c, st: 5, hat: "fedora", c: 0x1d1e22, scarf: 0x6a675c, skirt: [0x23262e, 0.55], skin: [0.62, 0.52, 0.45] },
+    { b: "gynaika", tall: 1.56, coat: 0x2a2620, pants: 0x1d1a18, boots: 0x12100e, st: 5, hat: "shawl", c: 0x4a4650, skirt: [0x201d1f, 0.3], skin: [0.6, 0.52, 0.47] },
+    { b: "neos", tall: 1.83, coat: 0x4a3a26, pants: 0x2a2d33, boots: 0x1b1410, st: 4, hat: "beanie", c: 0x2b3a44, skin: [0.57, 0.45, 0.37] },
+  ];
+  const SH = {}, once = (k, f) => SH[k] || (SH[k] = f());
+  const skirtGeo = (hem, wide) => once("skirt" + hem + wide, () => CLOTH.drape([
+    { y: 1.075, x: 0.186, z: 0.164, c: -0.012 },
+    { y: 1.02, x: 0.2, z: 0.18, c: -0.012, f: 0.008 },
+    { y: 0.92, x: 0.222, z: 0.196, c: -0.014, f: 0.02 },
+    { y: 0.74, x: 0.232 + 0.02 * wide, z: 0.2 + 0.03 * wide, c: -0.012, f: 0.035 },
+    { y: BEING.mix(0.74, hem, 0.5), x: 0.242 + 0.045 * wide, z: 0.206 + 0.055 * wide, c: -0.014, f: 0.05 },
+    { y: hem, x: 0.25 + 0.07 * wide, z: 0.212 + 0.08 * wide, c: -0.018, f: 0.06 },
+  ], { rows: 3, n: 52, k: [5, 9, 15], seed: 5 + wide, w: 11 }));
+  const onHead = (lo, hi) => (x, y) => { const k = ss(lo, hi, y); return [["Head", k], ["neck_01", (1 - k) * 0.4], ["spine_03", (1 - k) * 0.6]]; };
+  const scarfGeo = () => once("scarf", () => CLOTH.drape([{ y: 1.6, x: 0.07, z: 0.074, c: -0.008 }, { y: 1.603, x: 0.088, z: 0.094, c: -0.006, f: 0.03 }, { y: 1.56, x: 0.1, z: 0.108, c: -0.006, f: 0.05 }, { y: 1.515, x: 0.104, z: 0.114, c: -0.008, f: 0.05 }, { y: 1.48, x: 0.118, z: 0.122, c: -0.012, f: 0.04 }], { rows: 3, n: 40, k: [3, 7, 12], seed: 2, w: 6 }));
+  const beanieGeo = () => once("beanie", () => CLOTH.drape([{ y: 1.866, x: 0.012, z: 0.014, c: -0.022 }, { y: 1.858, x: 0.05, z: 0.062, c: -0.02 }, { y: 1.828, x: 0.09, z: 0.11, c: -0.014, f: 0.012 }, { y: 1.782, x: 0.101, z: 0.121, c: -0.008, f: 0.01 }, { y: 1.768, x: 0.108, z: 0.13, c: -0.007 }, { y: 1.727, x: 0.106, z: 0.128, c: -0.008 }, { y: 1.724, x: 0.095, z: 0.114, c: -0.008 }], { rows: 3, n: 40, k: [7, 12, 19], w: 8 }));
+  // μαντίλι δεμένο κάτω από το πηγούνι, ή σάλι που πέφτει και στους ώμους
+  const wrapGeo = (shawl) => once("wrap" + shawl, () => CLOTH.drape([
+    { y: 1.845, x: 0.016, z: 0.02, c: -0.03 },
+    { y: 1.835, x: 0.06, z: 0.072, c: -0.026, f: 0.01 },
+    { y: 1.79, x: 0.097, z: 0.12, c: -0.012, open: 0.1, f: 0.012 },
+    { y: 1.73, x: 0.105, z: 0.13, c: -0.012, open: 0.62, f: 0.014 },
+    { y: 1.66, x: 0.1, z: 0.122, c: -0.012, open: 0.74, f: 0.02 },
+    { y: 1.6, x: 0.092, z: 0.112, c: -0.006, open: 0.4, f: 0.03 },
+    { y: 1.56, x: 0.088, z: 0.108, c: 0, open: 0, f: 0.05 },
+  ].concat(shawl ? [{ y: 1.5, x: 0.18, z: 0.14, c: -0.01, f: 0.05 }, { y: 1.43, x: 0.262, z: 0.178, c: -0.014, f: 0.05 }, { y: 1.3, x: 0.3, z: 0.2, c: -0.014, f: 0.07 }, { y: 1.16, x: 0.312, z: 0.21, c: -0.012, f: 0.09 }] : [{ y: 1.52, x: 0.1, z: 0.112, c: -0.006, f: 0.05 }, { y: 1.49, x: 0.122, z: 0.126, c: -0.012, f: 0.05 }]), { rows: 3, n: 56, k: [5, 9, 14], seed: shawl ? 7 : 3, w: 9 }));
+  const spec = (i) => {
+    const w = WHO[i];
+    return {
+      key: "rider" + i, b: w.b, tall: w.tall, look: LOOK, poses: POSES, smooth: true,
+      wear: { style: w.st, coat: w.coat, pants: w.pants, boots: w.boots, fabric: { coat: "wool" } },
+      hair: w.hair,
+      hang: (H) => {
+        const L = [], waist = (x, y) => [["pelvis", 0.6], ["spine_01", 0.4]];
+        if (w.skirt) L.push({ geo: skirtGeo(w.skirt[1], w.b === "gynaika" ? 1 : 0), color: w.skirt[0], w: BEING.legs(1.0, 0.86, 0.97, 0.9), fit: BEING.snug(H, 0.012) });
+        if (w.belt) L.push({ geo: once("belt", () => CLOTH.drape([{ y: 1.1, x: 0.19, z: 0.166, c: -0.012 }, { y: 1.07, x: 0.197, z: 0.173, c: -0.012 }, { y: 1.04, x: 0.197, z: 0.174, c: -0.012 }], { rows: 1, n: 40 })), color: w.belt, w: waist, fit: BEING.snug(H, 0.018) });
+        if (w.scarf) L.push({ geo: scarfGeo(), color: w.scarf, w: onHead(1.56, 1.64), fit: H.hat });
+        if (w.hat === "beanie") L.push({ geo: beanieGeo(), color: w.c, w: () => [["Head", 1]], fit: H.hat });
+        if (w.hat === "kerchief" || w.hat === "shawl") L.push({ geo: wrapGeo(w.hat === "shawl" ? 1 : 0), color: w.c, w: onHead(1.5, 1.6), fit: H.hat });
+        return L;
+      },
+      skin: (H) => {
+        const e = H.eye;
+        return (k, x, y, z, c) => {
+          const s = Math.exp(-(((Math.abs(x) - 0.031) / 0.019) ** 2) - ((y - e[1]) / 0.014) ** 2) * (z > e[2] - 0.05 ? 1 : 0), far = Math.abs(x) > 0.3 ? 1 : 0,
+            n = n3(x * 38, y * 38, z * 38) - 0.5, neck = ss(e[1] - 0.09, e[1] - 0.15, y) * (1 - far);
+          c.setRGB(...w.skin).convertSRGBToLinear().multiplyScalar((1 - 0.34 * s) * (1 + 0.22 * n) * (1 - 0.45 * neck));
+          c.r *= 1 + 0.1 * far;
+          return 0.56;
+        };
+      },
+      hard: (B, H) => {
+        const hd = H.id("Head"), sp = H.id("spine_03"), felt = (x, y, z, c) => c.multiplyScalar(0.72 + 0.5 * n3(x * 70, y * 70, z * 70));
+        B.base = H.hat;
+        if (w.hat === "cap") {
+          B.add(lathe([[0, 0.078], [0.05, 0.075], [0.096, 0.06], [0.121, 0.034], [0.122, 0.012], [0.108, -0.006], [0.103, -0.03], [0.097, -0.031]], 26), w.c, 0.95, 0, hd, M4(0, 1.768, -0.01, 0.1, 0, 0, [1, 1, 1.17]), felt);
+          B.add(cyl(0.105, 0.108, 0.007, 24), 0x241f1a, 0.9, 0, hd, M4(0, 1.752, 0.05, 0.26, 0, 0, [0.88, 1, 0.92]), felt);
+        } else if (w.hat === "army") {
+          B.add(cyl(0.104, 0.102, 0.05, 28), w.c, 0.95, 0, hd, M4(0, 1.79, -0.008, 0.06, 0, 0, [1, 1, 1.18]), felt);
+          B.add(lathe([[0, 0.066], [0.09, 0.064], [0.132, 0.054], [0.136, 0.048], [0.103, 0.02]], 30), w.c, 0.95, 0, hd, M4(0, 1.79, -0.008, 0.06, 0, 0, [1, 1, 1.12]), felt);
+          B.add(cyl(0.107, 0.11, 0.006, 26), 0x0c0b0a, 0.3, 0.1, hd, M4(0, 1.768, 0.05, 0.34, 0, 0, [0.92, 1, 0.94]));
+          B.add(cyl(0.1055, 0.1055, 0.012, 28), 0x1c150e, 0.6, 0, hd, M4(0, 1.776, -0.008, 0.06, 0, 0, [1, 1, 1.18]));
+        } else if (w.hat === "fedora") {
+          B.add(lathe([[0, 0.108], [0.034, 0.113], [0.07, 0.11], [0.09, 0.09], [0.1, 0.04], [0.104, 0], [0.135, -0.005], [0.166, 0.004], [0.167, 0.001], [0.135, -0.009], [0.1, -0.006]], 30), w.c, 0.95, 0, hd, M4(0, 1.768, -0.004, 0.1, 0, 0, [0.99, 1, 1.15]), felt);
+          B.add(cyl(0.1035, 0.106, 0.026, 30, true), 0x0e0d0f, 0.7, 0, hd, M4(0, 1.785, -0.004, 0.1, 0, 0, [0.995, 1, 1.155]));
+        } else if (w.hat === "fur") {
+          // γούνινος σκούφος: τούφες πάνω σε χαμηλό κύλινδρο
+          B.add(lathe([[0, 0.1], [0.07, 0.1], [0.1, 0.085], [0.112, 0.04], [0.112, -0.015], [0.1, -0.022]], 24), w.c, 1, 0, hd, M4(0, 1.768, -0.008, 0.06, 0, 0, [1, 1, 1.16]), felt);
+          const cone = new THREE.ConeGeometry(0.013, 0.034, 4);
+          for (let j = 0; j < 190; j++) {
+            const a = j * 2.39996, u = j / 190, y = u < 0.72 ? -0.016 + 0.1 * (u / 0.72) : 0.088 + 0.012 * u, r = u < 0.72 ? 0.108 : 0.1 * Math.sqrt((1 - u) / 0.28), up = u < 0.72 ? 0.25 : 1;
+            const n = V(Math.cos(a) * (1.2 - up), up - 0.5 * n3(j, 1, 2), Math.sin(a) * (1.2 - up)).normalize();
+            B.add(cone, w.c, 1, 0, hd, new THREE.Matrix4().compose(V(Math.cos(a) * r, 1.768 + y, -0.008 + Math.sin(a) * r * 1.16), new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), n), V(1, 1, 1)), (x, y, z, c) => c.multiplyScalar(0.55 + 0.9 * n3(j * 0.7, x * 60, y * 60)));
+          }
+        }
+        B.base = null;
+        if (w.skirt && w.b !== "gynaika") {
+          // κουμπιά του παλτού
+          const f = (y) => H.T.front(H.T.coat, 0.045 * H.t, y * H.t);
+          [1.34, 1.25, 1.16].forEach((y) => [-1, 1].forEach((s) => B.add(ball(0.0095, 8, 6), i === 3 ? 0x8a7440 : 0x17130f, 0.45, i === 3 ? 0.8 : 0, sp, M4(s * 0.045 * H.t, y * H.t, f(y) + 0.003, 0, 0, 0, [1, 1, 0.5]))));
+        }
+      },
+    };
+  };
+  const LAP = (x, y, z) => ({ r: { p: [-x, y, z], d: [0.25, -0.16, 1], t: [1, 0, -0.25], c: 0.18, e: [-0.7, -0.5, -0.5] }, l: { p: [x, y, z], d: [-0.25, -0.16, 1], t: [-1, 0, -0.25], c: 0.18, e: [0.7, -0.5, -0.5] } }),
+    FEET = { fl: { p: [0.12, 0.095, 0.36], k: [0.1, 0.4, 1] }, fr: { p: [-0.12, 0.095, 0.36], k: [-0.1, 0.4, 1] } },
+    POSES = {
+      sit: Object.assign({ hip: [0, -0.405, -0.02], hr: [-0.06, 0, 0], sp: [0.1, 0, 0], hd: [0.16, 0, 0] }, LAP(0.11, 0.69, 0.3), FEET),
+      // το κεφάλι γυρισμένο εκεί που δεν γυρίζει άνθρωπος που κάθεται ήσυχος
+      sitTurn: Object.assign({ hip: [0, -0.405, -0.02], hr: [-0.06, 0, 0], sp: [0.06, 0.3, 0], hd: [0.02, 1.15, 0.16] }, LAP(0.11, 0.69, 0.3), FEET),
+      stand: { sp: [0.04, 0, 0], hd: [0.1, 0, 0], r: { p: [-0.28, 0.8, 0.05], d: [0.02, -1, 0.06], t: [0.1, 0, 1], c: 0.3 }, l: { p: [0.28, 0.8, 0.05], d: [-0.02, -1, 0.06], t: [-0.1, 0, 1], c: 0.3 } },
+      lean: { hip: [0, -0.03, -0.05], sp: [0.55, 0, 0.1], hd: [0.06, 0, 0.3], r: { p: [-0.27, 0.74, 0.3], d: [0, -1, 0.2], t: [0.2, 0, 1], c: 0.3 }, l: { p: [0.3, 0.72, 0.26], d: [0, -1, 0.2], t: [-0.2, 0, 1], c: 0.3 }, fl: { p: [0.11, 0.095, 0.08] }, fr: { p: [-0.11, 0.095, -0.1] } },
+      reach: { hip: [0, -0.03, 0.04], sp: [0.26, 0.12, 0], hd: [0.04, 0, -0.16], r: { p: [-0.13, 1.36, 0.64], d: [0.1, 0.05, 1], t: [0.7, 0.7, 0], c: 0.16, e: [-0.8, -0.7, 0] }, l: { p: [0.17, 1.2, 0.56], d: [-0.1, 0.1, 1], t: [-0.7, 0.7, 0], c: 0.2, e: [0.8, -0.7, 0] }, fl: { p: [0.11, 0.095, 0.16] }, fr: { p: [-0.11, 0.11, -0.2], t: 0.3 } },
+      walk: { sp: [0.06, 0, 0], hd: [0.08, 0, 0], r: { p: [-0.28, 0.8, 0.02], d: [0.02, -1, 0.06], t: [0.1, 0, 1], c: 0.3 }, l: { p: [0.28, 0.8, 0.06], d: [-0.02, -1, 0.06], t: [-0.1, 0, 1], c: 0.3 }, fl: { p: [0.1, 0.1, 0.22], t: -0.1 }, fr: { p: [-0.1, 0.13, -0.22], t: 0.5 } },
+    };
+  const make = (i) => {
+    i = ((i | 0) % 8 + 8) % 8;
+    const A = BEING.body(spec(i)) || BEING.stub(1.7);
+    let sp = 0.9, t = 0, w = 0;
+    if (A.T) {
+      A.all();
+      const C = A.clip("Walk_Loop", /^(neck|Head|clavicle|upperarm|lowerarm|hand)/);
+      A.over = (dt, cur, pc) => {
+        w = Math.max(0, Math.min(1, w + (A.name === "walk" ? dt : -dt) * 5));
+        if (!w) return;
+        t += dt * (sp / (1.4 * (WHO[i].tall / 1.81)));
+        C.at(t, w, cur, pc);
+      };
+    }
+    A.speed = (v) => ((sp = v), A); // μ/δ για το walk
+    A.pose("sit");
+    return A;
+  };
+  return { make, N: 8 };
+})();
+
+// ---- Ο ελεγκτής ----
+// 2,25 μ. Παλτό ως τη γάμπα, πηλήκιο που του κρύβει τα μάτια, φανάρι στο αριστερό, διατρητικό στο δεξί.
+const CONDUCTOR = (() => {
+  const { V, ss, n3, M4, cyl, ball, box, lathe, lin } = BEING,
+    LOOK = { name: "conductor", rim: [0.03, 0.036, 0.05], dust: [0.3, 0.33, 0.38, 0.3] },
+    NAVY = 0x171b26, TALL = 2.25;
+  const brass = (x, y, z, c) => c.multiplyScalar(0.5 + 0.8 * n3(x * 50, y * 50, z * 50));
+  const spec = () => ({
+    key: "conductor", b: "geros", tall: TALL, wide: 0.86, look: LOOK, poses: POSES, tools: [["lamp", "hand_l"], ["punch", "hand_r"]],
+    wear: { style: 5, coat: NAVY, pants: 0x0f1118, boots: 0x0b0a0a, fabric: { coat: "wool" } },
+    hang: (H) => [
+      { geo: CLOTH.drape([{ y: 1.085, x: 0.186, z: 0.164, c: -0.012, open: 0 }, { y: 1.02, x: 0.2, z: 0.18, c: -0.012, f: 0.01 }, { y: 0.9, x: 0.222, z: 0.204, c: -0.014, f: 0.025 }, { y: 0.7, x: 0.246, z: 0.232, c: -0.014, open: 0.05, f: 0.045 }, { y: 0.5, x: 0.272, z: 0.262, c: -0.016, open: 0.14, f: 0.06 }, { y: 0.27, x: 0.3, z: 0.296, c: -0.022, open: 0.24, f: 0.075 }], { rows: 4, n: 72, k: [5, 9, 15], seed: 11, w: 12 }), color: NAVY, w: BEING.legs(1.0, 0.8, 0.94, 0.8), fit: BEING.snug(H, 0.012) },
+      { geo: CLOTH.drape([{ y: 1.1, x: 0.19, z: 0.166, c: -0.012 }, { y: 1.07, x: 0.197, z: 0.173, c: -0.012 }, { y: 1.04, x: 0.197, z: 0.174, c: -0.012 }], { rows: 1, n: 40 }), color: 0x0d0a08, w: () => [["pelvis", 0.6], ["spine_01", 0.4]], fit: BEING.snug(H, 0.018) },
+      // γιακάς σηκωμένος ως τα αυτιά
+      { geo: CLOTH.drape([{ y: 1.645, x: 0.102, z: 0.116, c: -0.022, open: 0.5 }, { y: 1.65, x: 0.11, z: 0.124, c: -0.022, open: 0.46 }, { y: 1.6, x: 0.106, z: 0.118, c: -0.016, open: 0.34, f: 0.01 }, { y: 1.54, x: 0.104, z: 0.114, c: -0.01, open: 0.2, f: 0.015 }, { y: 1.49, x: 0.126, z: 0.126, c: -0.012, open: 0.06, f: 0.02 }], { rows: 3, n: 44, seed: 4, w: 5 }), color: 0x11141d, w: (x, y) => { const k = ss(1.52, 1.64, y) * 0.35; return [["neck_01", 0.35], ["Head", k], ["spine_03", 0.65 - k]]; }, fit: H.hat },
+    ],
+    // χλωμό, ρουφηγμένο· από τα φρύδια και πάνω μόνο σκιά
+    skin: (H) => {
+      const e = H.eye, glove = lin(0x14110f);
+      return (k, x, y, z, c) => {
+        if (Math.abs(x) > 0.5 * H.t) return c.copy(glove).multiplyScalar(0.6 + 0.8 * n3(x * 45, y * 45, z * 45)), 0.6;
+        const dark = ss(e[1] - 0.03, e[1] - 0.008, y);
+        c.setRGB(0.52, 0.54, 0.55).multiplyScalar((1 - 0.97 * dark) * (0.85 + 0.3 * n3(x * 40, y * 40, z * 40)));
+        return 0.7;
+      };
+    },
+    shape: (g, H) => {
+      const P = (g.attributes.position = g.attributes.position.clone()), e = H.eye;
+      for (let k = 0; k < P.count; k++) {
+        const x = P.getX(k), y = P.getY(k), z = P.getZ(k), ax = Math.abs(x);
+        if (y < e[1] - 0.15 || ax > 0.1) continue;
+        const c = Math.exp(-(((ax - 0.05) / 0.022) ** 2) - ((y - e[1] + 0.06) / 0.03) ** 2 - ((z - e[2] + 0.03) / 0.04) ** 2), d = ss(e[1] - 0.045, e[1] - 0.12, y) * (z > e[2] - 0.08 ? 1 : 0);
+        P.setXYZ(k, x - Math.sign(x) * c * 0.015 - x * 0.14 * d, y - 0.016 * d, z - c * 0.01 + 0.004 * d); // μακρύ, στενό σαγόνι
+      }
+      g.computeVertexNormals();
+      return g;
+    },
+    hard: (B, H) => {
+      const hd = H.id("Head"), sp = H.id("spine_03"), pv = H.id("pelvis"), lp = H.id("lamp"), pu = H.id("punch"), f = H.T.girth(H.T.coat, 1.07 * H.t),
+        felt = (x, y, z, c) => c.multiplyScalar(0.75 + 0.45 * n3(x * 70, y * 70, z * 70)), BR = [0x8a7038, 0.36, 0.9];
+      B.base = H.hat;
+      // πηλήκιο: ψηλό μέτωπο, γείσο χαμηλά μπροστά στα μάτια
+      B.add(cyl(0.106, 0.103, 0.056, 30), 0x12151e, 0.95, 0, hd, M4(0, 1.768, -0.006, 0.12, 0, 0, [1, 1, 1.18]), felt);
+      B.add(lathe([[0, 0.09], [0.09, 0.088], [0.14, 0.072], [0.145, 0.064], [0.105, 0.024]], 32), 0x12151e, 0.95, 0, hd, M4(0, 1.768, -0.006, 0.12, 0, 0, [1, 1, 1.12]), felt);
+      B.add(cyl(0.108, 0.113, 0.006, 28), 0x050505, 0.18, 0.1, hd, M4(0, 1.727, 0.056, 0.42, 0, 0, [0.93, 1, 0.98]));
+      B.add(cyl(0.1075, 0.1075, 0.013, 30), 0x3a0d10, 0.7, 0, hd, M4(0, 1.752, -0.004, 0.12, 0, 0, [1, 1, 1.18]));
+      B.add(cyl(0.013, 0.013, 0.006, 14), ...BR, hd, M4(0, 1.786, 0.121, Math.PI / 2 - 0.1), brass);
+      B.base = null;
+      // δύο σειρές κουμπιά, αγκράφα, τσάντα εισιτηρίων
+      const fr = (x, y) => H.T.front(H.T.coat, x * H.t, y * H.t);
+      [1.37, 1.29, 1.21, 1.13].forEach((y) => [-1, 1].forEach((s) => B.add(ball(0.0105, 10, 7), ...BR, sp, M4(s * 0.052 * H.t, y * H.t, fr(0.052, y) + 0.004, 0, 0, 0, [1, 1, 0.55]), brass)));
+      B.add(box(0.052, 0.044, 0.01), ...BR, pv, M4(0, 1.07 * H.t, f[2] + 0.028), brass);
+      B.add(box(0.05, 0.12, 0.15), 0x21150d, 0.6, 0, pv, M4(-f[0] - 0.05, 0.99 * H.t, 0.0, 0, 0, 0.08), felt);
+      // φανάρι: το (0, 0, 0) είναι η λαβή, το σώμα κρέμεται στο −y
+      const I = [0x23262b, 0.5, 0.7], put = (g, m) => B.add(g, ...I, lp, m, brass);
+      put(new THREE.TorusGeometry(0.058, 0.0035, 6, 18, Math.PI), M4(0, -0.058, 0, 0, 0, 0, [1, 1, 1]));
+      B.add(cyl(0.007, 0.007, 0.055, 8), 0x2b1a0e, 0.7, 0, lp, M4(0, 0, 0, 0, 0, Math.PI / 2));
+      put(lathe([[0.012, 0.03], [0.02, 0.028], [0.022, 0.01], [0.05, 0], [0.06, -0.012], [0.058, -0.016], [0, -0.016]], 20), M4(0, -0.078, 0));
+      put(lathe([[0, 0.012], [0.05, 0.012], [0.058, 0.004], [0.062, -0.02], [0.058, -0.026], [0, -0.026]], 20), M4(0, -0.216, 0));
+      for (let j = 0; j < 6; j++) put(cyl(0.0022, 0.0022, 0.12, 5), M4(Math.cos(j * 1.0472) * 0.054, -0.148, Math.sin(j * 1.0472) * 0.054));
+      put(new THREE.TorusGeometry(0.054, 0.002, 5, 20), M4(0, -0.148, 0, Math.PI / 2));
+      // διατρητικό: δύο σκέλη και ένα στρογγυλό στόμα
+      const S = [0x777c84, 0.28, 0.95];
+      [-1, 1].forEach((s) => B.add(box(0.008, 0.012, 0.13), ...S, pu, M4(s * 0.011, 0, -0.02, 0, s * 0.1, 0), brass));
+      B.add(cyl(0.011, 0.011, 0.02, 10), ...S, pu, M4(0, 0, 0.05), brass);
+      B.add(box(0.011, 0.018, 0.05), ...S, pu, M4(0, 0, 0.082), brass);
+      B.add(cyl(0.013, 0.013, 0.02, 12), ...S, pu, M4(0, 0, 0.108), brass);
+    },
+  });
+  // το φανάρι κρέμεται πάντα κατακόρυφα: το ισιώνει το tick
+  const LH = (p, e) => ({ p, d: [0.1, -1, 0.15], t: [0, 0.15, 1], c: 1, e: e || [0.8, -0.5, -0.5] }),
+    AT = { lamp: ["hand_l", 0.03, 0.085, 0, 0, 0, 0], punch: ["hand_r", -0.03, 0.085, 0.03, 0, 0, 0] },
+    DOWN = { p: [-0.3, 0.82, 0.06], d: [0.02, -1, 0.1], t: [0.15, 0.1, 1], c: 0.95 },
+    POSES = {
+      walk: { sp: [0.1, 0, 0], hd: [0.16, 0, 0], l: LH([0.34, 0.98, 0.36]), r: DOWN, fl: { p: [0.1, 0.1, 0.24], t: -0.12 }, fr: { p: [-0.1, 0.14, -0.26], t: 0.5 }, at: AT },
+      listen: { sp: [0.16, -0.14, -0.1], hd: [0.1, 0.5, -0.34], l: LH([0.33, 1.02, 0.4]), r: { p: [-0.27, 1.0, 0.24], d: [0.4, -0.3, 1], t: [0.2, 1, 0.2], c: 0.95 }, fl: { p: [0.11, 0.095, 0.08] }, fr: { p: [-0.11, 0.095, -0.06] }, at: AT },
+      punch: { sp: [0.06, 0.1, 0], hd: [0.3, 0, 0.06], l: LH([0.36, 1.1, 0.34]), r: { p: [-0.1, 1.24, 0.42], d: [0.9, 0.1, 0.5], t: [0, 0.25, 1], c: 1, e: [-1, -0.5, 0] }, at: AT },
+      run: { hip: [0, -0.06, 0.02], sp: [0.42, 0, 0], hd: [0.02, 0, 0.1], l: LH([0.38, 1.22, 0.5]), r: { p: [-0.2, 1.3, 0.52], d: [0.15, 0.15, 1], t: [0.7, 0.7, 0], c: 0.2, e: [-0.9, -0.5, 0] }, fl: { p: [0.1, 0.1, 0.34], t: -0.12 }, fr: { p: [-0.1, 0.3, -0.42], t: 1.0 }, at: { lamp: AT.lamp } },
+      reach: { hip: [0, -0.03, 0.06], sp: [0.4, 0.16, 0], hd: [0.1, 0, 0.18], l: LH([0.38, 1.16, 0.36]), r: { p: [-0.1, 1.38, 0.72], d: [0.08, 0.02, 1], t: [0.7, 0.7, 0], c: 0.1, e: [-0.9, -0.6, 0] }, fl: { p: [0.11, 0.095, 0.2] }, fr: { p: [-0.11, 0.12, -0.24], t: 0.4 }, at: { lamp: AT.lamp } },
+    };
+  const make = () => {
+    const A = BEING.body(spec()) || BEING.stub(TALL), halo = BEING.glow(0xffb45a, 1.05), at = new THREE.Group(), q = new THREE.Quaternion(), e = new THREE.Euler(),
+      glass = new THREE.Mesh(cyl(0.045, 0.045, 0.1, 14), new THREE.MeshBasicMaterial({ color: 0, fog: false }));
+    let sp = 0, t = 0, w = 0, r = 0, sw = 0, T = 0;
+    at.add(glass, halo);
+    glass.position.y = -0.148;
+    halo.position.y = -0.148;
+    if (A.T) {
+      A.all();
+      const b = A.bones.lamp, skip = /^(neck|Head|clavicle|upperarm|lowerarm|hand)/,
+        W = A.clip("Walk_Loop", skip), J = A.clip("Jog_Fwd_Loop", skip), k = TALL / 1.81;
+      b.add(at);
+      const up = () => {
+        // κατακόρυφο, με μια μικρή αιώρηση
+        b.parent.updateWorldMatrix(true, false);
+        b.parent.getWorldQuaternion(q).invert();
+        A.g.getWorldQuaternion(b.quaternion);
+        b.quaternion.multiply(BEING._q.setFromEuler(e.set(sw, 0, sw * 0.4))).premultiply(q);
+      };
+      A.over = (dt, cur, pc) => {
+        const go = A.name === "walk" || A.name === "run" ? Math.min(1, sp / 0.25) : 0, run = A.name === "run" ? 1 : 0;
+        w += (go - w) * Math.min(1, dt * 7);
+        r += (run - r) * Math.min(1, dt * 5);
+        T += dt;
+        if (w < 0.004) return;
+        t += (dt * sp) / k;
+        if (r < 0.99) W.at(t / 1.4, w * (1 - r), cur, pc);
+        if (r > 0.01) J.at(t / 3.4, w * r, cur, pc);
+        sw = Math.sin((t / 1.4) * 6.283) * 0.12 * w;
+      };
+      const tick = A.tick, pose = A.pose, look = A.look;
+      A.tick = (dt) => (tick(dt), up(), A);
+      A.pose = (n, s) => (pose(n, s), s > 0 || up(), A);
+      A.look = (x, z, s) => (look(x, z, s), up(), A);
+    } else (at.position.set(0.4, 1.3, 0.3), A.g.add(at));
+    A.walk = (v) => {
+      sp = Math.max(0, v || 0);
+      if (A.name !== "walk" && A.name !== "run") A.pose("walk", 0.3);
+      return A;
+    };
+    A.lantern = (v) => {
+      v = BEING.sat(v);
+      glass.material.color.setRGB(2.6, 1.35, 0.42).multiplyScalar(0.02 + v);
+      halo.set(v * 0.62);
+      return A;
+    };
+    A.lampAt = (out) => (at.updateWorldMatrix(true, false), glass.getWorldPosition(out));
+    const end = A.dispose;
+    A.dispose = () => (glass.geometry.dispose(), glass.material.dispose(), halo.material.dispose(), end());
+    A.pose("walk");
+    A.lantern(1);
+    return A;
+  };
+  return { make };
+})();
