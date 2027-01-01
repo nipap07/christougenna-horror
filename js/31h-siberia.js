@@ -1017,7 +1017,7 @@ FEAR.add(
         if (!q.g.visible || Z(q) < -58) put(q, -2.75, -58);
         G.zx = X(q);
         // οι δύο που σώθηκαν: κάτω στο χιόνι, δίπλα στη μηχανή
-        LVL.folk.forEach((g, i) => ((g.visible = true), g.position.set(-6.6 - i * 0.9, -2.45, -60.6 - i * 0.6 + OZ), (g.rotation.y = 2.2 + i * 0.25)));
+        LVL.folk.forEach((g, i) => ((g.visible = true), g.position.set(-10.4 - i * 1.3, -2.45, -59.6 + i * 1.1 + OZ), (g.rotation.y = 2.2 + i * 0.25)));
       }
       F.mood = "off";
       INT.mv = false;

@@ -943,7 +943,7 @@
       z = 11,
       a = 0;
     SH.win = [];
-    SH.blindM = new THREE.MeshBasicMaterial({ color: 0x0a111b, fog: false });
+    SH.blindM = new THREE.MeshBasicMaterial({ color: 0x020407, fog: false });
     for (let k = 0; k < 6; k++) {
       const c = new THREE.Group(),
         l = 15;
