@@ -284,8 +284,11 @@ FEAR.add(
       battery: "<s>" + ICONS.html("🔋") + "<u>" + ICONS.html("⬇") + "</u></s>",
       duck: "<s class=\"n\">" + ICONS.html("🧎") + "</s>",
       back: "<s class=\"n\">" + ICONS.html("↩") + ICONS.html("🔦") + "</s>",
-      steer: "<s>" + ICONS.html("⬅") + "</s><s>" + ICONS.html("➜") + "</s>",
     };
+    // διακλάδωση: τα ίδια σήματα με τις πινακίδες, μεγάλα και πριν φανούν εκείνες· φωτεινό όποιο είναι διαλεγμένο
+    MINE.rides.TRACK.signs.forEach((q, n) =>
+      ["l", "r"].forEach((k) => (SIGN["steer" + n + k] = "<s class=\"w" + (k === "l" ? " on" : "") + "\">" + ICONS.html("⬅" + q[0]) + "</s><s class=\"w" + (k === "r" ? " on" : "") + "\">" + ICONS.html(q[1] + "➜") + "</s>")),
+    );
     const sign = (k) => {
       if (k === signK) return;
       signK = k;
@@ -351,6 +354,7 @@ FEAR.add(
       if (G.set) {
         g.visible = true;
         g.scale.setScalar(1.3);
+        g.rotation.set(0, 1.15, 0); // όρθιο, και το πουλί με το πλάι του σε εμάς
         return void g.position.set(G.set[0], G.set[1], G.set[2]);
       }
       g.visible = player.visible;

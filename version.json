@@ -1,5 +1,5 @@
 {
- "v": "365184b49bcb",
+ "v": "178d227e8ff5",
  "files": {
   "assets/fonts/barlow-condensed-600.woff2": "215a93c696f44203",
   "assets/fonts/fell-sc.woff2": "f0f85c4edd2c3dc6",
@@ -94,7 +94,7 @@
   "assets/ui/looks_c.webp": "2d0fbb7543ff48c5",
   "assets/ui/mythic_c.webp": "4b999ba40f943e92",
   "credits.html": "9bafcd6612360ee0",
-  "css/style.css": "0502d8955427d7d3",
+  "css/style.css": "db5904fb1120d0c3",
   "index.html": "c58967e2d2422b50",
   "js/01-core.js": "7392efe076686c6d",
   "js/01-models.js": "672c06054fef0895",
@@ -166,8 +166,8 @@
   "js/31f-rarity.js": "8c70a5313d352e7a",
   "js/31g-alaska-look.js": "1c1ec6732301b0e8",
   "js/31g1-alaska-build.js": "3079733161d54292",
-  "js/31g2-alaska-rides.js": "a3211781b866a1e1",
-  "js/31g3-alaska.js": "b5bd3052e98ef711",
+  "js/31g2-alaska-rides.js": "ebc3ac05ddc81fca",
+  "js/31g3-alaska.js": "22d100aeb13ff67e",
   "js/31i-beings.js": "cea444f5b570059f",
   "js/31i-sounds.js": "4c0fcebbfb686056",
   "js/32-rewards.js": "087721e2a3679180",

@@ -739,6 +739,21 @@ html.lvOut #lvIce {
   height: 27px;
   color: #f6e2b2;
 }
+#lvMine p s.w {
+  min-width: 96px;
+  height: 60px;
+  border-radius: 30px;
+  gap: 7px;
+  opacity: 0.62;
+}
+#lvMine p s.w.on {
+  opacity: 1;
+  border: 2.5px solid #6fe08a;
+}
+#lvMine p s.w .ic {
+  width: 34px;
+  height: 34px;
+}
 #lvMine p s.q > .ic {
   color: #77706a;
   transform: scale(0.8) rotate(38deg);

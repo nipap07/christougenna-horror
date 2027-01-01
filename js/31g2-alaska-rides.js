@@ -138,8 +138,8 @@ MINE.rides = (() => {
     t.encoding = THREE.sRGBEncoding;
     const m = new THREE.MeshBasicMaterial({ map: t });
     m.userData.keep = true;
-    const q = quiet(add(g, new THREE.PlaneGeometry(0.95, 0.95), m, x, 3.72, -CH + 0.5));
-    quiet(B(g, 1.06, 1.06, 0.05, M.beam, x, 3.72, -CH + 0.46));
+    const q = quiet(add(g, new THREE.PlaneGeometry(1.5, 1.5), m, x, 3.86, -CH + 0.5));
+    quiet(B(g, 1.64, 1.64, 0.05, M.beam, x, 3.86, -CH + 0.46));
     q.userData.dyn = true;
     return q;
   };
@@ -159,9 +159,9 @@ MINE.rides = (() => {
       MINE.melt(q);
       TRACK.signs[n].forEach((c, i) => sign(q, i ? SIDE : -SIDE, c));
       q.userData.lamps = [-1, 1].map((k) => {
-        const b = quiet(add(q, new THREE.SphereGeometry(0.1, 12, 8), M.signal, k * SIDE + 0.78, 3.72, -CH + 0.5));
+        const b = quiet(add(q, new THREE.SphereGeometry(0.14, 12, 8), M.signal, k * SIDE + 1.08, 3.72, -CH + 0.5));
         b.userData.dyn = true;
-        b.userData.gl = glow(q, k * SIDE + 0.78, 3.72, -CH + 0.6, 1.2, 0xff5030, 0.7);
+        b.userData.gl = glow(q, k * SIDE + 1.08, 3.72, -CH + 0.6, 1.5, 0xff5030, 0.7);
         return b;
       });
       T.add(q);
@@ -305,7 +305,7 @@ MINE.rides = (() => {
       r.cr += (((keys.KeyC || keys.ShiftLeft) ? 1 : 0) - r.cr) * Math.min(1, dt * 10);
       crouchAmt = r.cr;
       // ποιον κλάδο: τελευταίο σπρώξιμο του μοχλού, ως πέντε μέτρα πριν χωρίσουν
-      const n = T.forks.findIndex((f, i) => !r.b[i] && r.S > f - 34);
+      const n = T.forks.findIndex((f, i) => !r.b[i] && r.S > f - 44);
       if (n >= 0) {
         const f = T.forks[n];
         if (Math.abs(mv.sd) > 0.3) {
@@ -317,7 +317,7 @@ MINE.rides = (() => {
           q.material = on ? M.cell : M.signal;
           q.userData.gl.material.color.setHex(on ? 0x60ff90 : 0xff5030);
         });
-        if (r.S > f - 30) once("sign" + (n + 1), () => H.snd("bell", 0.4, OX, OZ0 - 12));
+        if (r.S > f - 42) once("sign" + (n + 1), () => H.snd("bell", 0.4, OX, OZ0 - 12));
         if (r.S > f - 1) (r.b[n] = r.pick), F.log.push([+F.t.toFixed(2), r.pick < 0 ? "left" : "right"]), H.snd("points", 1, OX, OZ0 - 2, true);
       }
       // οι στροφές: ποτέ μέσα στη διακλάδωση
@@ -382,7 +382,7 @@ MINE.rides = (() => {
           if (!e.q.soft) hurt = Math.min(1, hurt + POW.hp(A.S.cart.beam)); // το πρώτο μόνο σκόνη: έτσι μαθαίνεται
         }
       });
-      H.sign(duck ? "duck" : n >= 0 && r.S > T.forks[n] - 30 ? "steer" : r.chase ? "back" : "");
+      H.sign(duck ? "duck" : n >= 0 && r.S > T.forks[n] - 42 ? "steer" + n + (r.pick < 0 ? "l" : "r") : r.chase ? "back" : "");
       // σταθμός με λάμπες: γεμίζει η μπαταρία καθώς περνά
       const rd = T.rack - r.S;
       W.rack.visible = r.b[1] === -1 && rd < 46 && rd > -12;
