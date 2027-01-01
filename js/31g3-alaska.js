@@ -220,9 +220,9 @@ FEAR.add(
       } else {
         f.bt -= dt;
         P(f).tick(dt * 0.6);
-        if (f.bt <= 0 && f.un > 0.65) {
+        if (f.bt <= 0 && f.un > (G.w > 0 ? 1.05 : 0.65)) {
           f.mv = Q.go;
-          f.bt = mix(Q.beat[1], Q.beat[0], ss(2.5, 9, r)) * U(0.9, 1.12) * (F.fails > 1 ? 1.15 : 1);
+          f.bt = mix(Q.beat[1], Q.beat[0], ss(2.5, 9, r)) * U(0.9, 1.12) * (F.fails > 1 ? 1.15 : 1) * (G.w > 0 ? 1.25 : 1); // στην αναμονή έρχονται πολλοί: ο καθένας πιο αργός
           f.sd = !f.sd;
           pose(f, f.sd ? "step1" : "step2", 0, 0.16);
           snd9("boots", clamp(1.15 - r * 0.035, 0.45, 1), x, z, r < 10);

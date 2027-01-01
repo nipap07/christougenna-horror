@@ -119,14 +119,16 @@ const MINE = (() => {
     return T;
   };
   // Λάμπα πίσω από τον τοίχο δεν φωτίζει τις προεξοχές του από την εδώ μεριά: το έντονο ανάγλυφο τις έκανε άσπρες κουκκίδες
-  const solid = (m) => {
+  // matt: και στην ακμή ενός δοκαριού η εξομάλυνση έδινε κατάλευκα εικονοστοιχεία· το φως δεν ξεπερνά ό,τι μπορεί να δώσει το χρώμα του
+  const solid = (m, matt) => {
     m.onBeforeCompile = (sh) => {
       const call = "getPointDirectLightIrradiance( pointLight, geometry, directLight );";
       sh.fragmentShader = sh.fragmentShader
         .replace("#include <normal_fragment_maps>", "vec3 flatN = normal;\n#include <normal_fragment_maps>")
         .replace("#include <lights_fragment_begin>", THREE.ShaderChunk.lights_fragment_begin.replace(call, call + "\ndirectLight.color *= smoothstep( 0.0, 0.14, dot( flatN, directLight.direction ) );"));
+      if (matt) sh.fragmentShader = sh.fragmentShader.replace("#include <tonemapping_fragment>", "gl_FragColor.rgb = min( gl_FragColor.rgb, diffuseColor.rgb * 5.0 + 0.04 );\n#include <tonemapping_fragment>");
     };
-    m.customProgramCacheKey = () => "minerock";
+    m.customProgramCacheKey = () => "minerock" + (matt ? "m" : "");
   };
   const materials = () => {
     if (M) return M;
@@ -171,7 +173,8 @@ const MINE = (() => {
     M.cell = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.35, 2.1, 0.6), fog: false });
     M.signal = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.6, 0.3, 0.12), fog: false });
     M.dawn = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.5, 0.42, 0.44) });
-    [M.rock, M.rockR, M.ceil, M.stone, M.mud, M.dark].forEach(solid);
+    [M.rock, M.rockR, M.ceil, M.stone, M.wood, M.beam, M.dark].forEach((m) => solid(m, true));
+    solid(M.mud);
     Object.values(M).forEach((m) => (m.userData.keep = true)); // μένουν όσο η πίστα είναι στη μνήμη
     return M;
   };
