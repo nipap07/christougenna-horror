@@ -107,7 +107,7 @@ const LVL = (() => {
     late.visible = false;
     g.add(late);
     d.wet = d.rooms.some((r) => r.pads);
-    if (d.mechanic.type === "ice") {
+    if (d.mechanic.type === "ice" || d.mechanic.type === "dark") {
       // Η Γροιλανδία χτίζει μόνη της τους χώρους της (js/31d-greenland-build.js)· στόχοι, αστέρια, άνθρωποι και εχθρός είναι κοινά
       const roomAt = (x, z) => d.rooms.find((r) => inR(r, x, z, 0)),
         iron = M(0x30343a, 0.5);
@@ -117,7 +117,7 @@ const LVL = (() => {
       });
       L.doorM = [];
       L.lint = d.doors.filter((o) => o.v).map((o) => ["x", o.x, o.z - (o.w || 1.4) / 2 + OZ, o.z + (o.w || 1.4) / 2 + OZ, 2.05, 0]).concat(d.doors.filter((o) => !o.v).map((o) => ["z", o.z + OZ, o.x - (o.w || 1.4) / 2, o.x + (o.w || 1.4) / 2, 2.05, 0]));
-      GREEN.build(d, g, L);
+      (d.mechanic.type === "dark" ? MINE : GREEN).build(d, g, L); // η Αλάσκα: js/31g1-alaska-build.js
       late.visible = false;
       things(d, g, main, late, roomAt, iron);
       return zones(d, g, main);
@@ -590,7 +590,7 @@ const LVL = (() => {
       fg.position.set(e.x, 0, e.z + OZ);
       fg.visible = false;
       scene.add(fg);
-      const own = e.kind === "drowned" ? GREEN.body(fg) : undefined; // ο Πνιγμένος φέρνει δικό του σώμα (js/31e-greenland.js)
+      const own = e.kind === "drowned" ? GREEN.body(fg) : e.kind === "miner" ? MINE.body(fg) : undefined; // ο Πνιγμένος φέρνει δικό του σώμα (js/31e-greenland.js)
       if (own) NPCQ.push(own);
       else if (own === undefined && typeof NPCQ !== "undefined") NPCQ.push(e.kind === "listener" && FEAR.has(d.id) ? { g: fg, nc: {}, k: 5 } : { g: fg, nc: {}, k: 0, shade: true });
       return { e, g: fg, pi: 0, chase: 0, cool: 0 };
@@ -809,7 +809,7 @@ const LVL = (() => {
       const dx0 = Math.sin(camYaw) * fw - Math.cos(camYaw) * sd,
         dz0 = Math.cos(camYaw) * fw + Math.sin(camYaw) * sd,
         dd = Math.hypot(dx0, dz0) || 1,
-        sp = runSpeed(mvi) * (1 - crouchAmt * 0.5) * (1 - hurt * 0.3),
+        sp = runSpeed(mvi) * (1 - crouchAmt * 0.5) * (1 - hurt * 0.3) * (L.slow || 1), // slow: μέσα σε νερό (Αλάσκα)
         n = hops(sp * dt), // js/10-main-loop.js
         go = (sp * dt) / n;
       const ok = body(px, pz) ? body : (x, z) => walk(x, z, BODY); // αν βρεθεί ήδη πιο κοντά, βγαίνει χωρίς να κολλήσει
@@ -1016,7 +1016,7 @@ const LVL = (() => {
     const up = on.k === "a",
       l = on.l,
       to = up ? l.b : l.a;
-    L.ride = { kind: "ladder", t: 0, up, l, x0: px, z0: pz, r0: player.rotation.y, to: { x: to.x, z: to.z }, sw: false };
+    L.ride = { kind: l.kind || "ladder", t: 0, up, l, x0: px, z0: pz, r0: player.rotation.y, to: { x: to.x, z: to.z }, sw: false };
     if (FEAR.climb) FEAR.climb(l, up);
     return true;
   }
@@ -1287,7 +1287,7 @@ const LVL = (() => {
   // Η κάμερα δεν βγαίνει έξω από τους τοίχους: πλησιάζει τον παίκτη μέχρι να χωρέσει.
   L.cam = function (want) {
     const top = (L.here && L.here.h) || WH;
-    if (L.ride) return;
+    if (L.ride) return void (L.ride.cam && L.ride.cam(want));
     for (let q = 0; q < 12 && !(L.d.rooms.some((r) => inR(r, want.x, want.z - OZ, 0.25)) || doorAt(want.x, want.z - OZ, 0.8)); q++) {
       want.x = PL.x + (want.x - PL.x) * 0.78;
       want.z = PL.z + (want.z - PL.z) * 0.78;
