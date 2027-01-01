@@ -6,6 +6,7 @@
 //          "thumb" ανθρώπινος αντίχειρας στο χειριστήριο: τέρμα μπροστά, 0,8 δευτ. ως να αντιδράσει στην προειδοποίηση, μετά
 //          μισή διαδρομή με τρέμουλο για 3,5 δευτ., και ξανά τέρμα (δεν θυμάται τίποτα, άρα ο χειρότερος λογικός παίκτης)
 //   way    σημεία από τα οποία περνά πριν από κάθε στόχο: { αριθμός στόχου: [[x, z], …] } (οι εναλλακτικοί δρόμοι)
+//   Αλάσκα: όταν στέκεται, στρέφει τον φακό στον πιο κοντινό αφώτιστο (blind: true δεν στρέφει ποτέ)· steer: [-1|1, -1|1] οι δύο κλάδοι
 //   quiet  σκύβει όταν είναι κοντά κάτι που ακούει        via  σημεία από τα οποία περνά στο τελικό κυνηγητό
 "use strict";
 const boot = require("./boot.js");
@@ -32,6 +33,24 @@ const BOT = `var BOT = (() => {
     if (state !== "play" || !LVL.on) return;
     let g = cur ? cur.pts.filter((p) => !p.got).sort((a, b) => h(a.x - px, a.z - pz) - h(b.x - px, b.z - pz))[0] : LVL.d.exit, id = LVL.i + "";
     if (!g) return;
+    if (LVL.d.mechanic.type === "dark") {
+      const R = LVL.ride, turn = (y) => { const a = Math.atan2(Math.sin(y - camYaw), Math.cos(y - camYaw)); manualT = 0.5; camYaw += Math.max(-4.2 * dt, Math.min(4.2 * dt, a)); };
+      if (R && R.kind !== "ladder") {
+        const q = MINE.rides.hint(R); STICK.on = false;
+        if (q.duck && !o.nod) keys.KeyC = true;
+        if (q.yaw != null && !o.blind) turn(q.yaw);
+        if (R.kind === "cart" && R.b && o.steer) { const n = R.b[0] ? 1 : 0; keys[o.steer[n] > 0 ? "KeyD" : "KeyA"] = true; keys[o.steer[n] > 0 ? "KeyA" : "KeyD"] = false; }
+        return;
+      }
+      keys.KeyA = keys.KeyD = false;
+      const wait = cur && ((cur.o.hold && h(g.x - px, g.z - pz) < 0.8) || (cur.o.id === "lift" && LVL.block.length));
+      if (wait && !(cur.o.id === "lift" && h(px + 1.4, pz + 43.6) > 1.2)) {
+        const f = LVL.foes.filter((f) => f.act && !f.stage && f.g.visible && f.un > 0.15).map((f) => [h(f.g.position.x - px, f.g.position.z - 400 - pz), f]).filter((q) => q[0] < 13).sort((a, b) => a[0] - b[0])[0];
+        if (f && !o.blind) turn(Math.atan2(f[1].g.position.x - px, f[1].g.position.z - 400 - pz));
+        return;
+      }
+      if (wait) (g = { x: -1.4, z: -43.6 }), (id += "w");
+    }
     if (!cur && o.via && B.vi < o.via.length) { const v = o.via[B.vi]; if (h(v[0] - px, v[1] - pz) < 1.6) B.vi++; else (g = { x: v[0], z: v[1] }), (id = "v" + B.vi); }
     const wy = cur && o.way && o.way[LVL.i];
     if (wy) { B.wi = B.wi || {}; const k = B.wi[LVL.i] || 0; if (k < wy.length) { if (h(wy[k][0] - px, wy[k][1] - pz) < 1.1) B.wi[LVL.i] = k + 1; else (g = { x: wy[k][0], z: wy[k][1] }), (id += "v" + k); } }
@@ -73,7 +92,7 @@ const BOT = `var BOT = (() => {
   };
   return B;
 })();`;
-const names = { lapland: "Lapland", iceland: "Iceland", greenland: "Greenland" };
+const names = { lapland: "Lapland", iceland: "Iceland", greenland: "Greenland", alaska: "Alaska" };
 async function open(id, store) {
   store = store || new Map();
   store.set("sg_test", "1"); // όλες οι πίστες ανοιχτές

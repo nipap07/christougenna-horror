@@ -480,7 +480,7 @@ MINE.rides = (() => {
         if (s.c < 0) {
           s.w -= dt;
           if (s.w > 0 || busy >= most || t > T - 6) return;
-          s.c = s.l = s.fall = 0;
+          s.c = s.l = s.fall = s.wait = 0;
           s.tk = 0.2;
           once("hand" + (A.done.has("hand1") ? 2 : 1));
           H.snd("mesh", 1, OX + dx * 2, OZ0 + dz * 2, true);

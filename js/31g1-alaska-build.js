@@ -1,7 +1,7 @@
 // Αλάσκα: χτίσιμο των χώρων, πράγμα πράγμα. Υλικά, πέτρα και ξυλεία: js/31g-alaska-look.js.
 // Κάθε εμπόδιο του levels/alaska.json (solids) έχει εδώ τη μορφή του (PROP)· ό,τι άλλο είναι διακόσμηση έξω από τον δρόμο.
 (() => {
-  const { add, B, cyl, rod, V, sagRope, glow, quiet, drift, ladder } = GREEN,
+  const { add, B, cyl, rod, V, sagRope, glow, quiet } = GREEN,
     { log, frame, lagging, rails, rocks, light, sheet, noise, geoOf } = MINE,
     PI = Math.PI;
   let M = null;
@@ -14,6 +14,21 @@
   };
   const mid = (s) => [(s.x0 + s.x1) / 2, (s.z0 + s.z1) / 2, s.x1 - s.x0, s.z1 - s.z0];
   const crate = (g, w, h, d, x, y, z, ry) => KIT.crate(at(g, x, y, z, ry), w, h, d, M.wood, 0, 0, 0);
+  // χιόνι που μαζεύτηκε, και σκάλα με σκαλιά κάθε 0,34 μ., όπως τα πιάνει ο ήρωας
+  const drift = (g, x, z, r, h, ry) => {
+    const geo = new THREE.SphereGeometry(1, 14, 5, 0, 6.3, 0, 1.5708),
+      p = geo.attributes.position,
+      uv = geo.attributes.uv;
+    for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) * 0.4, p.getZ(i) * 0.4);
+    const o = quiet(add(g, geo, M.snow, x, -0.04, z, 0, ry || 0, 0));
+    o.scale.set(r, h, r * 0.72);
+    return o;
+  };
+  const ladder = (g, x, z, ry, y0, y1) => {
+    const q = at(g, x + Math.sin(ry) * 0.43, 0, z + Math.cos(ry) * 0.43, ry);
+    [-0.27, 0.27].forEach((s) => B(q, 0.07, y1 - y0, 0.09, M.beam, s, (y0 + y1) / 2, 0));
+    for (let y = 0.3 + Math.ceil((y0 - 0.3) / 0.34) * 0.34; y < y1 - 0.1; y += 0.34) cyl(q, 0.02, 0.02, 0.56, M.iron, 0, y, 0, 0, PI / 2, 6);
+  };
   const coil = (g, x, z, r, y) => [0, 1, 2, 3].forEach((i) => quiet(add(g, new THREE.TorusGeometry(r - (i % 2) * 0.03, 0.024, 5, 16), M.rope, x, (y || 0) + 0.03 + i * 0.045, z, PI / 2)));
   const wheel = (g, r, x, y, z, ry, m) => {
     const q = at(g, x, y, z, ry);
@@ -107,8 +122,8 @@
       for (let i = 0; i < 9; i++) B(g, 4.3, 0.24, 0.05, M.wood, (R() - 0.5) * 0.2, 0.2 + i * 0.33, z + R() * 0.05, 0, 0, (R() - 0.5) * 0.09);
       [-1.2, 1.1].forEach((x) => B(g, 0.22, 3.1, 0.06, M.beam, x, 1.5, z - 0.08, 0, 0, 0.04));
       quiet(B(g, 4.2, 3.2, 0.02, new THREE.MeshBasicMaterial({ color: new THREE.Color(0.2, 0.34, 0.55) }), 0, 1.6, z + 0.14));
-      drift(g, -0.8, z - 0.3, 1.5, 0.42).material = M.snow;
-      drift(g, 1.1, z - 0.2, 1.1, 0.3).material = M.snow;
+      drift(g, -0.8, z - 0.3, 1.5, 0.42);
+      drift(g, 1.1, z - 0.2, 1.1, 0.3);
       light(g, 0x7aa4dc, 1.5, 9, 0, 1.9, z - 0.8);
     },
     crates(g, s, i) {
@@ -262,10 +277,9 @@
       const [x, z] = mid(s);
       cart(g, x, z, 0.3);
       const o = drift(g, x, z, 0.62, 0.5, 0.3);
-      o.material = M.snow;
       o.position.y = 0.85;
       o.scale.z = 0.8;
-      drift(g, x + 0.5, z + 0.7, 1.1, 0.3).material = M.snow;
+      drift(g, x + 0.5, z + 0.7, 1.1, 0.3);
     },
     powder(g, s) {
       const [x, z] = mid(s);
@@ -373,8 +387,8 @@
       B(g, 0.06, 0.05, 1.1, M.beam, s.x1 + 0.05, 1.6, z + 1), B(g, 0.06, 0.9, 0.05, M.beam, s.x1 + 0.05, 1.6, z + 1);
       B(g, 0.08, 2, 0.95, M.beam, s.x1 + 0.02, 1, z - 1.3);
       light(g, 0xffb060, 1.2, 8, s.x1 + 1, 1.6, z + 1);
-      drift(g, s.x1, z - 2.6, 1.6, 0.6).material = M.snow;
-      drift(g, x, s.z1, 2.6, 0.7).material = M.snow;
+      drift(g, s.x1, z - 2.6, 1.6, 0.6);
+      drift(g, x, s.z1, 2.6, 0.7);
     },
     // το φορτηγό που ήρθε για τους ζωντανούς, με τα φανάρια αναμμένα
     truck(g, s) {
@@ -657,9 +671,8 @@
       SPEED.fuse(MINE.liftCar(c));
       const R = KIT.rnd(8);
       for (let i = 0; i < 16; i++) {
-        const o = drift(g, (R() - 0.5) * 30, -72 - R() * 31, 0.8 + R() * 2, 0.12 + R() * 0.3, R() * 3);
-        o.material = M.snow;
-      }
+        drift(g, (R() - 0.5) * 30, -72 - R() * 31, 0.8 + R() * 2, 0.12 + R() * 0.3, R() * 3);
+        }
       // το βουνό πίσω του
       sheet(g, 26, 9, (u, v) => {
         const a = (u - 0.5) * 2.5,
