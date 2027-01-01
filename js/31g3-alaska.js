@@ -38,7 +38,7 @@ MINE.body = (fg) => {
 FEAR.add(
   "alaska",
   {
-    torch: { k: [0.7, 1.9], angle: [0.4, 0.6], reach: [4.5, 15], full: 0.34, rack: 0.3, cell: 0.4 }, // [άδεια, γεμάτη]
+    torch: { k: [0.9, 2.6], angle: [0.42, 0.62], reach: [4.5, 15], full: 0.34, rack: 0.3, cell: 0.4 }, // [άδεια, γεμάτη]
     // step: μήκος βήματος, beat: δευτερόλεπτα ανάμεσα [μακριά, κοντά], grace: πόση ώρα αφώτιστος πριν μπορέσει να χτυπήσει
     miner: { step: 0.78, go: 0.26, beat: [0.46, 0.78], grace: 0.9, touch: 1.05, hit: 0.24, wake: 7.5, lose: 19, rest: 7 },
     bird: { sing: 9.5, hush: 3.2 },
@@ -46,7 +46,7 @@ FEAR.add(
     cart: { hit: 0.24, beam: 0.22, run: 1.95 },
     lift: { time: 36, v: 3.1, two: 9, three: 22, hold: 0.8, beat: 0.75, pull: 0.17, hit: 0.24, rest: [1.6, 3] },
     // το κλουβί: πότε φτάνει την πρώτη φορά, πόσο διαρκεί η αναμονή ως τη δεύτερη, πότε μπαίνει ο καθένας και από πού
-    call: { come: 10.8, full: 12.8, hold: 1.0, wait: 40, in: [[1.5, -13.4, -39.5], [7, 7, -47.4], [12.5, 13.4, -39], [19, -13.4, -39.5], [26, 7, -47.4]], out: [3, 10, 18], burn: [21, 30, 35] },
+    call: { come: 10.8, full: 12.8, hold: 1.0, wait: 40, in: [[1.5, -13.4, -39.5], [7, 7, -47.4], [12.5, 13.4, -39], [21, -13.4, -39.5], [31, 7, -47.4]], out: [3, 10, 18], burn: [21, 30, 35] },
     air: { adit: [0.03, 0x0a0d12], gallery: [0.036, 0x0a0b0c], shaft: [0.026, 0x0a0a0b], ride: [0.04, 0x080706], top: [0.012, 0xffc4b4] },
     run: { way: { hall: [[-3, -47.7]], cage: [[-3, -47.7]] } },
   },
@@ -123,17 +123,19 @@ FEAR.add(
       }
       return true;
     };
-    // free: στις διαδρομές, χωρίς τοίχους. Η γωνία μετριέται από την κάμερα, από εκεί βγαίνει το φως
+    // free: στις διαδρομές, χωρίς τοίχους. Η γωνία μετριέται από τον παίκτη
     const inBeam = (x, z, free, half) => {
       if (!G.on || !tOn) return false;
       const T = A.S.torch,
         b = Math.pow(G.bat, 0.7),
-        dx = x - cam.position.x,
-        dz = z + OZ - cam.position.z,
-        r = hyp(x - A.px, z - A.pz);
+        px = PL.x + Math.sin(camYaw) * 0.3, // το φως βγαίνει από το χέρι του, όχι από την κάμερα
+        pz = PL.z - OZ + Math.cos(camYaw) * 0.3,
+        dx = x - px,
+        dz = z - pz,
+        r = hyp(dx, dz);
       if (!free && r > mix(T.reach[0], T.reach[1], b)) return false;
       const a = Math.abs(ad(camYaw, Math.atan2(dx, dz)));
-      if (a > (half || mix(T.angle[0], T.angle[1], b) + 0.03) || (pitch < -0.75 && r > 2)) return false;
+      if (a > (half || mix(T.angle[0], T.angle[1], b) + (r < 1.5 ? 0.3 : 0.03)) || (pitch < -0.75 && r > 2)) return false;
       return free || sight(A.px, A.pz, x, z);
     };
     // λίμνες φωτός: λάμπες καρβιδίου, ράφια, λάμπες του θαλάμου όταν έχει ρεύμα
@@ -172,7 +174,7 @@ FEAR.add(
       Object.assign(f, { act: true, sleep: false, hold: false, pen: null, stage: false, un: 0, bt: U(0.2, 0.6), mv: 0, sd: k & 1, rest: 0, cool: 0, lit: 0, back: null }, o || {});
       f.pn = name || "stand";
       P(f).g.visible = true;
-      P(f).lamp(0);
+      P(f).lamp(k === 1 ? 0.2 : k === 3 ? 0.1 : 0); // σε δύο μένει μια στάλα ζωής στη λάμπα
       P(f).pose(f.pn);
       P(f).tick(0.05);
       return f;
@@ -218,7 +220,7 @@ FEAR.add(
       } else {
         f.bt -= dt;
         P(f).tick(dt * 0.6);
-        if (f.bt <= 0 && f.un > 0.3) {
+        if (f.bt <= 0 && f.un > 0.65) {
           f.mv = Q.go;
           f.bt = mix(Q.beat[1], Q.beat[0], ss(2.5, 9, r)) * U(0.9, 1.12) * (F.fails > 1 ? 1.15 : 1);
           f.sd = !f.sd;
@@ -397,9 +399,32 @@ FEAR.add(
       const b = Math.pow(G.bat, 0.7),
         k = G.on && tOn && a !== "top" ? mix(T.k[0], T.k[1], b) : 0;
       torch.intensity = mix(torch.intensity, k, Math.min(1, dt * 7));
-      torch.angle = mix(T.angle[0], T.angle[1], b);
+      torch.angle = mix(T.angle[0], T.angle[1], b) + 0.3; // η άκρη σβήνει μαλακά: το φως φαίνεται πιο πλατύ από όσο κρατά
       bat = Math.max(0.16, G.bat); // το κουμπί LIGHT και η μπάρα κάτω από τη ζωή δείχνουν την ίδια μπαταρία (js/12-rooms-items.js)
-      cone.visible = torch.intensity > 0.05 && POST.on;
+      cone.visible = false; // η παλιά δέσμη σκόνης ξεκινά από την κάμερα
+    };
+    // Ο φακός είναι παιδί της κάμερας, που στέκεται τρία μέτρα πίσω. Εδώ πηγαίνει στον ώμο του παίκτη, αφού μπει η κάμερα στη θέση της:
+    // έτσι όποιος έρχεται από πίσω μένει στο σκοτάδι. Δύο μικρά φώτα δίνουν ό,τι αντανακλά: ένα γύρω του, ένα εκεί που πέφτει η δέσμη.
+    const tv = new THREE.Vector3();
+    let T0 = null,
+      fill = null,
+      bounce = null;
+    const aimLamp = () => {
+      if (!T0) return;
+      const k = G.scene || 0,
+        fx_ = Math.sin(camYaw),
+        fz_ = Math.cos(camYaw);
+      cam.updateMatrixWorld(true);
+      tv.set(PL.x + fx_ * 0.3 - fz_ * 0.16, PL.y + 1.42 - crouchAmt * 0.5, PL.z + fz_ * 0.3 + fx_ * 0.16);
+      cam.worldToLocal(tv).lerp(T0.p, k);
+      torch.position.copy(tv);
+      torch.target.position.set(tv.x * 0.4, tv.y * 0.4, tv.z - 10);
+      [torch, torch.target].forEach((o) => (o.updateMatrix(), o.updateMatrixWorld(true)));
+      const on = torch.intensity / 2.6;
+      fill.position.set(PL.x - fx_ * 0.9 + fz_ * 0.5, PL.y + 2.0, PL.z - OZ - fz_ * 0.9 - fx_ * 0.5);
+      fill.intensity = area() === "top" ? 0 : 1.15 + 0.3 * on;
+      bounce.position.set(PL.x + fx_ * 2.6, PL.y + 1.5, PL.z - OZ + fz_ * 2.6);
+      bounce.intensity = 1.05 * on;
     };
     const charge = (k) => {
       if (!G.chg && G.bat < 0.96) snd9("lampOn", 0.6, A.px, A.pz);
@@ -536,7 +561,15 @@ FEAR.add(
       G.cast = i < 3 ? "adit" : i < 7 ? "gallery" : "shaft";
       if (i === 2) G.cast = "";
       torch.intensity = 0;
-      torch.shadow.camera.near = 1.5; // ό,τι είναι δίπλα στον φακό δεν ρίχνει τεράστια σκιά
+      torch.shadow.camera.near = 0.45;
+      if (!T0) T0 = { p: torch.position.clone(), t: torch.target.position.clone(), n: torch.penumbra };
+      torch.penumbra = 1;
+      fill = new THREE.PointLight(0xffd9b0, 0, 4.5, 1.4);
+      bounce = new THREE.PointLight(0xffe2bc, 0, 8.5, 1.3);
+      A.grp.add(fill, bounce);
+      LVL.look = aimLamp;
+      // η προειδοποίηση στην άκρη της οθόνης: στενή, σαν κρύα ανάσα, όχι γαλάζιο φως
+      A.side.forEach((q, r) => ((q.css = q.css || q.e.style.cssText), (q.e.style.width = "11%"), (q.e.style.background = "radial-gradient(ellipse 100% 62% at " + (r ? "100%" : "0%") + " 50%,rgba(196,192,184,.34),rgba(120,116,110,.14) 45%,transparent 76%)")));
       LVL.slow = 1;
       night(99);
     };
@@ -576,11 +609,12 @@ FEAR.add(
               q1 = new THREE.Quaternion();
             LVL.eye = (q) => q.lerp(e, k());
             LVL.look = () => {
+              G.scene = k();
               q0.copy(cam.quaternion);
               cam.lookAt(-3, 1.45, -46 + OZ);
               q1.copy(cam.quaternion);
               cam.quaternion.copy(q0).slerp(q1, k());
-              cam.updateMatrixWorld(true);
+              aimLamp();
             };
           }
           pitch += (0.04 - pitch) * Math.min(1, dt * 3);
@@ -588,8 +622,8 @@ FEAR.add(
           f.gate.position.y = 2.3 * ss(Q.come + 0.5, Q.come + 1.3, w);
           f.carGate.scale.x = 1 - 0.86 * ss(Q.come + 0.9, Q.full - 0.2, w);
           // για μια στιγμή δεν βλέπεις τι έχει μέσα
-          torch.intensity = Math.min(torch.intensity, 1.9 * (1 - 0.93 * ss(Q.come + 0.5, Q.come + 1.2, w) * (1 - ss(Q.full - 0.04, Q.full, w))));
-          if (w >= Q.full) torch.intensity = 1.9;
+          torch.intensity = Math.min(torch.intensity, 2.6 * (1 - 0.93 * ss(Q.come + 0.5, Q.come + 1.2, w) * (1 - ss(Q.full - 0.04, Q.full, w))));
+          if (w >= Q.full) torch.intensity = 2.6;
         }
         if (hit(Q.come + 0.5)) play("gate", 0.5, -3, -46);
         if (hit(Q.full)) {
@@ -616,7 +650,7 @@ FEAR.add(
         f.carGate.scale.x = 1;
         green(false);
       }
-      if (w > T1 + 1.6) LVL.eye = LVL.look = null;
+      if (w > T1 + 1.6 && LVL.eye) (LVL.eye = null), (LVL.look = aimLamp), (G.scene = 0);
       if (w < T2) return;
       // η μεγάλη αναμονή
       if (!G.wt) {
@@ -816,39 +850,62 @@ FEAR.add(
     };
 
     // ---- Το τέλος: αυγή, το κλουβί στο χιόνι ----
+    // Αφήνει το κλουβί, φεύγει προς το φορτηγό και γίνεται μικρός. Μένει το κλουβί μπροστά. Κελαηδά, ώρα. Και μετά σωπαίνει.
     const outro = (dt) => {
-      const t = (G.o = (G.o || 0) + dt);
+      const t = (G.o = (G.o || 0) + dt),
+        f = fx();
       if (!G.oz) {
         G.oz = true;
         once("outro");
         F.hush = true;
         sign("");
-        G.px = PL.x - 0.95;
-        G.pz = PL.z - OZ - 0.3;
-        const e = new THREE.Vector3();
-        // η κάμερα κατεβαίνει αργά δίπλα στο κλουβί, στο ύψος του πουλιού
-        LVL.eye = (w) => w.lerp(e.set(G.px + 0.24, 0.38, G.pz + OZ + 0.74), ss(1.8, 5, G.o));
+        G.px = PL.x - 0.55;
+        G.pz = PL.z - OZ - 0.45;
+        G.fx = PL.x;
+        G.fz = PL.z - OZ;
+        const e = new THREE.Vector3(G.px + 0.3, 0.42, G.pz + OZ + 0.86),
+          q0 = new THREE.Quaternion(),
+          q1 = new THREE.Quaternion(),
+          k = () => ss(1.6, 5, G.o);
+        LVL.eye = (w) => w.lerp(e, k());
+        LVL.look = () => {
+          q0.copy(cam.quaternion);
+          cam.lookAt(G.px + 0.42, 0.5, G.pz + OZ);
+          q1.copy(cam.quaternion);
+          cam.quaternion.copy(q0).slerp(q1, k());
+          cam.updateMatrixWorld(true);
+        };
         play("morning", 0.9, A.px, A.pz);
       }
       F.mood = "off";
-      INT.mv = false;
       PL.y = jy = vy = 0;
-      // σκύβει, αφήνει το κλουβί στο χιόνι, σηκώνεται
-      crouchAmt = ss(0.5, 1.3, t) * (1 - ss(2.0, 2.8, t));
-      player.rotation.y += ad(player.rotation.y, t < 2.8 ? PI + 0.9 : PI - 0.5) * Math.min(1, dt * 4);
-      if (t > 1.7 && !G.set) G.set = [G.px, 0.4, G.pz];
+      // σκύβει, αφήνει το κλουβί, σηκώνεται, και περπατά προς τους άλλους
+      crouchAmt = ss(0.4, 1.1, t) * (1 - ss(1.6, 2.2, t));
+      const far = [3.3, -98.6],
+        dx = far[0] - G.fx,
+        dz = far[1] - G.fz,
+        l = hyp(dx, dz),
+        w = clamp((t - 2.3) * 1.75, 0, l),
+        go = w > 0 && w < l;
+      INT.mv = go;
+      LVL.sp = go ? 1.75 : 0;
+      if (w > 0) PL.set(G.fx + (dx / l) * w, 0, G.fz + (dz / l) * w + OZ);
+      player.rotation.y += ad(player.rotation.y, t < 2.2 ? PI + 0.8 : go ? Math.atan2(dx, dz) : 1.9) * Math.min(1, dt * 4);
+      if (t > 1.5 && !G.set) G.set = [G.px, 0.36, G.pz];
+      f.cageL.position.set(G.px + 0.5, 0.8, G.pz + 0.7);
+      f.cageL.intensity = 0.9 * ss(2, 5, t);
       manualT = 1;
-      camYaw += ad(camYaw, PI + 0.16) * Math.min(1, dt * 1.6);
-      pitch += (-0.2 - pitch) * Math.min(1, dt * 1.1);
-      const sing = t < 7.2;
+      camYaw += ad(camYaw, PI) * Math.min(1, dt * 1.6);
+      pitch += (0.05 - pitch) * Math.min(1, dt * 1.1);
+      const sing = t < 9.2;
       G.still = true;
       birdTick(sing ? 1 : 0, dt);
-      if (sing && t > 2.6 && (G.ot = (G.ot || 0) - dt) <= 0) (G.ot = 1.7), snd9(G.ot2 ? "trill" : "chirp", 0.7, G.px, G.pz), (G.ot2 = !G.ot2);
+      if (sing && t > 2.6 && (G.ot = (G.ot || 0) - dt) <= 0) (G.ot = 1.9), snd9(G.ot2 ? "trill" : "chirp", 0.7, A.px, A.pz), (G.ot2 = !G.ot2);
       // σωπαίνει. Τίποτα άλλο δεν αλλάζει
       if (!sing) once("mute");
-      if (t > 9.2) ($("fade").style.transition = ""), ($("fade").style.opacity = 1);
+      if (t > 12.4) ($("fade").style.transition = ""), ($("fade").style.opacity = 1);
       F.step(dt, PL.x, PL.z - OZ, false);
-      if (t <= 9.7) return false;
+      if (t <= 12.9) return false;
       $("fade").style.opacity = 0;
       return true;
     };
@@ -882,7 +939,18 @@ FEAR.add(
         cone.visible = false;
         LVL.veil = LVL.zoom = 0;
         LVL.eye = LVL.look = null;
+        fx().cageL && (fx().cageL.intensity = 0);
         torch.shadow.camera.near = 0.5;
+        if (T0) {
+          torch.position.copy(T0.p);
+          torch.target.position.copy(T0.t);
+          torch.penumbra = T0.n;
+          [torch, torch.target].forEach((o) => o.updateMatrix());
+          T0 = null;
+        }
+        [fill, bounce].forEach((l) => l && LIGHTS.src.splice(LIGHTS.src.indexOf(l), 1));
+        fill = bounce = null;
+        A.side.forEach((q) => q.css && ((q.e.style.cssText = q.css), (q.css = null)));
         LVL.lights = LVL.slow = 1;
         if (G.moon0 !== undefined) moon.color.setHex(G.moon0);
         if (LVL.area && LVL.area.ride) LVL.area.ride.visible = false;

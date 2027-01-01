@@ -171,7 +171,7 @@ const MINE = (() => {
     M.cell = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.35, 2.1, 0.6), fog: false });
     M.signal = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.6, 0.3, 0.12), fog: false });
     M.dawn = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.5, 0.42, 0.44) });
-    [M.rock, M.rockR, M.ceil, M.stone, M.mud].forEach(solid);
+    [M.rock, M.rockR, M.ceil, M.stone, M.mud, M.dark].forEach(solid);
     Object.values(M).forEach((m) => (m.userData.keep = true)); // μένουν όσο η πίστα είναι στη μνήμη
     return M;
   };
@@ -192,8 +192,9 @@ const MINE = (() => {
       ix = [];
     for (let j = 0; j <= nv; j++)
       for (let i = 0; i <= nu; i++) {
-        const q = at(i / nu, j / nv),
-          p = k ? push(q, k) : q;
+        const q = at(i / nu, j / nv);
+        for (let n = 0; n < 3; n++) q[n] = Math.round(q[n] * 1e4) / 1e4; // ακριβώς ίδιο σημείο στους δύο γείτονες, αλλιώς φως περνά από μια τρίχα
+        const p = k ? push(q, k) : q;
         pos.push(p[0], p[1], p[2]);
         uv.push(q[3], q[4]);
         if (i && j) {
@@ -206,14 +207,15 @@ const MINE = (() => {
   };
   const TILE = 2.6,
     K = 0.5,
-    STEP = 0.62;
+    STEP = 0.62,
+    ROW = 0.61; // −0,1 + 4 × 0,61 = 2,34, το ύψος κάθε ανοίγματος
   // ένα κομμάτι τοίχου πάνω στην ευθεία c (v: x σταθερό), από a ως b, από y0 ως y1
   const wall = (g, v, c, a, b, y0, y1, m) => {
     const nu = Math.max(1, Math.round((b - a) / STEP)),
-      nv = Math.max(1, Math.round((y1 - y0) / STEP));
+      nv = Math.max(1, Math.ceil((y1 - y0) / ROW - 0.01)); // ίδιες σειρές σε κάθε τοίχο, όσο ψηλός κι αν είναι: αλλιώς ανάμεσα σε δύο γείτονες έμενε χαραμάδα
     return sheet(g, nu, nv, (s, t) => {
       const k = a + (b - a) * s,
-        y = y0 + (y1 - y0) * t;
+        y = y0 + nv * ROW * t;
       return v ? [c, y, k, k / TILE, y / TILE] : [k, y, c, k / TILE, y / TILE];
     }, m || M.rock, K);
   };

@@ -394,7 +394,7 @@ MINE.rides = (() => {
         if (fk !== undefined && r.b[fk] !== b) return;
         if (d > 34 || d < -9 || nf > 4) return;
         const f = LVL.foes[nf++],
-          x = lane(s, r.b) - r.x + r.bend * d * Math.abs(d) + side * 1.28;
+          x = lane(s, r.b) - r.x + r.bend * d * Math.abs(d) + side * 1.5;
         f.g.position.set(OX + x, 0, OZ0 - d + OZ);
         f.g.rotation.y = Math.atan2(-x, d + 0.01);
         f.g.visible = true;
