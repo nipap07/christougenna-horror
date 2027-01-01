@@ -118,6 +118,16 @@ const MINE = (() => {
     });
     return T;
   };
+  // Λάμπα πίσω από τον τοίχο δεν φωτίζει τις προεξοχές του από την εδώ μεριά: το έντονο ανάγλυφο τις έκανε άσπρες κουκκίδες
+  const solid = (m) => {
+    m.onBeforeCompile = (sh) => {
+      const call = "getPointDirectLightIrradiance( pointLight, geometry, directLight );";
+      sh.fragmentShader = sh.fragmentShader
+        .replace("#include <normal_fragment_maps>", "vec3 flatN = normal;\n#include <normal_fragment_maps>")
+        .replace("#include <lights_fragment_begin>", THREE.ShaderChunk.lights_fragment_begin.replace(call, call + "\ndirectLight.color *= smoothstep( 0.0, 0.14, dot( flatN, directLight.direction ) );"));
+    };
+    m.customProgramCacheKey = () => "minerock";
+  };
   const materials = () => {
     if (M) return M;
     textures();
@@ -161,6 +171,7 @@ const MINE = (() => {
     M.cell = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.35, 2.1, 0.6), fog: false });
     M.signal = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.6, 0.3, 0.12), fog: false });
     M.dawn = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.5, 0.42, 0.44) });
+    [M.rock, M.rockR, M.ceil, M.stone, M.mud].forEach(solid);
     Object.values(M).forEach((m) => (m.userData.keep = true)); // μένουν όσο η πίστα είναι στη μνήμη
     return M;
   };
@@ -190,7 +201,8 @@ const MINE = (() => {
           ix.push(a - nu - 2, a - nu - 1, a, a - nu - 2, a, a - 1);
         }
       }
-    return add(g, geoOf(pos, uv, ix), m);
+    // η πέτρα δεν ρίχνει σκιά: ο φακός είναι δίπλα στην κάμερα, άρα ό,τι κρύβει ένας τοίχος δεν φαίνεται ούτως ή άλλως
+    return quiet(add(g, geoOf(pos, uv, ix), m));
   };
   const TILE = 2.6,
     K = 0.5,

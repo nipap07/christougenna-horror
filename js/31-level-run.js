@@ -1288,7 +1288,7 @@ const LVL = (() => {
   // Η κάμερα δεν βγαίνει έξω από τους τοίχους: πλησιάζει τον παίκτη μέχρι να χωρέσει.
   L.cam = function (want) {
     const top = (L.here && L.here.h) || WH;
-    if (L.ride) return void (L.ride.cam && L.ride.cam(want));
+    if (L.ride || L.eye) return void (L.eye ? L.eye(want) : L.ride.cam && L.ride.cam(want)); // eye: κάδρο που το ορίζει η σκηνή
     for (let q = 0; q < 12 && !(L.d.rooms.some((r) => inR(r, want.x, want.z - OZ, L.d.mechanic.type === "dark" ? 0.62 : 0.25)) || doorAt(want.x, want.z - OZ, 0.8)); q++) {
       want.x = PL.x + (want.x - PL.x) * 0.78;
       want.z = PL.z + (want.z - PL.z) * 0.78;

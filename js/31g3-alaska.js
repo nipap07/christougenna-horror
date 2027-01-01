@@ -159,6 +159,7 @@ FEAR.add(
     const P = (f) => f.g.userData.miner;
     const pose = (f, name, dt, fade) => {
       const b = P(f);
+      if (LVL.ride) b.g.visible = true;
       if (f.pn !== name) (f.pn = name), b.pose(name, fade === undefined ? 0.22 : fade);
       if (dt > 0) b.tick(dt);
     };
@@ -170,6 +171,7 @@ FEAR.add(
       f.g.visible = true;
       Object.assign(f, { act: true, sleep: false, hold: false, pen: null, stage: false, un: 0, bt: U(0.2, 0.6), mv: 0, sd: k & 1, rest: 0, cool: 0, lit: 0, back: null }, o || {});
       f.pn = name || "stand";
+      P(f).g.visible = true;
       P(f).lamp(0);
       P(f).pose(f.pn);
       P(f).tick(0.05);
@@ -183,6 +185,8 @@ FEAR.add(
         z = Z(f),
         r = hyp(A.px - x, A.pz - z);
       f.cool = Math.max(0, (f.cool || 0) - dt);
+      const me = at(x, z);
+      P(f).g.visible = r < 21 && (!me || !MINE.rooms[me.id] || MINE.rooms[me.id].visible); // μακριά ή πίσω από δύο στροφές δεν ζωγραφίζεται
       if (f.rest > 0) {
         // χτύπησε: τον κατάπιε το σκοτάδι, και ξαναβγαίνει από αλλού
         f.g.visible = false;
@@ -484,7 +488,7 @@ FEAR.add(
     };
     const FAR = { landing: ["sump", "main"], pump: ["stable"], stable: ["pump"], west: ["pump"], mouth: ["drift"], drift: ["mouth"], lamps: ["hoist", "cage"], hoist: ["lamps", "cage"], siding: ["east", "west"], north: ["cage"], cage: ["north"] };
     const WHEN = { wind: 0, lamp: 1, bars: 1, frozen: 1, cage: 2, blind: 3, pool: 3, down: 3, drained: 4, timber: 4, knock: 4, freed: 5, points1: 6, points2: 6, cart: 7, hall: 7, power: 9, call: 10, ding: 10, shock: 10, drop: 10 };
-    const CROWD = [[-3.7, -45.7], [-2.35, -45.75], [-3.0, -45.15], [-3.45, -46.4], [-2.55, -46.45]];
+    const CROWD = [[-3.7, -45.45], [-2.3, -45.5], [-3.0, -44.85], [-3.45, -46.2], [-2.55, -46.25]];
     const GATE = { x0: -4.3, x1: -1.7, z0: -46.25, z1: -45.7 };
     const init = (i) => {
       const f0 = fx(),
@@ -532,6 +536,7 @@ FEAR.add(
       G.cast = i < 3 ? "adit" : i < 7 ? "gallery" : "shaft";
       if (i === 2) G.cast = "";
       torch.intensity = 0;
+      torch.shadow.camera.near = 1.5; // ό,τι είναι δίπλα στον φακό δεν ρίχνει τεράστια σκιά
       LVL.slow = 1;
       night(99);
     };
@@ -548,6 +553,7 @@ FEAR.add(
         green = (k) => ((f.bulb.material = k ? M.cell : M.signal), f.bulbG.material.color.setHex(k ? 0x60ff90 : 0xff5030)),
         T1 = Q.full + Q.hold, // έφυγε
         T2 = T1 + 2.2; // αρχίζει η αναμονή
+      LVL.objs[10].pts[0].mk.visible = w > T2; // στη σιωπή καμία ένδειξη πάνω στη θύρα
       f.cord.rotation.x = 0.5 * Math.exp(-w * 2) * Math.sin(w * 9);
       if (w < T1) {
         G.hush = G.calm = true;
@@ -561,8 +567,22 @@ FEAR.add(
           LVL.lock = 0.2;
           manualT = Math.max(manualT, 0.2);
           const a = Math.atan2(-3 - A.px, -47.6 - A.pz);
-          camYaw += ad(camYaw, a + 0.3) * Math.min(1, dt * 3.4); // το κλουβί δεξιά από τον ώμο του, όχι πίσω από την πλάτη του
-          LVL.zoom = ss(Q.come, Q.come + 1, w);
+          camYaw += ad(camYaw, a) * Math.min(1, dt * 3.4);
+          // και η ματιά προχωρά ως μπροστά στη θύρα
+          if (!LVL.eye) {
+            const e = new THREE.Vector3(-2.55, 1.62, -43.1 + OZ);
+            const k = () => ss(Q.come + 0.2, Q.full - 0.3, G.w) * (1 - ss(T1 + 0.5, T1 + 1.6, G.w)),
+              q0 = new THREE.Quaternion(),
+              q1 = new THREE.Quaternion();
+            LVL.eye = (q) => q.lerp(e, k());
+            LVL.look = () => {
+              q0.copy(cam.quaternion);
+              cam.lookAt(-3, 1.45, -46 + OZ);
+              q1.copy(cam.quaternion);
+              cam.quaternion.copy(q0).slerp(q1, k());
+              cam.updateMatrixWorld(true);
+            };
+          }
           pitch += (0.04 - pitch) * Math.min(1, dt * 3);
           player.rotation.y += ad(player.rotation.y, a) * Math.min(1, dt * 4);
           f.gate.position.y = 2.3 * ss(Q.come + 0.5, Q.come + 1.3, w);
@@ -577,7 +597,7 @@ FEAR.add(
           once("shock");
           SCORE.bang && SCORE.bang();
           A.side[0].to = A.side[1].to = 0.8;
-          CROWD.forEach((q, k) => post(k, q[0], q[1] - 1.5, Math.atan2(A.px - q[0], A.pz - q[1]), k < 3 ? "reach" : "stand", { stage: true, hold: true }));
+          CROWD.forEach((q, k) => post(k, q[0], q[1] - 1.5, Math.atan2(-2.55 - q[0], -43.1 - q[1]), k < 3 ? "reach" : "stand", { stage: true, hold: true }));
         }
         if (w > Q.full) {
           // ξεχύνονται ως το κατώφλι, και το κλουβί τους τραβά πίσω πριν πέσει
@@ -596,7 +616,7 @@ FEAR.add(
         f.carGate.scale.x = 1;
         green(false);
       }
-      if (w > T1) LVL.zoom = Math.max(0, (LVL.zoom || 0) - dt);
+      if (w > T1 + 1.6) LVL.eye = LVL.look = null;
       if (w < T2) return;
       // η μεγάλη αναμονή
       if (!G.wt) {
@@ -803,8 +823,11 @@ FEAR.add(
         once("outro");
         F.hush = true;
         sign("");
-        G.px = PL.x - 0.15;
-        G.pz = PL.z - OZ - 0.85;
+        G.px = PL.x - 0.95;
+        G.pz = PL.z - OZ - 0.3;
+        const e = new THREE.Vector3();
+        // η κάμερα κατεβαίνει αργά δίπλα στο κλουβί, στο ύψος του πουλιού
+        LVL.eye = (w) => w.lerp(e.set(G.px + 0.24, 0.38, G.pz + OZ + 0.74), ss(1.8, 5, G.o));
         play("morning", 0.9, A.px, A.pz);
       }
       F.mood = "off";
@@ -812,12 +835,11 @@ FEAR.add(
       PL.y = jy = vy = 0;
       // σκύβει, αφήνει το κλουβί στο χιόνι, σηκώνεται
       crouchAmt = ss(0.5, 1.3, t) * (1 - ss(2.0, 2.8, t));
-      player.rotation.y += ad(player.rotation.y, PI + 0.1) * Math.min(1, dt * 4);
-      if (t > 1.7 && !G.set) G.set = [G.px, 0.3, G.pz];
+      player.rotation.y += ad(player.rotation.y, t < 2.8 ? PI + 0.9 : PI - 0.5) * Math.min(1, dt * 4);
+      if (t > 1.7 && !G.set) G.set = [G.px, 0.4, G.pz];
       manualT = 1;
       camYaw += ad(camYaw, PI + 0.16) * Math.min(1, dt * 1.6);
       pitch += (-0.2 - pitch) * Math.min(1, dt * 1.1);
-      LVL.zoom = ss(1.5, 4.5, t);
       const sing = t < 7.2;
       G.still = true;
       birdTick(sing ? 1 : 0, dt);
@@ -859,6 +881,8 @@ FEAR.add(
         torch.angle = 0.6;
         cone.visible = false;
         LVL.veil = LVL.zoom = 0;
+        LVL.eye = LVL.look = null;
+        torch.shadow.camera.near = 0.5;
         LVL.lights = LVL.slow = 1;
         if (G.moon0 !== undefined) moon.color.setHex(G.moon0);
         if (LVL.area && LVL.area.ride) LVL.area.ride.visible = false;
