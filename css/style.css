@@ -2408,29 +2408,6 @@ button .lkI .ic {
   margin: 0;
 }
 /* MAN / LADY: διακόπτης δύο θέσεων, μόνο στους Common */
-.hM {
-  display: flex;
-  gap: 3px;
-  padding: 3px;
-  background: rgba(8, 5, 6, 0.78);
-  border: 1px solid var(--line);
-  border-radius: 6px;
-}
-.hR .hM button {
-  min-height: 46px;
-  width: 78px;
-  padding: 0;
-  font-size: 0.98rem;
-  color: var(--dim);
-  background: none;
-  border: 0;
-  border-radius: 4px;
-  box-shadow: none;
-}
-.hR .hM button.on {
-  color: #1b0d08;
-  background: linear-gradient(180deg, var(--gold-hi), #b98a35);
-}
 /* η ιδιότητά του: δεν είναι κουμπί, γι' αυτό στρογγυλή και χωρίς φόντο κουμπιού */
 .pw {
   display: grid;
@@ -4005,10 +3982,15 @@ html.hold #load {
   gap: 5px;
   width: 68px;
 }
-#rdOdds .sort b {
-  font: 600 1.5rem/1 var(--ui);
-  font-variant-numeric: tabular-nums;
-  color: #fff4dc;
+/* πόσο σπάνιο: η μπάρα γεμίζει όσο η πραγματική πιθανότητα, χωρίς αριθμό */
+#rdOdds .od {
+  width: 54px;
+  height: 9px;
+  background: linear-gradient(90deg, #fff4dc, var(--rc)) 0 0 / max(5px, var(--p)) 100% no-repeat rgba(255, 240, 210, 0.14);
+  border-radius: 5px;
+}
+#rdOdds .sort.no .od {
+  background-size: 0 100%;
 }
 #rdOdds .by {
   display: flex;
@@ -4352,8 +4334,8 @@ html.hold #load {
   #rdOdds .sort > .hd_ {
     width: 54px;
   }
-  #rdOdds .sort b {
-    font-size: 1.25rem;
+  #rdOdds .od {
+    width: 46px;
   }
   #rdTop .tot small {
     margin-left: 2px;

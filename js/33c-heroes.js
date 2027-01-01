@@ -3,9 +3,10 @@
 //
 // ΤΡΕΙΣ ΟΘΟΝΕΣ, μία δουλειά η καθεμιά:
 //   κάρτες       ποιον κοιτάμε. Πρώτος ο αγαπημένος, μετά με τη σειρά της σπανιότητας (js/31f-rarity.js)
-//   σελίδα       SELECT, καρδιά, MAN / LADY (μόνο στους Common), Skins, και μια θέση για την ιδιότητά του. Κλειδωμένος: στη θέση του SELECT ο τρόπος που κερδίζεται
+//   σελίδα       SELECT, καρδιά, Skins, και μια θέση για την ιδιότητά του. Κλειδωμένος: στη θέση του SELECT ο τρόπος που κερδίζεται
 //                δεξιά το πινακάκι της αναβάθμισης (js/33b1-grow.js)
 //   εμφανίσεις   η κανονική και η σκοτεινή. Το πάτημα σε μια ανοιχτή τη διαλέγει αμέσως
+//                στους Common: ο άντρας και η Lady (απόφαση του Πέτρου, 1/1/2027)
 // Στο βάθρο φαίνεται πάντα αυτός που κοιτάμε (SG_FORM.show), χωρίς να διαλεχτεί. Το μοντέλο ενός τέρατος κατεβαίνει μόνο τότε.
 //
 // ΚΛΕΙΔΙΑ. Μια εμφάνιση είναι μία μορφή του SG_FORM: «giatros» και «giatros2». Ο δρόμος, τα δώρα και οι παλιές αποθηκεύσεις ξέρουν μόνο
@@ -80,20 +81,26 @@ const HEROES = (() => {
     const k = look(at),
       own = open(at),
       on = base(window.SG_FORM.now()) === at,
-      many = skins(at);
+      many = skins(at),
+      two = HUMAN.LADY.includes(at); // οι εμφανίσεις ενός Common είναι ο άντρας και η Lady, ανοιχτές και οι δύο
     return (
       "<div class=\"hP\">" + head(RARITY.form(k)) +
       "<div class=\"hR\">" +
-      (many.length > 1 ? "<button class=\"hS\">" + ICONS.svg("drama-masks") + "Skins<u>" + many.filter(REW.has).length + "/" + many.length + "</u></button>" : "") +
+      (many.length > 1 || two ? "<button class=\"hS\">" + ICONS.svg("drama-masks") + "Skins<u>" + (two ? "2/2" : many.filter(REW.has).length + "/" + many.length) + "</u></button>" : "") +
       (own ? "<button class=\"hF" + (P().fav === at ? " on" : "") + "\" aria-label=\"Favourite\" aria-pressed=\"" + (P().fav === at) + "\">" + heart() + "</button>" : "") +
       power(at) +
-      (HUMAN.LADY.includes(at) ? "<div class=\"hM\" role=\"group\">" + [["0", "Man"], ["1", "Lady"]].map((q) => "<button data-g=\"" + q[0] + "\" class=\"" + (+q[0] === fm(at) ? "on" : "") + "\" aria-pressed=\"" + (+q[0] === fm(at)) + "\">" + q[1] + "</button>").join("") + "</div>" : "") +
       "</div>" +
       (own ? "<button class=\"hGo " + (on ? "is" : "pri") + "\">" + ICONS.svg("check") + (on ? "Selected" : "Select") + "</button>" : "<div class=\"hHow\">" + REW.how(at) + "</div>") +
       "</div>" + (own ? GROW.html(at) : "")
     );
   };
+  // ένας Common: ο άντρας και η Lady, με την ίδια κάρτα που έχουν οι εμφανίσεις των άλλων
+  const pair = () =>
+    "<div class=\"hP hK\">" + head(1) + "<div class=\"hW\">" +
+    [0, 1].map((g) => "<button class=\"fm hc r1" + (g === fm(at) ? " on pk" : "") + "\" data-g=\"" + g + "\" aria-label=\"" + (g ? "Lady" : "Man") + "\" aria-pressed=\"" + (g === fm(at)) + "\"><i class=\"pt_ fcP\" style=\"--i:" + PIC.indexOf(at) + ";--r:" + g + "\"></i>" + RARITY.stars(1) + (g === fm(at) ? "<i class=\"ckI\">" + ICONS.svg("check") + "</i>" : "") + "</button>").join("") +
+    "</div></div>";
   const wardrobe = () => {
+    if (HUMAN.LADY.includes(at)) return pair();
     const see = REW.peek || look(at),
       cur = look(at);
     return (
@@ -139,7 +146,7 @@ const HEROES = (() => {
     if (!b) return;
     if (b.dataset.f) return go(b.dataset.f);
     if (b.dataset.g) {
-      // αλλάζει σώμα: διαλέγεται αυτός ο παίκτης και ξανανοίγει η σελίδα του
+      // αλλάζει σώμα: διαλέγεται αυτός ο παίκτης και ξανανοίγουν οι εμφανίσεις του
       if (+b.dataset.g === fm(at)) return;
       window.SG_PICK(look(at)), wear(window.SG_FORM.now());
       return HUMAN.swap(b.dataset.g === "1", at);
@@ -188,7 +195,7 @@ const HEROES = (() => {
 })();
 addEventListener("DOMContentLoaded", () => {
   REW.paint();
-  // μετά από MAN / LADY: πίσω εκεί που ήταν
+  // μετά από αλλαγή άντρα και Lady: πίσω εκεί που ήταν
   let k = null;
   try {
     k = sessionStorage.getItem("sg_see");
@@ -197,5 +204,5 @@ addEventListener("DOMContentLoaded", () => {
   if (k === null || (k && !HEROES.ORDER.includes(k))) return;
   $("bApp").click();
   document.querySelector("#aTabs [data-t=f]").click();
-  if (k) HEROES.go(k);
+  if (k) HEROES.go(k, HUMAN.LADY.includes(k));
 });

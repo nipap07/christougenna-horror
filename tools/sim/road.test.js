@@ -113,7 +113,7 @@ const whole = async (G) => { for (let i = 0; i < 200 && G.ev("state") === "play"
     ok("στα δέκα πρώτα κουτιά: πιο πολλά Common, μετά Legendary, μετά Mythic", q_.ten[0] > q_.ten[1] && q_.ten[1] > q_.ten[2] * 2 && q_.at[0] < q_.at[1] && q_.at[1] < q_.at[2], [q_.ten.map((v) => v.toFixed(1)), "μέσο κουτί " + q_.at.map((v) => v.toFixed(0))]); }
   // Αποθήκευση: ό,τι στιγμή κι αν κλείσει η σελίδα
   S = new Map(); G = await home(S); G.ev("ROAD.data().pts=13800;PLAYERS.save()"); G.click("#bRoad"); await G.run(0.3); G.ev("ROADV.tap(GIFTS.BOX[1])"); // το δεύτερο κουτί: ανοίγει πάντα το πρώτο κλειστό
-  const shownT = G.$("rdOdds").textContent; ok("η κάρτα δείχνει ακριβώς τα νούμερα του κώδικα και το σίγουρο", J(G, "GIFTS.chances()").every((t) => shownT.includes(t.pc + "%")) && /≤ 5/.test(shownT) && !!G.$("rdGo"), shownT);
+  const shownT = G.$("rdOdds").textContent, bars = () => G.D.document.querySelectorAll("#rdOdds .od").map((e) => e.style.cssText.replace(/\s/g, "")); ok("η κάρτα: μπάρα όση η πραγματική πιθανότητα, χωρίς ποσοστό, και το σίγουρο", J(G, "GIFTS.chances()").every((t) => bars().some((q) => q.includes("-P:" + t.pc + "%"))) && !/%/.test(shownT) && /≤ 5/.test(shownT) && !!G.$("rdGo"), shownT);
   G.click("#rdGo"); const first_ = J(G, "ROAD.data().gf"); let same = first_.got.length === 1 && first_.now === 1;
   for (const t of [0, 0.5, 1.6, 3.0]) { const C = await home(new Map(S)); same = same && J(C, "ROAD.data().gf.got").join() === first_.got.join() && C.ev("GIFTS.owed()") === 2 && C.ev("GIFTS.has(ROAD.data().gf.got[0])") === false; C.click("#bRoad"); C.ev("ROADV.tap(GIFTS.BOX[0])"); C.click("#rdGo"); await C.run(t + 0.1); if (t === 3) await C.run(1); same = same && J(C, "ROAD.data().gf.got").join() === first_.got.join(); await G.run(t ? 0.5 : 0.1); }
   ok("γράφεται πριν από τη σκηνή· σε όποια στιγμή κι αν ξαναφορτώσει, το ίδιο δώρο", same, first_);
@@ -186,7 +186,7 @@ const whole = async (G) => { for (let i = 0; i < 200 && G.ev("state") === "play"
   // αρχική οθόνη, κάρτα πιθανοτήτων και οθόνη τέλους στα πρώτα κουτιά
   G = await home(new Map()); G.ev("ROAD.data().pts=9100;PLAYERS.save();ROADV.home()"); a = G.$("bRoad").textContent; ok("με 9.100 πόντους: το επόμενο είναι κουτί, λείπουν 150", G.ev("ROAD.next().slot") === "box" && /\+150/.test(a), a);
   G.ev("ROADV.end(8900,9300)"); ok("οθόνη τέλους: δείχνει το κουτί που κερδήθηκε", G.ev("(ROAD.data().pts=9300,GIFTS.owed())") === 1 && G.D.document.querySelectorAll("#op .rdE .w .rdP").length === 2, G.D.document.querySelectorAll("#op .rdE .w .rdP").length);
-  G.click("#bRoad"); await G.run(0.3); G.ev("ROADV.tap(GIFTS.BOX[0])"); a = G.$("rdOdds").textContent; ok("η κάρτα πιθανοτήτων δουλεύει και εκεί", !!G.$("rdGo") && J(G, "GIFTS.chances()").every((t) => a.includes(t.pc + "%")) && !G.stats.errors.length, a); G.click("#rdBack");
+  G.click("#bRoad"); await G.run(0.3); G.ev("ROADV.tap(GIFTS.BOX[0])"); a = G.$("rdOdds").textContent; ok("η κάρτα πιθανοτήτων δουλεύει και εκεί", !!G.$("rdGo") && J(G, "GIFTS.chances()").every((t) => G.D.document.querySelectorAll("#rdOdds .od").some((e) => e.style.cssText.replace(/\s/g, "").includes("-P:" + t.pc + "%"))) && !/%/.test(a) && !G.stats.errors.length, a); G.click("#rdBack");
 
   // ---- Appearance ➜ PET ----
   S = new Map(); G = await home(S); const pt = (Q) => Q.$("aPets").querySelectorAll(".pt"), tile = (Q, id) => pt(Q).find((q) => q.dataset.p === id), on_ = (Q) => pt(Q).filter((q) => q.classList.contains("on")).map((q) => q.dataset.p).join();

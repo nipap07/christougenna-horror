@@ -1,5 +1,5 @@
 {
- "v": "dd5bfbe0cf45",
+ "v": "af8b348b31e4",
  "files": {
   "assets/fonts/barlow-condensed-600.woff2": "215a93c696f44203",
   "assets/fonts/fell-sc.woff2": "f0f85c4edd2c3dc6",
@@ -94,7 +94,7 @@
   "assets/ui/looks_c.webp": "2d0fbb7543ff48c5",
   "assets/ui/mythic_c.webp": "4b999ba40f943e92",
   "credits.html": "9bafcd6612360ee0",
-  "css/style.css": "b05428f0f39d92b5",
+  "css/style.css": "2670b08b6638491f",
   "index.html": "68118ccd4236b8b4",
   "js/01-core.js": "7392efe076686c6d",
   "js/01-models.js": "63d357e1101acd02",
@@ -168,9 +168,9 @@
   "js/33-road.js": "69e9a3d30a6fa1d8",
   "js/33a-gifts.js": "3b234fb2634fe846",
   "js/33a1-weapons.js": "7ff5afee9c9eeced",
-  "js/33b-road-view.js": "9e134f339a64114d",
+  "js/33b-road-view.js": "65a92c1e6fc3a2ef",
   "js/33b1-grow.js": "bf36e25d271e8477",
-  "js/33c-heroes.js": "765d36d9941f5b93",
+  "js/33c-heroes.js": "e002fe1820abbeca",
   "js/34-powers.js": "c4ed829959415425",
   "js/34a-quad.js": "f41d6df7c941392b",
   "js/34b-guard.js": "2f3953f8d0ead8cd",

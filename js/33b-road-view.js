@@ -994,7 +994,8 @@ const ROADV = (() => {
     tap(s);
   };
 
-  // ---- Τα κουτιά: τι μπορεί να βγει, με τι πιθανότητα, και το άνοιγμα ----
+  // ---- Τα κουτιά: τι μπορεί να βγει, πόσο σπάνιο είναι, και το άνοιγμα ----
+  // Χωρίς ποσοστό (απόφαση του Πέτρου, 1/1/2027): αστέρια, και μια μπάρα γεμάτη όσο η πραγματική πιθανότητα. Κοντή μπάρα = σπάνιο
   // κουκίδες ως το σίγουρο: γεμάτες όσα κουτιά πέρασαν χωρίς μορφή τέρατος, και ο αριθμός όσων μένουν το πολύ
   const pips = (left) => "<span class=\"pips\">" + Array.from({ length: GIFTS.SURE }, (_, i) => "<i class=\"" + (i < GIFTS.SURE - left ? "f" : i === GIFTS.SURE - 1 ? "l" : "") + "\"></i>").join("") + "<b>" + (left > 1 ? "≤ " : "") + left + "</b></span>",
     worn = (it) => (it.big ? window.SG_FORM.now() === it.id : ROAD.on(it.slot) === it.id),
@@ -1020,7 +1021,7 @@ const ROADV = (() => {
     // ό,τι έχει ήδη φαίνεται σβηστό με ✓· δεν ξαναβγαίνει
     const has = (g) => GIFTS.mine(g.key) || (g.slot === "form" && (PLAYERS.cur().won || []).includes(g.id)),
       cell = (t) =>
-        "<div class=\"sort r" + t.r + (t.pc ? "" : " no") + "\"><span class=\"hd_\"><b>" + t.pc + "%</b>" + RARITY.stars(t.r) + "</span><span class=\"its\">" +
+        "<div class=\"sort r" + t.r + (t.pc ? "" : " no") + "\"><span class=\"hd_\">" + RARITY.stars(t.r) + "<u class=\"od\" style=\"--p:" + t.pc + "%\"></u></span><span class=\"its\">" +
         // nt: δεν το έχει, αλλά δεν μπορεί να βγει από αυτό το κουτί (το σίγουρο έχει μόνο μορφές)
         GIFTS.POOL.filter((g) => g.r === t.r).map((g) => "<i data-g=\"" + g.key + "\" class=\"" + (has(g) ? "got" : t.items.includes(g) ? "" : "nt") + "\">" + pic(g) + (has(g) ? ICONS.svg("check") : "") + "</i>").join("") +
         "</span></div>";
