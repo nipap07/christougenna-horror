@@ -787,8 +787,8 @@
     ladder(g, 0, 8.8, 0, 0, 2.9);
     glow(g, 0, 2.75, 9, 1, 0x9ab4d8, 0.35);
     // το κλειδί κρέμεται σε γάντζο από την οροφή, πάνω από τον διάδρομο
-    rod(g, V(0.2, 2.9, 0.1), V(0.2, 1.75, 0.1), 0.01, M.iron, 4);
-    add(g, new THREE.TorusGeometry(0.06, 0.012, 6, 14), M.brass, 0.2, 1.7, 0.1);
+    rod(g, V(0.2, 2.9, -1.6), V(0.2, 1.75, -1.6), 0.01, M.iron, 4);
+    add(g, new THREE.TorusGeometry(0.06, 0.012, 6, 14), M.brass, 0.2, 1.7, -1.6);
     const mk = slide(g, Object.assign(D("mail", "g5"), { dir: -1 }), M.wood, true);
     L.doorM.push({ o: mk.o, leaf: mk.q.parent, lock: lockIcon(g, 0, 1.5, -3.86), a: 0, stay: true, move: (a) => mk.move(a * a * (3 - 2 * a)) });
     // πίσω όψη του ταχυδρομείου προς τα έξω, πλατφόρμα

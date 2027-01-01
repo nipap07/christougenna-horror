@@ -513,6 +513,8 @@ FEAR.add(
         if (ba.z > 250) ba.z -= OZ; // σε μονάδες του κόσμου
         SH.lan.position.set(ba.x, ba.y + 0.05, ba.z);
       }
+      if (G.cold > 0) return void (SH.lan.position.set(0, 1.75, -0.9), SH.lan.color.setHex(0xb4c4d4), (SH.lan.intensity = 6 * G.cold), (SIB.M().pane.emissiveIntensity = 0.5 - 0.42 * G.cold));
+      SH.lan.color.setHex(0xffb060);
       SH.lan.intensity = mix(SH.lan.intensity, v ? 1.5 : 0, Math.min(1, dt * 6));
     };
 
@@ -576,8 +578,9 @@ FEAR.add(
 
     // ---- Το ένα ξάφνιασμα: κολλημένοι απ' έξω, σε κάθε τζάμι ----
     // [x, z, προς τα πού κοιτά το τζάμι μέσα] και για καθέναν: [παράθυρο, πλάι, ύψος, γέρσιμο, στάση]
-    const GLASS = [[-2.6, -2.6, PI / 2], [-2.6, -0.3, PI / 2], [2.6, -2.6, -PI / 2], [2.6, -0.3, -PI / 2], [2.6, 2.0, -PI / 2], [-1.65, -4, 0], [1.65, -4, 0]],
-      PRESS = [[5, 0.12, 0.02, 0.1, "lean"], [6, -0.2, -0.16, -0.16, "lean"], [0, 0.3, -0.06, 0.2, "stand"], [1, -0.1, 0.1, -0.08, "lean"], [2, -0.34, -0.2, 0.12, "lean"], [3, 0.14, 0.04, -0.22, "stand"], [4, 0.0, -0.1, 0.14, "lean"], [6, 0.52, 0.12, 0.3, "stand"]];
+    const SIZE = [1.12, 1.18, 1.08, 1.2, 1.1, 1.16, 1.14, 1.2, 1.2];
+    const GLASS = [[-2.6, -2.6, PI / 2], [-2.6, -0.3, PI / 2], [2.6, -2.6, -PI / 2], [2.6, -0.3, -PI / 2], [2.6, 2.0, -PI / 2], [-1.65, -4, 0], [1.65, -4, 0], [0, -4, 0]],
+      PRESS = [[7, 0.05, -0.12, 0.13, "lean"], [5, 0.12, 0.02, 0.1, "lean"], [6, -0.2, -0.16, -0.16, "lean"], [0, 0.3, -0.06, 0.2, "stand"], [1, -0.1, 0.1, -0.08, "lean"], [2, -0.34, -0.2, 0.12, "lean"], [3, 0.14, 0.04, -0.22, "stand"], [4, 0.0, -0.1, 0.14, "lean"], [6, 0.52, 0.12, 0.3, "stand"]];
     const press = (t) => {
       PRESS.forEach(([w, u, y, tilt, p], i) => {
         const r = R[i],
@@ -589,16 +592,17 @@ FEAR.add(
           r.b.look();
         }
         // έξω από το τζάμι, με το πρόσωπο σχεδόν πάνω του· χτυπά, μένει, και γλιστρά κάτω
-        const d = (p === "lean" ? 0.36 : 0.2) + 0.5 * (1 - Math.min(1, t / 0.08)),
+        const d = (p === "lean" ? 0.42 : 0.27) + 0.5 * (1 - Math.min(1, t / 0.08)),
           dn = ss(1.5 + i * 0.07, 2.9 + i * 0.05, t);
-        r.g.position.set(x - Math.sin(a) * d + Math.cos(a) * u, y - 1.3 * dn * dn, z - Math.cos(a) * d - Math.sin(a) * u);
+        r.g.position.set(x - Math.sin(a) * d + Math.cos(a) * u, y - 0.3 - 1.3 * dn * dn, z - Math.cos(a) * d - Math.sin(a) * u);
         r.g.rotation.set(0, a, tilt * (1 - 0.4 * dn), "YXZ");
+        r.g.scale.setScalar(SIZE[i]);
         r.g.visible = t < 3;
       });
       FX.win.visible = true;
       FX.pm.forEach((m, i) => (m.opacity = Math.min(1, t / 0.08) * (1 - 0.55 * ss(2, 5 + i, t)))); // τα σημάδια μένουν
     };
-    const unpress = () => R.forEach((r) => r.show && ((r.show = false), r.g.rotation.set(0, 0, 0), (r.g.position.y = 0), (r.g.visible = false)));
+    const unpress = () => R.forEach((r) => r.show && ((r.show = false), r.g.scale.setScalar(1), r.g.rotation.set(0, 0, 0), (r.g.position.y = 0), (r.g.visible = false)));
 
     // ---- Ό,τι χτίζεται για αυτό το παιχνίδι ----
     const makeFX = () => {
@@ -617,7 +621,7 @@ FEAR.add(
       A.grp.add(k);
       // το κλειδί της μηχανής στον γάντζο
       FX.key2 = k.clone();
-      FX.key2.position.set(0.2, 1.56, 0.1);
+      FX.key2.position.set(0.2, 1.56, -1.6);
       FX.key2.rotation.set(PI / 2, 0, 0.3);
       FX.key2.scale.setScalar(1.5);
       A.grp.add(FX.key2);
@@ -689,14 +693,14 @@ FEAR.add(
         end = G.end || 0;
       if (cut) W.seat(...SEAT[a]), (W.g.visible = W.snow.visible = true);
       G.area = a;
-      moon.intensity = mix(moon.intensity, K.moon * (out ? 2.2 : 1) * (1 - dk) * (1 - 0.35 * end), e);
+      moon.intensity = mix(moon.intensity, K.moon * (out ? 2.2 : 1) * (1 - dk) * (1 - 0.35 * end) * (1 - 0.9 * (G.fc || 0)), e);
       rend.toneMappingExposure = mix(rend.toneMappingExposure, K.light, e);
       scene.fog.density = mix(mix(K.fog, out ? 0.03 : K.fog, 1), 0.0035, end) * (a === "roof" ? 1 + 0.5 * (G.gust || 0) : 1);
       fogA.setHex(K.col);
       if (out) fogA.setHex(0x2a3a52);
       fogA.lerp(NIGHT, Math.max(dk * 0.9, end * 0.75));
       scene.fog.color.copy(fogA);
-      amb.intensity = (POST.on ? K.amb : 0.5) * (1 - 0.72 * dk) + 0.06 * end;
+      amb.intensity = (POST.on ? K.amb : 0.5) * (1 - 0.72 * dk) + 0.06 * end + 3.2 * (G.fc || 0);
       LVL.veil = mix(K.veil, 0, end);
       LVL.lights = 1 + 0.7 * end;
       W.snow.material.uniforms.k.value = (a === "roof" ? 1 : a === "engine" ? 0.75 : 0.5) * (1 - 0.82 * end);
@@ -705,7 +709,7 @@ FEAR.add(
     const fl0 = SHOCK.tick;
     SHOCK.tick = (dt) => {
       // ο φακός πνίγεται στη σήραγγα
-      if (F.on && LVL.on && LVL.id === "siberia" && state === "play") fl.intensity *= 1 - 0.8 * (G.dk || 0);
+      if (F.on && LVL.on && LVL.id === "siberia" && state === "play") (fl.intensity *= 1 - 0.8 * (G.dk || 0)), G.fc && (amb.intensity = 0.3 + 1.0 * G.fc), G.cold > 0 && scene.fog.color.multiplyScalar(1 - 0.9 * G.cold);
       fl0(dt);
     };
     const sway = (dt) => {
@@ -783,7 +787,6 @@ FEAR.add(
       SH.head(1);
       SH.cone.material.opacity = 0.16;
       SH.lan.color.setHex(0xffb060);
-      SH.lan.distance = 9;
       ORDER.forEach((k) => i > WHEN[k] && A.done.add(k));
       // συνέχεια στη μέση: όσα έγιναν σε βαγόνι που έχει ήδη περάσει δεν ξαναγίνονται
       if (i === 1) [["lesson", 95], ["open", 95], ["coach", 88], ["glimpse", 70]].forEach(([k, z]) => PL.z - OZ < z && A.done.add(k));
@@ -896,6 +899,11 @@ FEAR.add(
       if (i === 6 && G.quiet) G.qt += i === 6 ? dt : 0;
       if (G.slam) {
         const t = (G.slam += dt);
+        // έξω γίνεται μαύρο, και μια λάμπα πίσω του τους φωτίζει ψυχρά, από μέσα
+        W.g.visible = W.snow.visible = t > 3.1;
+        LVL.veil = t > 3.1 ? 0.7 : 1;
+        for (const m of LVL.doorM) if (m.o.locked === "engine-key") m.lock.visible = t > 3.1 && !m.a;
+        G.cold = Math.min(1, t / 0.1) * (1 - ss(2.2, 3.1, t));
         if (t < 3.1) press(t);
         else if (!G.unp) (G.unp = true), (G.car = null), unpress();
         F.mood = "off";
@@ -1083,12 +1091,8 @@ FEAR.add(
           // γυρίζουν όλοι μαζί, αργά και χωρίς ήχο, προς εσένα
           r.g.rotation.y = Math.atan2(A.px - r.g.position.x, A.pz - r.g.position.z) + PI * 0.9 * (1 - ss(18.1, 19.1, t)) * (n % 2 ? 1 : -1);
         });
-        // και τότε μόνο, ένα ψυχρό φως απ' έξω δείχνει ότι δεν έχουν πρόσωπο
-        SH.win[0].c.localToWorld(lk.set(-7.5, 2.2, 0));
-        SH.lan.position.set(lk.x, lk.y, lk.z - OZ);
-        SH.lan.color.setHex(0x9db4d0);
-        SH.lan.distance = 22;
-        SH.lan.intensity = 2.6 * ss(18.3, 19.3, t);
+        // και τότε μόνο το φεγγάρι κρύβεται, και ένα αχνό φως δείχνει ότι δεν έχουν πρόσωπο (night)
+        G.fc = ss(18.2, 19.3, t);
         if (t > 18.6 && once("faces")) snd9("breathAll", 1);
       }
       if (t > 21.4) {
@@ -1174,9 +1178,10 @@ FEAR.add(
         LVL.veil = 0;
         LVL.lights = 1;
         W.g && (W.g.visible = W.snow.visible = false);
-        (R || []).forEach((r) => ((r.show = false), r.g.rotation.set(0, 0, 0), (r.g.position.y = 0), (r.g.visible = false)));
+        (R || []).forEach((r) => ((r.show = false), r.g.scale.setScalar(1), r.g.rotation.set(0, 0, 0), (r.g.position.y = 0), (r.g.visible = false)));
         B && (B.g.visible = false);
         SIB.cut.value = -1e5;
+        SIB.M().pane.emissiveIntensity = 0.5;
         $("fade").style.transition = "";
         cam.far = 90;
         fitFov();

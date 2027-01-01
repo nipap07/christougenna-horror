@@ -145,7 +145,7 @@
   "exit": {"x": 0, "z": -66.4},
   "chapters": [
     {"id": "cars", "name": "Τα βαγόνια", "objectives": [{"id": "torch", "icon": "🔦", "x": 0.3, "z": 99.2, "gives": "van"}, {"id": "key", "icon": "🗝️", "x": -0.15, "z": 37.9, "hold": 1.6, "gives": "cell"}, {"id": "people", "icon": "🧍", "parts": [[-0.9, 54.5], [-0.9, 64.5]], "needs": ["key"]}, {"id": "wrench", "icon": "🔧", "x": 0.6, "z": 21.4, "gives": "hatch"}]},
-    {"id": "roof", "name": "Η οροφή", "objectives": [{"id": "gears", "icon": "⚙️", "parts": [[40.7, 91.4], [39.4, 45.6]], "gives": "mail-hatch", "needs": ["wrench"]}, {"id": "enginekey", "icon": "🔑", "x": 0.2, "z": 0.6, "hold": 2, "needs": ["gears"], "gives": "engine-key"}]},
+    {"id": "roof", "name": "Η οροφή", "objectives": [{"id": "gears", "icon": "⚙️", "parts": [[40.7, 91.4], [39.4, 45.6]], "gives": "mail-hatch", "needs": ["wrench"]}, {"id": "enginekey", "icon": "🔑", "x": 0.2, "z": -1.1, "hold": 2, "needs": ["gears"], "gives": "engine-key"}]},
     {"id": "engine", "name": "Η μηχανή", "objectives": [{"id": "coal", "icon": "⛏️", "x": 0, "z": -18.6, "hold": 2.4, "needs": ["enginekey"], "gives": "cab"}, {"id": "throttle", "icon": "🎚️", "x": 2.6, "z": -25, "hold": 1.6, "needs": ["coal"]}, {"id": "brake1", "icon": "🌙", "x": -2.7, "z": -22.3, "hold": 1.1, "needs": ["throttle"]}, {"id": "brake2", "icon": "🔥", "x": 2.7, "z": -21.6, "hold": 1.1, "needs": ["brake1"]}, {"id": "stop", "icon": "🚂", "x": 0, "z": -25.2, "hold": 1.3, "needs": ["brake2"], "gives": "out"}]}
   ],
   "holes": [
