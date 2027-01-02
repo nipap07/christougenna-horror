@@ -69,6 +69,7 @@ const PASSCODE = (() => {
       sg_prog: digits(100),
       sg_pts: digits(1e7),
       sg_girl: str(/^[01]$/),
+      sg_lady: str(/^(survivor|elf|reindeer)?(,(survivor|elf|reindeer)){0,2}$/), // ποιοι Common είναι γυναίκα
       nk_best: digits(1e7),
       sg_ck: json(HOUSE),
       sg_lv: json(map(PLACE, LEVEL, 12)),

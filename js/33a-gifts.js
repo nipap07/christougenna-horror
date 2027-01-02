@@ -17,7 +17,7 @@
 //   Common 60, Legendary 30, Mythic 10. Όποια βαθμίδα τελειώσει, το μερίδιό της μοιράζεται στις άλλες με την ίδια αναλογία
 //   σε κάθε κλήρωση, ένα πιο σπάνιο δώρο βγαίνει ΠΑΝΤΑ πιο δύσκολα από κάθε λιγότερο σπάνιο που μένει: όταν μια βαθμίδα έχει
 //   πια λίγα μέσα, το ποσοστό της μικραίνει, ώστε το τελευταίο Mythic να μη γίνει πιο εύκολο από ένα Common
-//   το πέμπτο κουτί από την τελευταία μορφή τέρατος είναι σίγουρα μορφή: 75 κανονική (Legendary), 25 σκοτεινή (Mythic)
+//   κανένα κουτί δεν είναι σίγουρο (απόφαση του Πέτρου, 2/1/2027): ως τότε το πέμπτο χωρίς μορφή τέρατος έφερνε πάντα μορφή
 // Ό,τι έχει ήδη ο παίκτης δεν ξαναβγαίνει ποτέ.
 //
 // Η κλήρωση γίνεται ΜΙΑ φορά και γράφεται πριν αρχίσει η σκηνή του ανοίγματος. Αν κλείσει η σελίδα στη μέση, το κουτί
@@ -28,8 +28,7 @@
 // tl: [εργαλεία που κράτησε από τον παλιό κανόνα] }. Το κουτί γράφεται με τους πόντους του και όχι με τη σειρά του, ώστε ένα
 // καινούργιο κουτί στη μέση του δρόμου να μη μετακινεί ό,τι έχει ήδη ανοιχτεί.
 const GIFTS = (() => {
-  const SURE = 5, // το πολύ κάθε τόσα κουτιά, μία μορφή
-    DARK8 = [...REW.MONS, "santa", "shade"], // όσοι έχουν σκοτεινή εμφάνιση
+  const DARK8 = [...REW.MONS, "santa", "shade"], // όσοι έχουν σκοτεινή εμφάνιση
     MON6 = REW.MONS, // η σειρά τους είναι και η σειρά στα πορτρέτα
     // το εργαλείο κάθε κακού: χωριστό δώρο, η μορφή του έρχεται με το μαχαίρι του Survivor (js/33a1-weapons.js)
     TOOL = { nutcracker: "cleaver", giatros: "syringe", archiereas: "sceptre", chasapis: "hook", thermastis: "tongs", plasma: "claw" },
@@ -97,18 +96,10 @@ const GIFTS = (() => {
 
   // ---- Πιθανότητες ----
   const left = (G) => POOL.filter((g) => !G.includes(g.key) && !old().includes(g.key) && !(g.slot === "form" && (PLAYERS.cur().won || []).includes(g.id)));
-  // σε πόσα κουτιά το πολύ έρχεται σίγουρα μορφή τέρατος· 1: στο επόμενο, 0: τις έχει όλες
-  const sure = (G) => {
-    if (!left(G).some((g) => g.big)) return 0;
-    let n = 0;
-    for (let i = G.length - 1; i >= 0 && !of(G[i]).big; i--) n++;
-    return Math.max(1, SURE - n);
-  };
   // [{ r: βαθμίδα, items: όσα μπορούν να βγουν τώρα, pc: ακέραιο ποσοστό της βαθμίδας }]· G: όσα έχει ήδη
   const table = (G) => {
     const L = left(G),
-      only = sure(G) === 1, // το σίγουρο κουτί: μόνο μορφές τεράτων
-      T = [1, 2, 3].map((r) => ({ r, items: L.filter((g) => g.r === r && (!only || g.big)), pc: 0 })),
+      T = [1, 2, 3].map((r) => ({ r, items: L.filter((g) => g.r === r), pc: 0 })),
       on = T.filter((t) => t.items.length),
       sum = on.reduce((k, t) => k + RARITY.ODDS[t.r], 0);
     if (!on.length) return T;
@@ -964,7 +955,7 @@ const GIFTS = (() => {
   // Πορτρέτο μορφής (assets/ui/looks_c.webp: πάνω οι έξι κανονικές, κάτω οι σκοτεινές, φωτογραφίες των ίδιων των σχημάτων)
   // General και Deathbringer: assets/ui/mythic_c.webp, πάνω άντρας και κάτω γυναίκα
   const two = (id) => ["santa2", "shade2"].indexOf(id),
-    face = (id) => (two(id) < 0 ? "--i:" + MON6.indexOf(id.replace("2", "")) + ";--r:" + (/2$/.test(id) ? 1 : 0) : "--i:" + two(id) + ";--r:" + (HUMAN.girl ? 1 : 0)),
+    face = (id) => (two(id) < 0 ? "--i:" + MON6.indexOf(id.replace("2", "")) + ";--r:" + (/2$/.test(id) ? 1 : 0) : "--i:" + two(id) + ";--r:" + (HUMAN.lady(id) ? 1 : 0)),
     art = (g) =>
       g.big ? "<picture class=\"rdP " + (two(g.id) < 0 ? "lkP" : "myP") + "\" style=\"" + face(g.id) + "\"></picture>"
         : g.key === "trail.eye" ? ""
@@ -988,15 +979,14 @@ const GIFTS = (() => {
   };
 
   return {
-    POOL, KINDS, BOX, AT, SURE, TOOL, mine,
+    POOL, KINDS, BOX, AT, TOOL, mine,
     kit: { V, melt, rod, ball, skull, svg }, // τα εργαλεία του σχεδιασμού, για το js/33a1-weapons.js
     art_: ART,
     size, TURN: (id) => MAKE["pal." + id].turn,
-    earned, opened, owed, next, inside, whence, turn, table, sure, draw, open, seen, has, SEAT, dress, follow, knife, art, box, of,
+    earned, opened, owed, next, inside, whence, turn, table, draw, open, seen, has, SEAT, dress, follow, knife, art, box, of,
     got: () => D().got,
     waiting: () => !!D().now, // κληρώθηκε, αλλά η σκηνή του δεν τελείωσε
     chances: () => table(D().now ? D().got.slice(0, -1) : D().got), // όσο δεν έχει φανεί, τα νούμερα με τα οποία κληρώθηκε
-    certain: () => sure(D().now ? D().got.slice(0, -1) : D().got),
     all: () => opened() >= size(),
   };
 })();

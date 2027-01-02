@@ -64,7 +64,7 @@ const ACT = [
   ["αφήνει τη σκάλα", 0.8, FREE + "player.position.y=0;go(0)"], ["σωλήνας", 2.2, "climb=cPipe=true;cWall=false;go(1)"], ["βγαίνει", 1, FREE + "go(0)"],
 ];
 const load = async (girl) => {
-  const G = boot({ stages: true, models: true, patch: [], store: new Map([["sg_girl", girl ? "1" : "0"]]) });
+  const G = boot({ stages: true, models: true, patch: [], store: new Map([["sg_girl", girl ? "1" : "0"], ["sg_lady", girl ? "survivor,elf,reindeer" : ""]]) });
   await wait(G, "STAGE.all()&&MON.done&&HUMAN.list.length>0&&HUMAN.list.every((I)=>I.hair)"); G.clock.raf = [];
   G.ev("LV.setTest(true);SPEED&&0;player.visible=true"); G.ev(KIT); return G;
 };
