@@ -374,6 +374,7 @@ const ROAD = (() => {
   });
   {
     // τα δύο σώματα (αρχική και παιχνίδι) κατεβαίνουν με τη σειρά τους
+    if (HUMAN.onSwap) HUMAN.onSwap(() => (wearCloth(), wearKnife()));
     let n = 0;
     const t = setInterval(() => {
       if (HUMAN.list.length > n) (n = HUMAN.list.length), wearCloth(), wearKnife();

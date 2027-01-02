@@ -26,21 +26,10 @@ const HUMAN = {
   },
   lady: (k) => HUMAN.ladies().includes(k),
 };
-(function () {
-  if (!THREE.GLTFLoader) return;
+// Ένα ολόκληρο σώμα: ο άντρας ή η Lady. Φτιάχνεται μία φορά το καθένα, και αλλάζουν επιτόπου, χωρίς να ξαναφορτώνει το παιχνίδι
+// (Πέτρος, 2/1/2027: η Lady σαν κάθε άλλο skin). Εδώ μέσα HUMAN είναι το δικό του· το κοινό, που βλέπει όλο το παιχνίδι, είναι στο τέλος.
+const BODIES = (fem, HUMAN) => {
   const GL = new THREE.GLTFLoader(),
-    fem = (() => {
-      // κορίτσι: από το μενού εμφάνισης (αποθηκευμένη επιλογή) ή με ?f στη διεύθυνση
-      if (/[?&]f\b/.test(location.search)) return true;
-      try {
-        const a = JSON.parse(localStorage.getItem("sg_app") || "null"),
-          L = HUMAN.ladies();
-        localStorage.setItem("sg_lady", L.join());
-        return L.includes((a && a.form) || "survivor");
-      } catch (e) {
-        return false;
-      }
-    })(),
     MAN = "assets/models/man_c", // το σχήμα του man.glb με ξαναβαμμένο δέρμα (tools/colour/people.py)
     dir = "assets/models/" + (fem ? "woman" : "man"),
     BODY = dir + "_c.glb",
@@ -961,10 +950,12 @@ const HUMAN = {
       const hold = new THREE.Group();
       HUMAN.seat(hold, g.getObjectByName("hand_r"));
       g.getObjectByName("hand_r").add(hold);
-      [knife, PRH].forEach((m) => {
-        m.position.set(0, 0, m === knife ? 0.1 : 0.22);
-        hold.add(m);
-      });
+      HUMAN.grab = () =>
+        [knife, PRH].forEach((m) => {
+          m.position.set(0, 0, m === knife ? 0.1 : 0.22);
+          hold.add(m);
+        });
+      if (HUMAN.live) HUMAN.grab();
       // Η στιγμή της κίνησης «κολύμπι» όπου τα δύο πόδια είναι πιο κοντά: αυτή είναι η στάση για το
       // μπουσούλημα. Κρατάμε και τις στάσεις-βάση για τις διορθώσεις με το χέρι.
       const sw = I.clips.Swim_Fwd_Loop,
@@ -1295,4 +1286,70 @@ const HUMAN = {
   }
   HUMAN.palm = 1.5;
   HUMAN.dbg = { wrap, B, cur: () => H && H.cur && H.cur.getClip().name };
+  return HUMAN;
+};
+(function () {
+  if (!THREE.GLTFLoader) return;
+  const KIT = {},
+    onSwap = [];
+  let cur = null,
+    first = null,
+    waiting = null; // το σώμα που κατεβαίνει τώρα
+  const kit = (fem) =>
+    (KIT[+fem] = BODIES(fem, { ready: false, list: [], look: HUMAN.look, live: !cur }));
+  let fem = /[?&]f\b/.test(location.search); // ?f στη διεύθυνση: γυναίκα
+  if (!fem)
+    try {
+      const a = JSON.parse(localStorage.getItem("sg_app") || "null"),
+        L = HUMAN.ladies();
+      localStorage.setItem("sg_lady", L.join());
+      fem = L.includes((a && a.form) || "survivor");
+    } catch (e) {}
+  first = cur = kit(fem);
+  // ό,τι διαβάζει ή αλλάζει το υπόλοιπο παιχνίδι πηγαίνει στο σώμα που φαίνεται τώρα
+  ["girl", "list", "ready", "bad", "asked", "form", "dbg", "palm"].forEach((k) => Object.defineProperty(HUMAN, k, { get: () => cur[k], set: (v) => (cur[k] = v), configurable: true }));
+  Object.defineProperty(HUMAN, "old", { get: () => first.old, set: (v) => (first.old = v) });
+  ["set", "waits", "setLook", "setForm", "make", "tick", "seat"].forEach((k) => (HUMAN[k] = function () { return cur[k].apply(cur, arguments); }));
+  ["stance", "oldSkin", "needOld"].forEach((k) => (HUMAN[k] = function () { return first[k].apply(first, arguments); }));
+  HUMAN.onSwap = (f) => onSwap.push(f);
+  HUMAN.kits = KIT; // για τις δοκιμές
+  // Ετοιμάζει από πριν το άλλο σώμα, κρυμμένο, ώστε η αλλαγή να είναι αμέσως
+  HUMAN.warm = (girl, stage) => {
+    if (KIT[+!!girl]) return KIT[+!!girl];
+    const N = kit(!!girl);
+    N.dbg.wrap.visible = false;
+    N.form = cur.form;
+    if (stage) stage((done) => N.make(done, () => {}));
+    return N;
+  };
+  // Βγάζει μπροστά τον άντρα ή τη Lady. stage(make): η αρχική οθόνη φτιάχνει τον δικό της, την πρώτη φορά. then: όταν έγινε
+  HUMAN.body = (girl, stage, then) => {
+    if (!!cur.girl === !!girl) return then && then(), true;
+    const go = () => {
+      const was = cur;
+      waiting = null;
+      cur = KIT[+!!girl];
+      was.live = false;
+      cur.live = true;
+      was.dbg.wrap.visible = false;
+      cur.dbg.wrap.visible = true;
+      if (cur.grab) cur.grab();
+      cur.setForm(was.form);
+      onSwap.forEach((f) => f());
+      then && then();
+    };
+    const K = KIT[+!!girl];
+    if (K && K.set() && !K.bad) return go(), true;
+    if (waiting) return false;
+    const N = K || HUMAN.warm(girl, stage);
+    waiting = N;
+    const t = setInterval(() => {
+      if (!N.set() && !N.bad) return;
+      clearInterval(t);
+      waiting = null;
+      if (!N.bad) go();
+      else onSwap.forEach((f) => f()); // δεν κατέβηκε: μένει όποιος ήταν
+    }, 60);
+    return false;
+  };
 })();

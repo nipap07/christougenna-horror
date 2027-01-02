@@ -71,7 +71,7 @@
     HUMAN.setForm(k);
     apply();
     save();
-    if (HUMAN.girl !== HUMAN.lady(k)) HUMAN.swap(HUMAN.lady(k), $("home").classList.contains("ap") ? "" : undefined); // άλλο σώμα: ξαναφορτώνει
+    fit(k);
   }
   function paint() {
     document
@@ -132,19 +132,33 @@
     (b) =>
       (b.onclick = () => {
         document.querySelectorAll("#aTabs [data-t]").forEach((x) => x.classList.toggle("on", x === b));
+        if (b.dataset.t === "f" && HUMAN.ready2) setTimeout(HUMAN.ready2, 400); // το άλλο σώμα ετοιμάζεται όσο κοιτά τις κάρτες
         for (const k in TABS) $(TABS[k][0]).style.display = k === b.dataset.t ? TABS[k][1] : "none";
         $("aPanel").scrollTop = 0;
       }),
   );
-  // Άντρας ή Lady (κάρτες στα Skins κάθε Common παίκτη, js/33c-heroes.js): η επιλογή αποθηκεύεται για αυτόν μόνο, και η σελίδα
-  // ξαναφορτώνει με το άλλο σώμα. see: ο παίκτης που θα είναι ανοιχτός μετά ("" = οι κάρτες, undefined = η αρχική)
-  HUMAN.swap = (girl, see) => {
-    try {
-      localStorage.setItem("sg_girl", girl ? "1" : "0");
-      if (see !== undefined) sessionStorage.setItem("sg_see", see);
-    } catch (e) {}
-    location.href = location.pathname;
+  // Άντρας ή Lady (κάρτες στα Skins κάθε Common παίκτη, js/33c-heroes.js). Το σώμα αλλάζει επιτόπου. fit(k): το σώμα που θέλει η μορφή k.
+  // Την πρώτη φορά κατεβαίνει· αν στο μεταξύ διάλεξε άλλον, μετράει ο τελευταίος.
+  let STAGE_I = null, // πώς μπαίνει ένας ήρωας στο βάθρο
+    last = FORM;
+  const seat = (make) => STAGE_I && make(STAGE_I);
+  HUMAN.ready2 = () => HUMAN.warm && STAGE_I && HUMAN.warm(!HUMAN.girl, seat);
+  const fit = (k) => {
+    last = k;
+    if (!HUMAN.body) return true;
+    const now = HUMAN.body(HUMAN.lady(k), seat, () => {
+      try {
+        localStorage.setItem("sg_girl", HUMAN.girl ? "1" : "0");
+      } catch (e) {}
+      if (HUMAN.girl !== HUMAN.lady(last)) return void fit(last);
+      if (HUMAN.form !== last) HUMAN.setForm(last);
+      if (HUMAN.setLook) HUMAN.setLook(last === FORM ? { coat: CUR.coat, pants: CUR.pants, skin: CUR.skin } : Object.assign({}, CUR, FORMS[last].c));
+      if (typeof HEROES !== "undefined") HEROES.paint();
+    });
+    if (!now && hInst) hInst.root.visible = false; // ποτέ ο άντρας στη θέση της Lady, ούτε για ένα δευτερόλεπτο
+    return now;
   };
+  HUMAN.fit = fit;
   try {
     localStorage.setItem("sg_girl", HUMAN.girl ? "1" : "0");
   } catch (e) {}
@@ -159,6 +173,7 @@
       const own = typeof REW === "undefined" || REW.has(k);
       LOOKS.dark(!!FORMS[k].of && !own); // κερδισμένη: με το φως της
       HUMAN.setForm(k);
+      fit(k);
       if (k === FORM) return apply(); // η δική του, με τα χρώματα που διάλεξε
       if (HUMAN.setLook) HUMAN.setLook(Object.assign({}, CUR, FORMS[k].c));
     },
@@ -344,7 +359,7 @@
         return l;
       },
       k = lit(0xffdcb4, 1.05, 2.6, 4, 3.6);
-    lit(0xffe4d0, HUMAN.girl ? 0.55 : 0.4, -1.4, 1.9, 4.2); // απαλό φως από μπροστά: το πρόσωπο μένει μαλακό όπου κι αν γυρίσει
+    const face = lit(0xffe4d0, HUMAN.girl ? 0.55 : 0.4, -1.4, 1.9, 4.2); // απαλό φως από μπροστά: το πρόσωπο μένει μαλακό όπου κι αν γυρίσει
     lit(0xff2a1c, 2.4, -3.6, 2.2, -2.2);
     lit(0x4d8dff, 1.7, 3.6, 2.6, -2.6);
     hsc.add(new THREE.HemisphereLight(0x8fa6d8, 0x401216, 0.16));
@@ -381,17 +396,24 @@
     hch = new THREE.Group();
     hch.rotation.set(0, 0.5, 0);
     hsc.add(hch);
-    if (HUMAN.make)
-      HUMAN.make(
-        (I) => {
-          hch.add(I.root);
-          // δέρμα και ύφασμα παίρνουν μόνο λίγη από την αντανάκλαση που θέλει το μέταλλο του βάθρου
-          I.root.traverse((o) => o.isMesh && (o.material.envMapIntensity = 0.22));
-          hInst = I;
-          I.play("Idle_Loop", 0); // στέκεται και αφουγκράζεται· δεν περπατά στον αέρα
-        },
-        () => {},
-      );
+    const pair = []; // άντρας και Lady, όποιοι έχουν κατέβει
+    STAGE_I = (I) => {
+      hch.add(I.root);
+      // δέρμα και ύφασμα παίρνουν μόνο λίγη από την αντανάκλαση που θέλει το μέταλλο του βάθρου
+      I.root.traverse((o) => o.isMesh && (o.material.envMapIntensity = 0.22));
+      pair.push(I);
+      I.play("Idle_Loop", 0); // στέκεται και αφουγκράζεται· δεν περπατά στον αέρα
+      turnUp();
+    };
+    const turnUp = () => {
+      if (face) face.intensity = HUMAN.girl ? 0.55 : 0.4;
+      pair.forEach((I) => {
+        I.root.visible = HUMAN.list.includes(I);
+        if (I.root.visible) hInst = I;
+      });
+    };
+    if (HUMAN.onSwap) HUMAN.onSwap(turnUp);
+    if (HUMAN.make) HUMAN.make(STAGE_I, () => {});
     apply();
     const ht = 1.85;
     // Βάθρο: σκουριασμένο ατσάλινο τύμπανο με πριτσίνια, κόκκινο φωτεινό στεφάνι, και μπροστά ένα
