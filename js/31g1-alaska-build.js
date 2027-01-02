@@ -432,7 +432,13 @@
     add(g, new THREE.CylinderGeometry(0.04, 0.2, 0.13, 16, 1, true), M.iron, X, 2.42, Z);
     quiet(add(g, new THREE.SphereGeometry(0.05, 10, 8), KIT.mats().bulb, X, 2.35, Z));
     glow(g, X, 2.33, Z, 1.3, 0xbfe6b0, 0.55);
-    return { x, z, l: light(g, 0xcfe8b8, 1.25, 7, X, 2.2, Z) };
+    // το σημάδι του ασφαλούς φωτός: η ίδια ασπίδα και στην οθόνη
+    const b = KIT.badge("🛡", 0.62, "#7fc98b");
+    b.material.depthTest = true;
+    b.position.set(X, 2.78, Z);
+    b.userData.dyn = true;
+    g.add(b);
+    return { x, z, badge: b, l: light(g, 0xcfe8b8, 1.25, 7, X, 2.2, Z) };
   };
   // κρεμαστή λάμπα του θαλάμου: ανάβει μόνο με το ρεύμα
   const work = (g, x, z, h) => {
@@ -603,23 +609,24 @@
       quiet(B(g, 0.2, 0.05, 0.02, KIT.mats().ember, -4.72, 0.62, 39.28, 0, PI / 4));
     },
     gallery(g, d) {
-      const F = MINE.fx;
-      ladder(g, -16, 19.1, 0, 0, 4.4);
-      B(g, 1.5, 0.05, 1.3, M.black, -16, 3.62, 19.2);
-      rails(g, -17, -8, 23.6, -8);
-      rails(g, 4, -8.4, 4, -19);
-      rails(g, 21.2, -6.5, 21.2, 13.5);
-      wire(g, -17.5, 11.6, -17.5, -5.6, 2.3);
-      wire(g, -14, -9.5, 23, -9.5, 2.35);
-      KIT.pipes(g, -11.7, 11.1, -3.2, 11.1, 0, 1, 2.3, 3);
-      KIT.pipes(g, -2.6, 17.5, 13.6, 17.5, 0, -1, 2.2, 5);
+      const F = MINE.fx,
+        Q = MINE.rooms;
+      ladder(Q.landing, -16, 19.1, 0, 0, 4.4);
+      B(Q.landing, 1.5, 0.05, 1.3, M.black, -16, 3.62, 19.2);
+      rails(Q.main, -17, -8, 23.6, -8);
+      rails(Q.siding, 4, -8.4, 4, -19);
+      rails(Q.east, 21.2, -6.5, 21.2, 13.5);
+      wire(Q.west, -17.5, 11.6, -17.5, -5.6, 2.3);
+      wire(Q.main, -14, -9.5, 23, -9.5, 2.35);
+      KIT.pipes(Q.pump, -11.7, 11.1, -3.2, 11.1, 0, 1, 2.3, 3);
+      KIT.pipes(Q.sump, -2.6, 17.5, 13.6, 17.5, 0, -1, 2.2, 5);
       // το νερό της πλημμυρισμένης στοάς: κατεβαίνει μόλις δουλέψει η αντλία
       const w = quiet(add(g, new THREE.PlaneGeometry(17.2, 3.9).rotateX(-PI / 2), M.water, 5.5, 0.9, 15.8));
       w.userData.dyn = true;
       w.renderOrder = 2;
       F.water = w;
-      F.lever = [lever(g, 12.6, -9.5, 0), lever(g, 1.4, -9.55, 0)];
-      F.cart = cart(g, 4, -17.5, 0);
+      F.lever = [lever(Q.main, 12.6, -9.5, 0), lever(Q.main, 1.4, -9.55, 0)];
+      F.cart = cart(Q.siding, 4, -17.5, 0);
       F.cart.userData.dyn = true;
       MINE.melt(F.cart);
       // οι ζωντανοί είχαν ανάψει ένα κερί
@@ -628,25 +635,26 @@
       F.fill = [light(g, 0xffa850, 1.0, 6, 24.7, 0.9, 18)];
       quiet(add(g, new THREE.SphereGeometry(0.022, 8, 6), KIT.mats().bulb, 24.9, 0.16, 18.1)).scale.y = 1.8;
       glow(g, 24.9, 0.18, 18.1, 0.8, 0xffb060, 0.7);
-      [[14.6, 13.4], [14.5, 18.6]].forEach((q) => add(g, new THREE.SphereGeometry(0.34, 10, 8).scale(1, 0.7, 0.8), M.burlap, q[0] + 0.1, 0.2, q[1]));
-      rocks(g, 24.6, 13.8, 26, 17, 0.5, 31);
-      rocks(g, -28, -5.6, -26.9, -4, 0.8, 33);
+      [[14.6, 13.4], [14.5, 18.6]].forEach((q) => add(Q.stable, new THREE.SphereGeometry(0.34, 10, 8).scale(1, 0.7, 0.8), M.burlap, q[0] + 0.1, 0.2, q[1]));
+      rocks(Q.stable, 24.6, 13.8, 26, 17, 0.5, 31);
+      rocks(Q.powder, -28, -5.6, -26.9, -4, 0.8, 33);
     },
     shaft(g, d) {
-      const F = MINE.fx;
-      rails(g, -7, -27.8, -7, -45.6);
-      rails(g, 7, -46, 7, -59.6);
-      rails(g, -7, -38, 7.6, -45.8);
-      wire(g, 5.5, -46.4, 5.5, -59, 2.3);
+      const F = MINE.fx,
+        Q = MINE.rooms;
+      rails(Q.hall, -7, -27.8, -7, -45.6);
+      rails(Q.north, 7, -46, 7, -59.6);
+      rails(Q.hall, -7, -38, 7.6, -45.8);
+      wire(Q.north, 5.5, -46.4, 5.5, -59, 2.3);
       // αλυσίδες και τροχαλίες από τα δοκάρια, σκάλες ακουμπισμένες, λάσπη και μετάλλευμα στις γωνίες
       [[-9.4, -36.4, 2.4], [-1.6, -33.4, 1.9], [4.6, -42.6, 2.2], [10, -37.2, 2.6], [-4.4, -43.2, 1.6]].forEach((q, n) => {
-        for (let i = 0; i * 0.1 < q[2]; i++) quiet(add(g, new THREE.TorusGeometry(0.055, 0.014, 4, 8), M.iron, q[0], 5 - i * 0.1, q[1], 0, i % 2 ? PI / 2 : 0));
-        n % 2 ? add(g, new THREE.TorusGeometry(0.13, 0.028, 6, 14, 4.4), M.iron, q[0], 4.86 - q[2], q[1]) : wheel(g, 0.17, q[0], 4.8 - q[2], q[1], n);
+        for (let i = 0; i * 0.1 < q[2]; i++) quiet(add(Q.hall, new THREE.TorusGeometry(0.055, 0.014, 4, 8), M.iron, q[0], 5 - i * 0.1, q[1], 0, i % 2 ? PI / 2 : 0));
+        n % 2 ? add(Q.hall, new THREE.TorusGeometry(0.13, 0.028, 6, 14, 4.4), M.iron, q[0], 4.86 - q[2], q[1]) : wheel(Q.hall, 0.17, q[0], 4.8 - q[2], q[1], n);
       });
-      [[-11.4, -31, 0.12], [11.3, -41.4, -0.12]].forEach((q) => [-0.25, 0.25].forEach((k) => (rod(g, V(q[0], 0, q[1] + k), V(q[0] - q[2], 3.6, q[1] + k), 0.035, M.beam, 6), k > 0 && Array.from({ length: 9 }, (_, i) => rod(g, V(q[0] - (q[2] * i) / 10, 0.3 + i * 0.36, q[1] - 0.25), V(q[0] - (q[2] * i) / 10, 0.3 + i * 0.36, q[1] + 0.25), 0.022, M.beam, 5)))));
-      KIT.pipes(g, -11.5, -45.6, -4.8, -45.6, 0, 1, 2.9, 7);
-      KIT.pipes(g, 11.6, -45.5, 11.6, -40.4, -1, 0, 3.1, 8);
-      KIT.pipes(g, 11.6, -37.6, 11.6, -28.5, -1, 0, 3.1, 9);
+      [[-11.4, -31, 0.12], [11.3, -41.4, -0.12]].forEach((q) => [-0.25, 0.25].forEach((k) => (rod(Q.hall, V(q[0], 0, q[1] + k), V(q[0] - q[2], 3.6, q[1] + k), 0.035, M.beam, 6), k > 0 && Array.from({ length: 9 }, (_, i) => rod(Q.hall, V(q[0] - (q[2] * i) / 10, 0.3 + i * 0.36, q[1] - 0.25), V(q[0] - (q[2] * i) / 10, 0.3 + i * 0.36, q[1] + 0.25), 0.022, M.beam, 5)))));
+      KIT.pipes(Q.hall, -11.5, -45.6, -4.8, -45.6, 0, 1, 2.9, 7);
+      KIT.pipes(Q.hall, 11.6, -45.5, 11.6, -40.4, -1, 0, 3.1, 8);
+      KIT.pipes(Q.hall, 11.6, -37.6, 11.6, -28.5, -1, 0, 3.1, 9);
       F.work = [work(g, -7, -34, 4.3), work(g, 0, -40.6, 4.3), work(g, 7.6, -35, 4.3), work(g, 17, -38.6, 3.5)];
       // πάνω από το κλουβί: δείκτης με βέλος που ανεβαίνει, σαν ρολόι με έναν δείκτη, και λάμπα
       const q = at(g, -3, 3.45, -45.7);
@@ -682,7 +690,7 @@
       quiet(B(g, 3.3, 0.02, 3.3, M.black, -3, 0.012, -47.7));
       F.pit = g.children[g.children.length - 1];
       F.pit.userData.dyn = true;
-      rocks(g, 14.6, -60, 18, -58.4, 1, 44, M.gold);
+      rocks(Q.stope, 14.6, -60, 18, -58.4, 1, 44, M.gold);
     },
     top(g, d) {
       const b = { x0: -14, z0: -102, x1: 14, z1: -72 };
@@ -731,7 +739,7 @@
           q.add(o);
         });
         MINE.shell(q, R, D, (r) => MINE.rooms[r.id]);
-        D.forEach((o) => o.b !== "barred" && arch(q, o));
+        D.forEach((o) => o.b !== "barred" && arch(MINE.rooms[o.a], o));
         R.forEach((r) => rubble(MINE.rooms[r.id], d, r));
         R.forEach((r) => (Math.min(r.x1 - r.x0, r.z1 - r.z0) < 4.4 ? r.id !== "barred" && r.id !== "cage" && timbers(MINE.rooms[r.id], d, r) : chamber(MINE.rooms[r.id], d, r)));
       }
