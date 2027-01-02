@@ -2606,6 +2606,22 @@ button .lkI .ic {
     transform: scale(1.35);
   }
 }
+/* ο Common έχει διαλεγμένο το άλλο σώμα από αυτό που είναι φορτωμένο: πορτρέτο στη θέση του, ώσπου να πατηθεί SELECT */
+#home.gwP #hCv {
+  opacity: 0;
+}
+.hX {
+  position: fixed;
+  top: 50%;
+  left: 57.5%;
+  width: min(calc(16.5 * var(--vw)), calc(50 * var(--vh)));
+  aspect-ratio: 1;
+  overflow: hidden;
+  transform: translate(-50%, -50%);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.7);
+}
 /* οι εμφανίσεις του */
 .hK > .hN {
   margin: auto 0 12px;
@@ -3857,34 +3873,6 @@ html.hold #load {
   background: var(--gold-hi);
   border-radius: 9px;
 }
-/* πόσα κουτιά ως τη σίγουρη σκοτεινή εμφάνιση */
-.pips {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-}
-.pips i {
-  width: 9px;
-  height: 9px;
-  border: 1.5px solid #8b6a6a;
-  border-radius: 50%;
-}
-.pips i.f {
-  background: #c9302a;
-  border-color: #e8584a;
-}
-.pips i.l {
-  width: 13px;
-  height: 13px;
-  border-color: var(--gold-hi);
-  box-shadow: 0 0 8px rgba(243, 190, 100, 0.55);
-}
-.pips b {
-  margin-left: 3px;
-  font-size: 1.05rem;
-  white-space: nowrap;
-  color: var(--gold-hi);
-}
 #rdOdds {
   position: absolute;
   left: 50%;
@@ -3980,39 +3968,12 @@ html.hold #load {
   flex-direction: column;
   align-items: center;
   gap: 5px;
-  width: 68px;
+  width: 92px;
 }
-/* πόσο σπάνιο: η μπάρα γεμίζει όσο η πραγματική πιθανότητα, χωρίς αριθμό */
-#rdOdds .od {
-  width: 54px;
-  height: 9px;
-  background: linear-gradient(90deg, #fff4dc, var(--rc)) 0 0 / max(5px, var(--p)) 100% no-repeat rgba(255, 240, 210, 0.14);
-  border-radius: 5px;
-}
-#rdOdds .sort.no .od {
-  background-size: 0 100%;
-}
-#rdOdds .by {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-}
-#rdOdds .by .rdP {
-  flex: none;
-  width: 24px;
-  height: 24px;
-  border-radius: 5px;
-}
-#rdOdds .by .pips {
-  gap: 3px;
-}
-#rdOdds .by .pips i {
-  width: 7px;
-  height: 7px;
-}
-#rdOdds .by .pips i.l {
-  width: 10px;
-  height: 10px;
+#rdOdds .sort b {
+  font: 600 0.95rem/1 var(--ui);
+  letter-spacing: 0.06em;
+  color: var(--rc);
 }
 #rdOdds .cls {
   position: absolute;
@@ -4049,9 +4010,6 @@ html.hold #load {
 #rdOdds .its .got .rdP {
   opacity: 0.25;
   filter: grayscale(1);
-}
-#rdOdds .its .nt .rdP {
-  opacity: 0.25;
 }
 #rdOdds .its .got .ic {
   position: absolute;
@@ -4332,10 +4290,10 @@ html.hold #load {
     padding-right: 5px;
   }
   #rdOdds .sort > .hd_ {
-    width: 54px;
+    width: 76px;
   }
-  #rdOdds .od {
-    width: 46px;
+  #rdOdds .sort b {
+    font-size: 0.82rem;
   }
   #rdTop .tot small {
     margin-left: 2px;

@@ -12,6 +12,19 @@ const HUMAN = {
   list: [],
   look: { coat: 0x5c7a6d, pants: 0x3f4c61, skin: 0xc68d62 },
   LADY: ["survivor", "elf", "reindeer"], // η γυναίκα υπάρχει μόνο στους Common (Πέτρος, 31/12)· οι υπόλοιποι έχουν ένα σώμα
+  // ποιοι από αυτούς είναι γυναίκα: ο καθένας χωριστά (Πέτρος, 2/1/2027), στο sg_lady με κόμματα. Το sg_girl λέει ποιο σώμα φορτώνει
+  ladies() {
+    try {
+      const v = localStorage.getItem("sg_lady");
+      if (v !== null) return v.split(",").filter((k) => HUMAN.LADY.includes(k));
+      // παλιό παιχνίδι: η Lady ήταν μία για όλους· μένει σε αυτόν που φορούσε
+      const a = JSON.parse(localStorage.getItem("sg_app") || "null") || {};
+      return localStorage.getItem("sg_girl") === "1" && HUMAN.LADY.includes(a.form || "survivor") ? [a.form || "survivor"] : [];
+    } catch (e) {
+      return [];
+    }
+  },
+  lady: (k) => HUMAN.ladies().includes(k),
 };
 (function () {
   if (!THREE.GLTFLoader) return;
@@ -20,8 +33,10 @@ const HUMAN = {
       // κορίτσι: από το μενού εμφάνισης (αποθηκευμένη επιλογή) ή με ?f στη διεύθυνση
       if (/[?&]f\b/.test(location.search)) return true;
       try {
-        const a = JSON.parse(localStorage.getItem("sg_app") || "null");
-        return localStorage.getItem("sg_girl") === "1" && (!a || !a.form || HUMAN.LADY.includes(a.form));
+        const a = JSON.parse(localStorage.getItem("sg_app") || "null"),
+          L = HUMAN.ladies();
+        localStorage.setItem("sg_lady", L.join());
+        return L.includes((a && a.form) || "survivor");
       } catch (e) {
         return false;
       }

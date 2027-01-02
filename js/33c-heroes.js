@@ -26,7 +26,7 @@ const HEROES = (() => {
     P = () => PLAYERS.cur(),
     base = (k) => F[k].of || k,
     skins = (k) => [k, k + "2"].filter((q) => F[q]),
-    name = (k) => (HUMAN.girl && k === "reindeer" ? "Grandma" : F[k].n),
+    name = (k) => (k === "reindeer" && HUMAN.lady(k) ? "Grandma" : F[k].n),
     open = (k) => skins(k).some(REW.has),
     // ποια εμφάνισή του δείχνουμε: αυτή που φορά τώρα, αλλιώς η τελευταία που διάλεξε, αλλιώς όποια έχει
     look = (k) => {
@@ -44,7 +44,7 @@ const HEROES = (() => {
     // General και Shadow έχουν σχεδόν την ίδια κουκούλα: στη σιλουέτα τους μένουν τα μάτια, κεχριμπαρένια λοξά και άσπρα στρογγυλά
     eyes = (k) => (k === "santa" || k === "shade" ? "<i class=\"ey_" + (k === "santa" ? " am" : "") + "\"></i>" : ""),
     lock = "<i class=\"lkI\">" + ICONS.html("🔒") + "</i>",
-    fm = (k) => (HUMAN.girl && HUMAN.LADY.includes(k) ? 1 : 0), // γυναίκα μόνο στους Common
+    fm = (k) => (HUMAN.lady(k) ? 1 : 0), // γυναίκα μόνο στους Common, και ο καθένας χωριστά
     long = (k) => (name(k).length > 12 ? " lg" : ""), // μεγάλο όνομα (The Deathbringer): δύο σειρές στην κάρτα, μικρότερα γράμματα στη σελίδα
     power = (k) => {
       const w = typeof POWERS === "undefined" ? null : POWERS,
@@ -77,6 +77,8 @@ const HEROES = (() => {
   };
   // κεφαλίδα της σελίδας: πίσω, όνομα, αστέρια
   const head = (r) => "<div class=\"hT\"><button class=\"hB\" aria-label=\"Back\">" + ICONS.svg("left") + "Back</button></div><h3 class=\"hN r" + r + long(at) + "\">" + name(at) + "</h3>" + RARITY.stars(r);
+  // ο Common που βλέπουμε έχει άλλο σώμα από αυτό που είναι φορτωμένο
+  const off = () => at && !sk && HUMAN.LADY.includes(at) && !!fm(at) !== !!HUMAN.girl;
   const page = () => {
     const k = look(at),
       own = open(at),
@@ -91,7 +93,7 @@ const HEROES = (() => {
       power(at) +
       "</div>" +
       (own ? "<button class=\"hGo " + (on ? "is" : "pri") + "\">" + ICONS.svg("check") + (on ? "Selected" : "Select") + "</button>" : "<div class=\"hHow\">" + REW.how(at) + "</div>") +
-      "</div>" + (own ? GROW.html(at) : "")
+      "</div>" + (off() ? "<div class=\"hX\">" + face(at) + "</div>" : "") + (own ? GROW.html(at) : "")
     );
   };
   // ένας Common: ο άντρας και η Lady, με την ίδια κάρτα που έχουν οι εμφανίσεις των άλλων
@@ -124,6 +126,7 @@ const HEROES = (() => {
       full = !!at;
     apr.classList.toggle("pg", full);
     $("home").classList.toggle("gwO", full && !sk && open(at)); // ο ήρωας κάνει χώρο στο πινακάκι
+    $("home").classList.toggle("gwP", !!off());
     apr.dataset.r = full ? RARITY.form(REW.peek || look(at)) : "";
     if (h === sig) return;
     sig = h;
@@ -148,8 +151,14 @@ const HEROES = (() => {
     if (b.dataset.g) {
       // αλλάζει σώμα: διαλέγεται αυτός ο παίκτης και ξανανοίγουν οι εμφανίσεις του
       if (+b.dataset.g === fm(at)) return;
-      window.SG_PICK(look(at)), wear(window.SG_FORM.now());
-      return HUMAN.swap(b.dataset.g === "1", at);
+      const k = at,
+        L = HUMAN.ladies().filter((q) => q !== k);
+      if (b.dataset.g === "1") L.push(k);
+      try {
+        localStorage.setItem("sg_lady", L.join());
+      } catch (e) {}
+      window.SG_PICK(look(k)), wear(window.SG_FORM.now());
+      return HUMAN.girl === HUMAN.lady(k) ? go(k, true) : HUMAN.swap(HUMAN.lady(k), k);
     }
     if (b.dataset.s) {
       const k = b.dataset.s;
@@ -189,7 +198,7 @@ const HEROES = (() => {
   return {
     ORDER, base, look, open, face, name, paint, go,
     // φεύγοντας από την οθόνη: πάλι από τις κάρτες την επόμενη φορά
-    shut: () => ((at = null), (sk = false), $("home").classList.remove("gwO")),
+    shut: () => ((at = null), (sk = false), $("home").classList.remove("gwO", "gwP")),
     get at() { return at; },
   };
 })();
