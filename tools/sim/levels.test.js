@@ -119,6 +119,13 @@ async function ice(ok, save, log) {
     ok(id + ": μουσική με σιωπές, κυνηγητό, φωνές, ένα χτύπημα", M[0].length > 60 && pause > 8 && M[1].chase > 12 && M[1].calm > 15 && M[2] === 1 && M[3] > 15, M[0].length + " νότες, μεγαλύτερη σιωπή " + pause.toFixed(0) + " s, " + Object.entries(M[1]).map((e) => e[0] + " " + e[1].toFixed(0) + " s").join(", ") + ", ήχοι κινδύνου " + M[3] + ", χτυπήματα " + M[2]);
     G.ev("reset()"); await G.run(0.3);
     const kids = G.ev("scene.children.length"), srcs = G.ev("LIGHTS.src.length"); // δεύτερη φορά μέσα και έξω: τίποτα δεν μαζεύεται
+    // η αυλή του Πόλου: κρυφή όσο παίζει η πίστα (και σε δεύτερο ξεκίνημα από πάνω), μετά όπως ήταν πριν
+    const yard = [];
+    for (const v of [true, false]) {
+      G.ev("NP.visible=" + v + ";LVL.start('" + id + "')"); await G.run(1.5); yard.push(G.ev("LVL.on&&!NP.visible"));
+      G.ev("LVL.start('" + id + "')"); await G.run(1.5); yard.push(G.ev("LVL.on&&!NP.visible")); G.ev("reset()"); await G.run(0.3); yard.push(G.ev("NP.visible") === v);
+    }
+    ok(id + ": η αυλή του Πόλου κρυφή μέσα, όπως ήταν μετά", yard.every(Boolean), yard.join(" "));
     G.ev("LVL.start('" + id + "')"); await G.run(3); G.ev("reset()"); await G.run(0.3);
     ok(id + ": φεύγοντας δεν μένει τίποτα", !G.ev("LVL.on || FEAR.on || LVL.block.length || LVL.foes.some((f) => f.g.visible) || LVL.grp.visible") && G.ev("scene.children.length") === kids && G.ev("LIGHTS.src.length") === srcs && G.ev("document.querySelectorAll('.fearSide').length") === 2 && !G.stats.errors.length, G.stats.errors[0] || G.ev("scene.children.length") + " / " + kids);
     if (id === "greenland") await ice(ok, save, log);
