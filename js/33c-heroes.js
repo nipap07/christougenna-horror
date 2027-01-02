@@ -149,7 +149,7 @@ const HEROES = (() => {
     if (!b) return;
     if (b.dataset.f) return go(b.dataset.f);
     if (b.dataset.g) {
-      // αλλάζει σώμα: διαλέγεται αυτός ο παίκτης και ξανανοίγουν οι εμφανίσεις του
+      // ο άντρας ή η Lady αυτού του παίκτη
       if (+b.dataset.g === fm(at)) return;
       const k = at,
         L = HUMAN.ladies().filter((q) => q !== k);
@@ -157,8 +157,9 @@ const HEROES = (() => {
       try {
         localStorage.setItem("sg_lady", L.join());
       } catch (e) {}
-      window.SG_PICK(look(k)), wear(window.SG_FORM.now());
-      return HUMAN.girl === HUMAN.lady(k) ? go(k, true) : HUMAN.swap(HUMAN.lady(k), k);
+      // όπως σε κάθε skin: αλλάζει αμέσως πάνω στο βάθρο· αν δεν είναι ο διαλεγμένος, μένει έτοιμη για το SELECT
+      PLAYERS.save();
+      return go(k, true);
     }
     if (b.dataset.s) {
       const k = b.dataset.s;
@@ -204,14 +205,4 @@ const HEROES = (() => {
 })();
 addEventListener("DOMContentLoaded", () => {
   REW.paint();
-  // μετά από αλλαγή άντρα και Lady: πίσω εκεί που ήταν
-  let k = null;
-  try {
-    k = sessionStorage.getItem("sg_see");
-    sessionStorage.removeItem("sg_see");
-  } catch (e) {}
-  if (k === null || (k && !HEROES.ORDER.includes(k))) return;
-  $("bApp").click();
-  document.querySelector("#aTabs [data-t=f]").click();
-  if (k) HEROES.go(k, HUMAN.LADY.includes(k));
 });
