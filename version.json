@@ -1,5 +1,5 @@
 {
- "v": "b010e384cd09",
+ "v": "e51d726ecb99",
  "files": {
   "assets/fonts/barlow-condensed-600.woff2": "215a93c696f44203",
   "assets/fonts/fell-sc.woff2": "f0f85c4edd2c3dc6",
@@ -170,7 +170,7 @@
   "js/31g3-alaska.js": "6e51eeb5e7f67556",
   "js/31h-siberia-build.js": "4ab795d50726d678",
   "js/31h-siberia-look.js": "98f3d94b530f70b8",
-  "js/31h-siberia.js": "2c6eae4620f2e48b",
+  "js/31h-siberia.js": "b66212226f1cc1a3",
   "js/31i-beings.js": "cea444f5b570059f",
   "js/31i-sounds.js": "4c0fcebbfb686056",
   "js/32-rewards.js": "1cc98c57606c0b91",

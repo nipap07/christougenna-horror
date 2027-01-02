@@ -42,6 +42,7 @@ FEAR.add(
       held = (i) => (LVL.objs[i] ? LVL.objs[i].pts[0].h || 0 : 0);
     let G = {}, // ό,τι αλλάζει σε αυτό το παιχνίδι
       FX = null,
+      np0 = null,
       R = null, // οι επιβάτες
       B = null, // το σώμα του ελεγκτή
       LP = {}; // ήχοι που κρατούν
@@ -798,6 +799,7 @@ FEAR.add(
       const s = F.from,
         ch = (LVL.objs[i] || LVL.objs[LVL.objs.length - 1]).ch;
       G = { nextT: i ? 9 : 99, keep: {}, seen: {}, spared: i > 3, ducked: i > 4, slip: i > 4, dk: 0, ch };
+      if (np0 === null) (np0 = NP.visible), (NP.visible = false); // η αυλή του Πόλου: 45.000 τρίγωνα πίσω από το τρένο (όπως js/31g3-alaska.js)
       people();
       makeFX();
       R.forEach((r, k) => k > 7 && (place(r, ...HALL[k - 8], "stand"), r.b.look()));
@@ -1230,6 +1232,7 @@ FEAR.add(
         SIB.M().pane.emissiveIntensity = 0.5;
         SIB.M().pane.opacity = 1;
         $("fade").style.transition = "";
+        if (np0 !== null) (NP.visible = np0), (np0 = null);
         cam.far = 90;
         fitFov();
         cam.updateProjectionMatrix();
