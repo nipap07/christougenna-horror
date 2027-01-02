@@ -316,6 +316,7 @@ const NPC = { list: [], ready: false, on: !/[?&]oldnpc\b/.test(location.search) 
       once("hood" + op, () =>
         CLOTH.drape(
           [
+            { y: 1.945 + (dy || 0), x: 0.0005, z: 0.0005, c: -0.104 }, // κλειστή κορυφή, χωρίς τρύπα
             { y: 1.938 + (dy || 0), x: 0.018, z: 0.026, c: -0.098 },
             { y: 1.906 + (dy || 0) * 0.6, x: 0.074, z: 0.086, c: -0.062, f: 0.02 },
             { y: 1.848, x: 0.112, z: 0.148, c: -0.014, f: 0.03 },
@@ -626,7 +627,7 @@ const NPC = { list: [], ready: false, on: !/[?&]oldnpc\b/.test(location.search) 
         pv = A("pelvis"),
         RED = 0x3e0a12,
         ROBE = 0x27090e;
-      add(hd, S(0.125), VOID, 0, 1.69, -0.002, 0.93, 1.25, 0.95); // μαύρο κενό στη θέση του προσώπου
+      add(hd, S(0.125), VOID, 0, 1.68, 0.002, 0.9, 1.14, 0.9); // μαύρο κενό στη θέση του προσώπου
       add(hd, S(0.1), VOID, 0, 1.55, -0.02, 1.02, 0.9, 1.05);
       hang(hoodGeo(0.62), RED, onHead, { k: 1 });
       // τα δύο μάτια του παιχνιδιού γίνονται κόκκινες λοξές σχισμές που καίνε
@@ -643,8 +644,8 @@ const NPC = { list: [], ready: false, on: !/[?&]oldnpc\b/.test(location.search) 
       halo(hd, 0xff2a10, 0.3, 0.5, 1.7);
       // κάπα στους ώμους, με σκισμένη άκρη και σιδερένια πόρπη
       hang(mantleGeo(0.1), RED, onArms, { k: 1, ref: armsDown });
-      [-1, 1].forEach((d) => add(sp, C(0.021, 0.021, 0.012, 14), STEEL, d * 0.055, 1.452, 0.178).rotation.set(1.35, 0, 0));
-      add(sp, Bx(0.1, 0.008, 0.006), STEEL, 0, 1.452, 0.184);
+      [-1, 1].forEach((d) => add(sp, C(0.021, 0.021, 0.012, 14), STEEL, d * 0.055, 1.452, n.L.hero ? 0.205 : 0.178).rotation.set(1.35, 0, 0));
+      add(sp, Bx(0.1, 0.008, 0.006), STEEL, 0, 1.452, n.L.hero ? 0.211 : 0.184);
       // ρόμπα ως τη γάμπα, ανοιχτή μπροστά για να περπατά, και δερμάτινη ζώνη
       hang(robeGeo(0.3, 0.2, 5), ROBE, n.L.hero ? onLegs(1.04, 0.86, 0.95) : onLegs(1.04, 0.76, 0.9), { under: 1, k: 0.66 });
       hang(beltGeo(1), 0x1a0f0a, onWaist);
@@ -665,7 +666,7 @@ const NPC = { list: [], ready: false, on: !/[?&]oldnpc\b/.test(location.search) 
       const hd = A("Head"),
         CL = 0x17171e,
         EYE = glow(2.1, 2.5, 2.9);
-      add(hd, S(0.125), VOID, 0, 1.69, -0.004, 0.93, 1.27, 0.93);
+      add(hd, S(0.125), VOID, 0, 1.68, 0.002, 0.9, 1.14, 0.9);
       add(hd, S(0.1), VOID, 0, 1.55, -0.02, 1.02, 0.9, 1.05);
       hang(hoodGeo(0.46, -0.018), CL, onHead);
       [-1, 1].forEach((d) => add(hd, S(0.011), EYE, d * 0.034, 1.695, 0.122, 1.25, 0.7, 0.4));
