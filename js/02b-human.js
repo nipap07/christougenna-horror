@@ -495,6 +495,43 @@ const HUMAN = {
     c.tracks[c.tracks.indexOf(P)] = new THREE.VectorKeyframeTrack("pelvis.position", P.times, pt);
     c.lift = lift;
   }
+  // Ίσια πλάτη και κεφάλι πάνω από τους ώμους (φωτογραφίες του Πέτρου, 2/1/2027). Μετρημένο στο προφίλ: η καταγραφή είχε τον λαιμό 48-59
+  // μοίρες μπροστά, σαν να ψάχνει κάτι κάτω, και στα βαριά κεφάλια των κακών φαινόταν καμπούρα. Το πάνω μέρος της πλάτης και ο λαιμός
+  // γυρίζουν προς τη φυσική τους θέση, όσο λέει ο κάθε κανόνας [πλάτη, λαιμός, κεφάλι], ίδια σε όλη την κίνηση. Τα χέρια κρατούν τη θέση τους.
+  const TALL = fem // η δική της καταγραφή είχε ήδη ίσια πλάτη: μόνο ο λαιμός
+    ? { Idle_Loop: [6, 26, 0], Walk_Loop: [3, 21, -1], Walk_Slow: [3, 21, -1], Run_Loop: [3, 20, -1] }
+    : { Idle_Loop: [17, 32, 9], Walk_Loop: [15, 27, 5], Walk_Slow: [15, 27, 5], Run_Loop: [13, 24, 3] };
+  function tall(c, I) {
+    const K = TALL[c.name],
+      QN = THREE.Quaternion,
+      N = ["pelvis", "spine_01", "spine_02", "spine_03", "neck_01", "Head", "clavicle_l", "upperarm_l", "clavicle_r", "upperarm_r"],
+      T = N.map((n) => c.tracks.find((t) => t.name === n + ".quaternion"));
+    if (!K || c.tall || T.some((t) => !t || t.times.length !== T[0].times.length)) return;
+    c.tall = true;
+    const base = new QN(),
+      back = (d) => new QN().setFromAxisAngle(new THREE.Vector3(1, 0, 0), (-d * Math.PI) / 180),
+      R = [back(K[0]), back(K[1]), back(K[2])],
+      V = T.map((t) => t.values.slice());
+    for (let b = I.bones.pelvis.parent; b && b !== I.root; b = b.parent) base.premultiply(b.quaternion);
+    for (let i = 0; i < V[0].length; i += 4) {
+      const q = V.map((v) => new QN().fromArray(v, i)),
+        w2 = base.clone().multiply(q[0]).multiply(q[1]).multiply(q[2]),
+        w3 = w2.clone().multiply(q[3]),
+        wn = w3.clone().multiply(q[4]),
+        wh = wn.clone().multiply(q[5]),
+        n3 = R[0].clone().multiply(w3),
+        nn = R[1].clone().multiply(wn),
+        put = (k, a, b) => a.clone().invert().multiply(b).normalize().toArray(V[k], i);
+      put(3, w2, n3);
+      put(4, n3, nn);
+      put(5, nn, R[2].clone().multiply(wh));
+      for (const k of [6, 8]) {
+        const cl = w3.clone().multiply(q[k]);
+        put(k + 1, R[0].clone().multiply(cl), cl.multiply(q[k + 1]));
+      }
+    }
+    T.forEach((t, k) => (c.tracks[c.tracks.indexOf(t)] = new THREE.QuaternionKeyframeTrack(t.name, t.times, V[k])));
+  }
   // Τα χέρια κρέμονται δίπλα στο σώμα, με ίσιο καρπό και την παλάμη προς τον μηρό (Νίκος, 31/12): πριν το δεξί στεκόταν ανοιχτό και ο
   // καρπός έδειχνε το μαχαίρι προς τα έξω. Βρίσκουμε τη στροφή στην όρθια στάση και την ίδια τη δίνουμε και στο περπάτημα και στο τρέξιμο,
   // ώστε το χέρι να μην πηδά όταν ξεκινά ο ήρωας
@@ -648,6 +685,7 @@ const HUMAN = {
   function gaits(I) {
     if (!real) return;
     grasp(I);
+    for (const st in real) for (const n in real[st]) tall(real[st][n], I);
     if (real.own && real.own.Idle_Loop && !I.mon) upright(real.own.Idle_Loop, I, fem ? 1.12 : 1.3, fem ? 0.55 : 0.4);
     if (real.own && !I.mon) hang(real.own, I);
     const key = I.mon ? HUMAN.form.replace("2", "") : WIDE[HUMAN.form] ? "own." + HUMAN.form : "own",
@@ -667,6 +705,12 @@ const HUMAN = {
           for (let j = 0; j < a.length; j += 3) (a[j] += v.x), (a[j + 1] += v.y), (a[j + 2] += v.z);
           d.tracks[i] = new THREE.VectorKeyframeTrack("pelvis.position", d.tracks[i].times, a);
         }
+      }
+      // και οι κακοί στέκονται με ίσια πόδια· κάθε σώμα έχει δικό του μήκος, γι' αυτό ο καθένας παίρνει δικό του αντίγραφο
+      const o = I.mon && SETS[key].Idle_Loop;
+      if (o) {
+        const d = (SETS[key].Idle_Loop = Object.assign(new THREE.AnimationClip(o.name, o.duration, o.tracks.slice()), { V: o.V, cuts: o.cuts, from: o.from }));
+        upright(d, I, 1.6, 0.3);
       }
     }
     // το ήρεμο άλμα είναι του ανθρώπου· οι μορφές κρατούν το έτοιμο, που πρέπει να επιστρέφει όταν αλλάζει κανείς μορφή
