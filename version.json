@@ -1,5 +1,5 @@
 {
- "v": "af8b348b31e4",
+ "v": "ca959a63ad62",
  "files": {
   "assets/fonts/barlow-condensed-600.woff2": "215a93c696f44203",
   "assets/fonts/fell-sc.woff2": "f0f85c4edd2c3dc6",
@@ -159,7 +159,7 @@
   "js/22b-pole.js": "940ce4367a7d7d15",
   "js/30-levels.js": "ff0372fe3cabdd4d",
   "js/31-level-run.js": "e7e2e7ca9ae15c9a",
-  "js/31b-scares.js": "6bbe7098fdc2e21c",
+  "js/31b-scares.js": "c00ebf33b0323f02",
   "js/31c-greenland-look.js": "f7a800ab1a67e92a",
   "js/31d-greenland-build.js": "df1e1e44a96b2662",
   "js/31e-greenland.js": "cab34ba92fe1922a",
