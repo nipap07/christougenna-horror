@@ -968,25 +968,16 @@ const ROADV = (() => {
       },
       big = b === n && n ? S.find((s) => s.big && s.at > n.at) : b,
       was = S.filter((s) => s.big && s.at <= p).pop(),
-      left = GIFTS.certain(),
       boxed = GIFTS.earned(p) > 0 || !n || n.slot === "box"; // έφτασε στα κουτιά
     box.querySelector(".tot b").textContent = num(p);
     put(box.querySelector(".go.nx"), n, from(n));
     put(box.querySelector(".go.bg"), big, was ? was.at : 0);
-    // μετά το τελευταίο γνωστό δώρο: πόσα κουτιά ανοίχτηκαν, και σε πόσα το πολύ έρχεται μορφή τέρατος
+    // μετά το τελευταίο γνωστό δώρο: πόσα κουτιά ανοίχτηκαν
     const t = box.querySelector(".tot small");
     t.style.display = boxed ? "" : "none";
     t.innerHTML = GIFTS.all() ? ICONS.svg("check") + GIFTS.box(2) + GIFTS.size() : GIFTS.box(2) + GIFTS.opened() + "/" + GIFTS.size();
-    const q = box.querySelector(".go.bg");
-    if (!big && n && left && boxed) {
-      q.style.display = "";
-      q.innerHTML = "<span class=\"pp\">" + GIFTS.art(villain()) + "</span><span class=\"q\">" + pips(left) + "</span>";
-      q.onclick = () => goTo(GIFTS.turn());
-      q.setAttribute("aria-label", "A villain form within " + left + " gifts");
-    }
   }
 
-  const villain = () => GIFTS.chances().flatMap((t) => t.items).find((g) => g.big); // μια μορφή τέρατος που του λείπει
   const goTo = (s) => {
     if (trip) land_();
     vx = 0;
@@ -995,10 +986,8 @@ const ROADV = (() => {
   };
 
   // ---- Τα κουτιά: τι μπορεί να βγει, πόσο σπάνιο είναι, και το άνοιγμα ----
-  // Χωρίς ποσοστό (απόφαση του Πέτρου, 1/1/2027): αστέρια, και μια μπάρα γεμάτη όσο η πραγματική πιθανότητα. Κοντή μπάρα = σπάνιο
-  // κουκίδες ως το σίγουρο: γεμάτες όσα κουτιά πέρασαν χωρίς μορφή τέρατος, και ο αριθμός όσων μένουν το πολύ
-  const pips = (left) => "<span class=\"pips\">" + Array.from({ length: GIFTS.SURE }, (_, i) => "<i class=\"" + (i < GIFTS.SURE - left ? "f" : i === GIFTS.SURE - 1 ? "l" : "") + "\"></i>").join("") + "<b>" + (left > 1 ? "≤ " : "") + left + "</b></span>",
-    worn = (it) => (it.big ? window.SG_FORM.now() === it.id : ROAD.on(it.slot) === it.id),
+  // Χωρίς ποσοστό και χωρίς μπάρα (αποφάσεις του Πέτρου, 1 και 2/1/2027): αστέρια και η λέξη της σπανιότητας. Τίποτα δεν μαρτυρά το επόμενο
+  const worn = (it) => (it.big ? window.SG_FORM.now() === it.id : ROAD.on(it.slot) === it.id),
     wearIt = (it, off) => {
       if (it.big) window.SG_FORM.set(off ? "survivor" : it.id), REW.paint();
       else ROAD.use(it, off);
@@ -1014,21 +1003,18 @@ const ROADV = (() => {
     shut();
     const T = GIFTS.chances(),
       p = ROAD.pts(),
-      c = $("rdOdds"),
-      left = GIFTS.certain();
+      c = $("rdOdds");
     pan = clampX(X[s.a] - W * 0.5);
     layer.querySelectorAll(".rdS").forEach((b) => b.classList.toggle("sel", +b.dataset.n === s.a));
     // ό,τι έχει ήδη φαίνεται σβηστό με ✓· δεν ξαναβγαίνει
     const has = (g) => GIFTS.mine(g.key) || (g.slot === "form" && (PLAYERS.cur().won || []).includes(g.id)),
       cell = (t) =>
-        "<div class=\"sort r" + t.r + (t.pc ? "" : " no") + "\"><span class=\"hd_\">" + RARITY.stars(t.r) + "<u class=\"od\" style=\"--p:" + t.pc + "%\"></u></span><span class=\"its\">" +
-        // nt: δεν το έχει, αλλά δεν μπορεί να βγει από αυτό το κουτί (το σίγουρο έχει μόνο μορφές)
-        GIFTS.POOL.filter((g) => g.r === t.r).map((g) => "<i data-g=\"" + g.key + "\" class=\"" + (has(g) ? "got" : t.items.includes(g) ? "" : "nt") + "\">" + pic(g) + (has(g) ? ICONS.svg("check") : "") + "</i>").join("") +
+        "<div class=\"sort r" + t.r + (t.pc ? "" : " no") + "\"><span class=\"hd_\">" + RARITY.stars(t.r) + "<b>" + RARITY.NAME[t.r].toUpperCase() + "</b></span><span class=\"its\">" +
+        GIFTS.POOL.filter((g) => g.r === t.r).map((g) => "<i data-g=\"" + g.key + "\" class=\"" + (has(g) ? "got" : "") + "\">" + pic(g) + (has(g) ? ICONS.svg("check") : "") + "</i>").join("") +
         "</span></div>";
     c.innerHTML =
       "<div class=\"hd\">" + GIFTS.box(s.at <= p ? 1 : 0) +
       (s.at <= p ? "<button class=\"pri\" id=\"rdGo\">Open</button>" : "<span class=\"mis\"><b>" + num(s.at - p) + star + "</b><em><i style=\"width:" + Math.max(3, Math.min(100, (100 * (p - from(s))) / (s.at - from(s)))).toFixed(1) + "%\"></i></em></span>") +
-      (left ? "<div class=\"by\">" + pic(villain()) + pips(left) + "</div>" : "") +
       "<button class=\"cls\" aria-label=\"Close\">" + ICONS.svg("x") + "</button></div><div class=\"ks\">" + T.map(cell).join("") + "</div>";
     c.classList.add("on");
     c.querySelector(".cls").onclick = shut;

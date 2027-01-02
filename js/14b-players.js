@@ -10,7 +10,7 @@
 // τον ενεργό παίκτη.
 const PLAYERS = (function () {
   const KEY = "sg_players",
-    KEYS = ["sg_app", "sg_prog", "sg_pts", "sg_girl", "nk_best", "sg_ck", "sg_lv", "sg_at"],
+    KEYS = ["sg_app", "sg_prog", "sg_pts", "sg_girl", "sg_lady", "nk_best", "sg_ck", "sg_lv", "sg_at"],
     CHAP = ["🏠", "⛓", "🌙"], // σπίτι, φυλακή, τελευταία νύχτα
     get = (k) => {
       try {

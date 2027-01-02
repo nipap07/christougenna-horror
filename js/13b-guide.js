@@ -101,10 +101,24 @@ const GUIDE = { on: !/[?&]text\b/.test(location.search), t: 0, seen: {} };
     return null;
   }
   // Όταν ο στόχος είναι στο ισόγειο και ο παίκτης στον όροφο, η στήλη στέκεται στη σκάλα του εξώστη που βγάζει πιο κοντά.
+  let tube = false;
   const way = (t) => {
+    // ήδη στον δρόμο του σωλήνα: πάνω στη σκάλα του δείχνει το στόμιο, και μέσα του τη στοίβα απ' όπου κατεβαίνει
+    if (t && tube && t.lvl === "down" && lvl === "up" && climb && !INT.on && !PRI.on) {
+      if (cWall && cw === "S") return { x: TX, z: 14.2, y: IY, lvl: "up", ic: "🕳", pipe: true };
+      if (cPipe && pax) return { x: TX, z: TZ + 2.4, y: IY, lvl: "up", ic: "🪜", pipe: true };
+    }
     if (!t || t.lvl !== "down" || lvl !== "up" || climb || cPipe || INT.on || PRI.on) return t;
     const far = (x) => Math.abs(PL.x - x) + Math.hypot(t.x - x, t.z - 7),
-      x = LAD.F.reduce((a, b) => (far(b) < far(a) ? b : a));
+      x = LAD.F.reduce((a, b) => (far(b) < far(a) ? b : a)),
+      S = LAD.S[0];
+    // Πιο κοντά του η σκάλα του σωλήνα από τη σκάλα του εξώστη, και ο στόχος προς τη μεριά της στοίβας όπου βγάζει ο σωλήνας: από
+    // εκεί (απόφαση του Πέτρου, 2/1/2027). Η γνώμη αλλάζει μόνο με καθαρή διαφορά, για να μην πηγαινοέρχεται το σημάδι.
+    const dp = Math.hypot(PL.x - S, PL.z - 13.6),
+      dl = Math.hypot(PL.x - x, PL.z - 8.7);
+    // στο πρώτο κλειδί μόνο η σκάλα: μπαίνοντας στο σπίτι στέκεται δίπλα στον σωλήνα, και ο καινούργιος μαθαίνει πρώτα τον απλό δρόμο
+    tube = TK.s > 0 && TK.s !== 22 && !CARRY && Math.hypot(t.x - TX, t.z - TZ) < Math.hypot(t.x - x, t.z - 7) && dp < dl + (tube ? 2 : -1);
+    if (tube) return { x: S, z: 13.6, y: IY, lvl: "up", ic: "🕳", pipe: true };
     return { x, z: 8.7, y: IY, lvl: "up", ic: "🪜", dn: true };
   };
   // Φυλακή: κάθε βήμα της απόδρασης έχει τον δικό του στόχο.
