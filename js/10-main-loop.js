@@ -287,6 +287,8 @@ function loop() {
       if (!POW.air && (jy > S + 0.001 || vy > 0)) {
         vy -= 22 * dt;
         jy += vy * dt;
+        const lid = Math.max(S, CEIL() - (TOP - 0.2));
+        if (vy > 0 && jy > lid) (jy = lid), (vy = 0.001); // το κεφάλι ακούμπησε στο ταβάνι
         if (jy <= S && vy <= 0) {
           const hit = vy < -2;
           if (falling) {
@@ -431,7 +433,7 @@ function loop() {
         dz = PL.z - g.position.z,
         d = Math.hypot(dx, dz),
         dot = (dx * Math.sin(g.rotation.y) + dz * Math.cos(g.rotation.y)) / d;
-      if (!e.scream && PL.y < 3 && d < (crouchAmt > 0.5 ? 3.2 : 6) && dot > 0.25) {
+      if (!e.scream && PL.y < 3 && !outReach() && d < (crouchAmt > 0.5 ? 3.2 : 6) && dot > 0.25) {
         e.alert += dt;
         if (e.alert > 1.3) {
           e.scream = true;
@@ -489,7 +491,7 @@ function loop() {
         cdz = PL.z - santa.position.z,
         cd = Math.hypot(cdx, cdz) || 1;
       if (
-        PL.y >= 3.7 ||
+        outReach() ||
         lvl === "up" ||
         (PL.z < ZN + 0.3 && TK.s !== 22) ||
         (PL.x < -14.5 && TK.s !== 22)
@@ -498,7 +500,7 @@ function loop() {
         tm = 10;
         AL = PL.clone();
         say(
-          PL.y >= 3.7 || lvl === "up"
+          outReach() || lvl === "up"
             ? "The General can't reach you up there."
             : "The General lost sight of you.",
           3000,
@@ -540,7 +542,7 @@ function loop() {
         dot = (dx * Math.sin(santa.rotation.y) + dz * Math.cos(santa.rotation.y)) / d;
       const rg = crouchAmt > 0.5 ? 13 : 24,
         vis =
-          PL.y < 3.7 &&
+          !outReach() &&
           ((d < rg && dot > 0.55) || d < (crouchAmt > 0.5 ? 1.8 : 3)) &&
           !blocked(santa.position.x, santa.position.z, PL.x, PL.z);
       nearD = d;
@@ -1051,7 +1053,8 @@ function loop() {
     want.z = clamp(PL.z - fz * 2.6 + rz * 0.8, -69.4, -35.4);
     want.y = Math.min(want.y, 4.4);
   }
-  if (inC) want.y = Math.min(want.y, IY + 2.9);
+  if (!INT.on && !PRI.on && lvl === "down" && PL.x < -15) want.y = Math.min(want.y, 5.5); // κάτω από το ταβάνι της αίθουσας των τεράτων
+  if (inC) want.y = Math.min(want.y, IY + 2.7);
   if (inC && Math.abs(PL.z - DZ) > CW / 2 + 0.15) {
     const rm = ROOMS.find((r) => r.s * (PL.z - DZ) > 0 && Math.abs(PL.x - r.x) < 3.2);
     if (rm) {

@@ -103,10 +103,11 @@ const GUIDE = { on: !/[?&]text\b/.test(location.search), t: 0, seen: {} };
   // Όταν ο στόχος είναι στο ισόγειο και ο παίκτης στον όροφο, η στήλη στέκεται στη σκάλα του εξώστη που βγάζει πιο κοντά.
   let tube = false;
   const way = (t) => {
-    // ήδη στον δρόμο του σωλήνα: πάνω στη σκάλα του δείχνει το στόμιο, και μέσα του τη στοίβα απ' όπου κατεβαίνει
+    // Ο δρόμος του σωλήνα σε τρία βήματα, όπως το ζήτησε ο Πέτρος (2/1/2027): πρώτα η σκάλα, πάνω της το στόμιο πάνω από την πόρτα,
+    // και μέσα στον σωλήνα το τέλος του, απ' όπου κατεβαίνει. at: το σημάδι στέκεται σε αυτό το ύψος, χωρίς στήλη και κύκλο στο πάτωμα.
     if (t && tube && t.lvl === "down" && lvl === "up" && climb && !INT.on && !PRI.on) {
-      if (cWall && cw === "S") return { x: TX, z: 14.2, y: IY, lvl: "up", ic: "🕳", pipe: true };
-      if (cPipe && pax) return { x: TX, z: TZ + 2.4, y: IY, lvl: "up", ic: "🪜", pipe: true };
+      if (cWall && cw === "S") return { x: TX, z: 14.4, y: IY, lvl: "up", ic: "🕳", at: PY, pipe: true };
+      if (cPipe && pax) return { x: TX, z: TZ + 1.5, y: IY, lvl: "up", ic: "🪜 ⬇️", at: PY, dn: true, pipe: true };
     }
     if (!t || t.lvl !== "down" || lvl !== "up" || climb || cPipe || INT.on || PRI.on) return t;
     const far = (x) => Math.abs(PL.x - x) + Math.hypot(t.x - x, t.z - 7),
@@ -118,7 +119,7 @@ const GUIDE = { on: !/[?&]text\b/.test(location.search), t: 0, seen: {} };
       dl = Math.hypot(PL.x - x, PL.z - 8.7);
     // στο πρώτο κλειδί μόνο η σκάλα: μπαίνοντας στο σπίτι στέκεται δίπλα στον σωλήνα, και ο καινούργιος μαθαίνει πρώτα τον απλό δρόμο
     tube = TK.s > 0 && TK.s !== 22 && !CARRY && Math.hypot(t.x - TX, t.z - TZ) < Math.hypot(t.x - x, t.z - 7) && dp < dl + (tube ? 2 : -1);
-    if (tube) return { x: S, z: 13.6, y: IY, lvl: "up", ic: "🕳", pipe: true };
+    if (tube) return { x: S, z: 14.3, y: IY, lvl: "up", ic: "🪜 ⬆️", up: true, pipe: true };
     return { x, z: 8.7, y: IY, lvl: "up", ic: "🪜", dn: true };
   };
   // Φυλακή: κάθε βήμα της απόδρασης έχει τον δικό του στόχο.
@@ -265,6 +266,7 @@ const GUIDE = { on: !/[?&]text\b/.test(location.search), t: 0, seen: {} };
       g.strokeStyle = "#e0b860";
       g.stroke();
       if (isGift(ch)) g.drawImage(giftShot(+ch.slice(5)), 14, 14, 100, 100);
+      else if (ch.includes(" ")) ch.split(" ").forEach((c, i) => ICONS.draw(g, c, 42 + i * 42, 64, 46, "#f3d996")); // δύο μαζί: σκάλα και προς τα πού
       else if (!ICONS.draw(g, ch, 64, 64, 68, "#f3d996")) {
         g.font = "72px system-ui, 'Apple Color Emoji', sans-serif";
         g.textAlign = "center";
@@ -351,7 +353,8 @@ const GUIDE = { on: !/[?&]text\b/.test(location.search), t: 0, seen: {} };
       return;
     }
     grp.visible = !(typeof LVL !== "undefined" && LVL.on); // οι πίστες έχουν δικά τους σημάδια στους στόχους
-    grp.position.set(t.x, t.y > 2 || t.lvl === "up" ? IY : INT.on && !LVL.on ? SNH(t.x, t.z) : 0, t.z);
+    beam.visible = ring.visible = !t.at;
+    grp.position.set(t.x, t.at || t.y > 2 || t.lvl === "up" ? IY : INT.on && !LVL.on ? SNH(t.x, t.z) : 0, t.z);
     if (t.ic !== lastIc) {
       lastIc = t.ic;
       spr.material.map = ico(t.ic);
@@ -364,11 +367,11 @@ const GUIDE = { on: !/[?&]text\b/.test(location.search), t: 0, seen: {} };
     ring.material.opacity = 0.9 - 0.5 * k;
     beam.material.opacity = d < 3 ? 0.08 : (esc ? 0.34 : 0.2) + 0.08 * k;
     // το εικονίδιο κρατά περίπου ίδιο μέγεθος στην οθόνη όσο απομακρύνεσαι
-    const sz = Math.min(3.2, Math.max(0.55, cam.position.distanceTo(grp.position) * 0.075)) * (esc ? 1.7 : 1); // στο κυνηγητό δεν έχει χρόνο να ψάξει
+    const sz = Math.min(3.2, Math.max(0.55, cam.position.distanceTo(grp.position) * 0.075)) * (esc ? 1.7 : t.pipe ? 1.6 : 1); // στο κυνηγητό δεν έχει χρόνο να ψάξει
     spr.scale.set(sz, sz, 1);
-    spr.position.y = 2.3 + sz * 0.4 + Math.sin(GUIDE.t * 3) * 0.08;
+    spr.position.y = (t.at ? t.at - IY : 2.3 + sz * 0.4) + Math.sin(GUIDE.t * 3) * 0.08;
     // βέλος στην άκρη της οθόνης όταν ο στόχος δεν φαίνεται
-    v.set(t.x, grp.position.y + 1.5, t.z).project(cam);
+    v.set(t.x, t.at || grp.position.y + 1.5, t.z).project(cam);
     const behind = v.z > 1,
       off = behind || Math.abs(v.x) > 0.9 || Math.abs(v.y) > 0.82,
       other = t.lvl && t.lvl !== lvl && (t.lvl === "up" || t.lvl === "down");
@@ -397,7 +400,7 @@ const GUIDE = { on: !/[?&]text\b/.test(location.search), t: 0, seen: {} };
     arrow.style.top = ay * 100 + "%";
     arrow.children[0].style.transform = "rotate(" + Math.atan2(x, y) + "rad)";
     arrow.children[0].style.visibility = off ? "visible" : "hidden";
-    const ud = t.dn ? "⬇" : other ? (t.lvl === "up" ? "⬆" : "⬇") : "";
+    const ud = t.pipe ? "" : t.dn ? "⬇" : other ? (t.lvl === "up" ? "⬆" : "⬇") : "";
     if (ud !== lastUd) arrow.children[2].innerHTML = ICONS.html((lastUd = ud));
   };
 

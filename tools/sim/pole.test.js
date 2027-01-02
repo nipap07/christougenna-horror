@@ -64,9 +64,17 @@ T["σκάλα"] = async () => {
   G.ev("lvl='down';PL.set(9,0,5)"); await G.run(0.2); g = G.J("GUIDE.now"); ok("  και στο ισόγειο τον στόχο", g.ic === "🔑", g.ic);
   // πιο κοντά στον σωλήνα, με στόχο προς τη στοίβα: από τον σωλήνα (Πέτρος, 2/1). Στόχος εδώ ο πίνακας του ρεύματος, στο (-14, -18)
   const at = async (x, z, more) => { G.ev(calm + `TK.s=7;PW.off=true;CARRY=null;lvl='up';climb=cWall=cPipe=false;jy=0;PL.set(${x},IY,${z});${more || ""}`); await G.run(0.1); return G.J("GUIDE.now"); };
-  g = await at(2, 12.6); ok("δίπλα στη σκάλα του σωλήνα: δείχνει τον σωλήνα", g.ic === "🕳" && Math.abs(g.x - 1.9) < 0.01, JSON.stringify(g));
-  g = await at(1.9, 13.4, "climb=cWall=true;cw='S';cx=1.9;cy=6;cAbv=cUp=true"); ok("  πάνω στη σκάλα: το στόμιο", g.ic === "🕳" && g.x === 0, JSON.stringify(g));
-  g = await at(0, 5, "climb=cPipe=true;pax=1;pu=5;pdir=-1;pside=1"); ok("  μέσα στον σωλήνα: η στοίβα απ' όπου κατεβαίνει", g.ic === "🪜" && g.z < -15, JSON.stringify(g));
+  g = await at(2, 12.6); ok("δίπλα στη σκάλα του σωλήνα: δείχνει πρώτα τη σκάλα, προς τα πάνω", g.ic === "🪜 ⬆️" && g.up && Math.abs(g.x - 1.9) < 0.01, JSON.stringify(g));
+  g = await at(1.9, 13.4, "climb=cWall=true;cw='S';cx=1.9;cy=6;cAbv=cUp=true"); ok("  πάνω στη σκάλα: το στόμιο", g.ic === "🕳" && g.x === 0 && g.at > 9, JSON.stringify(g));
+  g = await at(0, 5, "climb=cPipe=true;pax=1;pu=5;pdir=-1;pside=1"); ok("  μέσα στον σωλήνα: η στοίβα απ' όπου κατεβαίνει", g.ic === "🪜 ⬇️" && g.dn && g.at > 9 && g.z < -15, JSON.stringify(g));
+  // κανείς πάνω από το ταβάνι (Πέτρος, 2/1): σιδερένιες σκάλες ως την κορυφή, και άλμα πάνω από έπιπλο
+  for (const [x, z, top] of [[-45, -11.3, 6], [-45, -4.7, 6], [0, -69.3, 5], [-19.3, -52.5, 5]]) {
+    G.ev(calm + `TK.s=7;PW.off=false;lvl='down';climb=cWall=cPipe=false;jy=vy=0;PL.set(${x},0,${z});tryClimb();gwStep(9,1,0)`);
+    ok("σκάλα στο " + x + "," + z + ": το κεφάλι μένει κάτω από το ταβάνι", G.ev("climb&&cw==='G'") && G.ev("PL.y") + 2.2 <= top && G.ev("PL.y") > 2.5 && G.ev("outReach()"), G.ev("PL.y"));
+    G.ev("letGo();climb=cWall=false;jy=vy=0");
+  }
+  G.ev(calm + "lvl='up';climb=cWall=cPipe=false;PL.set(26.5,IY,11.5);jy=0.001;vy=7.2"); let hi = 0; for (let i = 0; i < 30; i++) { G.ev(calm); await G.run(0.033); hi = Math.max(hi, G.ev("jy")); }
+  ok("άλμα στον διάδρομο: κάτω από το ταβάνι των 3 μέτρων", hi > 0.5 && hi <= 0.96, hi);
   g = await at(9, 10); ok("  δίπλα στη σκάλα του εξώστη: η σκάλα", g.ic === "🪜" && g.dn, JSON.stringify(g));
   done(G);
 };
