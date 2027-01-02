@@ -500,9 +500,10 @@ const HUMAN = {
   // γυρίζουν προς τη φυσική τους θέση, όσο λέει ο κάθε κανόνας [πλάτη, λαιμός, κεφάλι], ίδια σε όλη την κίνηση. Τα χέρια κρατούν τη θέση τους.
   const TALL = fem // η δική της καταγραφή είχε ήδη ίσια πλάτη: μόνο ο λαιμός
     ? { Idle_Loop: [6, 26, 0], Walk_Loop: [3, 21, -1], Walk_Slow: [3, 21, -1], Run_Loop: [3, 20, -1] }
-    : { Idle_Loop: [17, 32, 9], Walk_Loop: [15, 27, 5], Walk_Slow: [15, 27, 5], Run_Loop: [13, 24, 3] };
-  function tall(c, I) {
-    const K = TALL[c.name],
+    : { Idle_Loop: [20, 38, 9], Walk_Loop: [18, 33, 5], Walk_Slow: [18, 33, 5], Run_Loop: [14, 28, 3] };
+  function tall(c, I, heavy) {
+    // στους κακούς το κεφάλι πάει ακόμη πιο πίσω, πάνω από τους ώμους: οι μάσκες τους προεξέχουν μπροστά (Πέτρος, 2/1/2027)
+    const K = TALL[c.name] && TALL[c.name].map((v, i) => v + (heavy ? [5, 9, 1][i] : 0)),
       QN = THREE.Quaternion,
       N = ["pelvis", "spine_01", "spine_02", "spine_03", "neck_01", "Head", "clavicle_l", "upperarm_l", "clavicle_r", "upperarm_r"],
       T = N.map((n) => c.tracks.find((t) => t.name === n + ".quaternion"));
@@ -685,7 +686,7 @@ const HUMAN = {
   function gaits(I) {
     if (!real) return;
     grasp(I);
-    for (const st in real) for (const n in real[st]) tall(real[st][n], I);
+    for (const st in real) for (const n in real[st]) tall(real[st][n], I, st === "heavy");
     if (real.own && real.own.Idle_Loop && !I.mon) upright(real.own.Idle_Loop, I, fem ? 1.12 : 1.3, fem ? 0.55 : 0.4);
     if (real.own && !I.mon) hang(real.own, I);
     const key = I.mon ? HUMAN.form.replace("2", "") : WIDE[HUMAN.form] ? "own." + HUMAN.form : "own",

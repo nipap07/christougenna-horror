@@ -40,6 +40,7 @@ const MON = {
         "#include <emissivemap_fragment>",
         // και μια ακμή φωτός από ψηλά στο χρώμα του καθενός (rim), ώστε να τον ξεχωρίζεις από μακριά στο σκοτάδι
         "float rustH = max( diffuseColor.r, max( diffuseColor.g, diffuseColor.b ) ), rustS = ( rustH - min( diffuseColor.r, min( diffuseColor.g, diffuseColor.b ) ) ) / max( rustH, 1e-4 );\n" +
+          "if ( ! gl_FrontFacing ) { diffuseColor.rgb *= 0.22; roughnessFactor = 1.0; metalnessFactor = 0.0; }\n" + // η μέσα μεριά του ρούχου μένει στη σκιά
           "diffuseColor.rgb = mix( diffuseColor.rgb, dot( diffuseColor.rgb, vec3( 0.3, 0.59, 0.11 ) ) * mix( vec3( 1.0 ), vec3( 1.45, 0.95, 0.5 ), rustS ), uRust );\n" +
           "totalEmissiveRadiance += diffuseColor.rgb * max( 0.0, texelRoughness.r - 0.08 ) * 5.0;\n" +
           "float rimF = pow( 1.0 - clamp( dot( normal, normalize( vViewPosition ) ), 0.0, 1.0 ), 3.5 );\n" +
@@ -66,12 +67,145 @@ const MON = {
     g.boundingBox = g.boundingSphere = null;
     return g;
   };
+  // Καμία τρύπα προς τα μέσα (Πέτρος, 2/1/2027). Κάτω από τον γιακά δεν υπήρχε σώμα: από ψηλά φαινόταν το κενό. Εδώ μπαίνουν ώμοι
+  // και λαιμός, από το ίδιο ύφασμα. NECK: δαχτυλίδια [ύψος, κέντρο z, μισό πλάτος, μισό βάθος, πόσο ακολουθεί τον λαιμό].
+  // Στον Doctor κλείνει και το μικρό άνοιγμα στην κορυφή της κουκούλας (TIP).
+  const NECK = [[1.3, -0.045, 0.17, 0.1, 0], [1.4, -0.05, 0.165, 0.1, 0], [1.46, -0.052, 0.135, 0.088, 0.1], [1.5, -0.045, 0.1, 0.075, 0.35], [1.545, -0.03, 0.068, 0.062, 0.8], [1.62, -0.012, 0.056, 0.056, 1]],
+    HIGH = { archiereas: [[1.3, -0.055, 0.19, 0.115, 0], [1.42, -0.06, 0.19, 0.118, 0, 0.03], [1.505, -0.064, 0.172, 0.112, 0.05, 0.039], [1.548, -0.053, 0.126, 0.092, 0.3, 0.024], [1.565, -0.03, 0.07, 0.064, 0.8], [1.64, -0.012, 0.056, 0.056, 1]] }, // ψηλός γιακάς πίσω: ένα έκτο νούμερο, πόσο ανεβαίνει πίσω
+    TIP = { giatros: [0, 1.965, -0.124, 0.03] };
+  const seal = (g, k, X) => {
+    if (!names || !g.index || !/^(archiereas|demios|giatros|chasapis|thermastis)$/.test(k)) return g;
+    const A = g.attributes,
+      P = A.position,
+      n0 = P.count,
+      N = 20,
+      V = [], // [x, y, z, από ποια κορυφή παίρνει υλικό, πόσο λαιμός]
+      ix = [],
+      near = (x, y, z, ok) => {
+        let b = 0,
+          bd = 1e9;
+        for (let i = 0; i < n0; i++) {
+          const d = (P.getX(i) - x) ** 2 + (P.getY(i) - y) ** 2 + (P.getZ(i) - z) ** 2;
+          if (d < bd && (!ok || ok(i))) (bd = d), (b = i);
+        }
+        return b;
+      },
+      from = k === "archiereas" ? near(0.1, 1.45, -0.24) : near(0, 1.34, -0.2); // το ύφασμα ψηλά στην πλάτη
+    const R = HIGH[k] || NECK;
+    R.forEach(([y, c, rx, rz, w, lift]) => {
+      for (let i = 0; i < N; i++) {
+        const a = (i / N) * Math.PI * 2;
+        V.push([Math.sin(a) * rx, y - Math.cos(a) * (lift || 0), c + Math.cos(a) * rz, from, w]);
+      }
+    });
+    for (let j = 0; j < NECK.length - 1; j++)
+      for (let i = 0; i < N; i++) {
+        const a = n0 + j * N + i,
+          b = n0 + j * N + ((i + 1) % N);
+        ix.push(a, b, a + N, b, b + N, a + N);
+      }
+    // και μια μπάλα σε κάθε ώμο: τα μανίκια είναι χωριστά κομμάτια και από την ένωση φαινόταν πέρα ως πέρα
+    const body = rig.clone(true),
+      J = {};
+    body.traverse((o) => o.isBone && (J[o.name] = o));
+    for (const n in X.prop || {}) J[n].position.multiplyScalar(X.prop[n]);
+    for (const n in X.bones || {}) J[n].position.fromArray(X.bones[n]);
+    body.updateMatrixWorld(true);
+    const ball = {};
+    ["_l", "_r"].forEach((q, h) => {
+      const c = J["upperarm" + q].getWorldPosition(new THREE.Vector3()),
+        sd = Math.sign(c.x),
+        like = near(c.x + sd * 0.07, c.y + 0.06, c.z),
+        o = new THREE.SphereGeometry(1, 12, 8),
+        p = o.attributes.position,
+        at = n0 + V.length;
+      ball[q] = [V.length, V.length + p.count, c];
+      for (let i = 0; i < p.count; i++) V.push([c.x + sd * 0.004 + p.getX(i) * 0.075, c.y - 0.008 + p.getY(i) * 0.062, c.z - 0.018 + p.getZ(i) * 0.056, like, 2 + h]);
+      for (const i of o.index.array) ix.push(at + i);
+    });
+    const t = TIP[k];
+    if (t) {
+      const E = new Map(),
+        I0 = g.index.array,
+        id = (i) => [P.getX(i), P.getY(i), P.getZ(i)].map((v) => Math.round(v * 2000)).join(),
+        // το στόμιο στην κορυφή, και η σχισμή που άνοιγε από εκεί ως μπροστά, όσο είναι στενή
+        in1 = (i) => Math.hypot(P.getX(i) - t[0], P.getY(i) - t[1], P.getZ(i) - t[2]) < t[3],
+        in2 = (i) => Math.abs(P.getX(i)) < 0.022 && P.getY(i) > 1.84 && P.getZ(i) > t[2];
+      for (let i = 0; i < I0.length; i += 3)
+        for (let j = 0; j < 3; j++) {
+          const a = I0[i + j],
+            b = I0[i + ((j + 1) % 3)];
+          if (!(in1(a) || in2(a)) || !(in1(b) || in2(b))) continue;
+          const q = [id(a), id(b)].sort().join("_");
+          E.has(q) ? (E.get(q)[2] = 1) : E.set(q, [a, b, 0]);
+        }
+      const c = n0 + V.length,
+        up = (a, b, d) => {
+          const q = [a, b, d].map((i) => (i < n0 ? new THREE.Vector3(P.getX(i), P.getY(i), P.getZ(i)) : new THREE.Vector3(...V[i - n0])));
+          ix.push(...(q[1].sub(q[0]).cross(q[2].sub(q[0])).y > 0 ? [a, b, d] : [a, d, b]));
+        },
+        S = [new Map(), new Map()];
+      V.push([t[0], t[1] + 0.002, t[2], near(t[0], t[1], t[2]), -1]);
+      E.forEach(([a, b, two]) => {
+        if (two) return;
+        if (in1(a) && in1(b)) up(a, b, c);
+        [a, b].forEach((i) => in2(i) && S[P.getX(i) < 0 ? 0 : 1].set(id(i), i));
+      });
+      const [L, Q] = S.map((m) => [...m.values()].sort((a, b) => P.getZ(a) - P.getZ(b)));
+      for (let i = 0, j = 0; L.length && Q.length && (i < L.length - 1 || j < Q.length - 1); )
+        if (j >= Q.length - 1 || (i < L.length - 1 && P.getZ(L[i + 1]) < P.getZ(Q[j + 1]))) up(L[i], L[i + 1], Q[j]), i++;
+        else up(L[i], Q[j + 1], Q[j]), j++;
+    }
+    const bone = (n) => names.indexOf(n),
+      out = new THREE.BufferGeometry();
+    for (const name in A) {
+      const a = A[name],
+        z = a.itemSize,
+        arr = new (a.isInterleavedBufferAttribute ? a.data.array : a.array).constructor((n0 + V.length) * z),
+        get = (i, c) => (a.isInterleavedBufferAttribute ? a.data.array[i * a.data.stride + a.offset + c] : a.array[i * z + c]),
+        one = !a.normalized ? 1 : arr instanceof Uint8Array ? 255 : arr instanceof Uint16Array ? 65535 : arr instanceof Int8Array ? 127 : 32767;
+      for (let i = 0; i < n0; i++) for (let c = 0; c < z; c++) arr[i * z + c] = get(i, c);
+      V.forEach((v, i) => {
+        const o = (n0 + i) * z;
+        for (let c = 0; c < z; c++) arr[o + c] = get(v[3], c);
+        // λίγη έκταση μέσα στην εικόνα: με ένα μόνο σημείο το ανάγλυφο γεμίζει κόκκους
+        if (name === "uv") (arr[o] += (v[0] * 0.03 + v[1] * 0.004) * one), (arr[o + 1] += (v[2] * 0.03 + v[1] * 0.02 - 0.03) * one);
+        if (name === "position") (arr[o] = v[0]), (arr[o + 1] = v[1]), (arr[o + 2] = v[2]);
+        if (v[4] < 0) return;
+        if (v[4] >= 2) {
+          const q = v[4] > 2 ? "_r" : "_l",
+            e = ball[q][2],
+            d = [v[0] - e.x, v[1] - e.y, v[2] - e.z],
+            l = Math.hypot(...d) || 1;
+          if (name === "normal") d.forEach((n, c) => (arr[o + c] = (n / l) * one));
+          if (name === "skinIndex") [bone("clavicle" + q), bone("upperarm" + q), 0, 0].forEach((n, c) => (arr[o + c] = n));
+          if (name === "skinWeight") [0.5, 0.5, 0, 0].forEach((n, c) => (arr[o + c] = n * one));
+          return;
+        }
+        if (name === "normal") {
+          const r = Math.floor(i / N),
+            l = Math.hypot(v[0], 0.05, v[2] - R[r][1]);
+          [v[0] / l, 0.05 / l, (v[2] - R[r][1]) / l].forEach((q, c) => (arr[o + c] = q * one));
+        }
+        if (name === "skinIndex") [bone("spine_03"), bone("neck_01"), 0, 0].forEach((q, c) => (arr[o + c] = q));
+        if (name === "skinWeight") [1 - v[4], v[4], 0, 0].forEach((q, c) => (arr[o + c] = q * one));
+      });
+      out.setAttribute(name, new THREE.BufferAttribute(arr, z, a.normalized));
+    }
+    // ό,τι είναι στο τέλος (ο μπαλτάς του Δήμιου) μένει στο τέλος: τα καινούργια μπαίνουν μπροστά
+    const I1 = g.index.array,
+      I2 = new (n0 + V.length > 65535 ? Uint32Array : Uint16Array)(I1.length + ix.length);
+    I2.set(ix);
+    I2.set(I1, ix.length);
+    out.setIndex(new THREE.BufferAttribute(I2, 1));
+    return out;
+  };
   const fetch1 = (k, file, end) =>
     GL.load(
       "assets/models/" + file + ".glb",
       (f) => {
         f.scene.traverse((o) => {
-          if (o.isMesh) MON.G[k] = { geo: metres(o), mat: finish(o.material, o.userData.rim), x: o.userData };
+          if (o.isMesh) MON.G[k] = { geo: seal(metres(o), k, o.userData), mat: finish(o.material, o.userData.rim), x: o.userData };
         });
         // δοκιμή ASTC (js/01d-gputex.js)
         const M = MON.G[k] && MON.G[k].mat;
