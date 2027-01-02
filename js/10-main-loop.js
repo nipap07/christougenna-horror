@@ -1029,7 +1029,7 @@ function loop() {
     // μέσα σε πίστα (js/31-level-run.js) η κάμερα μένει μέσα στους τοίχους της
     if (typeof LVL !== "undefined" && LVL.on) LVL.cam(want);
   }
-  if (!cPipe && !PRI.on) {
+  if (!cPipe && !PRI.on && !(LVL.on && (LVL.eye || (LVL.ride && LVL.ride.cam)))) {
     const hx = PL.x,
       hy = PL.y + 1.6,
       hz = PL.z,
@@ -1069,7 +1069,7 @@ function loop() {
   if (!cPipe) {
     if (!INT.on && !PRI.on) camFollow(want, fx, fz, rx, rz);
     if (!INT.on || LVL.on) camDoor(want, fx, fz, rx, rz);
-    camClear(want, dt);
+    if (!(LVL.on && LVL.eye)) camClear(want, dt); // κάδρο σκηνής (Αλάσκα): το διαλέγει η πίστα
   }
   // στους λόφους της αυλής η κάμερα δεν μπαίνει ποτέ μέσα στο χιόνι
   const yard = INT.on && !LVL.on && PL.z < 121;
@@ -1103,6 +1103,7 @@ function loop() {
   else if (PRI.on && !PRI.free)
     cam.lookAt(PL.x + fx * 1.2, PL.y + 1.2 + pitch * 2 - (2.2 - cellD) * 0.2, PL.z + fz * 1.2);
   else cam.lookAt(PL.x + fx * 4 + rx * 0.8, PL.y + 1.6 - QUAD.low * 0.95 + pitch * 5, PL.z + fz * 4 + rz * 0.8);
+  if (LVL.on && LVL.look) LVL.look(); // σκηνή που ορίζει και πού κοιτά (Αλάσκα)
   SHOCK.tick(POW.wd(dt));
   if (!DEATH.gone) DEATH.step(state === "play" ? dt : 0); // ο Θάνατος (js/02h-death.js), στον χρόνο του παίκτη
   ZONES.tick();

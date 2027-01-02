@@ -6,6 +6,7 @@
 //          "thumb" ανθρώπινος αντίχειρας στο χειριστήριο: τέρμα μπροστά, 0,8 δευτ. ως να αντιδράσει στην προειδοποίηση, μετά
 //          μισή διαδρομή με τρέμουλο για 3,5 δευτ., και ξανά τέρμα (δεν θυμάται τίποτα, άρα ο χειρότερος λογικός παίκτης)
 //   way    σημεία από τα οποία περνά πριν από κάθε στόχο: { αριθμός στόχου: [[x, z], …] } (οι εναλλακτικοί δρόμοι)
+//   Αλάσκα: όταν στέκεται, στρέφει τον φακό στον πιο κοντινό αφώτιστο (blind: true δεν στρέφει ποτέ)· steer: [-1|1, -1|1] οι δύο κλάδοι
 //   quiet  σκύβει όταν είναι κοντά κάτι που ακούει        via  σημεία από τα οποία περνά στο τελικό κυνηγητό
 "use strict";
 const boot = require("./boot.js");
@@ -32,6 +33,25 @@ const BOT = `var BOT = (() => {
     if (state !== "play" || !LVL.on) return;
     let g = cur ? cur.pts.filter((p) => !p.got).sort((a, b) => h(a.x - px, a.z - pz) - h(b.x - px, b.z - pz))[0] : LVL.d.exit, id = LVL.i + "";
     if (!g) return;
+    if (LVL.d.mechanic.type === "dark") {
+      const R = LVL.ride, turn = (y) => { const a = Math.atan2(Math.sin(y - camYaw), Math.cos(y - camYaw)); manualT = 0.5; camYaw += Math.max(-4.2 * dt, Math.min(4.2 * dt, a)); };
+      if (R && R.kind !== "ladder") {
+        const q = MINE.rides.hint(R); STICK.on = false;
+        if (q.duck && !o.nod) keys.KeyC = true;
+        if (q.yaw != null && !o.blind) turn(q.yaw);
+        if (R.kind === "cart" && R.b && o.steer) { const n = R.b[0] ? 1 : 0; keys[o.steer[n] > 0 ? "KeyD" : "KeyA"] = true; keys[o.steer[n] > 0 ? "KeyA" : "KeyD"] = false; }
+        return;
+      }
+      keys.KeyA = keys.KeyD = false;
+      const PX = LVL.i === 10 && LVL.block.length && !o.gate && MINE.racks[3].lamp.to ? [1.4, -28.9] : [-1.4, -43.6]; // στην αναμονή: στο φως, όσο υπάρχει
+      const wait = cur && ((cur.o.hold && h(g.x - px, g.z - pz) < 0.8) || (cur.o.id === "lift" && LVL.block.length));
+      if (wait && !(cur.o.id === "lift" && h(px - PX[0], pz - PX[1]) > 1.2)) {
+        const f = LVL.foes.filter((f) => f.act && !f.stage && f.g.visible && f.un > 0.15).map((f) => [h(f.g.position.x - px, f.g.position.z - 400 - pz), f]).filter((q) => q[0] < 13).sort((a, b) => a[0] - b[0])[0];
+        if (f && !o.blind) turn(Math.atan2(f[1].g.position.x - px, f[1].g.position.z - 400 - pz));
+        return;
+      }
+      if (wait) (g = { x: PX[0], z: PX[1] }), (id += "w" + PX[0]);
+    }
     if (!cur && o.via && B.vi < o.via.length) { const v = o.via[B.vi]; if (h(v[0] - px, v[1] - pz) < 1.6) B.vi++; else (g = { x: v[0], z: v[1] }), (id = "v" + B.vi); }
     const wy = cur && o.way && o.way[LVL.i];
     if (wy) { B.wi = B.wi || {}; const k = B.wi[LVL.i] || 0; if (k < wy.length) { if (h(wy[k][0] - px, wy[k][1] - pz) < 1.1) B.wi[LVL.i] = k + 1; else (g = { x: wy[k][0], z: wy[k][1] }), (id += "v" + k); } }
@@ -39,7 +59,7 @@ const BOT = `var BOT = (() => {
       const w = LVL.warm.filter((w) => w.on).sort((a, b) => h(a.w.x - px, a.w.z - pz) - h(b.w.x - px, b.w.z - pz))[0];
       if (w && (hurt > 0.5 || (B.warm && hurt > 0.12))) { B.warm = true; if (h(w.w.x - px, w.w.z - pz) < 1.9) return; g = { x: w.w.x, z: w.w.z }; id = "fire"; } else B.warm = false;
     }
-    if (LVL.d.links) { const q = LVL.via({ x: g.x, z: g.z + 400 }); if (q.ic === "🪜") (g = { x: q.x, z: q.z - 400 }), (id = "lad" + LVL.i); }
+    if (LVL.d.links) { const q = LVL.via({ x: g.x, z: g.z + 400 }); if (q.link) (g = { x: q.x, z: q.z - 400 }), (id = "lad" + LVL.i); }
     if (LVL.ride) return;
     if (B.goal.split("v")[0] !== id.split("v")[0] && id !== "fire" && B.goal !== "fire") B.wait = o.late || 0;
     B.t -= dt; B.n += dt;
@@ -66,6 +86,22 @@ const BOT = `var BOT = (() => {
     if (o.quiet && LVL.d.mechanic.type === "noise" && (cur || (typeof FEAR !== "undefined" && FEAR.hush)) && near && !(typeof FEAR !== "undefined" && FEAR.deaf(px, pz))) keys.KeyC = true;
     camYaw = Math.atan2(to[0] - px, to[1] - pz) + (o.wob ? Math.sin(B.n * 3.1) * Math.sqrt(o.wob) * 1.95 : 0);
     keys.KeyW = true;
+    if (LVL.d.mechanic.type === "timer") {
+      // Σιβηρία: σκυφτός έξω όταν έρχεται σήραγγα, άλμα πάνω από τα κενά, και κρύβεται από τον ελεγκτή (o.bold: όχι)
+      const G = SIB.state(), T = G.tun, out = LVL.here && (LVL.here.id === "step" || LVL.here.area === "roof"), f = LVL.foes[0], cell = LVL.here && /^[cd]\d$/.test(LVL.here.id);
+      if (out && T && !o.bold && ((T.ph === "warn" && T.t > 3.2) || T.ph === "dark")) keys.KeyC = true;
+      const sx = Math.sin(camYaw), sz = Math.cos(camYaw), H = LVL.d.holes.find((h) => { const x = px + sx * 0.55, z = pz + sz * 0.55; return x > h.x0 && x < h.x1 && z > h.z0 && z < h.z1 && !(pz > h.z0 && pz < h.z1); });
+      if (H && jy === 0 && !o.bold) vy = 7.2, jy = 0.001;
+      if (H || jy > 0) keys.KeyC = false;
+      if (G.b && !o.bold && cur && f.g.visible && !G.b.blind && !G.b.mute && LVL.here.area !== "engine") {
+        const fx = f.g.position.x, fz = f.g.position.z - 400, r = h(fx - px, fz - pz);
+        if (cell) { if (r < 9 && (h(px - LVL.here.x0 - 1.6, 0) < 0.5 || B.hid)) { B.hid = true; keys.KeyW = false; } else if (r < 9) keys.KeyW = true; else B.hid = false; }
+        else if (r < 9.5) {
+          const S = LVL.d.hides.filter((q) => LVL.body(q.x, q.z)).sort((a, b) => h(a.x - px, a.z - pz) - h(b.x - px, b.z - pz))[0];
+          if (S && h(S.x - px, S.z - pz) < 7) { const E = field(S.x, S.z, false); let c = E.at(px, pz), t2 = [S.x, S.z]; for (let k = 0; k < 6 && E.D[c] > 0; k++) { let m = c; for (const e of [c - 1, c + 1, c - E.W, c + E.W]) if (E.D[e] >= 0 && E.D[e] < E.D[m]) m = e; if (m === c) break; c = m; if (k > 0 && !line(E, px, pz, E.X(c), E.Z(c))) break; t2 = [E.X(c), E.Z(c)]; } camYaw = Math.atan2(t2[0] - px, t2[1] - pz); if (h(S.x - px, S.z - pz) < 0.6) keys.KeyW = false, keys.KeyC = true; }
+        }
+      }
+    }
     if (o.ice === "thumb") {
       const e = FEAR.log.filter((q) => q[1] === "warn" || q[1] === "found" || q[1] === "spare").pop(), a = e ? FEAR.t - e[0] : 99;
       STICK.y = a > 0.8 && a < 4.3 ? 0.55 + 0.08 * Math.sin(B.n * 5.3) + 0.03 * Math.sin(B.n * 13) : 1 - 0.04 * Math.abs(Math.sin(B.n * 7));
@@ -73,7 +109,7 @@ const BOT = `var BOT = (() => {
   };
   return B;
 })();`;
-const names = { lapland: "Lapland", iceland: "Iceland", greenland: "Greenland" };
+const names = { lapland: "Lapland", iceland: "Iceland", greenland: "Greenland", alaska: "Alaska", siberia: "Siberia" };
 async function open(id, store) {
   store = store || new Map();
   store.set("sg_test", "1"); // όλες οι πίστες ανοιχτές

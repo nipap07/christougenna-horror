@@ -58,7 +58,8 @@ const GUIDE = { on: !/[?&]text\b/.test(location.search), t: 0, seen: {} };
         if (INT.p === 1.5) return elfN.position.z < 121 ? { x: elfN.position.x, z: elfN.position.z, y: 0, ic: "🧍" } : { x: 0, z: 113, y: 0, ic: "🧍" }; // κάτω, στο μονοπάτι
         return INT.p >= 3 && !INT.enter ? { x: 0, z: 124.6, y: 0, ic: INT.back ? "🏃" : "🚪" } : null;
       }
-      if (LVL.outro) return null;
+      if (LVL.outro || (LVL.ride && LVL.ride.cam)) return null; // σε διαδρομή (Αλάσκα) δεν έχει πού να πάει
+      if (LVL.refuge) return near([{ x: LVL.refuge.x, z: LVL.refuge.z + 400, y: 0, ic: "🛡" }]); // στο σκοτάδι πολλή ώρα: πού είναι το ασφαλές φως (Αλάσκα)
       const c = LVL.objs[LVL.i];
       return near((c ? c.pts.filter((p) => !p.got) : FEAR.goal()).map((p) => LVL.via({ x: p.x, z: p.z + 400, y: 0, ic: c ? c.o.icon : LVL.d.goal.icon })));
     }

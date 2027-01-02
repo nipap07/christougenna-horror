@@ -10,8 +10,8 @@ const LV = (() => {
     ["lapland", "Lapland", "🛷", "Escape on the sled", "❄️", true],
     ["iceland", "Iceland", "🌋", "Restart the power plant", "🤫", true],
     ["greenland", "Greenland", "📡", "Send the distress signal", "🧊", true],
-    ["alaska", "Alaska", "🛗", "Ride the lift to the surface", "🔦", false],
-    ["siberia", "Siberia", "🚂", "Stop the train", "⏱️", false],
+    ["alaska", "Alaska", "🛗", "Ride the lift to the surface", "🔦", true],
+    ["siberia", "Siberia", "🚂", "Stop the train", "⏱️", true],
     ["canada", "Canada", "🗝️", "Open the last door", "💀", false],
   ].map((a, i) => ({ id: a[0], name: a[1], goal: [a[2], a[3]], mech: a[4], built: a[5], order: i, requires: i ? null : null }));
   LIST.forEach((l, i) => (l.requires = i ? LIST[i - 1].id : null));

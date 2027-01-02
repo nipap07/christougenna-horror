@@ -504,6 +504,7 @@ html.lvOut #mus,
 html.lvOut #hud,
 html.lvOut #gArrow,
 html.lvOut #lvChip,
+html.lvOut #lvMine,
 html.lvOut #lvIce {
   display: none !important;
 }
@@ -598,6 +599,184 @@ html.lvOut #lvIce {
 }
 #lvIce.teach s {
   display: flex;
+}
+/* Αλάσκα: το καναρίνι, η μπαταρία του φακού, και από κάτω η μικρή πινακίδα (js/31g3-alaska.js) */
+#lvMine {
+  display: none;
+  position: fixed;
+  z-index: 6;
+  left: 50%;
+  top: calc(54px + var(--sat));
+  transform: translateX(-50%);
+  pointer-events: none;
+  text-align: center;
+}
+#lvMine.on {
+  display: block;
+}
+#lvMine > div {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+}
+#lvMine b {
+  display: none;
+  position: relative;
+  width: 40px;
+  height: 40px;
+  box-sizing: border-box;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: rgba(12, 9, 4, 0.72);
+  border: 1.5px solid rgba(150, 140, 120, 0.5);
+  transition: border-color 0.4s, box-shadow 0.4s;
+}
+#lvMine.sing b,
+#lvMine.shy b,
+#lvMine.mute b {
+  display: flex;
+}
+#lvMine b .ic {
+  width: 25px;
+  height: 25px;
+  color: #ffce4a;
+  transition: transform 0.4s, color 0.4s;
+}
+#lvMine b i {
+  position: absolute;
+  right: -7px;
+  top: -7px;
+  opacity: 0;
+  transition: opacity 0.4s;
+}
+#lvMine b i .ic {
+  width: 17px;
+  height: 17px;
+  color: #ffe9a8;
+}
+#lvMine.sing b {
+  border-color: #ffce4a;
+  box-shadow: 0 0 13px rgba(255, 196, 60, 0.5);
+}
+#lvMine.sing b i {
+  opacity: 1;
+}
+#lvMine.shy b > .ic {
+  color: #b98f3e;
+  transform: scale(0.86);
+}
+#lvMine.mute b {
+  border: 2.5px solid #e2452c;
+}
+#lvMine.mute b > .ic {
+  color: #77706a;
+  transform: scale(0.72) rotate(38deg);
+}
+#lvMine div > u {
+  display: none;
+  position: relative;
+  width: 46px;
+  height: 17px;
+  box-sizing: border-box;
+  padding: 2px;
+  border: 1.5px solid rgba(240, 222, 180, 0.8);
+  border-radius: 4px;
+  background: rgba(12, 9, 4, 0.72);
+}
+#lvMine.lamp div > u {
+  display: block;
+}
+#lvMine div > u::after {
+  content: "";
+  position: absolute;
+  right: -5px;
+  top: 4px;
+  width: 3px;
+  height: 6px;
+  border-radius: 0 2px 2px 0;
+  background: rgba(240, 222, 180, 0.8);
+}
+#lvMine div > u s {
+  display: block;
+  height: 100%;
+  border-radius: 1.5px;
+  background: #f1d489;
+}
+#lvMine.low div > u {
+  border-color: #ff7a52;
+}
+#lvMine.low div > u s {
+  background: #ff6a3c;
+}
+#lvMine p {
+  display: flex;
+  justify-content: center;
+  gap: 14px;
+  margin: 9px 0 0;
+}
+#lvMine p s {
+  display: flex;
+  position: relative;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-width: 50px;
+  height: 50px;
+  padding: 0 9px;
+  box-sizing: border-box;
+  border-radius: 25px;
+  background: rgba(12, 9, 4, 0.74);
+  border: 1.5px solid rgba(240, 206, 130, 0.7);
+  text-decoration: none;
+}
+#lvMine p s.n {
+  border: 2.5px solid #ff6a3c;
+}
+#lvMine p s .ic {
+  width: 27px;
+  height: 27px;
+  color: #f6e2b2;
+}
+#lvMine p s.w {
+  min-width: 96px;
+  height: 60px;
+  border-radius: 30px;
+  gap: 7px;
+  opacity: 0.62;
+}
+#lvMine p s.w.on {
+  opacity: 1;
+  border: 2.5px solid #6fe08a;
+}
+#lvMine p s.w .ic {
+  width: 34px;
+  height: 34px;
+}
+#lvMine p s.q > .ic {
+  color: #77706a;
+  transform: scale(0.8) rotate(38deg);
+}
+#lvMine p s u {
+  position: absolute;
+  right: -5px;
+  bottom: -5px;
+  width: 21px;
+  height: 21px;
+  border-radius: 50%;
+  background: #b8402a;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+#lvMine p s u.y {
+  background: #3f8a50;
+}
+#lvMine p s u .ic {
+  width: 13px;
+  height: 13px;
+  color: #fff;
 }
 /* αντίστροφη μέτρηση της βόμβας */
 #p8c {
@@ -4748,4 +4927,148 @@ html.caught .rdE .t {
   font-variant-numeric: tabular-nums;
   white-space: pre;
   pointer-events: none;
+}
+/* Σιβηρία: η σήραγγα που έρχεται (κύκλος που αδειάζει, πράσινος όταν είσαι ασφαλής), οι εικόνες του κανόνα, και η διαδρομή */
+#lvTun,
+#lvRoute {
+  display: none;
+  position: fixed;
+  z-index: 6;
+  left: 50%;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+#lvTun {
+  top: calc(70px + var(--sat));
+}
+#lvTun.on,
+#lvTun.teach {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+#lvTun i {
+  display: none;
+  position: absolute;
+  left: 0;
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+  background: conic-gradient(#ffc060 var(--k, 0deg), rgba(255, 192, 96, 0.16) 0);
+  -webkit-mask: radial-gradient(circle, transparent 24px, #000 25px);
+  mask: radial-gradient(circle, transparent 24px, #000 25px);
+}
+#lvTun b {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+  background: rgba(12, 9, 5, 0.72);
+}
+#lvTun.on i {
+  display: block;
+}
+#lvTun.on b {
+  display: flex;
+}
+#lvTun b .ic {
+  width: 30px;
+  height: 30px;
+  color: #ffdca0;
+}
+#lvTun.bad i {
+  background: conic-gradient(#ff6a4a var(--k, 0deg), rgba(255, 120, 90, 0.18) 0);
+}
+#lvTun.bad b .ic {
+  color: #ffb39c;
+}
+#lvTun.safe i {
+  background: conic-gradient(#7fd08b var(--k, 0deg), rgba(127, 208, 139, 0.2) 0);
+}
+#lvTun.safe b .ic {
+  color: #c4f2c9;
+}
+#lvTun s {
+  display: none;
+  position: relative;
+  align-items: center;
+  justify-content: center;
+  width: 50px;
+  height: 50px;
+  border-radius: 50%;
+  background: rgba(12, 9, 5, 0.72);
+  border: 1.5px solid rgba(255, 106, 74, 0.75);
+  text-decoration: none;
+}
+#lvTun.teach s {
+  display: flex;
+}
+#lvTun s.y {
+  border-color: rgba(127, 201, 139, 0.85);
+}
+#lvTun s > .ic {
+  width: 25px;
+  height: 25px;
+  color: #f1dfb4;
+}
+#lvTun s u {
+  position: absolute;
+  right: -5px;
+  bottom: -5px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #b8402a;
+}
+#lvTun s.y u {
+  background: #3f8a50;
+}
+#lvTun s u .ic {
+  width: 12px;
+  height: 12px;
+  color: #fff;
+}
+#lvRoute {
+  top: calc(52px + var(--sat));
+  align-items: center;
+  gap: 5px;
+  padding: 2px 8px;
+  border-radius: 9px;
+  background: rgba(8, 6, 4, 0.5);
+}
+#lvRoute.on {
+  display: flex;
+}
+#lvRoute b {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: rgba(255, 220, 160, 0.18);
+}
+#lvRoute b.on {
+  background: #ffc873;
+  box-shadow: 0 0 5px #ff9c3a;
+}
+#lvRoute .ic {
+  width: 15px;
+  height: 15px;
+  margin-left: 2px;
+  color: #c9a86a;
+}
+#lvRoute.bad b.on {
+  background: #ff7a50;
+  box-shadow: 0 0 5px #ff4a20;
+}
+#lvRoute.bad .ic {
+  color: #ff8a64;
+}
+html.lvOut #lvTun,
+html.lvOut #lvRoute {
+  display: none !important;
 }
