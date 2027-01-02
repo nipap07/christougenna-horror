@@ -681,7 +681,8 @@ const LVL = (() => {
     r.nap = false;
     return TEXMEM.wake(sharp(r.sharp));
   };
-  let saved = null;
+  let saved = null,
+    yard = null; // πώς ήταν η αυλή του Πόλου (NP) πριν από την πίστα
   L.start = async function (id) {
     let d = L.cache[id];
     L.area = null;
@@ -736,6 +737,9 @@ const LVL = (() => {
     INT.enter = false;
     INT.mv = false;
     L.on = true;
+    // Η αυλή του Πόλου ζωγραφιζόταν πίσω από κάθε πίστα (ως 48.000 τρίγωνα). Ουρανός, φεγγάρι και φώτα δεν είναι μέσα της.
+    if (yard === null) yard = NP.visible;
+    NP.visible = false;
     FEAR.start(id);
     if (typeof LV !== "undefined") LV.cur = id;
     hurt = 0;
@@ -756,6 +760,7 @@ const LVL = (() => {
   L.stop = function () {
     if (!L.on) return;
     L.on = false;
+    if (yard !== null) (NP.visible = yard), (yard = null);
     if (L.ride) (L.ride = null), (climb = false), ($("fade").style.transition = ""), ($("fade").style.opacity = 0);
     FEAR.stop();
     if (L.grp) L.grp.visible = false;

@@ -468,8 +468,7 @@ FEAR.add(
     const tv = new THREE.Vector3();
     let T0 = null,
       fill = null,
-      bounce = null,
-      np0 = null;
+      bounce = null;
     const aimLamp = () => {
       if (!T0) return;
       const k = G.scene || 0,
@@ -625,7 +624,6 @@ FEAR.add(
       torch.shadow.camera.near = 0.45;
       if (!T0) T0 = { p: torch.position.clone(), t: torch.target.position.clone(), n: torch.penumbra };
       torch.penumbra = 1;
-      if (np0 === null) (np0 = NP.visible), (NP.visible = false); // η αυλή του Πόλου: 45.000 τρίγωνα πίσω από την πέτρα
       fill = new THREE.PointLight(0xffd9b0, 0, 4.5, 1.4);
       bounce = new THREE.PointLight(0xffe2bc, 0, 8.5, 1.3);
       A.grp.add(fill, bounce);
@@ -1011,7 +1009,6 @@ FEAR.add(
         LVL.eye = LVL.look = LVL.refuge = null;
         fx().cageL && (fx().cageL.intensity = 0);
         torch.shadow.camera.near = 0.5;
-        if (np0 !== null) (NP.visible = np0), (np0 = null);
         if (T0) {
           torch.position.copy(T0.p);
           torch.target.position.copy(T0.t);
