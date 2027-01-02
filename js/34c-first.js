@@ -105,7 +105,7 @@ const FIRST = (() => {
       run = true;
       keep = -1;
     }
-    if (!hunt || lvl === "up" || cPipe || PL.y >= 3.7) {
+    if (!hunt || lvl === "up" || cPipe || outReach()) {
       // σώθηκε ή τον έχασαν: ο δείκτης ξαναγυρίζει στον στόχο, για πάντα
       run = false;
       me().way = 1;

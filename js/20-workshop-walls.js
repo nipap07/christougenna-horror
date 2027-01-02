@@ -25,6 +25,16 @@ const wsSign = (() => {
   return g;
 })();
 let GW = null;
+// Κανείς δεν περνά το ταβάνι (Πέτρος, 2/1/2027): η σκάλα φτάνει ως πάνω, αλλά ο ήρωας σταματά εκεί που το κεφάλι του, με το καπέλο,
+// χωρά ακόμη από κάτω. Το ίδιο και το άλμα. CEIL: πόσο ψηλά είναι το ταβάνι πάνω από το πάτωμα εκεί που στέκεται (χωρίς ταβάνι: 99).
+const TOP = 2.25;
+const CEIL = () => {
+  if (INT.on || PRI.on) return 99; // η αυλή, οι πίστες και η φυλακή έχουν τα δικά τους
+  if (lvl === "up") return PL.x > 14.8 ? 3 : 99;
+  return PL.x < -15 ? 6 : PL.z < ZN ? 5 : 99;
+};
+// πάνω στην κορυφή μιας σιδερένιας σκάλας δεν τον φτάνει κανείς, όσο χαμηλό κι αν είναι το ταβάνι
+const outReach = () => PL.y >= 3.7 || (climb && cWall && cw === "G" && GW && cy > GW.base + GW.top - 0.2);
 function gwWalls() {
   const L = [];
   if (lvl === "down") {
@@ -79,6 +89,7 @@ function gwStart(P) {
       GW = {
         ...w,
         base,
+        top: Math.min(w.ym, w.ym + 0.2 - TOP),
         len,
         dx: ux,
         dz: uz,
@@ -114,7 +125,7 @@ function gwStep(dt, fw, sd) {
   }
   g.cx = nl;
   cx = nl;
-  cy = clamp(ny, g.base, g.base + g.ym);
+  cy = clamp(ny, g.base, g.base + g.top);
   gwSet();
 }
 function gwLetGo() {
