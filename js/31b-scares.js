@@ -970,8 +970,8 @@ const FEAR = (() => {
         nz = Z(f) + ((z - pz) / r) * dt * 2.2;
       if (LVL.walk(nx, nz, 0.3)) put(f, nx, nz);
     } else if (r < 1.05 && jy < 1 && !f.cool && !still && !F.deaf(px, pz) && !POW.safe(f.g)) {
-      hitBy(f, E.hit);
-      f.cool = E.cool;
+      hitBy(f, GROW.ease() < 1 ? 0.22 : E.hit); // κάτω από το Level 5 αντέχει τέσσερα χτυπήματα
+      f.cool = E.cool + (GROW.ease() < 1 ? 2 : 0); // όσο είναι κάτω από το Level 5 έχει λίγο περισσότερο χρόνο να ξεφύγει
       const q = spot(L, 5);
       f.to = q || L[0];
       mode(f, "walk");
@@ -1077,7 +1077,7 @@ const FEAR = (() => {
     },
     tick(dt, i, mv) {
       const [A, B, C] = LVL.foes,
-        E = S.ear.rush,
+        E = { cave: S.ear.rush.cave * GROW.ease(), pipes: S.ear.rush.pipes * GROW.ease(), station: S.ear.rush.station * GROW.ease() }, // στα χαμηλά επίπεδα τρέχουν όσο πιο αργά τρέχει κι αυτός
         P = ICE.P,
         parts = LVL.objs[i] ? LVL.objs[i].pts.filter((p) => p.got).length : 0;
       F.mood = "calm";

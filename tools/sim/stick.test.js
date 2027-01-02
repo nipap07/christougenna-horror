@@ -41,7 +41,7 @@ const ev = (type, id, x, y) => ({ type, pointerId: id, pointerType: "touch", cli
   {
     const G = await go("endIntro();lvl='down';jy=0;vy=0;PL.set(9,0,-6);camYaw=Math.PI;manualT=1e9;");
     const full = await push(G, 0, -60);
-    ok("τέρμα μπροστά: τρέξιμο 4,2 μ/δ", Math.abs(full.v - 4.2) < 0.15, full.v.toFixed(2));
+    ok("τέρμα μπροστά: τρέξιμο 4,03 μ/δ στο Level 1", Math.abs(full.v - 4.2 * 0.96) < 0.1, full.v.toFixed(2));
     ok("αφήνεις τον μοχλό: σταματά", full.stop < 0.02, full.stop.toFixed(3));
     G.ev("PL.set(9,0,-6);camYaw=Math.PI");
     const half = await push(G, 0, -24);
